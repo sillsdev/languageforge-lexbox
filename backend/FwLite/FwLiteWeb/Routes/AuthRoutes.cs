@@ -56,7 +56,7 @@ public static class AuthRoutes
         group.MapGet("/me/{authority}",
             async (AuthService authService, string authority, IOptions<AuthConfig> options) =>
             {
-                return new { name = await authService.GetLoggedInName(options.Value.GetServerByAuthority(authority)) };
+                return new LoggedInUser(await authService.GetLoggedInName(options.Value.GetServerByAuthority(authority)));
             });
         group.MapGet("/logout/{authority}",
             async (AuthService authService, string authority, IOptions<AuthConfig> options) =>
@@ -67,3 +67,5 @@ public static class AuthRoutes
         return group;
     }
 }
+
+public record LoggedInUser(string? Name);

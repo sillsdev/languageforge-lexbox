@@ -6,11 +6,15 @@
     <FileVersion>$(ApplicationDisplayVersion)</FileVersion>
     <LangVersion>preview</LangVersion>
     <CompressionEnabled>false</CompressionEnabled>
+    <!-- Startup: generate minimal API request delegates at compile time instead of reflection + Expression.Compile at startup -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release' ">
     <!--        single file disabled as it's less efficient for updates-->
     <PublishSingleFile>false</PublishSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- Startup: precompile IL to native code so less is JIT compiled at launch (~2.3s faster project open, +~90MB) -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Humanizer.Core" />

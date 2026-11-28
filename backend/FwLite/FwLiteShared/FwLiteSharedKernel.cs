@@ -54,6 +54,7 @@ public static class FwLiteSharedKernel
         services.AddSingleton<IHostedService, AnalyticsIdentityListener>();
         services.AddSingleton<IHostedService, AppLaunchTracker>();
         services.AddSingleton<ILoggerProvider, AnalyticsErrorLoggerProvider>();
+        services.AddSingleton<IHostedService, ProjectWarmupService>();
         services.AddAuthHelpers(environment);
         services.AddLcmCrdtClient();
         services.AddLogging();
