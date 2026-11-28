@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Implement an issue or task end-to-end. Reads the issue, drafts a plan with domain-agent advisory, implements with iterative testing, self-reviews via the same agent suite as /polish, and prepares the PR (without committing or pushing). Use when handed a fresh issue, branch, or task description.
+description: Implement an issue or task end-to-end. Reads the issue, drafts a plan with domain-agent advisory, implements with iterative testing, self-reviews via the same agent suite as /polish, and opens the PR. Use when handed a fresh issue, branch, or task description.
 when_to_use: User asks to "implement #N", "work on issue N", "do this task", "start the work for", "build out the feature", or hands off an issue or task description to be turned into code.
 argument-hint: "[issue-number or short task description]"
 allowed-tools: Bash(git diff:*) Bash(git log:*) Bash(git status:*) Bash(git show:*) Bash(git branch:*) Bash(git switch:*) Bash(git checkout:*) Bash(git add:*) Bash(git restore:*) Bash(git stash:*) Bash(gh api:*) Bash(dotnet *:*) Bash(pnpm *:*) Bash(node *:*) Bash(task:*) Bash(grep:*) Bash(rg:*) Read Write Edit Grep Glob Agent
@@ -157,6 +157,7 @@ flow (rename stragglers, missing fanout sites, swallowed errors).
 - Verify the CI checks listed in `pr-narrative.md` are likely to pass
   (the affected-project build + targeted tests were run in Phase 3 / 4;
   full CI suites run on the PR — don't run them locally).
+- Commit, push and open the PR.
 - Produce a summary for the user:
   - What was done (one-paragraph lede).
   - What's pending manual verification (e.g. Android device test,
@@ -164,9 +165,6 @@ flow (rename stragglers, missing fanout sites, swallowed errors).
   - What follow-up issues this surfaced, if any.
   - The recommended next test command if more confidence is wanted
     before requesting review.
-
-**Don't commit, push, or open the PR** without explicit user approval
-(root `AGENTS.md`).
 
 ## Working style
 
