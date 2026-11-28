@@ -9,6 +9,11 @@ public class LcmCrdtConfig
     public const string DefaultProjectCacheFileName = "project-cache.json";
     public string ProjectCacheFileName { get; set; } = DefaultProjectCacheFileName;
     public bool EnableProjectDataFileCache { get; set; } = true;
+    /// <summary>
+    /// Use the pre-generated EF Core model in <c>CompiledModel/</c> instead of building it at runtime (saves ~300ms on the first project open).
+    /// Set <c>LcmCrdt:UseCompiledModel=false</c> (env var <c>LcmCrdt__UseCompiledModel=false</c>) to fall back to the runtime-built model.
+    /// </summary>
+    public bool UseCompiledModel { get; set; } = true;
 
     /// <summary>
     /// When true, new projects are created at <c>{ProjectPath}/projects/{code}/{code}.sqlite</c> instead of

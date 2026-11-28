@@ -23,6 +23,7 @@ using LinqToDB.Extensions.Logging;
 using LinqToDB.Mapping;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -167,6 +168,18 @@ public static class LcmCrdtKernel
 
             // builder.ConfigureWarnings(w =>
             //     w.Log(RelationalEventId.PendingModelChangesWarning));
+        }
+        if (provider.GetRequiredService<IOptions<LcmCrdtConfig>>().Value.UseCompiledModel)
+        {
+            // Pre-generated model (CompiledModel/, regenerate via CompiledModelTests), skips building the model at runtime.
+            CompiledModelSupport.RegisterHarmonyJsonOptions(
+                provider.GetRequiredService<IOptions<HarmonyConfig>>().Value.JsonSerializerOptions);
+            builder.UseModel(LcmCrdt.CompiledModel.LcmCrdtDbContextModel.Instance);
+#if !DEBUG
+            // MigrateAsync would otherwise build the full model from OnModelCreating anyway, just to check that no migration is missing.
+            // Debug builds (dev + tests) keep that check, and CompiledModelTests verify the model matches the migrations snapshot.
+            builder.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
+#endif
         }
         builder.UseSqlite(DbConnectionString(projectContext.Project.DbPath))
             .UseLinqToDbCrdt(provider)
@@ -576,7 +589,7 @@ public static class LcmCrdtKernel
         return harmonyConfig.ObjectTypes;
     }
 
-    private static IList<Translation> DeserializeTranslations(string json)
+    internal static IList<Translation> DeserializeTranslations(string json)
     {
         //in the db Translations may be a list, or they could be a json object, so we need to deserialize it differently
         var deserializationTarget = JsonSerializer.Deserialize<DbTranslationDeserializationTarget>(json);

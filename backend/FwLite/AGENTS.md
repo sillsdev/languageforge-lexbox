@@ -134,6 +134,7 @@ When adding a new field/property to the model (Entry, Sense, etc.):
 2. **Add to `LcmCrdt/Objects/`** - The CRDT entity mirror
    - Mirror the property exactly
    - Add to entity configuration in `LcmCrdtDbContext.cs`
+   - Any EF model change: regenerate the compiled model (`LcmCrdt/CompiledModel/`) with `REGENERATE_COMPILED_MODEL=true dotnet test LcmCrdt.Tests --filter CompiledModelIsUpToDate` (not `dotnet ef dbcontext optimize`; see `CompiledModelSupport`)
 
 3. **Create Change class in `LcmCrdt/Changes/`**
    - For new fields: use `JsonPatchChange<T>` (simplest)

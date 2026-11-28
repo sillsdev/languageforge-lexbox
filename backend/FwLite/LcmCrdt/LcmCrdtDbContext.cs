@@ -79,10 +79,10 @@ public class LcmCrdtDbContext(
             .HaveConversion<PictureListDbConverter>();
     }
 
-    private class MultiStringDbConverter() : ValueConverter<MultiString, string>(
+    internal class MultiStringDbConverter() : ValueConverter<MultiString, string>(
         mul => JsonSerializer.Serialize(mul, (JsonSerializerOptions?)null),
         json => JsonSerializer.Deserialize<MultiString>(json, (JsonSerializerOptions?)null) ?? new());
-    private class RichStringDbConverter() : ValueConverter<RichString?, string?>(
+    internal class RichStringDbConverter() : ValueConverter<RichString?, string?>(
         richString => richString == null ? null : JsonSerializer.Serialize(richString, (JsonSerializerOptions?)null),
         json => Deserialize(json))
     {
@@ -102,20 +102,20 @@ public class LcmCrdtDbContext(
         }
     }
 
-    private class RichMultiStringDbConverter() : ValueConverter<RichMultiString, string>(
+    internal class RichMultiStringDbConverter() : ValueConverter<RichMultiString, string>(
         mul => JsonSerializer.Serialize(mul, (JsonSerializerOptions?)null),
         json => JsonSerializer.Deserialize<RichMultiString>(json, (JsonSerializerOptions?)null) ?? new());
 
-    private class WritingSystemIdConverter() : ValueConverter<WritingSystemId, string>(
+    internal class WritingSystemIdConverter() : ValueConverter<WritingSystemId, string>(
         id => id.Code,
         code => new WritingSystemId(code));
 
-    private class DateTimeOffsetDbConverter() : ValueConverter<DateTimeOffset, DateTime>(
+    internal class DateTimeOffsetDbConverter() : ValueConverter<DateTimeOffset, DateTime>(
         d => d.UtcDateTime,
         //need to use ticks here because the DateTime is stored as UTC, but the db records it as unspecified
         d => new DateTimeOffset(d.Ticks, TimeSpan.Zero));
 
-    private class PictureListDbConverter() : ValueConverter<List<Picture>, string>(
+    internal class PictureListDbConverter() : ValueConverter<List<Picture>, string>(
         pic => JsonSerializer.Serialize(pic, (JsonSerializerOptions?)null),
         json => JsonSerializer.Deserialize<List<Picture>>(json, (JsonSerializerOptions?)null) ?? new());
 }
