@@ -23,7 +23,6 @@ export default defineConfig(({command}) => ({
       emptyOutDir: true,
       manifest: true,
       minify: false,
-      sourcemap: true,
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         input: ['src/main.ts'],
