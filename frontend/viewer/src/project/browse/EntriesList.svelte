@@ -113,10 +113,12 @@
   const canCreateFromSearch = $derived(search?.trim() && !disableNewEntry && features.write);
   const showTerminalCreateRow = $derived(canCreateFromSearch && displayedEntryCount > 0);
 
-  type ListRow = {key: string, index: number, create?: boolean};
+  type ListRow = {key: string, index: number, create?: boolean, placeholder?: boolean};
   const rows: ListRow[] = $derived.by(() => {
     if (entryLoader?.totalCount === undefined) {
-      return Array.from({length: skeletonRowCount}, (_, i) => ({key: `skeleton-${i}`, index: i}));
+      // Placeholders while the first reset is in flight: they must not load anything themselves,
+      // the reset already fetches the first batch (and a separate load would duplicate that query).
+      return Array.from({length: skeletonRowCount}, (_, i) => ({key: `skeleton-${i}`, index: i, placeholder: true}));
     }
     const generation = entryLoader.generation;
     const entryRows: ListRow[] = Array.from({length: displayedEntryCount}, (_, i) => ({key: `${generation}-${i}`, index: i}));
@@ -148,7 +150,9 @@
     const currentId = selectedEntryId;
     if (!vList) return;
     const scrolled = currentId && await tryToScrollToEntry(currentId);
-    if (!scrolled && selectedEntryId === currentId) vList.scrollTo(0);
+    // Skip when already at the top: virtua keeps re-applying a scrollTo while rows are being measured
+    // (until they settle), which would undo a user scroll that starts right after the first rows show.
+    if (!scrolled && selectedEntryId === currentId && vList.getScrollOffset() > 0) vList.scrollTo(0);
   }
 
   export async function tryToScrollToEntry(entryId: string): Promise<boolean> {
@@ -219,7 +223,7 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full" role="table">
+<div class="flex-1 h-full" role="table" aria-busy={entryLoader?.loading ?? true}>
   {#if entryLoader?.error}
     <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
       <Icon icon="i-mdi-alert-circle-outline" />
@@ -245,6 +249,8 @@
         {#snippet children(row: ListRow)}
           {#if row.create}
             {@render newEntryFromSearchRow()}
+          {:else if row.placeholder}
+            <EntryRow class="mb-2" skeleton={true}/>
           {:else}
             <Delayed
               getCached={() => entryLoader?.getCachedEntryByIndex(row.index)}

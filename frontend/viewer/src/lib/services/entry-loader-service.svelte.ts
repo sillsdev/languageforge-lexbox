@@ -148,7 +148,11 @@ export class EntryLoaderService {
 
   async #executeReset(isQuiet: boolean): Promise<void> {
     const gen = this.#generation;
-    const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [];
+    // Quiet (event) resets refresh what the user is looking at. Filter resets start the list
+    // from the top, so batch 0 is what will be shown first: fetching it together with the count
+    // means the first rows render as soon as the reset completes (straight from the cache, without
+    // first showing skeletons and waiting out the row-level load delay).
+    const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [0];
     let success = false;
 
     try {

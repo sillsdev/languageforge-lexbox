@@ -118,6 +118,52 @@ describe('EntryLoaderService', () => {
     });
   });
 
+  describe('filter reset', () => {
+    it('loads the first batch together with the count, so the first rows need no extra request', async () => {
+      const entries = makeEntries(3 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+
+      expect(api.countEntries).toHaveBeenCalledTimes(1);
+      expect(api.getEntries).toHaveBeenCalledTimes(1);
+      expect(api.getEntries).toHaveBeenCalledWith(expect.objectContaining({offset: 0, count: BATCH_SIZE}));
+      // Available synchronously as soon as the reset is published
+      expect(service.getCachedEntryByIndex(0)?.id).toBe('e0');
+      expect(service.getCachedEntryByIndex(BATCH_SIZE - 1)?.id).toBe(`e${BATCH_SIZE - 1}`);
+      expect(service.getCachedEntryByIndex(BATCH_SIZE)).toBeUndefined();
+
+      await service.getOrLoadEntryByIndex(0);
+      expect(api.getEntries).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the previous list until both the count and the first batch of the new one are in', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE, 'old');
+      const {api, service} = await createService(entries);
+      const genBefore = service.generation;
+
+      let resolveEntries: (value: IEntry[]) => void;
+      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveEntries = r; }));
+      api.countEntries.mockResolvedValueOnce(BATCH_SIZE);
+
+      const resetPromise = service.reset();
+      expect(service.loading).toBe(true);
+      await vi.waitFor(() => expect(api.getEntries).toHaveBeenCalledTimes(2));
+
+      // Count is back, first batch is not: nothing is published yet
+      await new Promise(r => setTimeout(r, 10));
+      expect(service.generation).toBe(genBefore);
+      expect(service.totalCount).toBe(2 * BATCH_SIZE);
+      expect(service.getCachedEntryByIndex(0)?.id).toBe('old0');
+
+      resolveEntries!(makeEntries(BATCH_SIZE, 'new'));
+      await resetPromise;
+
+      expect(service.generation).toBeGreaterThan(genBefore);
+      expect(service.loading).toBe(false);
+      expect(service.totalCount).toBe(BATCH_SIZE);
+      expect(service.getCachedEntryByIndex(0)?.id).toBe('new0');
+    });
+  });
+
   describe('quiet reset', () => {
     it('loads two adjacent batches in a single request', async () => {
       const entries = makeEntries(4 * BATCH_SIZE);
@@ -244,35 +290,38 @@ describe('EntryLoaderService', () => {
     });
 
     it('discards stale batch when reset occurs during load', async () => {
-      const entries = makeEntries(BATCH_SIZE, 'a');
+      // Batch 1: batch 0 is already loaded by the initial reset
+      const entries = makeEntries(2 * BATCH_SIZE, 'a');
       const {api, service} = await createService(entries, entries.length);
 
       // Set up slow entry fetch
       let resolveEntries: (value: IEntry[]) => void;
       api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveEntries = r; }));
 
-      // Start loading batch 0 (will wait for slow fetch)
-      const loadPromise = service.getOrLoadEntryByIndex(0);
+      // Start loading batch 1 (will wait for slow fetch)
+      const loadPromise = service.getOrLoadEntryByIndex(BATCH_SIZE);
 
       // Reset invalidates the in-flight load
       void service.reset();
-      const nextEntries = makeEntries(BATCH_SIZE, 'b');
-      api.getEntries.mockResolvedValue(nextEntries);
+      const nextEntries = makeEntries(2 * BATCH_SIZE, 'b');
+      api.getEntries
+        .mockResolvedValueOnce(nextEntries.slice(0, BATCH_SIZE)) // the reset's first batch
+        .mockResolvedValueOnce(nextEntries.slice(BATCH_SIZE, 2 * BATCH_SIZE)); // the fresh load below
       api.countEntries.mockResolvedValue(nextEntries.length);
 
       // Wait for reset to complete
       await vi.waitFor(() => expect(service.loading).toBe(false));
 
       // Resolve the stale entries
-      resolveEntries!(entries.slice(0, BATCH_SIZE));
+      resolveEntries!(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
       const result = await loadPromise;
 
       // Stale load should return undefined (generation mismatch)
       expect(result).toBeUndefined();
 
       // Fresh load should get the new entries
-      const freshResult = await service.getOrLoadEntryByIndex(0);
-      expect(freshResult?.id).toBe('b0');
+      const freshResult = await service.getOrLoadEntryByIndex(BATCH_SIZE);
+      expect(freshResult?.id).toBe(`b${BATCH_SIZE}`);
     });
 
     it('does not allow a stale load to clear a newer pending promise', async () => {
@@ -283,8 +332,8 @@ describe('EntryLoaderService', () => {
       let resolveFirst: (value: IEntry[]) => void;
       api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveFirst = r; }));
 
-      // Start first load
-      const firstLoad = service.getOrLoadEntryByIndex(0);
+      // Start first load (batch 1: batch 0 is already loaded by the initial reset)
+      const firstLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
 
       // Reset and wait for it to complete
       void service.reset();
@@ -294,27 +343,28 @@ describe('EntryLoaderService', () => {
       // Set up slow second fetch
       let resolveSecond: (value: IEntry[]) => void;
       api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveSecond = r; }));
+      const callsBeforeSecondLoad = api.getEntries.mock.calls.length;
 
       // Start second load (different generation)
-      const secondLoad = service.getOrLoadEntryByIndex(0);
+      const secondLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
 
-      expect(api.getEntries).toHaveBeenCalledTimes(2);
+      expect(api.getEntries).toHaveBeenCalledTimes(callsBeforeSecondLoad + 1);
 
       // Resolve the stale (first) load - should not affect the new pending promise
-      resolveFirst!(entries.slice(0, BATCH_SIZE));
+      resolveFirst!(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
 
       // Third load should reuse the second pending promise, not trigger a new fetch
-      const thirdLoad = service.getOrLoadEntryByIndex(0);
-      await vi.waitFor(() => expect(api.getEntries).toHaveBeenCalledTimes(2));
+      const thirdLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
+      await vi.waitFor(() => expect(api.getEntries).toHaveBeenCalledTimes(callsBeforeSecondLoad + 1));
 
       // Resolve second load
-      resolveSecond!(entries.slice(0, BATCH_SIZE));
+      resolveSecond!(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
 
       const results = await Promise.all([firstLoad, secondLoad, thirdLoad]);
 
       // First may be undefined (stale), second and third should have data
-      expect(results[1]?.id).toBe('v0');
-      expect(results[2]?.id).toBe('v0');
+      expect(results[1]?.id).toBe(`v${BATCH_SIZE}`);
+      expect(results[2]?.id).toBe(`v${BATCH_SIZE}`);
     });
 
     it('refetches count when filters become ready during the initial reset', async () => {

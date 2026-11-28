@@ -83,6 +83,34 @@ test.describe('EntriesList', () => {
     });
   });
 
+  test.describe('Filter reset', () => {
+    test.beforeEach(async ({page}) => {
+      projectPage = new DemoProjectPage(page);
+      await projectPage.goto();
+    });
+
+    test('swaps straight from the old rows to the new rows, without a skeleton phase', async ({page}) => {
+      const {headword} = await projectPage.api.getEntryWithEnglishGloss();
+      const initialTexts = await projectPage.entriesList.getVisibleEntryTexts(3);
+
+      // Record whether skeleton rows show up at any point while the list resets
+      await page.evaluate(() => {
+        const table = document.querySelector('[role="table"]')!;
+        const w = window as unknown as {sawSkeleton: boolean};
+        w.sawSkeleton = false;
+        new MutationObserver(() => {
+          if (table.querySelector('[data-skeleton]')) w.sawSkeleton = true;
+        }).observe(table, {childList: true, subtree: true, attributes: true});
+      });
+
+      await projectPage.entriesList.filterByText(headword);
+      await expect(projectPage.entriesList.entryWithText(headword)).toBeVisible();
+      expect(await projectPage.entriesList.getVisibleEntryTexts(3)).not.toEqual(initialTexts);
+
+      expect(await page.evaluate(() => (window as unknown as {sawSkeleton: boolean}).sawSkeleton)).toBe(false);
+    });
+  });
+
   test.describe('Jump to entry', () => {
     test.beforeEach(async ({page}) => {
       projectPage = new DemoProjectPage(page);

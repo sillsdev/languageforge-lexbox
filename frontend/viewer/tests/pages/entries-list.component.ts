@@ -5,6 +5,7 @@ import {type Locator, type Page, expect} from '@playwright/test';
  * Provides locators and common actions for virtual scrolling entry list.
  */
 export class EntriesListComponent {
+  readonly table: Locator;
   readonly vlist: Locator;
   readonly entryRows: Locator;
   readonly skeletons: Locator;
@@ -12,12 +13,22 @@ export class EntriesListComponent {
   readonly searchInput: Locator;
 
   constructor(readonly page: Page) {
-    const table = page.locator('[role="table"]');
+    const table = this.table = page.locator('[role="table"]');
     this.vlist = table.locator('> div > div');
     this.entryRows = table.locator('[role="row"]');
     this.skeletons = table.locator('[data-skeleton]');
     this.selectedEntry = table.locator('[role="row"][aria-selected="true"]');
     this.searchInput = page.locator('input.real-input').first();
+  }
+
+  /**
+   * Waits until the list has finished (re)loading for the current search/filter/sort.
+   * Filter resets keep showing the previous list until the new rows are ready (no skeleton phase),
+   * so "no skeletons" alone does not mean the list is up to date.
+   */
+  async waitForListLoaded(): Promise<void> {
+    await expect(this.table).toHaveAttribute('aria-busy', 'false', {timeout: 5000});
+    await this.waitForSkeletonsToResolve();
   }
 
   async waitForSkeletonsToResolve(): Promise<void> {
@@ -80,14 +91,16 @@ export class EntriesListComponent {
 
   async filterByText(text: string): Promise<void> {
     await this.searchInput.fill(text);
+    // The list marks itself busy as soon as the search changes (before the debounced reset runs),
+    // so after a short wait aria-busy reliably tells us whether the new results are in.
     await this.page.waitForTimeout(500);
-    await this.waitForSkeletonsToResolve();
+    await this.waitForListLoaded();
   }
 
   async clearFilter(): Promise<void> {
     await this.searchInput.clear();
     await this.page.waitForTimeout(500);
-    await this.waitForSkeletonsToResolve();
+    await this.waitForListLoaded();
   }
 
   entryWithText(text: string): Locator {
