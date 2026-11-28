@@ -120,7 +120,10 @@ public class AnalyticsIdentityListener(
     {
         if (applicationLifetime is null)
             return Task.CompletedTask;
-        var tcs = new TaskCompletionSource();
+        // Run the identify on the thread pool. Without this it runs inline in the ApplicationStarted callback, which
+        // blocks host startup (FwLiteWeb opens the browser only after that) while it builds the OAuth client: its
+        // redirect URL comes from the LinkGenerator, whose first use builds every endpoint (~300 ms).
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         applicationLifetime.ApplicationStarted.Register(() => tcs.TrySetResult());
         cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken));
         applicationLifetime.ApplicationStopping.Register(() => tcs.TrySetCanceled());

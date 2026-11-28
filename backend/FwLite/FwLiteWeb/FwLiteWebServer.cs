@@ -71,6 +71,12 @@ public static class FwLiteWebServer
         app.Logger.LogInformation("FwLite FwLiteWeb startup, {Version}, {Runtime}, {OS}, MSAL {MsalVersion}",
             VersionHelper.DisplayVersion(typeof(FwLiteWebServer).Assembly), RuntimeInformation.FrameworkDescription, RuntimeInformation.OSDescription, OAuthClient.MsalVersion);
         IcuInit.TryInitialize(app.Logger);
+        // Startup: WebApplication adds UseAuthorization() on its own because SignalR registers the authorization
+        // services. Its constructor builds every endpoint (~300 ms, mostly JIT) on the main thread before Kestrel
+        // listens. Nothing here uses authorization; if an endpoint ever gets authorization metadata, requests to it
+        // fail loudly ("contains authorization metadata, but a middleware was not found"): then call app.UseAuthorization().
+        // This is the key WebApplication itself checks; if it is ever renamed, the middleware simply comes back.
+        ((IApplicationBuilder)app).Properties["__AuthorizationMiddlewareSet"] = true;
         EnsureDataDirectoriesExist(app);
 // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
@@ -127,7 +133,37 @@ public static class FwLiteWebServer
                 endpointOptions.ContentSecurityFrameAncestorsPolicy = "'self' http://localhost:* file:";
             })
             .AddAdditionalAssemblies(typeof(FwLiteShared._Imports).Assembly);
+        WarmUpEndpoints(app);
         return app;
+    }
+
+    /// <summary>
+    /// Startup: building the endpoints (minimal API request delegates with their System.Text.Json metadata, the
+    /// Blazor and SignalR endpoints) costs ~200-300 ms, mostly JIT. Routing does it on the first request, so it would
+    /// sit on the critical path of the first page load. Start it now on a pool thread instead, in parallel with the
+    /// rest of startup. Endpoint data sources are thread safe and the work (JIT, JSON metadata, the Blazor endpoint
+    /// list) is cached process wide, so the real request reuses it. Failures surface again on the real request.
+    /// Must run after all endpoints and their conventions are added (the Blazor endpoint list is cached on first build).
+    /// One thread only: more finished sooner but competed with the main thread and the project warm-up.
+    /// </summary>
+    private static void WarmUpEndpoints(WebApplication app)
+    {
+        // reversed: the Blazor endpoints are mapped last and are the biggest single item
+        var dataSources = ((IEndpointRouteBuilder)app).DataSources.Reverse().ToArray();
+        _ = Task.Run(() =>
+        {
+            foreach (var dataSource in dataSources)
+            {
+                try
+                {
+                    _ = dataSource.Endpoints;
+                }
+                catch (Exception e)
+                {
+                    app.Logger.LogWarning(e, "Endpoint warm-up failed for {DataSource}", dataSource.GetType().Name);
+                }
+            }
+        });
     }
 
     /// <summary>
