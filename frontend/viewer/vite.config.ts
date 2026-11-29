@@ -25,12 +25,15 @@ export default defineConfig(({command}) => ({
       minify: false,
       sourcemap: true,
       chunkSizeWarningLimit: 1000,
+      // One stylesheet: hosts link only main.css, so CSS split into the chunks main.js imports would never load.
+      cssCodeSplit: false,
       rollupOptions: {
         input: ['src/main.ts'],
         output: {
           entryFileNames: '[name].js',
           chunkFileNames: '[name].js',
-          assetFileNames: '[name][extname]',
+          // cssCodeSplit: false names the stylesheet style.css; hosts link main.css
+          assetFileNames: (asset) => (asset.names.includes('style.css') ? 'main.css' : '[name][extname]'),
         },
         onwarn: (warning, handler) => {
           // we don't have control over these warnings
