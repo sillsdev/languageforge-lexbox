@@ -604,6 +604,7 @@ public class MiniLcmJsInvokable(
     public void Dispose()
     {
         _wrappedApi.Dispose();
-        // Note we do *not* call .Dispose() on the api handed to us in the constructor param, that's the job of the DI container
+        // Note we do *not* call .Dispose() on the api handed to us in the constructor param: that's the job of the DI container,
+        // or for FwData projects of ProjectServicesProvider.OpenFwDataProject
     }
 }
