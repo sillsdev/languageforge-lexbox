@@ -367,6 +367,74 @@ describe('EntryLoaderService', () => {
       expect(results[2]?.id).toBe(`v${BATCH_SIZE}`);
     });
 
+    it('publishes only the most recently started of two overlapping filter resets', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE, 'init');
+      const {api, service} = await createService(entries);
+
+      // Hold back both resets' responses so we control which one finishes first
+      let resolveCountA: (value: number) => void;
+      let resolveEntriesA: (value: IEntry[]) => void;
+      api.countEntries.mockReturnValueOnce(new Promise<number>(r => { resolveCountA = r; }));
+      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveEntriesA = r; }));
+      const resetA = service.reset();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+
+      let resolveCountB: (value: number) => void;
+      let resolveEntriesB: (value: IEntry[]) => void;
+      api.countEntries.mockReturnValueOnce(new Promise<number>(r => { resolveCountB = r; }));
+      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveEntriesB = r; }));
+      const resetB = service.reset();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(3));
+
+      // The older reset finishes first: it must not publish, since B was started for a newer query
+      const entriesA = makeEntries(BATCH_SIZE, 'a');
+      resolveCountA!(entriesA.length + 1);
+      resolveEntriesA!(entriesA);
+      await resetA;
+      expect(service.getCachedEntryByIndex(0)?.id).toBe(entries[0].id);
+      expect(service.loading).toBe(true);
+
+      const entriesB = makeEntries(BATCH_SIZE - 1, 'b');
+      resolveCountB!(entriesB.length);
+      resolveEntriesB!(entriesB);
+      await resetB;
+
+      expect(service.loading).toBe(false);
+      expect(service.totalCount).toBe(entriesB.length);
+      expect(service.getCachedEntryByIndex(0)?.id).toBe(entriesB[0].id);
+    });
+
+    it('applies an entry event that arrives during the initial reset', async () => {
+      const entries = makeEntries(BATCH_SIZE, 'e');
+      const api = createMiniLcmApi(entries);
+      let resolveInitialCount: (value: number) => void;
+      api.countEntries.mockReturnValueOnce(new Promise<number>(r => { resolveInitialCount = r; }));
+
+      let service!: EntryLoaderService;
+      cleanups.push($effect.root(() => {
+        service = new EntryLoaderService(api, {
+          search: () => '',
+          sort: () => undefined,
+          gridifyFilter: () => undefined,
+        }, BATCH_SIZE);
+        return () => service.destroy();
+      }));
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(1));
+
+      // An entry is added while the initial reset is still waiting on its count
+      const added = makeEntry('added');
+      api.countEntries.mockResolvedValue(entries.length + 1);
+      api.getEntries.mockResolvedValue([added, ...entries]);
+      void service.quietReset();
+      // Let the event's reset run (if it is going to run now) before the initial reset finishes
+      await new Promise(r => setTimeout(r, 800));
+      resolveInitialCount!(entries.length);
+
+      await vi.waitFor(() => expect(service.totalCount).toBe(entries.length + 1), {timeout: 2000});
+      expect(service.getCachedEntryByIndex(0)?.id).toBe(added.id);
+      expect(service.loading).toBe(false);
+    });
+
     it('refetches count when filters become ready during the initial reset', async () => {
       const entries = makeEntries(2 * BATCH_SIZE, 'm');
 

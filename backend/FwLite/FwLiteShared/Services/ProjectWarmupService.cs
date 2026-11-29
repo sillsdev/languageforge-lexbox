@@ -22,10 +22,13 @@ public class ProjectWarmupService(
     IPreferencesService preferences,
     CrdtProjectsService crdtProjectsService,
     IConfiguration configuration,
-    ILogger<ProjectWarmupService> logger,
-    // optional: MAUI has no IHostApplicationLifetime
-    IHostApplicationLifetime? lifetime = null) : IHostedService
+    ILogger<ProjectWarmupService> logger) : IHostedService, IDisposable
 {
+    // Our own token rather than IHostApplicationLifetime.ApplicationStopping: MAUI has no host lifetime,
+    // and its hosted service adapter only cancels the token it passes after every StopAsync has returned.
+    private readonly CancellationTokenSource _stopping = new();
+    private Task _warmup = Task.CompletedTask;
+
     // Mirrors the default entry list filter in the viewer (project/browse/SearchFilter.svelte), so the compiled
     // query is the one the UI will run. If they drift, the warm-up still helps, only a bit less.
     internal const string DefaultEntryListFilter =
@@ -37,11 +40,27 @@ public class ProjectWarmupService(
         if (!configuration.GetValue("FwLite:WarmupLastProject", true)) return Task.CompletedTask;
         // Start right away on the thread pool: it runs in parallel with the rest of host startup (Kestrel etc.),
         // which is mostly single threaded, so it has idle cores to use.
-        _ = Task.Run(() => Warmup(lifetime?.ApplicationStopping ?? CancellationToken.None), CancellationToken.None);
+        _warmup = Task.Run(() => Warmup(_stopping.Token), CancellationToken.None);
         return Task.CompletedTask;
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        // The warm-up can be inside EF's MigrateAsync, which holds a lock row in the project database until it
+        // finishes. Cancel it and wait, so EF releases the lock before the process exits; a lock left behind
+        // makes every later open of that project hang.
+        await _stopping.CancelAsync();
+        try
+        {
+            await _warmup.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Project warmup did not stop before the shutdown timeout");
+        }
+    }
+
+    public void Dispose() => _stopping.Dispose();
 
     internal static string? ProjectCodeFromUrl(string? url)
     {
@@ -62,7 +81,7 @@ public class ProjectWarmupService(
             if (project is null) return;
             var sw = Stopwatch.StartNew();
             // Opening first builds the EF model and runs the (once per process) migration check.
-            await RunInProjectScope(project, _ => Task.CompletedTask);
+            await RunInProjectScope(project, _ => Task.CompletedTask, stoppingToken);
             var opened = sw.ElapsedMilliseconds;
             var filter = new EntryFilter { GridifyFilter = DefaultEntryListFilter };
             // The rest is independent query compilation, so run it in parallel, each in its own scope
@@ -70,21 +89,25 @@ public class ProjectWarmupService(
             await Task.WhenAll(
                 RunInProjectScope(project, async api => await api
                     .GetEntries(new QueryOptions(SortOptions.Default, Count: 50, Filter: filter))
-                    .ToArrayAsync(stoppingToken)),
+                    .ToArrayAsync(stoppingToken), stoppingToken),
                 RunInProjectScope(project, async api =>
                 {
                     await api.CountEntries(null, new FilterQueryOptions(Filter: filter));
                     await api.CountEntries(null, null);
-                }),
+                }, stoppingToken),
                 RunInProjectScope(project, async api =>
                 {
                     await api.GetWritingSystems();
                     await api.GetCustomViews().ToArrayAsync(stoppingToken);
                     await api.GetMorphTypes().ToArrayAsync(stoppingToken);
                     await api.CountUnreadComments();
-                }));
+                }, stoppingToken));
             logger.LogInformation("Warmed up project {Project} in {Elapsed}ms (open {Open}ms)",
                 code, sw.ElapsedMilliseconds, opened);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // shutting down
         }
         catch (Exception e)
         {
@@ -93,10 +116,10 @@ public class ProjectWarmupService(
         }
     }
 
-    private async Task RunInProjectScope(CrdtProject project, Func<IMiniLcmApi, Task> work)
+    private async Task RunInProjectScope(CrdtProject project, Func<IMiniLcmApi, Task> work, CancellationToken stoppingToken)
     {
         await using var scope = services.CreateAsyncScope();
-        var api = await scope.ServiceProvider.OpenCrdtProject(project);
+        var api = await scope.ServiceProvider.OpenCrdtProject(project, stoppingToken);
         await work(api);
     }
 }

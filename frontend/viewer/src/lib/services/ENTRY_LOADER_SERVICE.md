@@ -35,3 +35,5 @@ flowchart TD
 - Events during filter reset are queued and processed after
 - Filter reset cancels any pending event reset (will be superseded)
 - Generation counter invalidates stale async operations
+- Resets can overlap (a new one starts while an older one is still waiting); only the most recently started one publishes
+- The initial load is a filter reset too (without the debounce), so changes and events during it are applied after it

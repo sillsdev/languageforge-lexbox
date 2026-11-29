@@ -596,9 +596,9 @@ public static class LcmCrdtKernel
         return deserializationTarget?.GetTranslations() ?? [];
     }
 
-    public static async Task<IMiniLcmApi> OpenCrdtProject(this IServiceProvider services, CrdtProject project)
+    public static async Task<IMiniLcmApi> OpenCrdtProject(this IServiceProvider services, CrdtProject project, CancellationToken cancellationToken = default)
     {
-        await services.GetRequiredService<CurrentProjectService>().SetupProjectContext(project);
+        await services.GetRequiredService<CurrentProjectService>().SetupProjectContext(project, cancellationToken);
         return services.GetRequiredService<IMiniLcmApi>();
     }
 }

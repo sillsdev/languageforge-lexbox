@@ -43,6 +43,9 @@ export class EntryLoaderService {
   error = $state<Error | undefined>();
 
   #generation = $state(-1);
+  // Numbers each reset as it starts. Resets can overlap (useDebounce starts a new run while the previous one is
+  // still awaiting the backend), and only the most recently started one may publish its result.
+  #latestReset = 0;
   readonly #cache: EntryCache;
   readonly #viewport = new ViewportTracker();
 
@@ -59,7 +62,8 @@ export class EntryLoaderService {
       (_, prev) => {
         // initial load (inside the watch so we've waited a tick for deps to get set)
         // I don't entirely understand it, but without setTimeout tests hang with "effect_update_depth_exceeded"
-        if (!prev) setTimeout(() => void this.#executeReset(false));
+        // It still goes through #scheduleFilterReset (without the debounce), so changes made during it are ordered after it.
+        if (!prev) setTimeout(() => void this.#scheduleFilterReset(() => this.#executeReset(false)));
         // an update/change in the deps
         else void this.#scheduleFilterReset();
       }
@@ -123,14 +127,14 @@ export class EntryLoaderService {
     return this.#scheduleEventReset();
   }
 
-  async #scheduleFilterReset(): Promise<void> {
+  async #scheduleFilterReset(run: () => Promise<void> = () => this.#debouncedFilterReset()): Promise<void> {
     this.loading = true;
     this.#debouncedEventReset.cancel();
     this.#eventPendingAfterFilterReset = false;
     // Filter resets take precedence; any entry events that arrive mid-reset are
     // replayed afterward via the eventPendingAfterFilterReset flag to ensure all updates are
     // eventually applied to the shown data.
-    const filterResetPromise = this.#debouncedFilterReset().catch(ignoreDebounceCancelled);
+    const filterResetPromise = run().catch(ignoreDebounceCancelled);
     this.#filterResetInFlight = filterResetPromise;
     await this.#filterResetInFlight;
     if (this.#filterResetInFlight === filterResetPromise) {
@@ -148,6 +152,8 @@ export class EntryLoaderService {
 
   async #executeReset(isQuiet: boolean): Promise<void> {
     const gen = this.#generation;
+    const resetId = ++this.#latestReset;
+    const isCurrent = () => gen === this.#generation && resetId === this.#latestReset;
     // Quiet (event) resets refresh what the user is looking at. Filter resets start the list
     // from the top, so batch 0 is what will be shown first: fetching it together with the count
     // means the first rows render as soon as the reset completes (straight from the cache, without
@@ -163,7 +169,7 @@ export class EntryLoaderService {
           : Promise.resolve([]),
       ]);
 
-      if (gen !== this.#generation) return;
+      if (!isCurrent()) return;
 
       this.#cache.clear();
       if (entries.length > 0) {
@@ -174,11 +180,12 @@ export class EntryLoaderService {
       this.error = undefined;
       success = true;
     } catch (e) {
-      if (gen !== this.#generation) return;
+      if (!isCurrent()) return;
       this.error = e instanceof Error ? e : new Error(String(e));
     } finally {
-      if (gen === this.#generation) {
-        if (!isQuiet) {
+      if (isCurrent()) {
+        // A quiet reset leaves loading alone while a filter reset is pending: that one will clear it.
+        if (!isQuiet || !this.#filterResetInFlight) {
           this.loading = false;
         }
         if (success) {

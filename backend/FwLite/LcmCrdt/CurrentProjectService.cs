@@ -70,7 +70,11 @@ public class CurrentProjectService(
         _project = null;
     }
 
-    public async ValueTask<ProjectData> SetupProjectContext(CrdtProject project)
+    /// <param name="cancellationToken">
+    /// Cancels the migration check, which runs once per process and is shared by every caller that opens the project
+    /// while it runs: only pass a token that is cancelled when the app is shutting down.
+    /// </param>
+    public async ValueTask<ProjectData> SetupProjectContext(CrdtProject project, CancellationToken cancellationToken = default)
     {
         using var activity = LcmCrdtActivitySource.Value.StartActivity();
         activity?.SetTag("app.project_code", project.Name);
@@ -78,7 +82,7 @@ public class CurrentProjectService(
             throw new InvalidOperationException($"Cannot setup project context for '{project.Name}' when already in context of project '{_project.Name}'");
         _project = project;
         //migrate will only execute once with a static which tracks if we've already migrated
-        await MigrateDb();
+        await MigrateDb(cancellationToken);
         return await RefreshProjectData();
     }
 
@@ -93,7 +97,7 @@ public class CurrentProjectService(
     }
 
     private static readonly ConcurrentDictionary<string, Lazy<Task>> MigrationTasks = [];
-    private Task MigrateDb()
+    private Task MigrateDb(CancellationToken cancellationToken)
     {
         //ensure we only execute migrations once, this avoids race conditions, as well as doing duplicate work on startup
         //design based on https://andrewlock.net/making-getoradd-on-concurrentdictionary-thread-safe-using-lazy/
@@ -105,7 +109,9 @@ public class CurrentProjectService(
             try
             {
                 await using var dbContext = await DbContextFactory.CreateDbContextAsync();
-                await dbContext.Database.MigrateAsync();
+                // Cancelling makes EF stop at the next statement and release its migration lock row, which would
+                // otherwise stay committed and make every later migration of this project wait forever.
+                await dbContext.Database.MigrateAsync(cancellationToken);
                 await ReconcileModelVersions();
 
                 if (EntrySearchServiceFactory is not null)
