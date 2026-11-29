@@ -54,7 +54,6 @@ public static class FwLiteSharedKernel
         services.AddSingleton<IHostedService, AnalyticsIdentityListener>();
         services.AddSingleton<IHostedService, AppLaunchTracker>();
         services.AddSingleton<ILoggerProvider, AnalyticsErrorLoggerProvider>();
-        services.AddSingleton<IHostedService, ProjectWarmupService>();
         services.AddAuthHelpers(environment);
         services.AddLcmCrdtClient();
         services.AddLogging();
@@ -105,6 +104,7 @@ public static class FwLiteSharedKernel
         services.AddSingleton<ILocalAuthorProvider, PreferencesLocalAuthorProvider>();
         services.AddScoped<ProjectServicesProvider>();
         services.AddSingleton<StartupProjectWarmup>();
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<StartupProjectWarmup>());
         services.AddScoped<IServerHttpClientProvider, LexboxOauthServerClientProvider>();
         services.AddSingleton<LexboxProjectChangeListener>();
         services.AddSingleton<LexboxProjectService>();

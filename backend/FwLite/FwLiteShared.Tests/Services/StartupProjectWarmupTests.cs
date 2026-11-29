@@ -2,7 +2,7 @@ using FwLiteShared.Services;
 
 namespace FwLiteShared.Tests.Services;
 
-public class ProjectWarmupServiceTests
+public class StartupProjectWarmupTests
 {
     [Theory]
     [InlineData("/project/sena-3/browse", "sena-3")]
@@ -16,6 +16,6 @@ public class ProjectWarmupServiceTests
     [InlineData(null, null)]
     public void ProjectCodeFromUrl(string? url, string? expected)
     {
-        ProjectWarmupService.ProjectCodeFromUrl(url).Should().Be(expected);
+        StartupProjectWarmup.ProjectCodeFromUrl(url).Should().Be(expected);
     }
 }

@@ -22,7 +22,7 @@ namespace LcmCrdt.CompiledModel
                 "MiniLcm.Models.WritingSystem",
                 typeof(WritingSystem),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 12,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -66,6 +66,13 @@ namespace LcmCrdt.CompiledModel
                 propertyInfo: typeof(WritingSystem).GetProperty("Font", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(WritingSystem).GetField("<Font>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
+            var icuCollationRules = runtimeEntityType.AddProperty(
+                "IcuCollationRules",
+                typeof(string),
+                propertyInfo: typeof(WritingSystem).GetProperty("IcuCollationRules", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(WritingSystem).GetField("<IcuCollationRules>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
             var name = runtimeEntityType.AddProperty(
                 "Name",
                 typeof(string),
@@ -82,6 +89,13 @@ namespace LcmCrdt.CompiledModel
             var snapshotId = runtimeEntityType.AddProperty(
                 "SnapshotId",
                 typeof(Guid?),
+                nullable: true);
+
+            var systemCollationLocale = runtimeEntityType.AddProperty(
+                "SystemCollationLocale",
+                typeof(string),
+                propertyInfo: typeof(WritingSystem).GetProperty("SystemCollationLocale", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(WritingSystem).GetField("<SystemCollationLocale>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var type = runtimeEntityType.AddProperty(

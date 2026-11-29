@@ -24,7 +24,7 @@ namespace LcmCrdt.CompiledModel
                 "SIL.Harmony.Core.ChangeEntity<SIL.Harmony.Changes.IChange>",
                 typeof(ChangeEntity<IChange>),
                 baseEntityType,
-                propertyCount: 4,
+                propertyCount: 5,
                 foreignKeyCount: 1,
                 keyCount: 1);
 
@@ -43,6 +43,15 @@ namespace LcmCrdt.CompiledModel
                 fieldInfo: typeof(ChangeEntity<IChange>).GetField("<Index>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 sentinel: 0);
+
+            var authoredModelVersion = runtimeEntityType.AddProperty(
+                "AuthoredModelVersion",
+                typeof(int),
+                propertyInfo: typeof(ChangeEntity<IChange>).GetProperty("AuthoredModelVersion", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(ChangeEntity<IChange>).GetField("<AuthoredModelVersion>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                valueGenerated: ValueGenerated.OnAdd,
+                sentinel: 0);
+            authoredModelVersion.AddAnnotation("Relational:DefaultValue", 0);
 
             var change = runtimeEntityType.AddProperty(
                 "Change",

@@ -209,7 +209,25 @@ public partial class CompiledModelTests : IAsyncLifetime
             });
         // we pass the model explicitly with UseModel (see LcmCrdtKernel.ConfigureDbOptions), so it can be turned off
         foreach (var file in Directory.GetFiles(outputDir, "*AssemblyAttributes.cs")) File.Delete(file);
+        // The scaffolder stores a converted property's sentinel as its provider value and converts it back when the
+        // model loads. MediaUri doesn't survive that: default(MediaUri) has a null Authority, which comes back as "".
+        // So pass default(MediaUri) as the sentinel directly, like the runtime model has it.
+        foreach (var file in Directory.GetFiles(outputDir, "*.cs"))
+        {
+            var source = File.ReadAllText(file);
+            var fixedSource = MediaUriSentinelRegex().Replace(source, "");
+            if (fixedSource == source) continue;
+            fixedSource = MediaUriAddPropertyRegex().Replace(fixedSource, "$1,\n                sentinel: default(MediaUri));");
+            File.WriteAllText(file, fixedSource);
+        }
     }
+
+    [GeneratedRegex("""^ *\w+\.SetSentinelFromProviderValue\("sil-media:[^"]*"\);\r?\n""", RegexOptions.Multiline)]
+    private static partial Regex MediaUriSentinelRegex();
+
+    // the AddProperty call of a MediaUri property, up to its closing ");"
+    [GeneratedRegex("""(AddProperty\(\s*"\w+",\s*typeof\(MediaUri\),[^;]*?)\);""")]
+    private static partial Regex MediaUriAddPropertyRegex();
 
     // The model id is a new random guid on every generation
     private static string Normalize(string source) =>

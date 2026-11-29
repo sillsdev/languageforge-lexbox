@@ -22,7 +22,7 @@ namespace LcmCrdt.CompiledModel
                 "SIL.Harmony.Commit",
                 typeof(Commit),
                 baseEntityType,
-                propertyCount: 5,
+                propertyCount: 6,
                 complexPropertyCount: 1,
                 navigationCount: 2,
                 keyCount: 1);
@@ -48,6 +48,13 @@ namespace LcmCrdt.CompiledModel
                 typeof(string),
                 propertyInfo: typeof(Commit).GetProperty("Hash", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Commit).GetField("<Hash>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var isSnapshotCheckpoint = runtimeEntityType.AddProperty(
+                "IsSnapshotCheckpoint",
+                typeof(bool),
+                propertyInfo: typeof(Commit).GetProperty("IsSnapshotCheckpoint", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Commit).GetField("<IsSnapshotCheckpoint>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: false);
 
             var metadata = runtimeEntityType.AddProperty(
                 "Metadata",
@@ -117,7 +124,7 @@ namespace LcmCrdt.CompiledModel
 
         public static void CreateAnnotations(RuntimeEntityType runtimeEntityType)
         {
-            runtimeEntityType.AddAnnotation("CustomIndex:CompositeIndexes", "[{\"paths\":[\"HybridDateTime.DateTime\",\"HybridDateTime.Counter\",\"Id\"],\"unique\":false,\"name\":\"IX_Commits_DateTime_Counter_Id\"}]");
+            runtimeEntityType.AddAnnotation("CustomIndex:CompositeIndexes", "[{\"paths\":[\"HybridDateTime.DateTime\",\"HybridDateTime.Counter\",\"Id\"],\"unique\":false,\"name\":\"IX_Commits_DateTime_Counter_Id\"},{\"paths\":[\"HybridDateTime.DateTime\",\"HybridDateTime.Counter\",\"Id\"],\"unique\":false,\"filter\":\"\\u0022IsSnapshotCheckpoint\\u0022\",\"name\":\"IX_Commits_Checkpoint\"}]");
             runtimeEntityType.AddAnnotation("Relational:FunctionName", null);
             runtimeEntityType.AddAnnotation("Relational:Schema", null);
             runtimeEntityType.AddAnnotation("Relational:SqlQuery", null);

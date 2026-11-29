@@ -11,7 +11,7 @@ namespace LcmCrdt.CompiledModel
     public partial class LcmCrdtDbContextModel
     {
         private LcmCrdtDbContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("c6ba8de2-b41e-4b9a-8b6d-d4328662cc92"), entityTypeCount: 21)
+            : base(skipDetectChanges: false, modelId: new Guid("bf76fc87-c862-4992-8f5e-2ead704c2af1"), entityTypeCount: 23)
         {
         }
 
@@ -28,6 +28,7 @@ namespace LcmCrdt.CompiledModel
             var exampleSentence = ExampleSentenceEntityType.Create(this);
             var morphType = MorphTypeEntityType.Create(this);
             var partOfSpeech = PartOfSpeechEntityType.Create(this);
+            var plugin = PluginEntityType.Create(this);
             var publication = PublicationEntityType.Create(this);
             var semanticDomain = SemanticDomainEntityType.Create(this);
             var sense = SenseEntityType.Create(this);
@@ -35,6 +36,7 @@ namespace LcmCrdt.CompiledModel
             var writingSystem = WritingSystemEntityType.Create(this);
             var commit = CommitEntityType.Create(this);
             var changeEntity = ChangeEntityEntityType.Create(this);
+            var localStateEntry = LocalStateEntryEntityType.Create(this);
             var objectSnapshot = ObjectSnapshotEntityType.Create(this);
             var localResource = LocalResourceEntityType.Create(this);
             var remoteResource = RemoteResourceEntityType.Create(this);
@@ -51,6 +53,7 @@ namespace LcmCrdt.CompiledModel
             ExampleSentenceEntityType.CreateForeignKey2(exampleSentence, objectSnapshot);
             MorphTypeEntityType.CreateForeignKey1(morphType, objectSnapshot);
             PartOfSpeechEntityType.CreateForeignKey1(partOfSpeech, objectSnapshot);
+            PluginEntityType.CreateForeignKey1(plugin, objectSnapshot);
             PublicationEntityType.CreateForeignKey1(publication, objectSnapshot);
             SemanticDomainEntityType.CreateForeignKey1(semanticDomain, objectSnapshot);
             SenseEntityType.CreateForeignKey1(sense, entry);
@@ -74,6 +77,7 @@ namespace LcmCrdt.CompiledModel
             ExampleSentenceEntityType.CreateAnnotations(exampleSentence);
             MorphTypeEntityType.CreateAnnotations(morphType);
             PartOfSpeechEntityType.CreateAnnotations(partOfSpeech);
+            PluginEntityType.CreateAnnotations(plugin);
             PublicationEntityType.CreateAnnotations(publication);
             SemanticDomainEntityType.CreateAnnotations(semanticDomain);
             SenseEntityType.CreateAnnotations(sense);
@@ -81,11 +85,12 @@ namespace LcmCrdt.CompiledModel
             WritingSystemEntityType.CreateAnnotations(writingSystem);
             CommitEntityType.CreateAnnotations(commit);
             ChangeEntityEntityType.CreateAnnotations(changeEntity);
+            LocalStateEntryEntityType.CreateAnnotations(localStateEntry);
             ObjectSnapshotEntityType.CreateAnnotations(objectSnapshot);
             LocalResourceEntityType.CreateAnnotations(localResource);
             RemoteResourceEntityType.CreateAnnotations(remoteResource);
 
-            AddAnnotation("ProductVersion", "10.0.8");
+            AddAnnotation("ProductVersion", "10.0.13");
         }
     }
 }
