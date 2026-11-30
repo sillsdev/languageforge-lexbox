@@ -37,7 +37,7 @@ public class FilteringTests
     [InlineData("9")]
     public void SearchFilter_CompiledFilter_ShouldReturnSameResults(string query)
     {
-        var expected = Filtering.SearchFilter(_entries.AsQueryable(), _morphTypes, query).ToList();
+        var expected = Filtering.SearchFilter(_entries.AsQueryable(), _morphTypes, query, false).ToList();
 
         var actual = _entries.Where(Filtering.CompiledFilter(query, "en", null)).ToList();
 
@@ -54,7 +54,7 @@ public class FilteringTests
         WritingSystemId ws = "en";
 
         var expected = Filtering.SearchFilter(
-                _entries.AsQueryable().WhereExemplar(ws, exemplar), _morphTypes, query)
+                _entries.AsQueryable().WhereExemplar(ws, exemplar), _morphTypes, query, false)
             .ToList();
 
         var actual = _entries.Where(Filtering.CompiledFilter(query, ws, exemplar)).ToList();
