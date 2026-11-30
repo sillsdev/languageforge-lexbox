@@ -1,7 +1,3 @@
-using System.Linq.Expressions;
-using LcmCrdt.FullTextSearch;
-using LinqToDB;
-using LinqToDB.DataProvider.SQLite;
 
 namespace LcmCrdt.Data;
 
@@ -15,7 +11,7 @@ public static class Filtering
         return query.Where(e => e.Headword(ws).StartsWith(exemplar));
     }
 
-    public static IQueryable<Entry> SearchFilter(IQueryable<Entry> entries, IQueryable<MorphType> morphTypes, string query, bool matchDiacritics = false)
+    public static IQueryable<Entry> SearchFilter(IQueryable<Entry> entries, IQueryable<MorphType> morphTypes, string query, bool matchDiacritics)
     {
         return from entry in entries
                join mt in morphTypes on entry.MorphType equals mt.Kind into mtGroup
@@ -24,18 +20,6 @@ public static class Filtering
                      || entry.LexemeForm.SearchValue(query, matchDiacritics)
                      || entry.Senses.Any(s => s.Gloss.SearchValue(query, matchDiacritics))
                select entry;
-    }
-
-    public static Expression<Func<Entry, bool>> FtsFilter(string query, IQueryable<EntrySearchRecord>
-        queryableEntrySearch)
-    {
-        return e => queryableEntrySearch
-                        .Where(fts => Sql.Ext.SQLite().Match(fts, query))
-                        .Select(fts => fts.Id)
-                        .Contains(e.Id) &&
-                    (e.LexemeForm.SearchValue(query, false)
-                     || e.CitationForm.SearchValue(query, false)
-                     || e.Senses.Any(s => s.Gloss.SearchValue(query, false)));
     }
 
     public static Func<Entry, bool> CompiledFilter(string? query, WritingSystemId ws, string? exemplar)

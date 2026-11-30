@@ -546,6 +546,9 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [InlineData("Ãp", "ãpple")]
     [InlineData("ap", "Ãpple")]
     [InlineData("app", "Ãpple")]//crdt fts only kicks in at 3 chars
+    [InlineData("Ã", "A")]
+    [InlineData("É", "È")]
+    [InlineData("báná", "bana")]
     [InlineData("й", "й")] // D, C
     [InlineData("й", "й")] // C, D
     [InlineData("й", "й", true)] // C, C
@@ -568,9 +571,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [Theory]
     [InlineData("a", "b")]
     [InlineData("ab", "b")]
-    [InlineData("Ã", "A")] // Accented should not match base
     [InlineData("apple", "orange")] // Completely different words
-    [InlineData("É", "È")] // Different accents
     public async Task NegativeMatches(string searchTerm, string word)
     {
         await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = word } });
@@ -589,6 +590,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [InlineData("bana", "báná", false)]
     [InlineData("báná", "báná", true)]
     [InlineData("báná", "bàná", false)]
+    [InlineData("báná", "bana", false)]
     public async Task MatchDiacritics(string searchTerm, string word, bool shouldMatch)
     {
         var entry = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = word } });

@@ -103,8 +103,7 @@ public record IndexQueryOptions(
 }
 
 /// <param name="MatchDiacritics">
-/// When false, a search without diacritics also matches text with them ("a" finds "á").
-/// A search that contains diacritics always matches them exactly.
+/// When false, diacritics are ignored ("a" finds "á" and "á" finds "a").
 /// </param>
 public record FilterQueryOptions(
     ExemplarOptions? Exemplar = null,

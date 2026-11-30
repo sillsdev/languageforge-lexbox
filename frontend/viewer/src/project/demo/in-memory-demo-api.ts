@@ -60,7 +60,6 @@ import type {ICommentThread} from '$lib/dotnet-types/generated-types/MiniLcm/Mod
 import type {IUserComment} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IUserComment';
 import type {SubjectType} from '$lib/dotnet-types/generated-types/MiniLcm/Models/SubjectType';
 import type {ThreadStatus} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ThreadStatus';
-import {hasDiacritic} from '$lib/utils/diacritics';
 
 function pickWs(ws: string, defaultWs: string): string {
   return ws === 'default' ? defaultWs : ws;
@@ -500,11 +499,9 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
   }
 
   private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
-    // mirrors the backend: diacritics are ignored unless asked for or the query contains them
-    const ignoreDiacritics = !matchDiacritics && !hasDiacritic(query);
     function fold(value: string) {
       const lower = value.normalize('NFD').toLowerCase();
-      return ignoreDiacritics ? lower.replace(/\p{Mn}/gu, '') : lower;
+      return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
     }
     const foldedQuery = fold(query);
     // "cafe" must not match the start of "café": a match can't end just before a combining mark

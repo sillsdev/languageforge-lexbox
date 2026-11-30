@@ -5353,8 +5353,8 @@ msgstr "What would you like to see here?"
 
 #. Help text under the "Match diacritics exactly" switch. You may replace the example letters with ones that fit your language.
 #: src/project/browse/SearchFilter.svelte
-msgid "When off, a also finds á, à and ã."
-msgstr "When off, a also finds á, à and ã."
+msgid "When off, a, á, à and ã count as the same letter."
+msgstr "When off, a, á, à and ã count as the same letter."
 
 #. External link button text for help
 #: src/home/Server.svelte

@@ -960,7 +960,7 @@ public class FwDataMiniLcmApi(
     public Task<int> CountEntries(string? query = null, FilterQueryOptions? options = null)
     {
         if (options?.HasFilter == true || query?.Length is > 0)
-            return Task.FromResult(GetLexEntries(EntrySearchPredicate(query, options?.MatchDiacritics ?? false), options).Count());
+            return Task.FromResult(GetLexEntries(EntrySearchPredicate(query, options), options).Count());
         return Task.FromResult(EntriesRepository.Count);
     }
 
@@ -1071,13 +1071,14 @@ public class FwDataMiniLcmApi(
 
     public IAsyncEnumerable<Entry> SearchEntries(string query, QueryOptions? options = null)
     {
-        var entries = GetEntries(EntrySearchPredicate(query, options?.MatchDiacritics ?? false), options, query);
+        var entries = GetEntries(EntrySearchPredicate(query, options), options, query);
         return entries;
     }
 
-    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, bool matchDiacritics)
+    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, FilterQueryOptions? options)
     {
         if (string.IsNullOrEmpty(query)) return null;
+        var matchDiacritics = options?.MatchDiacritics ?? false;
         return entry => entry.SearchHeadWord(query, matchDiacritics) || // CitationForm.SearchValue would be redundant
                         entry.LexemeFormOA?.Form.SearchValue(entry.Cache, query, matchDiacritics) is true ||
                         entry.AllSenses.Any(s => s.Gloss.SearchValue(entry.Cache, query, matchDiacritics));
@@ -1091,7 +1092,7 @@ public class FwDataMiniLcmApi(
 
     public Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
-        var predicate = EntrySearchPredicate(query, options?.MatchDiacritics ?? false);
+        var predicate = EntrySearchPredicate(query, options);
         var entries = GetFilteredAndSortedEntries(predicate, options, options?.Order ?? SortOptions.Default, query);
 
         var rowIndex = 0;

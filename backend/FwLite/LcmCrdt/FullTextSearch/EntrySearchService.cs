@@ -30,7 +30,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     //linq2db table
     private ITable<EntrySearchRecord> EntrySearchRecordsTable => dbContext.GetTable<EntrySearchRecord>();
 
-    public IQueryable<Entry> Filter(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics = false)
+    public IQueryable<Entry> Filter(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics)
     {
         return FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics).Select(t => t.Entry);
     }
@@ -45,7 +45,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         string query,
         WritingSystemId wsId,
         MorphType[] morphTypes,
-        bool matchDiacritics = false)
+        bool matchDiacritics)
     {
         var morphTypeTable = dbContext.GetTable<MorphType>();
         var filtered = FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics);

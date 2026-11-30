@@ -4,6 +4,7 @@ using System.Text;
 using LinqToDB.Interceptors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using StringExtensions = MiniLcm.Culture.StringExtensions;
 
 namespace LcmCrdt.Data;
 
@@ -65,7 +66,7 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
                 Span<char> search = stackalloc char[Encoding.UTF8.GetCharCount(value)];
                 Encoding.UTF8.GetChars(str, source);
                 Encoding.UTF8.GetChars(value, search);
-                var options = DiacriticMatchOptions(search, matchDiacritics);
+                var options = StringExtensions.DiacriticMatchOptions(matchDiacritics);
                 return CultureInfo.InvariantCulture.CompareInfo.IndexOf(source, search, options) >= 0;
             });
 
@@ -78,22 +79,8 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
                 Span<char> search = stackalloc char[Encoding.UTF8.GetCharCount(value)];
                 Encoding.UTF8.GetChars(str, source);
                 Encoding.UTF8.GetChars(value, search);
-                var options = DiacriticMatchOptions(search, matchDiacritics);
+                var options = StringExtensions.DiacriticMatchOptions(matchDiacritics);
                 return CultureInfo.InvariantCulture.CompareInfo.IsPrefix(source, search, options);
             });
-    }
-
-    private static CompareOptions DiacriticMatchOptions(in ReadOnlySpan<char> search, bool matchDiacritics)
-    {
-        return matchDiacritics || ContainsDiacritic(search)
-            ? CompareOptions.IgnoreCase
-            : CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
-    }
-
-    private static bool ContainsDiacritic(in ReadOnlySpan<char> value)
-    {
-        //todo we could maybe get rid of this normalization step if the text is already normalized
-        //that would mean we could just iterate the value here rather than creating a new string
-        return MiniLcm.Culture.StringExtensions.ContainsDiacritic(new string(value));
     }
 }
