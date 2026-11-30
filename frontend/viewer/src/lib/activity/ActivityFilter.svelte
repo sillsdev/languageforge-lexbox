@@ -100,7 +100,7 @@
     <SidebarTrigger icon="i-mdi-menu" class="aspect-square p-0 shrink-0" />
 
     <Select.Root type="multiple" value={authorSelectValue} onValueChange={onAuthorValueChange}>
-      <Select.Trigger class="w-32 max-w-full grow">
+      <Select.Trigger multiple class="w-32 max-w-full grow">
         {#if isAllFilterSelection(filters.authorFilterKeys, authorKeys)}
           {$t`All authors`}
         {:else if filters.authorFilterKeys.length === 0}
@@ -129,7 +129,7 @@
     </Select.Root>
 
     <Select.Root type="multiple" value={changeTypeSelectValue} onValueChange={onChangeTypeValueChange}>
-      <Select.Trigger class="w-44 max-w-full grow">
+      <Select.Trigger multiple class="w-44 max-w-full grow">
         {#if isAllFilterSelection(filters.changeTypeFilterKeys, changeTypeKeys)}
           {$t`All activity types`}
         {:else if filters.changeTypeFilterKeys.length === 0}

@@ -47,6 +47,10 @@ public static class SqlHelpers
     [Sql.Expression(CustomSqliteFunctionInterceptor.StartsWithFunction + "({0}, {1}, {2})")]
     public static bool StartsWithIgnoreCaseAccents(string s, string search, bool matchDiacritics) => s.StartsWithDiacriticMatch(search, matchDiacritics);
 
+    [Sql.Expression(CustomSqliteFunctionInterceptor.HeadwordMatchRankFunction + "({0}, {1}, {2})")]
+    public static int HeadwordMatchRank(string? s, string? search, bool matchDiacritics) =>
+        s is null || search is null ? StringExtensions.NoHeadwordMatch : StringExtensions.HeadwordMatchRank(s, search, matchDiacritics);
+
     [Sql.Expression("({0} || {1} || {2})", PreferServerSide = true)]
     public static string ConcatTokens(string leading, string value, string trailing) => leading + value + trailing;
 }

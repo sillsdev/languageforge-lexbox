@@ -549,6 +549,8 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [InlineData("Ã", "A")]
     [InlineData("É", "È")]
     [InlineData("báná", "bana")]
+    [InlineData("b̀a", "b̀a", true)] // no precomposed b̀, so 3 chars in NFC but only 2 letters for fts
+    [InlineData("한글", "한글자")] // 2 syllables but 6 jamo in NFD
     [InlineData("й", "й")] // D, C
     [InlineData("й", "й")] // C, D
     [InlineData("й", "й", true)] // C, C
@@ -616,7 +618,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [InlineData("ta")]//non fts search
     public async Task MatchDiacritics_SearchRelevanceOrder(string searchTerm)
     {
-        // the gloss keeps tán in the exact results, so only its headword rank changes
+        // with MatchDiacritics, tán's headword doesn't match "tan" at all; only its gloss keeps it in the results, below headword matches
         var tán = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "tán" }, Senses = [new Sense { Gloss = { ["en"] = searchTerm } }] });
         var matan = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "matan" } });
         Guid[] ids = [tán.Id, matan.Id];
@@ -628,6 +630,15 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         var exact = await Api.SearchEntries(searchTerm, new(new(SortField.SearchRelevance), MatchDiacritics: true))
             .Where(e => ids.Contains(e.Id)).Select(e => e.Id).ToArrayAsync();
         exact.Should().Equal(matan.Id, tán.Id);
+    }
+
+    [Fact]
+    public async Task CanSearchTextLongerThanTheStackBuffer()
+    {
+        var gloss = new string('x', 2000) + "nééle";
+        var entry = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "long" }, Senses = [new Sense { Gloss = { ["en"] = gloss } }] });
+        var ids = await Api.SearchEntries("neele").Select(e => e.Id).ToArrayAsync();
+        ids.Should().Contain(entry.Id);
     }
 
     [Theory]

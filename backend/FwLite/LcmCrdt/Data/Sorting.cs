@@ -49,10 +49,7 @@ public static class Sorting
                 join mt in morphTypes on e.MorphType equals mt.Kind into mtGroup
                 from mt in mtGroup.DefaultIfEmpty()
                 orderby
-                    !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics) descending,
-                    !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true) descending,
-                    !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics) descending,
-                    !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true) descending,
+                    SqlHelpers.HeadwordMatchRank(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query, matchDiacritics),
                     e.Headword(order.WritingSystem).Length,
                     e.Headword(order.WritingSystem).CollateUnicode(order.WritingSystem),
                     mt != null ? mt.SecondaryOrder : stemOrder.FirstOrDefault(),
@@ -67,10 +64,7 @@ public static class Sorting
                 join mt in morphTypes on e.MorphType equals mt.Kind into mtGroup
                 from mt in mtGroup.DefaultIfEmpty()
                 orderby
-                    !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics),
-                    !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true),
-                    !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics),
-                    !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true),
+                    SqlHelpers.HeadwordMatchRank(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query, matchDiacritics) descending,
                     e.Headword(order.WritingSystem).Length descending,
                     e.Headword(order.WritingSystem).CollateUnicode(order.WritingSystem) descending,
                     (mt != null ? mt.SecondaryOrder : stemOrder.FirstOrDefault()) descending,

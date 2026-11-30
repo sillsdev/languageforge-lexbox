@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using LcmCrdt.Data;
 using LinqToDB;
@@ -141,7 +142,9 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         return $"\"{query.Replace("\"", "\"\"")}\"";
     }
 
-    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormC).Length >= 3;
+    // the fts tokenizer drops combining diacritics, so they don't count toward its 3 char trigram minimum
+    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormC).EnumerateRunes()
+        .Count(r => Rune.GetUnicodeCategory(r) != UnicodeCategory.NonSpacingMark) >= 3;
 
     public static string? Best(MultiString ms, WritingSystem[] wss, WritingSystemType type)
     {

@@ -37,15 +37,14 @@ internal static class Sorting
         var projected = entries.Select(e => (
             Entry: e,
             Headword: e.LexEntryHeadword(sortWsHandle, applyMorphTokens: false),
-            HeadwordWithTokens: e.LexEntryHeadword(sortWsHandle, applyMorphTokens: true)
+            Rank: e.LexEntryHeadword(sortWsHandle, applyMorphTokens: true) is { } headwordWithTokens && !string.IsNullOrEmpty(query)
+                ? StringExtensions.HeadwordMatchRank(headwordWithTokens, query, matchDiacritics)
+                : StringExtensions.NoHeadwordMatch
         ));
         if (order.Ascending)
         {
             return projected
-                .OrderByDescending(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.StartsWithDiacriticMatch(query!, matchDiacritics) ?? false))
-                .ThenByDescending(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.StartsWithDiacriticMatch(query!, true) ?? false))
-                .ThenByDescending(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.ContainsDiacriticMatch(query!, matchDiacritics) ?? false))
-                .ThenByDescending(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.ContainsDiacriticMatch(query!, true) ?? false))
+                .OrderBy(x => x.Rank)
                 .ThenBy(x => x.Headword?.Length ?? 0)
                 .ThenBy(x => x.Headword, headwordComparer)
                 .ThenBy(x => x.Entry.PrimaryMorphType?.SecondaryOrder ?? stemSecondaryOrder)
@@ -56,10 +55,7 @@ internal static class Sorting
         else
         {
             return projected
-                .OrderBy(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.StartsWithDiacriticMatch(query!, matchDiacritics) ?? false))
-                .ThenBy(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.StartsWithDiacriticMatch(query!, true) ?? false))
-                .ThenBy(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.ContainsDiacriticMatch(query!, matchDiacritics) ?? false))
-                .ThenBy(x => !string.IsNullOrEmpty(query) && (x.HeadwordWithTokens?.ContainsDiacriticMatch(query!, true) ?? false))
+                .OrderByDescending(x => x.Rank)
                 .ThenByDescending(x => x.Headword?.Length ?? 0)
                 .ThenByDescending(x => x.Headword, headwordComparer)
                 .ThenByDescending(x => x.Entry.PrimaryMorphType?.SecondaryOrder ?? stemSecondaryOrder)

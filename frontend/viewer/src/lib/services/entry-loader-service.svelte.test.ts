@@ -53,6 +53,7 @@ async function createService(allEntries: IEntry[], totalCount = allEntries.lengt
       search: () => '',
       sort: () => undefined,
       gridifyFilter: () => undefined,
+      matchDiacritics: () => false,
     }, BATCH_SIZE);
     return () => service.destroy();
   }));
@@ -243,6 +244,32 @@ describe('EntryLoaderService', () => {
       expect(service.totalCount).toBe(5);
     });
 
+    it('discards a superseded reset that finishes before the newer one', async () => {
+      const entries = makeEntries(200);
+      const {api, service} = await createService(entries, 100);
+
+      let resolveOldCount: (value: number) => void;
+      let resolveNewCount: (value: number) => void;
+      api.countEntries
+        .mockReturnValueOnce(new Promise<number>(r => { resolveOldCount = r; }))
+        .mockReturnValueOnce(new Promise<number>(r => { resolveNewCount = r; }));
+
+      const oldReset = service.reset();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+      const newReset = service.reset();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(3));
+
+      resolveOldCount!(50);
+      await oldReset;
+      expect(service.totalCount).toBe(100);
+      expect(service.loading).toBe(true);
+
+      resolveNewCount!(5);
+      await newReset;
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      expect(service.totalCount).toBe(5);
+    });
+
     it('discards stale batch when reset occurs during load', async () => {
       const entries = makeEntries(BATCH_SIZE, 'a');
       const {api, service} = await createService(entries, entries.length);
@@ -331,6 +358,7 @@ describe('EntryLoaderService', () => {
           search: () => search,
           sort: () => undefined,
           gridifyFilter: () => gridifyFilter,
+          matchDiacritics: () => false,
         }, BATCH_SIZE);
 
         search = 'test-search';
@@ -341,7 +369,7 @@ describe('EntryLoaderService', () => {
       await vi.waitFor(() => expect(service.loading).toBe(false));
 
       expect(api.countEntries).toHaveBeenCalledExactlyOnceWith(
-        'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}});
+        'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}, matchDiacritics: false});
     });
   });
 });
