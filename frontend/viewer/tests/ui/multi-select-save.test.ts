@@ -128,4 +128,28 @@ test.describe('Multi-select save', () => {
 
     await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Fruit']);
   });
+
+  // The demo api replaces the entry with `after`; the real one applies the diff from `before`.
+  test('unticking while the tick is still saving diffs against the saved tick', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsslow');
+    await page.evaluate(() => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const w = window as unknown as {saveBases: string[][]};
+      w.saveBases = [];
+      const updateEntry = api.updateEntry.bind(api);
+      api.updateEntry = async (before, after) => {
+        w.saveBases.push(before.senses[0].semanticDomains.map((d) => d.name['en'] ?? ''));
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return updateEntry(before, after);
+      };
+    });
+    await openDomainPicker(page, 'qmsslow');
+    const fruit = page.getByRole('option', {name: 'Fruit'});
+    await fruit.click();
+    await fruit.click();
+    await expect(fruit).toHaveAttribute('aria-checked', 'false');
+
+    await expect.poll(() => page.evaluate(() => (window as unknown as {saveBases: string[][]}).saveBases)).toEqual([[], ['Fruit']]);
+    await expect.poll(() => senseDomainNames(page, entryId)).toEqual([]);
+  });
 });
