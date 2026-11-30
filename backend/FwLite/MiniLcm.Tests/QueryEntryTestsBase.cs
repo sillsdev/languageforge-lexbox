@@ -630,6 +630,15 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         exact.Should().Equal(matan.Id, tán.Id);
     }
 
+    [Fact]
+    public async Task CanSearchTextLongerThanTheStackBuffer()
+    {
+        var gloss = new string('x', 2000) + "nééle";
+        var entry = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "long" }, Senses = [new Sense { Gloss = { ["en"] = gloss } }] });
+        var ids = await Api.SearchEntries("neele").Select(e => e.Id).ToArrayAsync();
+        ids.Should().Contain(entry.Id);
+    }
+
     [Theory]
     [InlineData("bá", "bana", "bána")]//non fts search
     [InlineData("ná", "bana", "baná")]//non fts search

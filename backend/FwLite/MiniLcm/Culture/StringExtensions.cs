@@ -30,6 +30,27 @@ public static class StringExtensions
         return compareInfo.IndexOf(source, value, options) >= 0;
     }
 
+    public const int NoHeadwordMatch = 5;
+
+    /// <summary>
+    /// Search relevance of a headword, lower is better: prefix matches before other matches, and
+    /// within each, exact diacritic matches first. One value so sorts need a single key.
+    /// </summary>
+    public static int HeadwordMatchRank(ReadOnlySpan<char> headword, ReadOnlySpan<char> search, bool matchDiacritics)
+    {
+        var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
+        var options = DiacriticMatchOptions(matchDiacritics);
+        var exact = DiacriticMatchOptions(true);
+        if (compareInfo.IsPrefix(headword, search, options))
+        {
+            if (matchDiacritics || compareInfo.IsPrefix(headword, search, exact)) return 0;
+            return compareInfo.IndexOf(headword, search, exact) >= 0 ? 1 : 2;
+        }
+        if (compareInfo.IndexOf(headword, search, options) >= 0)
+            return matchDiacritics || compareInfo.IndexOf(headword, search, exact) >= 0 ? 3 : 4;
+        return NoHeadwordMatch;
+    }
+
     public static CompareOptions DiacriticMatchOptions(bool matchDiacritics)
     {
         return matchDiacritics
