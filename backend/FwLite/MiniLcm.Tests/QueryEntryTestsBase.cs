@@ -616,7 +616,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [InlineData("ta")]//non fts search
     public async Task MatchDiacritics_SearchRelevanceOrder(string searchTerm)
     {
-        // the gloss keeps tán in the exact results, so only its headword rank changes
+        // with MatchDiacritics, tán's headword doesn't match "tan" at all; only its gloss keeps it in the results, below headword matches
         var tán = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "tán" }, Senses = [new Sense { Gloss = { ["en"] = searchTerm } }] });
         var matan = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "matan" } });
         Guid[] ids = [tán.Id, matan.Id];
