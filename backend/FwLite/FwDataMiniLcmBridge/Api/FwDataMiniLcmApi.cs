@@ -31,8 +31,10 @@ public class FwDataMiniLcmApi(
     ILogger<FwDataMiniLcmApi> logger,
     FwDataProject project,
     IMediaAdapter mediaAdapter,
-    IOptions<FwDataBridgeConfig> config) : IMiniLcmApi, IMiniLcmSaveApi
+    IOptions<FwDataBridgeConfig> config,
+    Action? onDispose = null) : IMiniLcmApi, IMiniLcmSaveApi
 {
+    private Action? _onDispose = onDispose;
     private FwDataBridgeConfig Config => config.Value;
     public const string AudioVisualFolder = "AudioVisual";
     public const string PicturesFolder = "Pictures";
@@ -74,9 +76,16 @@ public class FwDataMiniLcmApi(
 
     public void Dispose()
     {
-        if (onCloseSave && cacheLazy.IsValueCreated)
+        try
         {
-            Save();
+            if (onCloseSave && cacheLazy.IsValueCreated)
+            {
+                Save();
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _onDispose, null)?.Invoke();
         }
     }
 
