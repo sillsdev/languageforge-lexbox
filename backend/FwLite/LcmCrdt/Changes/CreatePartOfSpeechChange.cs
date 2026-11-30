@@ -14,7 +14,6 @@ public class CreatePartOfSpeechChange : CreateChange<PartOfSpeech>, ISelfNamedTy
     {
         Name = partOfSpeech.Name;
         Abbreviation = partOfSpeech.Abbreviation;
-        Description = partOfSpeech.Description;
         Predefined = partOfSpeech.Predefined;
     }
 
@@ -29,7 +28,6 @@ public class CreatePartOfSpeechChange : CreateChange<PartOfSpeech>, ISelfNamedTy
     public required MultiString Name { get; init; }
     public bool Predefined { get; init; }
     public MultiString Abbreviation { get; init; } = new();
-    public RichMultiString Description { get; init; } = new();
 
     public override ValueTask<PartOfSpeech> NewEntity(Commit commit, IChangeContext context)
     {
@@ -38,7 +36,6 @@ public class CreatePartOfSpeechChange : CreateChange<PartOfSpeech>, ISelfNamedTy
             Id = EntityId,
             Name = Name,
             Abbreviation = Abbreviation,
-            Description = Description,
             Predefined = Predefined
         });
     }

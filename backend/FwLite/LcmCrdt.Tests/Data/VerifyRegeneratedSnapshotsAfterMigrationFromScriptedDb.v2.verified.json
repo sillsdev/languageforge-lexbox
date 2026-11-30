@@ -414,7 +414,6 @@
           "en": "Adverb"
         },
         "Abbreviation": {},
-        "Description": {},
         "Predefined": true
       }
     },
@@ -695,7 +694,6 @@
             "en": "Adverb"
           },
           "Abbreviation": {},
-          "Description": {},
           "Predefined": true
         },
         "PartOfSpeechId": "Guid_36",

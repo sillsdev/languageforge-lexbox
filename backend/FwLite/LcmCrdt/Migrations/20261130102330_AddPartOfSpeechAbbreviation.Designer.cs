@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace LcmCrdt.Migrations
 {
     [DbContext(typeof(LcmCrdtDbContext))]
-    [Migration("20261128110417_AddPartOfSpeechAbbreviationAndDescription")]
-    partial class AddPartOfSpeechAbbreviationAndDescription
+    [Migration("20261130102330_AddPartOfSpeechAbbreviation")]
+    partial class AddPartOfSpeechAbbreviation
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -427,10 +427,6 @@ namespace LcmCrdt.Migrations
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("jsonb");
 
                     b.Property<string>("Name")
                         .IsRequired()

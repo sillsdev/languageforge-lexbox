@@ -2435,50 +2435,12 @@
   {
     "$type": "CreatePartOfSpeechChange",
     "Name": {
-      "yrl": "Brand",
-      "rbb": "online",
-      "jbw": "transmitting"
+      "zbt": "Road"
     },
-    "Predefined": true,
+    "Predefined": false,
     "Abbreviation": {
-      "mi": "Jordanian Dinar",
-      "slz": "Steel",
-      "kxx": "Digitized"
+      "dai": "hacking"
     },
-    "Description": {
-      "wdd": {
-        "Spans": [
-          {
-            "Text": "Tasty Metal Tuna",
-            "Ws": "odk",
-            "Bold": "On",
-            "FontSize": 1356161261,
-            "ForeColor": "#ADFF2F",
-            "Tags": [
-              "59d17923-3647-8949-3343-fe8cbb03fa28"
-            ]
-          }
-        ]
-      },
-      "cuv": {
-        "Spans": [
-          {
-            "Text": "National",
-            "Ws": "cuv",
-            "Tags": [
-              "04c45fc9-719f-49ef-85be-65ed46ae0e00"
-            ]
-          },
-          {
-            "Text": "action-items",
-            "Ws": "cuv",
-            "Tags": [
-              "d79ac168-35cd-4a23-80a8-33b88ddf3a96"
-            ]
-          }
-        ]
-      }
-    },
-    "EntityId": "862c84c2-5fc7-37a2-5afd-fd2fb6c56036"
+    "EntityId": "1f1565ad-525c-93ec-0c10-76433b9f9cf4"
   }
 ]

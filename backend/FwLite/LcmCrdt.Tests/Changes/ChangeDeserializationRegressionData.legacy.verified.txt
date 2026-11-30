@@ -1805,7 +1805,6 @@
       },
       "Predefined": true,
       "Abbreviation": {},
-      "Description": {},
       "EntityId": "6258cf11-4451-1362-a5a8-8cca65548880"
     }
   }

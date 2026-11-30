@@ -284,7 +284,6 @@
           "en": "Pronoun"
         },
         "Abbreviation": {},
-        "Description": {},
         "DeletedAt": null,
         "Predefined": true
       }
@@ -437,7 +436,6 @@
           "en": "Verb"
         },
         "Abbreviation": {},
-        "Description": {},
         "DeletedAt": null,
         "Predefined": true
       }
@@ -2144,7 +2142,6 @@
             "msn": "SQL"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -2462,7 +2459,6 @@
             "mxt": "TCP"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -2684,7 +2680,6 @@
             "zkh": "Parks"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -2959,7 +2954,6 @@
             "bsp": "application"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -3385,7 +3379,6 @@
             "hix": "International"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -3765,7 +3758,6 @@
             "ppu": "Iowa"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -4494,7 +4486,6 @@
             "msn": "SQL"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -5011,7 +5002,6 @@
             "dmf": "bypassing"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -5278,7 +5268,6 @@
             "nkx": "Home Loan Account"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -5513,7 +5502,6 @@
             "mxt": "TCP"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -5778,7 +5766,6 @@
             "xmo": "Incredible"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -6040,7 +6027,6 @@
             "zkh": "Parks"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -6306,7 +6292,6 @@
             "bpt": "multi-state"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -6622,7 +6607,6 @@
             "gbd": "Awesome Metal Bacon"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -6856,7 +6840,6 @@
             "bsp": "application"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -7288,7 +7271,6 @@
             "lvl": "Democratic People\u0027s Republic of Korea"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -7651,7 +7633,6 @@
             "hix": "International"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -7934,7 +7915,6 @@
             "mkf": "Home \u0026 Shoes"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -8166,7 +8146,6 @@
             "bwq": "Cambridgeshire"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -8526,7 +8505,6 @@
             "ppu": "Iowa"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -8901,7 +8879,6 @@
             "tk": "Montana"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -9372,7 +9349,6 @@
           "en": "Pronoun"
         },
         "Abbreviation": {},
-        "Description": {},
         "DeletedAt": null,
         "Predefined": true
       }
@@ -9406,7 +9382,6 @@
           "tno": "Plains"
         },
         "Abbreviation": {},
-        "Description": {},
         "DeletedAt": null,
         "Predefined": false
       }
@@ -9434,7 +9409,6 @@
           "en": "Verb"
         },
         "Abbreviation": {},
-        "Description": {},
         "DeletedAt": null,
         "Predefined": true
       }
@@ -9468,7 +9442,6 @@
           "pcg": "Harbors"
         },
         "Abbreviation": {},
-        "Description": {},
         "DeletedAt": null,
         "Predefined": false
       }
@@ -9798,7 +9771,6 @@
             "msn": "SQL"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -10164,7 +10136,6 @@
             "yai": "Baby \u0026 Clothing"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -10687,7 +10658,6 @@
             "dmf": "bypassing"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -11192,7 +11162,6 @@
             "mfn": "copy"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -11514,7 +11483,6 @@
             "nkx": "Home Loan Account"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -11980,7 +11948,6 @@
             "irn": "generating"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -12343,7 +12310,6 @@
             "mxt": "TCP"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -12900,7 +12866,6 @@
             "bub": "bottom-line"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -13306,7 +13271,6 @@
             "xmo": "Incredible"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -13744,7 +13708,6 @@
             "wja": "deploy"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -14126,7 +14089,6 @@
             "zkh": "Parks"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -14531,7 +14493,6 @@
             "wir": "open-source"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -14898,7 +14859,6 @@
             "bpt": "multi-state"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -15471,7 +15431,6 @@
             "krp": "Buckinghamshire"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -15916,7 +15875,6 @@
             "gbd": "Awesome Metal Bacon"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -16220,7 +16178,6 @@
             "ggb": "virtual"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -16554,7 +16511,6 @@
             "bsp": "application"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -16970,7 +16926,6 @@
             "klj": "North Dakota"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -17398,7 +17353,6 @@
             "lvl": "Democratic People\u0027s Republic of Korea"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -17858,7 +17812,6 @@
             "ghs": "invoice"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -18367,7 +18320,6 @@
             "hix": "International"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -18682,7 +18634,6 @@
             "iap": "Monaco"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -19062,7 +19013,6 @@
             "mkf": "Home \u0026 Shoes"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -19377,7 +19327,6 @@
             "atn": "Lek"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -19584,7 +19533,6 @@
             "bwq": "Cambridgeshire"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -20032,7 +19980,6 @@
             "vmd": "backing up"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -20546,7 +20493,6 @@
             "ppu": "Iowa"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -21121,7 +21067,6 @@
             "pbc": "Direct"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -21577,7 +21522,6 @@
             "tk": "Montana"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },
@@ -22034,7 +21978,6 @@
             "ztm": "Comoro Franc"
           },
           "Abbreviation": {},
-          "Description": {},
           "DeletedAt": null,
           "Predefined": false
         },

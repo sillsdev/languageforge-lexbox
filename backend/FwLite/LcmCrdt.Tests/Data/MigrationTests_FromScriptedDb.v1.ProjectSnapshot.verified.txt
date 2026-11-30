@@ -80,7 +80,6 @@
         "en": "Adverb"
       },
       "Abbreviation": {},
-      "Description": {},
       "DeletedAt": null,
       "Predefined": true
     }

@@ -1779,115 +1779,18 @@
     "$type": "MiniLcmCrdtAdapter",
     "Obj": {
       "$type": "PartOfSpeech",
-      "Id": "58d6097f-8f43-8002-1bac-c516fab7ddb3",
+      "Id": "f0386066-bfa3-efb7-0ab2-0e2be7232886",
       "Name": {
-        "swq": "sticky",
-        "xwg": "Track"
+        "ghh": "mobile",
+        "mvx": "red",
+        "tkz": "Bedfordshire",
+        "ykn": "Steel"
       },
       "Abbreviation": {
-        "knn": "Bedfordshire",
-        "wiu": "e-services",
-        "tk": "Tools, Computers \u0026 Automotive",
-        "gce": "invoice"
-      },
-      "Description": {
-        "vun": {
-          "Spans": [
-            {
-              "Text": "Global",
-              "Ws": "vun",
-              "Tags": [
-                "016cd677-2649-4edd-a0f3-a5ec50f68470"
-              ]
-            },
-            {
-              "Text": "firmware",
-              "Ws": "bas",
-              "Bold": "Off",
-              "FontSize": -1819190261,
-              "ForeColor": "#00000000",
-              "Tags": [
-                "f0bdd896-a351-0a07-85c6-3b6273ca3526"
-              ]
-            },
-            {
-              "Text": "Seychelles Rupee",
-              "Ws": "phm",
-              "Bold": "Off",
-              "FontSize": 1482766389,
-              "ForeColor": "#00000000",
-              "Tags": [
-                "af8840d2-5388-00ef-3e86-dca531b99390"
-              ]
-            }
-          ]
-        },
-        "srk": {
-          "Spans": [
-            {
-              "Text": "clicks-and-mortar",
-              "Ws": "srk",
-              "Tags": [
-                "1ae2af99-3184-4e53-80b4-7f02e6b7b110"
-              ]
-            },
-            {
-              "Text": "facilitate",
-              "Ws": "srk",
-              "Tags": [
-                "7749126f-2e52-4e10-9734-4ddf3b8364bb"
-              ]
-            },
-            {
-              "Text": "Personal Loan Account",
-              "Ws": "vmb",
-              "Bold": "Off",
-              "FontSize": 2119227137,
-              "ForeColor": "#0000FF",
-              "Tags": [
-                "b0ab286f-a588-9bdc-16b6-14b90b92a966"
-              ]
-            }
-          ]
-        },
-        "pbz": {
-          "Spans": [
-            {
-              "Text": "Shoal",
-              "Ws": "yul",
-              "Bold": "Invert",
-              "FontSize": -622559178,
-              "ForeColor": "#A52A2A",
-              "Tags": [
-                "a325b998-4a5d-6a6f-af43-af14b9ba2c25"
-              ]
-            },
-            {
-              "Text": "synthesizing",
-              "Ws": "pbz",
-              "Tags": [
-                "f634a29d-7b14-47e9-892d-9a9350ad90c3"
-              ]
-            },
-            {
-              "Text": "Electronics \u0026 Toys",
-              "Ws": "hi",
-              "Bold": "On",
-              "FontSize": 770029257,
-              "ForeColor": "#00000000",
-              "Tags": [
-                "5d1b4922-c7c7-21d4-9621-cccca4e0e5dd"
-              ]
-            },
-            {
-              "Text": "Small Plastic Pizza",
-              "Ws": "pbz",
-              "Tags": [
-                "e07f5ef7-811a-4347-b19f-26a82d128184"
-              ]
-            }
-          ]
-        }
+        "apv": "connect",
+        "hkk": "Beauty, Toys \u0026 Jewelery",
+        "kzn": "blue",
+        "pev": "driver"
       },
       "DeletedAt": null,
       "Predefined": false

@@ -35,7 +35,7 @@ public abstract class PartOfSpeechTestsBase : MiniLcmTestBase
     }
 
     [Fact]
-    public async Task CreatePartOfSpeech_RoundTripsAbbreviationAndDescription()
+    public async Task CreatePartOfSpeech_RoundTripsAbbreviation()
     {
         var id = Guid.NewGuid();
         var created = await Api.CreatePartOfSpeech(new PartOfSpeech
@@ -43,20 +43,17 @@ public abstract class PartOfSpeechTestsBase : MiniLcmTestBase
             Id = id,
             Name = { { "en", "Adjective" } },
             Abbreviation = { { "en", "adj" } },
-            Description = { { "en", new RichString("Modifies a noun") } },
         });
 
         created.Abbreviation["en"].Should().Be("adj");
-        created.Description["en"].GetPlainText().Should().Be("Modifies a noun");
 
         var fetched = await Api.GetPartOfSpeech(id);
         fetched.Should().NotBeNull();
         fetched!.Abbreviation["en"].Should().Be("adj");
-        fetched.Description["en"].GetPlainText().Should().Be("Modifies a noun");
     }
 
     [Fact]
-    public async Task UpdatePartOfSpeech_UpdatesAbbreviationAndDescription()
+    public async Task UpdatePartOfSpeech_UpdatesAbbreviation()
     {
         var before = await Api.CreatePartOfSpeech(new PartOfSpeech
         {
@@ -67,11 +64,9 @@ public abstract class PartOfSpeechTestsBase : MiniLcmTestBase
 
         var after = before.Copy();
         after.Abbreviation = new MultiString { { "en", "advb" } };
-        after.Description = new RichMultiString { { "en", new RichString("Modifies a verb") } };
 
         var updated = await Api.UpdatePartOfSpeech(before, after);
         updated.Abbreviation["en"].Should().Be("advb");
-        updated.Description["en"].GetPlainText().Should().Be("Modifies a verb");
     }
 
     [Fact]

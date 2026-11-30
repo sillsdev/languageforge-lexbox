@@ -167,8 +167,7 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
         {
             Id = Guid.NewGuid(),
             Name = { { "en", "test pos" } },
-            Abbreviation = { { "en", "tp" } },
-            Description = { { "en", new RichString("test pos description") } }
+            Abbreviation = { { "en", "tp" } }
         };
         var createPartOfSpeechChange = new CreatePartOfSpeechChange(partOfSpeech);
         yield return new ChangeWithDependencies(createPartOfSpeechChange);

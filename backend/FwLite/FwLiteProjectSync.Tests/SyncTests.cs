@@ -365,7 +365,7 @@ public class SyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task PartOfSpeechFieldsMissingFromCrdtAndSnapshotSyncFromFwdata()
+    public async Task PartOfSpeechAbbreviationMissingFromCrdtAndSnapshotSyncsFromFwdata()
     {
         var crdtApi = _fixture.CrdtApi;
         var fwdataApi = _fixture.FwDataApi;
@@ -375,11 +375,10 @@ public class SyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
             Id = new Guid("a8e41fd3-e343-4c7c-aa05-01ea3dd5cfb5"),
             Name = { { "en", "noun" } },
             Abbreviation = { { "en", "n" } },
-            Description = { { "en", new RichString("a thing") } },
             Predefined = true,
         };
         await fwdataApi.CreatePartOfSpeech(noun);
-        // Before CRDT had these fields, both CRDT and the stored snapshot held the part of speech without them
+        // Before CRDT had abbreviations, both CRDT and the stored snapshot held the part of speech without one
         await crdtApi.CreatePartOfSpeech(new PartOfSpeech { Id = noun.Id, Name = noun.Name, Predefined = true });
         var legacySnapshot = await _fixture.RegenerateAndGetSnapshot();
 

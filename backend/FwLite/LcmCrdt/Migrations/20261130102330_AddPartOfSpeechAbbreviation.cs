@@ -5,20 +5,13 @@
 namespace LcmCrdt.Migrations
 {
     /// <inheritdoc />
-    public partial class AddPartOfSpeechAbbreviationAndDescription : Migration
+    public partial class AddPartOfSpeechAbbreviation : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
                 name: "Abbreviation",
-                table: "PartOfSpeech",
-                type: "jsonb",
-                nullable: false,
-                defaultValueSql: "'{}'");
-
-            migrationBuilder.AddColumn<string>(
-                name: "Description",
                 table: "PartOfSpeech",
                 type: "jsonb",
                 nullable: false,
@@ -30,10 +23,6 @@ namespace LcmCrdt.Migrations
         {
             migrationBuilder.DropColumn(
                 name: "Abbreviation",
-                table: "PartOfSpeech");
-
-            migrationBuilder.DropColumn(
-                name: "Description",
                 table: "PartOfSpeech");
         }
     }

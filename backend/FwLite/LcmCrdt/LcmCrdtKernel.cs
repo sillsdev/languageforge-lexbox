@@ -532,7 +532,7 @@ public static class LcmCrdtKernel
                 .Change<CreatePluginChange>()
                 .Change<EditPluginChange>()
                 .Change<DeleteChange<Plugin>>())
-            .Add(3, "Part of speech abbreviation and description", v => v
+            .Add(3, "Part of speech abbreviation", v => v
                 .Change<CreatePartOfSpeechChange>()
                 .Change<JsonPatchChange<PartOfSpeech>>());
 
