@@ -36,7 +36,15 @@ public static class EfExtensions
         {
             //not database.BeginTransaction: that issues BEGIN IMMEDIATE, which takes the write lock
             var transaction = ((SqliteConnection)database.GetDbConnection()).BeginTransaction(deferred: true);
-            await database.UseTransactionAsync(transaction);
+            try
+            {
+                await database.UseTransactionAsync(transaction);
+            }
+            catch
+            {
+                await transaction.DisposeAsync();
+                throw;
+            }
             return new ReadTransaction(database, transaction);
         }
         catch
