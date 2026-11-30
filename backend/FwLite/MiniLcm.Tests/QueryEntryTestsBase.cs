@@ -550,6 +550,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [InlineData("É", "È")]
     [InlineData("báná", "bana")]
     [InlineData("b̀a", "b̀a", true)] // no precomposed b̀, so 3 chars in NFC but only 2 letters for fts
+    [InlineData("한글", "한글자")] // 2 syllables but 6 jamo in NFD
     [InlineData("й", "й")] // D, C
     [InlineData("й", "й")] // C, D
     [InlineData("й", "й", true)] // C, C

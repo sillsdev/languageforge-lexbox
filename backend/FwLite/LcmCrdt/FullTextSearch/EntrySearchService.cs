@@ -143,7 +143,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     }
 
     // the fts tokenizer drops combining diacritics, so they don't count toward its 3 char trigram minimum
-    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormD).EnumerateRunes()
+    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormC).EnumerateRunes()
         .Count(r => Rune.GetUnicodeCategory(r) != UnicodeCategory.NonSpacingMark) >= 3;
 
     public static string? Best(MultiString ms, WritingSystem[] wss, WritingSystemType type)
