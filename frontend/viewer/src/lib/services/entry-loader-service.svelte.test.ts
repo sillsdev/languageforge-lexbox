@@ -244,6 +244,32 @@ describe('EntryLoaderService', () => {
       expect(service.totalCount).toBe(5);
     });
 
+    it('discards a superseded reset that finishes before the newer one', async () => {
+      const entries = makeEntries(200);
+      const {api, service} = await createService(entries, 100);
+
+      let resolveOldCount: (value: number) => void;
+      let resolveNewCount: (value: number) => void;
+      api.countEntries
+        .mockReturnValueOnce(new Promise<number>(r => { resolveOldCount = r; }))
+        .mockReturnValueOnce(new Promise<number>(r => { resolveNewCount = r; }));
+
+      const oldReset = service.reset();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+      const newReset = service.reset();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(3));
+
+      resolveOldCount!(50);
+      await oldReset;
+      expect(service.totalCount).toBe(100);
+      expect(service.loading).toBe(true);
+
+      resolveNewCount!(5);
+      await newReset;
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      expect(service.totalCount).toBe(5);
+    });
+
     it('discards stale batch when reset occurs during load', async () => {
       const entries = makeEntries(BATCH_SIZE, 'a');
       const {api, service} = await createService(entries, entries.length);

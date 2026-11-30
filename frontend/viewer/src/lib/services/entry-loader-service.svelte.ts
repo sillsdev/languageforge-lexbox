@@ -44,6 +44,7 @@ export class EntryLoaderService {
   error = $state<Error | undefined>();
 
   #generation = $state(-1);
+  #latestReset = 0;
   readonly #cache: EntryCache;
   readonly #viewport = new ViewportTracker();
 
@@ -149,6 +150,9 @@ export class EntryLoaderService {
 
   async #executeReset(isQuiet: boolean): Promise<void> {
     const gen = this.#generation;
+    // debounced resets can overlap, so only the newest one may commit
+    const resetId = ++this.#latestReset;
+    const isCurrent = () => gen === this.#generation && resetId === this.#latestReset;
     const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [];
     let success = false;
 
@@ -160,7 +164,7 @@ export class EntryLoaderService {
           : Promise.resolve([]),
       ]);
 
-      if (gen !== this.#generation) return;
+      if (!isCurrent()) return;
 
       this.#cache.clear();
       if (entries.length > 0) {
@@ -171,11 +175,12 @@ export class EntryLoaderService {
       this.error = undefined;
       success = true;
     } catch (e) {
-      if (gen !== this.#generation) return;
+      if (!isCurrent()) return;
       this.error = e instanceof Error ? e : new Error(String(e));
     } finally {
-      if (gen === this.#generation) {
-        if (!isQuiet) {
+      if (isCurrent()) {
+        // a quiet reset may have superseded the initial load
+        if (!isQuiet || !this.#filterResetInFlight) {
           this.loading = false;
         }
         if (success) {
