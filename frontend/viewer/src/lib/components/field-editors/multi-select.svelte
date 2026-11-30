@@ -22,7 +22,14 @@
   import BadgeList from './badge-list.svelte';
   import ReadonlyField from './readonly-field.svelte';
   import OptionIndicator from '../ui/select/option-indicator.svelte';
-  import {LONG_LIST, OPTION_ROW, tabWithinFilter, trackActiveDescendant} from '../ui/select/select-list';
+  import {
+    DONE_LABEL,
+    LONG_LIST,
+    OPEN_TRIGGER,
+    OPTION_ROW,
+    tabWithinFilter,
+    trackActiveDescendant,
+  } from '../ui/select/select-list';
   import {onDestroy, tick} from 'svelte';
   import {SvelteMap, SvelteSet} from 'svelte/reactivity';
   import {on} from 'svelte/events';
@@ -235,6 +242,8 @@
   const isLong = $derived(options.length >= LONG_LIST);
   // Phones always get the drawer: its Done button is the one visible way out of a list that stays open.
   const useDrawer = $derived(IsMobile.value);
+  // The list stays open after a pick, so the open trigger says how to finish.
+  const doneCue = $derived(open && !useDrawer);
   const pinSelectedAtTop = $derived(isLong && showSelectedGroup && !filterValue && selectedGroupSnapshot.length > 0);
 
   const orderedOptions = $derived.by(() => {
@@ -263,10 +272,21 @@
     {...props}
     role="combobox"
     aria-expanded={open}
-    class="w-full h-auto min-h-10 px-3 justify-between active:press-wide"
+    class={cn(
+      'group w-full h-auto min-h-10 px-3 justify-between active:press-wide',
+      OPEN_TRIGGER,
+      doneCue && 'bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 dark:hover:bg-primary/25',
+    )}
   >
     {@render displayBadges()}
-    <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 opacity-50" />
+    {#if doneCue}
+      <!-- A label on the trigger, not a button: clicking anywhere on the trigger closes and saves. -->
+      <span aria-hidden="true" class={cn('flex shrink-0', DONE_LABEL)}>
+        {$t`Done`}<Icon icon="i-mdi-chevron-up" class="size-5" />
+      </span>
+    {:else}
+      <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 opacity-50" />
+    {/if}
   </Button>
 {/snippet}
 

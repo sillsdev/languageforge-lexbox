@@ -1539,6 +1539,8 @@ msgstr "Don't run it"
 #. Tab label
 #. Also in the Tasks list: status label on a field whose task is complete.
 #: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/ui/select/select-trigger.svelte
 #: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TaskView.svelte
 msgid "Done"
