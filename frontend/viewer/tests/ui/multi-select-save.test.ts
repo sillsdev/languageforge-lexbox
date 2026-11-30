@@ -40,8 +40,8 @@ test.describe('Multi-select save', () => {
     }, entryId);
   }
 
-  async function openDomainPicker(page: Page, headword: string) {
-    await projectPage.entriesList.filterByText(headword);
+  async function openDomainPicker(page: Page, headword: string, filter = headword) {
+    await projectPage.entriesList.filterByText(filter);
     await projectPage.entriesList.entryRows.filter({hasNotText: 'Add to dictionary'}).filter({hasText: headword}).click();
     await page.locator('[data-field-id="semanticDomains"]').getByRole('combobox').click();
     await expect(page.getByRole('option', {name: 'Fruit'})).toBeVisible();
@@ -130,8 +130,7 @@ test.describe('Multi-select save', () => {
   });
 
   // The demo api replaces the entry with `after`; the real one applies the diff from `before`.
-  test('unticking while the tick is still saving diffs against the saved tick', async ({page}) => {
-    const entryId = await createEntryWithSense(page, 'qmsslow');
+  async function recordSlowSaveBases(page: Page) {
     await page.evaluate(() => {
       const api = window.__PLAYWRIGHT_UTILS__.demoApi;
       const w = window as unknown as {saveBases: string[][]};
@@ -139,17 +138,42 @@ test.describe('Multi-select save', () => {
       const updateEntry = api.updateEntry.bind(api);
       api.updateEntry = async (before, after) => {
         w.saveBases.push(before.senses[0].semanticDomains.map((d) => d.name['en'] ?? ''));
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         return updateEntry(before, after);
       };
     });
+  }
+
+  function saveBases(page: Page) {
+    return page.evaluate(() => (window as unknown as {saveBases: string[][]}).saveBases);
+  }
+
+  test('unticking while the tick is still saving diffs against the saved tick', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsslow');
+    await recordSlowSaveBases(page);
     await openDomainPicker(page, 'qmsslow');
     const fruit = page.getByRole('option', {name: 'Fruit'});
     await fruit.click();
     await fruit.click();
     await expect(fruit).toHaveAttribute('aria-checked', 'false');
 
-    await expect.poll(() => page.evaluate(() => (window as unknown as {saveBases: string[][]}).saveBases)).toEqual([[], ['Fruit']]);
+    await expect.poll(() => saveBases(page)).toEqual([[], ['Fruit']]);
+    await expect.poll(() => senseDomainNames(page, entryId)).toEqual([]);
+  });
+
+  test('unticking then opening another entry before the tick saves still diffs against the saved tick', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsswitcha');
+    await createEntryWithSense(page, 'qmsswitchb');
+    await recordSlowSaveBases(page);
+    await openDomainPicker(page, 'qmsswitcha', 'qmsswitch');
+    const fruit = page.getByRole('option', {name: 'Fruit'});
+    await fruit.click();
+    await fruit.click();
+    await page.keyboard.press('Escape');
+    await projectPage.entriesList.entryRows.filter({hasNotText: 'Add to dictionary'}).filter({hasText: 'qmsswitchb'}).click();
+    expect(await saveBases(page)).toEqual([[]]);
+
+    await expect.poll(() => saveBases(page)).toEqual([[], ['Fruit']]);
     await expect.poll(() => senseDomainNames(page, entryId)).toEqual([]);
   });
 });

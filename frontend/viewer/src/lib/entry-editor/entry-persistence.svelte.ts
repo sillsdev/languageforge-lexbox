@@ -13,8 +13,8 @@ export class EntryPersistence {
   api = useMiniLcmApi();
   saveHandler = useSaveHandler();
   initialEntry: ReadonlyDeep<IEntry> | undefined = undefined;
-  // Saves diff against initialEntry, which only moves on when a save returns, so they run one at a time.
-  private lastSave: Promise<unknown> = Promise.resolve();
+  // A save started while another is running diffs against what that one saved, since initialEntry may not have caught up.
+  private pendingSave: Promise<IEntry | undefined> | undefined;
   constructor(private entryGetter: Getter<ReadonlyDeep<IEntry> | undefined | null>, private onUpdated: () => void = () => { }) {
     watch(entryGetter, (entry) => {
       this.updateInitialEntry(entry);
@@ -42,36 +42,32 @@ export class EntryPersistence {
     };
   }
 
-  private queue<T>(save: () => Promise<T>): Promise<T> {
-    const result = this.lastSave.then(save);
-    this.lastSave = result.catch(() => undefined);
-    return result;
-  }
-
-  public updateEntry(entry: IEntry): Promise<IEntry> {
+  public async updateEntry(entry: IEntry): Promise<IEntry> {
     if (this.initialEntry === undefined) throw new Error('Not sure what to compare against');
     if (this.initialEntry.id != entry.id) throw new Error('Entry id mismatch');
-    const callBase = this.initialEntry;
+    const previous = this.pendingSave;
+    const base = this.initialEntry;
     const snapshot = $state.snapshot(entry);
-    return this.queue(async () => {
-      // The view may have moved to another entry while earlier saves ran.
-      const base = this.initialEntry?.id === entry.id ? this.initialEntry : callBase;
-      const updatedEntry = await this.saveHandler.handleSave(() => this.api.updateEntry(base as IEntry, snapshot));
+    const save = (async () => {
+      const saved = await previous;
+      const before = saved?.id === entry.id ? saved : base;
+      const updatedEntry = await this.saveHandler.handleSave(() => this.api.updateEntry(before as IEntry, snapshot));
       this.onUpdated();
 
       // update with the version from the server or else we might get unsaved changes in initialEntry
       this.updateInitialEntryIfIdMatches(updatedEntry);
 
       return updatedEntry;
+    })();
+    const pending = save.catch(() => undefined);
+    this.pendingSave = pending;
+    void pending.then(() => {
+      if (this.pendingSave === pending) this.pendingSave = undefined;
     });
+    return save;
   }
 
-  public updateSense(sense: ISense): Promise<ISense> {
-    const snapshot = $state.snapshot(sense);
-    return this.queue(() => this.saveSense(snapshot));
-  }
-
-  private async saveSense(sense: ISense): Promise<ISense> {
+  public async updateSense(sense: ISense): Promise<ISense> {
     if (this.initialEntry === undefined) throw new Error('Not sure what to compare against');
     const initialSense = this.initialEntry.senses.find(s => s.id === sense.id);
     let updatedSense: ISense;
@@ -87,12 +83,7 @@ export class EntryPersistence {
     return updatedSense;
   }
 
-  public updateExample(example: IExampleSentence): Promise<IExampleSentence> {
-    const snapshot = $state.snapshot(example);
-    return this.queue(() => this.saveExample(snapshot));
-  }
-
-  private async saveExample(example: IExampleSentence): Promise<IExampleSentence> {
+  public async updateExample(example: IExampleSentence): Promise<IExampleSentence> {
     if (this.initialEntry === undefined) throw new Error('Not sure what to compare against');
     const entry: IEntry = copy(this.initialEntry);
     const sense = entry.senses.find(s => s.id === example.senseId);
