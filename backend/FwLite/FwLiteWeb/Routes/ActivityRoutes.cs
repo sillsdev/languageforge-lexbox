@@ -24,9 +24,14 @@ public static class ActivityRoutes
             string[]? authorFilterKeys = null,
             string[]? changeTypeKeys = null,
             ActivitySort sort = ActivitySort.NewestFirst) =>
-            historyService.ProjectActivity(skip, take, new ActivityQuery(authorFilterKeys, changeTypeKeys, sort)));
+            // A missing array parameter binds as an empty array, not null, but ActivityQuery reads an empty array as
+            // "match nothing": treat a filter that wasn't sent as no filter.
+            historyService.ProjectActivity(skip, take,
+                new ActivityQuery(NullIfEmpty(authorFilterKeys), NullIfEmpty(changeTypeKeys), sort)));
         group.MapGet("/authors", (HistoryService historyService) => historyService.ListActivityAuthors());
         group.MapGet("/change-types", (HistoryService historyService) => historyService.ListActivityChangeTypes());
         return group;
     }
+
+    private static string[]? NullIfEmpty(string[]? keys) => keys is { Length: 0 } ? null : keys;
 }
