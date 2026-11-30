@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import {DemoProjectPage} from './demo-project.page';
 
-test('Match diacritics exactly narrows the search and the empty state can undo it', async ({page}) => {
+test('Match diacritics exactly narrows the search, the empty state can undo it and it is saved', async ({page}) => {
   const projectPage = new DemoProjectPage(page);
   await projectPage.goto();
   await projectPage.api.createEntryWithHeadword('kabana');
@@ -17,12 +17,9 @@ test('Match diacritics exactly narrows the search and the empty state can undo i
   const matchSwitch = page.getByRole('switch', {name: 'Match diacritics exactly'});
   const hint = page.getByText('Diacritics must match exactly.');
 
-  await test.step('By default diacritics are ignored, even ones in the query', async () => {
-    await searchInput.fill('kabáná');
-    await expect(row('kabana')).toHaveCount(1);
-    await expect(row('kabáná')).toHaveCount(1);
-    await expect(row('kabanà')).toHaveCount(1);
-  });
+  // the demo API does the matching; the backend rules are covered by QueryEntryTestsBase
+  await searchInput.fill('kabáná');
+  await expect(row('kabanà')).toHaveCount(1);
 
   await test.step('Turning the switch on hides the other spellings', async () => {
     await page.getByRole('button', {name: 'Toggle filters'}).click();
@@ -46,5 +43,14 @@ test('Match diacritics exactly narrows the search and the empty state can undo i
     await expect(hint).toBeHidden();
     await page.getByRole('button', {name: 'Toggle filters'}).click();
     await expect(matchSwitch).not.toBeChecked();
+  });
+
+  await test.step('The setting is saved for the project', async () => {
+    await matchSwitch.click();
+    await expect(matchSwitch).toBeChecked();
+    await page.reload();
+    await projectPage.waitFor();
+    await page.getByRole('button', {name: 'Toggle filters'}).click();
+    await expect(matchSwitch).toBeChecked();
   });
 });
