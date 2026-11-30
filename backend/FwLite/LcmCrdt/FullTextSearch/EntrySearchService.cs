@@ -37,7 +37,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
 
     /// <summary>
     /// Filters and ranks entries using FTS. Headword matches come first, preferring prefix matches
-    /// (e.g. when searching "tan" then "tanan" is before "matan"), then shorter headwords, then alphabetical.
+    /// (e.g. when searching "tan" then "tanan" is before "matan"), then exact diacritic matches, then shorter headwords, then alphabetical.
     /// Non-headword matches (gloss, definition) fall back to FTS rank.
     /// See also: <see cref="Sorting.ApplyRoughBestMatchOrder"/> for the non-FTS equivalent.
     /// </summary>
@@ -52,6 +52,8 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         var ordered = filtered
             .OrderBy(t => t.HeadwordMatches ? double.MinValue : Sql.Ext.SQLite().Rank(t.SearchRecord))
             .ThenByDescending(t => t.HeadwordPrefixMatches)
+            .ThenByDescending(t => t.HeadwordExactPrefixMatches)
+            .ThenByDescending(t => t.HeadwordExactMatches)
             .ThenBy(t => t.Headword.Length)
             .ThenBy(t => t.Headword.CollateUnicode(wsId))
             .ThenBy(t => t.HeadwordMatches
@@ -65,7 +67,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         return ordered.Select(t => t.Entry);
     }
 
-    private sealed record FilterProjection(Entry Entry, EntrySearchRecord SearchRecord, string Headword, bool HeadwordMatches, bool HeadwordPrefixMatches);
+    private sealed record FilterProjection(Entry Entry, EntrySearchRecord SearchRecord, string Headword, bool HeadwordMatches, bool HeadwordPrefixMatches, bool HeadwordExactMatches, bool HeadwordExactPrefixMatches);
 
     private IQueryable<FilterProjection> FilterInternal(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics)
     {
@@ -87,7 +89,9 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
                 ? queryWithoutMorphTokens : query
             let headwordMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, matchDiacritics)
             let headwordPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, matchDiacritics)
-            select new FilterProjection(entry, searchRecord, headword, headwordMatches, headwordPrefixMatches);
+            let headwordExactMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, true)
+            let headwordExactPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, true)
+            select new FilterProjection(entry, searchRecord, headword, headwordMatches, headwordPrefixMatches, headwordExactMatches, headwordExactPrefixMatches);
     }
 
     private static string StripMorphTokens(string input, MorphType[] morphTypes)

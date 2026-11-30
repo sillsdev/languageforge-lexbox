@@ -631,6 +631,22 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     }
 
     [Theory]
+    [InlineData("bá", "bana", "bána")]//non fts search
+    [InlineData("ná", "bana", "baná")]//non fts search
+    [InlineData("báná", "bana", "báná")]
+    [InlineData("aná", "kbana", "kbaná")]
+    public async Task SearchRelevanceOrder_ExactDiacriticsFirst(string searchTerm, string otherWord, string exactWord)
+    {
+        var other = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = otherWord } });
+        var exact = await Api.CreateEntry(new Entry { LexemeForm = { ["en"] = exactWord } });
+        Guid[] ids = [other.Id, exact.Id];
+
+        var results = await Api.SearchEntries(searchTerm, new(new(SortField.SearchRelevance)))
+            .Where(e => ids.Contains(e.Id)).Select(e => e.Id).ToArrayAsync();
+        results.Should().Equal(exact.Id, other.Id);
+    }
+
+    [Theory]
     [InlineData("word1", "word1", "word1")]
     [InlineData("app", "app,apple,banana", "app,apple")]
     [InlineData("apple", "app,apple,banana", "apple")]

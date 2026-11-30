@@ -35,7 +35,8 @@ public static class Sorting
 
     /// <summary>
     /// Rough search relevance for when FTS is unavailable. Headword matches come first, preferring
-    /// prefix matches (e.g. when searching "tan" then "tanan" is before "matan"), then shorter, then alphabetical.
+    /// prefix matches (e.g. when searching "tan" then "tanan" is before "matan"), then exact diacritic matches,
+    /// then shorter, then alphabetical.
     /// See also: <see cref="FullTextSearch.EntrySearchService.FilterAndRank"/> for the FTS-based equivalent.
     /// </summary>
     public static IQueryable<Entry> ApplyRoughBestMatchOrder(this IQueryable<Entry> entries, ITable<MorphType> morphTypes, SortOptions order, string? query, bool matchDiacritics)
@@ -49,7 +50,9 @@ public static class Sorting
                 from mt in mtGroup.DefaultIfEmpty()
                 orderby
                     !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics) descending,
+                    !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true) descending,
                     !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics) descending,
+                    !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true) descending,
                     e.Headword(order.WritingSystem).Length,
                     e.Headword(order.WritingSystem).CollateUnicode(order.WritingSystem),
                     mt != null ? mt.SecondaryOrder : stemOrder.FirstOrDefault(),
@@ -65,7 +68,9 @@ public static class Sorting
                 from mt in mtGroup.DefaultIfEmpty()
                 orderby
                     !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics),
+                    !string.IsNullOrEmpty(query) && SqlHelpers.StartsWithIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true),
                     !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, matchDiacritics),
+                    !string.IsNullOrEmpty(query) && SqlHelpers.ContainsIgnoreCaseAccents(e.HeadwordWithTokens(order.WritingSystem, mt.Prefix, mt.Postfix), query!, true),
                     e.Headword(order.WritingSystem).Length descending,
                     e.Headword(order.WritingSystem).CollateUnicode(order.WritingSystem) descending,
                     (mt != null ? mt.SecondaryOrder : stemOrder.FirstOrDefault()) descending,
