@@ -53,6 +53,7 @@ async function createService(allEntries: IEntry[], totalCount = allEntries.lengt
       search: () => '',
       sort: () => undefined,
       gridifyFilter: () => undefined,
+      matchDiacritics: () => false,
     }, BATCH_SIZE);
     return () => service.destroy();
   }));
@@ -331,6 +332,7 @@ describe('EntryLoaderService', () => {
           search: () => search,
           sort: () => undefined,
           gridifyFilter: () => gridifyFilter,
+          matchDiacritics: () => false,
         }, BATCH_SIZE);
 
         search = 'test-search';
@@ -341,7 +343,7 @@ describe('EntryLoaderService', () => {
       await vi.waitFor(() => expect(service.loading).toBe(false));
 
       expect(api.countEntries).toHaveBeenCalledExactlyOnceWith(
-        'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}});
+        'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}, matchDiacritics: false});
     });
   });
 });
