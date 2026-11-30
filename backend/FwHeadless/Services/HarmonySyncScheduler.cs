@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using LcmCrdt;
+using LcmCrdt.RemoteSync;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
@@ -170,6 +171,9 @@ public class HarmonySyncScheduler(
                 // the next change notification or sweep starts a fresh run of retries
                 if (retryDelay is null) state.ConsecutiveFailures = 0;
             }
+            // A failed health check stays cached longer than the retries run: without this, one failed probe
+            // would use up every retry and the project would wait for its next change or sweep.
+            CrdtHttpSyncService.InvalidateServerHealth(cache, new Uri(config.Value.LexboxUrl).Authority);
             if (retryDelay is null)
             {
                 logger.LogError(e, "Harmony sync of project {ProjectId} failed ({Failures} in a row), giving up until its next change notification or daily sweep",
