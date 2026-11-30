@@ -96,12 +96,12 @@
       _prev,
       {signal},
     ): Promise<{candidates: IEntry[]; queries: DuplicateCheckQueries; capped: boolean} | undefined> => {
-      // query.bare / analysis texts are already diacritic-stripped (see getDuplicateEntryQueries):
-      // the backend only matches accent-insensitively for a diacritic-free query, and stripping
-      // there is what surfaces accent variants for the client to classify. Each query is searched
+      // These searches leave matchDiacritics unset, so the backend ignores diacritics and accent
+      // variants come back for the client to classify. Vernacular text keeps its diacritics so an
+      // identical headword ranks above accent variants and stays within FETCH_COUNT. Each query is searched
       // sorted by the writing system it was typed in, so that WS's headword matches sort first.
       const searches = [
-        ...queries.vernacular.map((query) => ({text: query.bare, writingSystem: query.wsId})),
+        ...queries.vernacular.map((query) => ({text: query.exact, writingSystem: query.wsId})),
         ...queries.analysis.map((text) => ({text, writingSystem: 'default'})),
       ];
       if (!searches.length) return undefined;

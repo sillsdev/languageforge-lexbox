@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using MiniLcm.Culture;
 using MiniLcm.Exceptions;
 using MiniLcm.SyncHelpers;
+using SIL.Harmony.Db;
 
 namespace LcmCrdt.Data;
 
@@ -50,10 +51,10 @@ public class MiniLcmRepository(
     public EntrySearchService? SearchService { get; } = entrySearchService;
 
     // Complex forms sort with the same collation as the entry list
-    private IComparer<ComplexFormComponent> ComplexFormComparer(WritingSystem? writingSystem) =>
+    private IComparer<string> ComplexFormComparer(WritingSystem? writingSystem) =>
         writingSystem is null
-            ? cultureProvider.GetCompareInfo(null).GetStringComparer(CompareOptions.IgnoreCase).AsComplexFormComparer()
-            : collatorProvider.GetCollator(writingSystem).AsComplexFormComparer();
+            ? cultureProvider.GetCompareInfo(null).GetStringComparer(CompareOptions.IgnoreCase)
+            : collatorProvider.GetCollator(writingSystem);
 
     private async ValueTask EnsureConnectionOpen()
     {
@@ -150,19 +151,17 @@ public class MiniLcmRepository(
         IQueryable<Entry> queryable;
         (queryable, options) = await FilterAndSortEntries(query, options ?? QueryOptions.Default);
 
-        queryable = queryable
-            .LoadWith(e => e.Senses)
-            .ThenLoad(s => s.ExampleSentences)
-            .LoadWith(e => e.Senses).ThenLoad(s => s.PartOfSpeech)
-            .LoadWith(e => e.ComplexForms)
-            .LoadWith(e => e.Components)
-            .AsQueryable();
-
         queryable = options.ApplyPaging(queryable);
         var complexFormComparer = ComplexFormComparer(await GetWritingSystem(default, WritingSystemType.Vernacular));
-        var entries = AsyncExtensions.AsAsyncEnumerable(queryable);
         await EnsureConnectionOpen();//sometimes there can be a race condition where the collations arent setup
-        await foreach (var entry in EfExtensions.SafeIterate(entries))
+        //separate statements for the entries and their children, so one snapshot keeps the graph consistent for sync
+        var entries = await dbContext.Database.InReadTransaction(async () =>
+        {
+            var page = await AsyncExtensions.ToListAsync(queryable);
+            await LoadEntryChildren(page);
+            return page;
+        });
+        foreach (var entry in entries)
         {
             entry.Finalize(complexFormComparer);
             yield return entry;
@@ -221,19 +220,19 @@ public class MiniLcmRepository(
                 {
                     //ranking must be done at the same time as part of the full-text search, so we can't use normal sorting
                     sortingHandled = true;
-                    queryable = SearchService.FilterAndRank(queryable, query, sortOptions.WritingSystem, morphTypes);
+                    queryable = SearchService.FilterAndRank(queryable, query, sortOptions.WritingSystem, morphTypes, options.MatchDiacritics);
                 }
                 else
                 {
                     var filterWs = sortOptions?.WritingSystem
                         ?? (await GetWritingSystem(default, WritingSystemType.Vernacular))?.WsId
                         ?? default;
-                    queryable = SearchService.Filter(queryable, query, filterWs, morphTypes);
+                    queryable = SearchService.Filter(queryable, query, filterWs, morphTypes, options.MatchDiacritics);
                 }
             }
             else
             {
-                queryable = Filtering.SearchFilter(queryable, dbContext.GetTable<MorphType>(), query);
+                queryable = Filtering.SearchFilter(queryable, dbContext.GetTable<MorphType>(), query, options.MatchDiacritics);
             }
         }
 
@@ -247,7 +246,7 @@ public class MiniLcmRepository(
 
         var result = options.Order.Field switch
         {
-            SortField.SearchRelevance => queryable.ApplyRoughBestMatchOrder(dbContext.GetTable<MorphType>(), options.Order, query),
+            SortField.SearchRelevance => queryable.ApplyRoughBestMatchOrder(dbContext.GetTable<MorphType>(), options.Order, query, options.MatchDiacritics),
             SortField.Headword => queryable.ApplyHeadwordOrder(dbContext.GetTable<MorphType>(), options.Order),
             _ => throw new ArgumentOutOfRangeException(nameof(options), "sort field unknown " + options.Order.Field)
         };
@@ -256,13 +255,12 @@ public class MiniLcmRepository(
 
     public async Task<Entry?> GetEntry(Guid id)
     {
-        var entry = await AsyncExtensions.SingleOrDefaultAsync(Entries
-                .LoadWith(e => e.Senses)
-                .ThenLoad(s => s.ExampleSentences)
-                .LoadWith(e => e.Senses).ThenLoad(s => s.PartOfSpeech)
-                .LoadWith(e => e.ComplexForms)
-                .LoadWith(e => e.Components)
-                .AsQueryable(), e => e.Id == id);
+        var entry = await dbContext.Database.InReadTransaction(async () =>
+        {
+            var entry = await AsyncExtensions.SingleOrDefaultAsync(Entries, e => e.Id == id);
+            if (entry is not null) await LoadEntryChildren([entry]);
+            return entry;
+        });
         if (entry is not null)
         {
             var sortWs = await GetWritingSystem(WritingSystemId.Default, WritingSystemType.Vernacular);
@@ -271,6 +269,31 @@ public class MiniLcmRepository(
         }
 
         return entry;
+    }
+
+    // Not LoadWith on the entry query: linq2db copies the whole filtered and sorted entry query into each LoadWith
+    // child query, so every new filter/sort/search shape took 1-2 s to build. These queries have one shape each.
+    private async Task LoadEntryChildren(IReadOnlyCollection<Entry> entries)
+    {
+        //one id parameter per entry; SQLite allows 32766, and fewer, bigger batches load the whole list faster
+        foreach (var batch in entries.Chunk(10_000))
+        {
+            var ids = batch.Select(e => e.Id).ToArray();
+            var senses = (await AsyncExtensions.ToListAsync(dbContext.Senses.ToLinqToDB()
+                .LoadWith(s => s.ExampleSentences)
+                .LoadWith(s => s.PartOfSpeech)
+                .Where(s => ids.Contains(s.EntryId)))).ToLookup(s => s.EntryId);
+            var components = (await AsyncExtensions.ToListAsync(dbContext.ComplexFormComponents.ToLinqToDB()
+                .Where(c => ids.Contains(c.ComplexFormEntryId)))).ToLookup(c => c.ComplexFormEntryId);
+            var complexForms = (await AsyncExtensions.ToListAsync(dbContext.ComplexFormComponents.ToLinqToDB()
+                .Where(c => ids.Contains(c.ComponentEntryId)))).ToLookup(c => c.ComponentEntryId);
+            foreach (var entry in batch)
+            {
+                entry.Senses = [..senses[entry.Id]];
+                entry.Components = [..components[entry.Id]];
+                entry.ComplexForms = [..complexForms[entry.Id]];
+            }
+        }
     }
 
     public async Task<Sense?> GetSense(Guid senseId)
@@ -282,13 +305,20 @@ public class MiniLcmRepository(
         return sense;
     }
 
+    // true for deleted entities too: they leave the projected tables but keep their snapshots
+    public async Task<bool> EverExisted(Guid entityId)
+    {
+        return await EntityFrameworkQueryableExtensions.AnyAsync(dbContext.Set<ObjectSnapshot>(), s => s.EntityId == entityId);
+    }
+
     // pictures live in the sense's jsonb column, so finding the owner means searching every sense's pictures
-    public async Task<Guid?> GetPictureSenseId(Guid pictureId)
+    public async Task<Sense?> GetPictureOwner(Guid pictureId)
     {
         var id = pictureId.ToString();
-        return await AsyncExtensions.FirstOrDefaultAsync(dbContext.Senses.ToLinqToDB()
-            .Where(s => Json.Query(s.Pictures).Any(p => Json.Value(p, p => p.Id.ToString()) == id))
-            .Select(s => (Guid?)s.Id));
+        var sense = await AsyncExtensions.FirstOrDefaultAsync(dbContext.Senses.ToLinqToDB()
+            .Where(s => Json.Query(s.Pictures).Any(p => Json.Value(p, p => p.Id.ToString()) == id)));
+        sense?.Finalize();
+        return sense;
     }
 
     public async Task<ExampleSentence?> GetExampleSentence(Guid id)
@@ -306,7 +336,8 @@ public class MiniLcmRepository(
             options?.Exemplar,
             QueryOptions.QueryAll,
             0,
-            options?.Filter
+            options?.Filter,
+            options?.MatchDiacritics ?? false
         );
 
         IQueryable<Entry> queryable;

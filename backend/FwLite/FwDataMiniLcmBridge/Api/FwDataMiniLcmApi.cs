@@ -705,6 +705,7 @@ public class FwDataMiniLcmApi(
                 // ILexEntry.PublishIn is a virtual property that inverts DoNotPublishInRC against all publications
                 PublishIn = entry.PublishIn.Select(FromLcmPossibility).ToList(),
             };
+            result.SortComplexForms(ComplexFormHeadwordComparer());
             return result;
         }
         catch (Exception e)
@@ -959,7 +960,7 @@ public class FwDataMiniLcmApi(
     public Task<int> CountEntries(string? query = null, FilterQueryOptions? options = null)
     {
         if (options?.HasFilter == true || query?.Length is > 0)
-            return Task.FromResult(GetLexEntries(EntrySearchPredicate(query), options).Count());
+            return Task.FromResult(GetLexEntries(EntrySearchPredicate(query, options), options).Count());
         return Task.FromResult(EntriesRepository.Count);
     }
 
@@ -1014,17 +1015,17 @@ public class FwDataMiniLcmApi(
     private IEnumerable<ILexEntry> GetFilteredAndSortedEntries(Func<ILexEntry, bool>? predicate, FilterQueryOptions? filterOptions, SortOptions order, string? query)
     {
         var entries = GetLexEntries(predicate, filterOptions);
-        return ApplySorting(order, entries, query);
+        return ApplySorting(order, entries, query, filterOptions?.MatchDiacritics ?? false);
     }
 
-    private IEnumerable<ILexEntry> ApplySorting(SortOptions order, IEnumerable<ILexEntry> entries, string? query)
+    private IEnumerable<ILexEntry> ApplySorting(SortOptions order, IEnumerable<ILexEntry> entries, string? query, bool matchDiacritics)
     {
         var sortWs = GetWritingSystemHandle(order.WritingSystem, WritingSystemType.Vernacular);
         var headwordComparer = GetHeadwordComparer(sortWs);
         var stemSecondaryOrder = MorphTypeRepository.GetObject(MoMorphTypeTags.kguidMorphStem).SecondaryOrder;
         if (order.Field == SortField.SearchRelevance)
         {
-            return entries.ApplyRoughBestMatchOrder(order, sortWs, headwordComparer, stemSecondaryOrder, query);
+            return entries.ApplyRoughBestMatchOrder(order, sortWs, headwordComparer, stemSecondaryOrder, query, matchDiacritics);
         }
 
         return entries.ApplyHeadwordOrder(order, sortWs, headwordComparer, stemSecondaryOrder);
@@ -1055,18 +1056,32 @@ public class FwDataMiniLcmApi(
         return Comparer<string?>.Create((x, y) => collator.Compare(x ?? string.Empty, y ?? string.Empty));
     }
 
+    private sealed record CachedHeadwordComparer(CoreWritingSystemDefinition Ws, CollationDefinition? Collation, IComparer<string?> Comparer);
+    private CachedHeadwordComparer? _complexFormHeadwordComparer;
+
+    // Cached because every entry read needs it and building a collator is slow
+    private IComparer<string?> ComplexFormHeadwordComparer()
+    {
+        var ws = Cache.LangProject.DefaultVernacularWritingSystem;
+        var cached = _complexFormHeadwordComparer;
+        if (cached is null || cached.Ws != ws || cached.Collation != ws.DefaultCollation)
+            _complexFormHeadwordComparer = cached = new(ws, ws.DefaultCollation, GetHeadwordComparer(ws.Handle));
+        return cached.Comparer;
+    }
+
     public IAsyncEnumerable<Entry> SearchEntries(string query, QueryOptions? options = null)
     {
-        var entries = GetEntries(EntrySearchPredicate(query), options, query);
+        var entries = GetEntries(EntrySearchPredicate(query, options), options, query);
         return entries;
     }
 
-    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query = null)
+    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, FilterQueryOptions? options)
     {
         if (string.IsNullOrEmpty(query)) return null;
-        return entry => entry.SearchHeadWord(query) || // CitationForm.SearchValue would be redundant
-                        entry.LexemeFormOA?.Form.SearchValue(entry.Cache, query) is true ||
-                        entry.AllSenses.Any(s => s.Gloss.SearchValue(entry.Cache, query));
+        var matchDiacritics = options?.MatchDiacritics ?? false;
+        return entry => entry.SearchHeadWord(query, matchDiacritics) || // CitationForm.SearchValue would be redundant
+                        entry.LexemeFormOA?.Form.SearchValue(entry.Cache, query, matchDiacritics) is true ||
+                        entry.AllSenses.Any(s => s.Gloss.SearchValue(entry.Cache, query, matchDiacritics));
     }
 
     public Task<Entry?> GetEntry(Guid id)
@@ -1077,7 +1092,7 @@ public class FwDataMiniLcmApi(
 
     public Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
-        var predicate = EntrySearchPredicate(query);
+        var predicate = EntrySearchPredicate(query, options);
         var entries = GetFilteredAndSortedEntries(predicate, options, options?.Order ?? SortOptions.Default, query);
 
         var rowIndex = 0;
@@ -1999,7 +2014,8 @@ public class FwDataMiniLcmApi(
         return await GetPicture(entryId, senseId, after.Id) ?? throw new NullReferenceException("unable to find picture with id " + after.Id);
     }
 
-    public Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition between)
+    // see MoveSense: the insert re-parents
+    public Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition between, MoveKind kind = MoveKind.Reorder)
     {
         if (!EntriesRepository.TryGetObject(entryId, out var lexEntry))
             throw new InvalidOperationException("Entry not found");
@@ -2008,7 +2024,8 @@ public class FwDataMiniLcmApi(
         if (!PictureRepository.TryGetObject(pictureId, out var lcmPicture))
             throw new InvalidOperationException("Picture not found");
 
-        ValidateOwnership(lcmPicture, entryId, senseId);
+        ValidateOwnership(entryId, lexSense);
+        if (kind == MoveKind.Reorder) ValidateOwnership(lcmPicture, entryId, senseId);
 
         UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Move picture",
             "Move picture back",
@@ -2095,6 +2112,8 @@ public class FwDataMiniLcmApi(
     public async Task SubmitUpdateExampleSentence(Guid entryId, Guid senseId, Guid exampleSentenceId, UpdateObjectInput<ExampleSentence> update) => await UpdateExampleSentence(entryId, senseId, exampleSentenceId, update);
     public async Task SubmitUpdatePartOfSpeech(Guid id, UpdateObjectInput<PartOfSpeech> update) => await UpdatePartOfSpeech(id, update);
     public async Task SubmitUpdatePicture(Guid entryId, Guid senseId, Guid pictureId, UpdateObjectInput<Picture> update) => await UpdatePicture(entryId, senseId, pictureId, update);
+    public async Task SubmitCreatePicture(Guid entryId, Guid senseId, Picture picture, BetweenPosition? position = null) => await CreatePicture(entryId, senseId, picture, position);
+    public async Task SubmitMovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder) => await MovePicture(entryId, senseId, pictureId, position, kind);
     public async Task SubmitUpdatePublication(Guid id, UpdateObjectInput<Publication> update) => await UpdatePublication(id, update);
     public async Task SubmitUpdateSemanticDomain(Guid id, UpdateObjectInput<SemanticDomain> update) => await UpdateSemanticDomain(id, update);
     public async Task SubmitUpdateComplexFormType(Guid id, UpdateObjectInput<ComplexFormType> update) => await UpdateComplexFormType(id, update);
