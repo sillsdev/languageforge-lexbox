@@ -3,7 +3,7 @@ import {expect, test, type Page} from '@playwright/test';
 import {DemoProjectPage} from './demo-project.page';
 import {MorphTypeKind} from '$lib/dotnet-types/generated-types/MiniLcm/Models/MorphTypeKind';
 
-// The multi-select saves each toggle at once, while the list stays open.
+// Like text fields, the multi-select writes each toggle into the entry at once but saves once, when the list closes.
 test.describe('Multi-select save', () => {
   let projectPage: DemoProjectPage;
 
@@ -81,7 +81,66 @@ test.describe('Multi-select save', () => {
     await expect(page.getByRole('option', {name: 'Animal'})).toHaveAttribute('aria-checked', 'true');
 
     await page.getByRole('option', {name: 'Fruit'}).click();
+    await page.keyboard.press('Escape');
     await expect.poll(async () => (await senseDomainNames(page, entryId)).sort()).toEqual(['Animal', 'Fruit']);
+  });
+
+  test('toggles save once, when Tab closes the list', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsonce');
+    await page.evaluate(() => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const w = window as unknown as {entrySaves: number};
+      w.entrySaves = 0;
+      const updateEntry = api.updateEntry.bind(api);
+      api.updateEntry = (before, after) => {
+        w.entrySaves++;
+        return updateEntry(before, after);
+      };
+    });
+    function entrySaves() {
+      return page.evaluate(() => (window as unknown as {entrySaves: number}).entrySaves);
+    }
+    await openDomainPicker(page, 'qmsonce');
+    await page.getByRole('option', {name: 'Fruit'}).click();
+    await page.getByRole('option', {name: 'Animal'}).click();
+    await expect(page.getByRole('option', {name: 'Animal'})).toHaveAttribute('aria-checked', 'true');
+    expect(await entrySaves()).toBe(0);
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('option', {name: 'Fruit'})).toBeHidden();
+    await expect.poll(async () => (await senseDomainNames(page, entryId)).sort()).toEqual(['Animal', 'Fruit']);
+    expect(await entrySaves()).toBe(1);
+  });
+
+  test('a tick survives a change made elsewhere to another field before the list closes', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsother');
+    await openDomainPicker(page, 'qmsother');
+    await page.getByRole('option', {name: 'Fruit'}).click();
+
+    await page.evaluate(async (id) => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const before = (await api.getEntry(id))!;
+      const after = structuredClone(before);
+      after.senses[0].gloss = {en: 'remote'};
+      await api.updateEntry(before, after);
+    }, entryId);
+    await expect(page.locator('[data-field-id="gloss"] input').first()).toHaveValue('remote');
+    await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Fruit']);
+    expect(await page.evaluate(async (id) => (await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id))?.senses[0].gloss['en'], entryId)).toBe('remote');
+  });
+
+  test('opening another entry with the list open saves the tick to the first entry', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsswitcha');
+    await createEntryWithSense(page, 'qmsswitchb');
+    await openDomainPicker(page, 'qmsswitcha', 'qmsswitch');
+    await page.getByRole('option', {name: 'Fruit'}).click();
+
+    await projectPage.entriesList.entryRows.filter({hasNotText: 'Add to dictionary'}).filter({hasText: 'qmsswitchb'}).click();
+
+    await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Fruit']);
   });
 
   test('the open trigger says Done, and clicking it closes and saves', async ({page}) => {
@@ -127,53 +186,5 @@ test.describe('Multi-select save', () => {
     await page.evaluate(() => history.back());
 
     await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Fruit']);
-  });
-
-  // The demo api replaces the entry with `after`; the real one applies the diff from `before`.
-  async function recordSlowSaveBases(page: Page) {
-    await page.evaluate(() => {
-      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
-      const w = window as unknown as {saveBases: string[][]};
-      w.saveBases = [];
-      const updateEntry = api.updateEntry.bind(api);
-      api.updateEntry = async (before, after) => {
-        w.saveBases.push(before.senses[0].semanticDomains.map((d) => d.name['en'] ?? ''));
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        return updateEntry(before, after);
-      };
-    });
-  }
-
-  function saveBases(page: Page) {
-    return page.evaluate(() => (window as unknown as {saveBases: string[][]}).saveBases);
-  }
-
-  test('unticking while the tick is still saving diffs against the saved tick', async ({page}) => {
-    const entryId = await createEntryWithSense(page, 'qmsslow');
-    await recordSlowSaveBases(page);
-    await openDomainPicker(page, 'qmsslow');
-    const fruit = page.getByRole('option', {name: 'Fruit'});
-    await fruit.click();
-    await fruit.click();
-    await expect(fruit).toHaveAttribute('aria-checked', 'false');
-
-    await expect.poll(() => saveBases(page)).toEqual([[], ['Fruit']]);
-    await expect.poll(() => senseDomainNames(page, entryId)).toEqual([]);
-  });
-
-  test('unticking then opening another entry before the tick saves still diffs against the saved tick', async ({page}) => {
-    const entryId = await createEntryWithSense(page, 'qmsswitcha');
-    await createEntryWithSense(page, 'qmsswitchb');
-    await recordSlowSaveBases(page);
-    await openDomainPicker(page, 'qmsswitcha', 'qmsswitch');
-    const fruit = page.getByRole('option', {name: 'Fruit'});
-    await fruit.click();
-    await fruit.click();
-    await page.keyboard.press('Escape');
-    await projectPage.entriesList.entryRows.filter({hasNotText: 'Add to dictionary'}).filter({hasText: 'qmsswitchb'}).click();
-    expect(await saveBases(page)).toEqual([[]]);
-
-    await expect.poll(() => saveBases(page)).toEqual([[], ['Fruit']]);
-    await expect.poll(() => senseDomainNames(page, entryId)).toEqual([]);
   });
 });

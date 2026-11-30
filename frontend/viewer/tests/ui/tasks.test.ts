@@ -136,7 +136,7 @@ test('task drawer: Next again while moving to the next entry does not save the s
 test('task drawer: ticking a semantic domain enables Next while the list is still open', async ({page}) => {
   await page.goto(`${tasksUrl}?taskId=missing-semantic-domain`);
   await page.waitForFunction(() => window.__PLAYWRIGHT_UTILS__?.demoApi);
-  await page.evaluate(async () => {
+  const entryId = await page.evaluate(async () => {
     const api = window.__PLAYWRIGHT_UTILS__.demoApi;
     const id = crypto.randomUUID();
     await api.createEntry({
@@ -144,6 +144,7 @@ test('task drawer: ticking a semantic domain enables Next while the list is stil
       senses: [{id: crypto.randomUUID(), entryId: id, gloss: {en: 'gloss'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []}],
       components: [], complexForms: [], complexFormTypes: [], publishIn: [],
     } as unknown as Parameters<typeof api.createEntry>[0], {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+    return id;
   });
 
   await page.getByRole('row', {name: /onedomain/}).click();
@@ -157,6 +158,10 @@ test('task drawer: ticking a semantic domain enables Next while the list is stil
   await expect(next).toBeEnabled();
   await next.click();
   await expect(dialog.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', /^1 of /);
+  expect(await page.evaluate(async (id) => {
+    const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
+    return entry?.senses[0].semanticDomains.map((d) => d.name['en']);
+  }, entryId)).toEqual(['Fruit']);
 });
 
 test('read-only projects send /tasks to Browse and hide Tasks in the sidebar', async ({page}) => {

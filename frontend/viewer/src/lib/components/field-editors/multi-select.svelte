@@ -30,7 +30,10 @@
     tabWithinFilter,
     trackActiveDescendant,
   } from '../ui/select/select-list';
-  import {tick} from 'svelte';
+  import {onDestroy, tick, untrack} from 'svelte';
+  import {StompGuard} from '../stomp/stomp-guard.svelte';
+  import {useIdleService} from '$lib/services/idle-service';
+  import {onEditorCommit} from '../editor/editor-root.svelte';
 
   type Value = ReadonlyDeep<MutableValue>;
 
@@ -84,9 +87,32 @@
     label: string;
   };
 
+  // Like text fields: each toggle reaches the bound value at once, but onchange (the save) waits until the list closes.
+  const guard = new StompGuard(
+    () => values,
+    (newValues) => (values = newValues),
+  );
+
+  function commitAnyChanges() {
+    if (guard.isDirty) {
+      guard.commitAndUnlock();
+      onchange?.(values);
+    }
+  }
+
+  const idleService = useIdleService();
+  $effect(() => {
+    if (idleService.isIdle) untrack(commitAnyChanges);
+  });
+  onDestroy(commitAnyChanges);
+  onEditorCommit(() => {
+    open = false;
+    commitAnyChanges();
+  });
+
   let open = $state(false);
   let filterValue = $state('');
-  let decoratedValues = $derived(decorateAndSort([...values]));
+  let decoratedValues = $derived(decorateAndSort([...guard.value]));
   // Frozen at open so newly selected items stay in place until the picker is reopened.
   let selectedGroupSnapshot = $state<DecoratedValue[]>([]);
   let triggerRef = $state<HTMLButtonElement | null>(null);
@@ -107,7 +133,8 @@
     () => open,
     () => {
       filterValue = '';
-      if (open) selectedGroupSnapshot = decorateAndSort([...values]);
+      if (open) selectedGroupSnapshot = decorateAndSort([...guard.value]);
+      else commitAnyChanges();
     },
   );
 
@@ -148,9 +175,11 @@
 
   function toggleSelected(value: Value) {
     const id = getId(value);
-    const selected = values.some((v) => getId(v) === id);
-    values = decorateAndSort(selected ? values.filter((v) => getId(v) !== id) : [...values, value]).map((v) => v.value);
-    onchange?.(values);
+    const current = guard.value;
+    const selected = current.some((v) => getId(v) === id);
+    guard.value = decorateAndSort(selected ? current.filter((v) => getId(v) !== id) : [...current, value]).map(
+      (v) => v.value,
+    );
   }
 
   function itemValue(value: Value): string {

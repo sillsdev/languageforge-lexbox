@@ -13,8 +13,6 @@ export class EntryPersistence {
   api = useMiniLcmApi();
   saveHandler = useSaveHandler();
   initialEntry: ReadonlyDeep<IEntry> | undefined = undefined;
-  // A save started while another is running diffs against what that one saved, since initialEntry may not have caught up.
-  private pendingSave: Promise<IEntry | undefined> | undefined;
   constructor(private entryGetter: Getter<ReadonlyDeep<IEntry> | undefined | null>, private onUpdated: () => void = () => { }) {
     watch(entryGetter, (entry) => {
       this.updateInitialEntry(entry);
@@ -45,26 +43,13 @@ export class EntryPersistence {
   public async updateEntry(entry: IEntry): Promise<IEntry> {
     if (this.initialEntry === undefined) throw new Error('Not sure what to compare against');
     if (this.initialEntry.id != entry.id) throw new Error('Entry id mismatch');
-    const previous = this.pendingSave;
-    const base = this.initialEntry;
-    const snapshot = $state.snapshot(entry);
-    const save = (async () => {
-      const saved = await previous;
-      const before = saved?.id === entry.id ? saved : base;
-      const updatedEntry = await this.saveHandler.handleSave(() => this.api.updateEntry(before as IEntry, snapshot));
-      this.onUpdated();
+    const updatedEntry = await this.saveHandler.handleSave(() => this.api.updateEntry(this.initialEntry as IEntry, $state.snapshot(entry)));
+    this.onUpdated();
 
-      // update with the version from the server or else we might get unsaved changes in initialEntry
-      this.updateInitialEntryIfIdMatches(updatedEntry);
+    // update with the version from the server or else we might get unsaved changes in initialEntry
+    this.updateInitialEntryIfIdMatches(updatedEntry);
 
-      return updatedEntry;
-    })();
-    const pending = save.catch(() => undefined);
-    this.pendingSave = pending;
-    void pending.then(() => {
-      if (this.pendingSave === pending) this.pendingSave = undefined;
-    });
-    return save;
+    return updatedEntry;
   }
 
   public async updateSense(sense: ISense): Promise<ISense> {
