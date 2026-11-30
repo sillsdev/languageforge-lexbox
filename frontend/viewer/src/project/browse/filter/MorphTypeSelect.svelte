@@ -60,7 +60,7 @@
 
 <Select.Root type="multiple" value={selectValue} {onValueChange}>
   <!-- Labelled by the label plus itself, so the selection stays part of the name -->
-  <Select.Trigger bind:ref={triggerRef} id={triggerId} class="flex-1" aria-labelledby={labelledBy ? `${labelledBy} ${triggerId}` : undefined} aria-describedby={describedBy}>
+  <Select.Trigger multiple bind:ref={triggerRef} id={triggerId} class="flex-1" aria-labelledby={labelledBy ? `${labelledBy} ${triggerId}` : undefined} aria-describedby={describedBy}>
     {#if allCheck === 'all' || selected.length === 0}
       <span class="text-muted-foreground">{$t`Any morph type`}</span>
     {:else if selectedGroup}

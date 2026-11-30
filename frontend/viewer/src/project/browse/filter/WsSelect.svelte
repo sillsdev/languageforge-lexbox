@@ -13,7 +13,7 @@
   });
 </script>
 <Select.Root disabled={!wsType} type="multiple" bind:value>
-  <Select.Trigger class="flex-1">
+  <Select.Trigger multiple class="flex-1">
     {#if value.length === 0}
       <span class="text-muted-foreground">{$t`Writing System`}</span>
     {:else if value.length === writingSystems.length}

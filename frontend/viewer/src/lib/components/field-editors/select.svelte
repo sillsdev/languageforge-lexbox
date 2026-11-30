@@ -14,7 +14,14 @@
   import CommandSeparator from '../ui/command/command-separator.svelte';
   import ReadonlyField from './readonly-field.svelte';
   import OptionIndicator from '../ui/select/option-indicator.svelte';
-  import {LONG_LIST, OPTION_ROW, tabWithinFilter, trackActiveDescendant} from '../ui/select/select-list';
+  import {
+    LONG_LIST,
+    OPEN_CHEVRON,
+    OPEN_TRIGGER,
+    OPTION_ROW,
+    tabWithinFilter,
+    trackActiveDescendant,
+  } from '../ui/select/select-list';
 
   type Value = ReadonlyDeep<MutableValue>;
 
@@ -183,7 +190,7 @@
       {...props}
       role="combobox"
       aria-expanded={open}
-      class={cn('w-full h-auto min-h-10 px-3 justify-between active:scale-100', className)}
+      class={cn('w-full h-auto min-h-10 px-3 justify-between active:scale-100', OPEN_TRIGGER, className)}
     >
       {@render valueText()}
     </Button>
@@ -195,7 +202,10 @@
           class={cn('pointer-events-auto bg-transparent', value || 'invisible')}
         />
       {/if}
-      <Icon icon="i-mdi-chevron-down" class="mr-3 size-5 shrink-0 opacity-50" />
+      <Icon
+        icon="i-mdi-chevron-down"
+        class={cn('mr-3 size-5 shrink-0 opacity-50', OPEN_CHEVRON, open && 'rotate-180')}
+      />
     </div>
   </div>
 {/snippet}

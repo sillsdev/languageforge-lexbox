@@ -78,9 +78,16 @@ export class TasksService {
     ];
   }
 
-  /** The task for one field in one writing system, e.g. Lexeme form in French. Ignores combined tasks like Headword. */
-  public findTask(field: FieldId, wsId: string): Task | undefined {
-    return this.listTasks().find(task =>
+  /**
+   * The task for one field in one writing system, e.g. Lexeme form in French, or without a writing system, e.g. Part of speech.
+   * Ignores combined tasks like Headword.
+   */
+  public findTask(field: FieldId, wsId?: string): Task | undefined {
+    return TasksService.findIn(this.listTasks(), field, wsId);
+  }
+
+  public static findIn(tasks: Task[], field: FieldId, wsId?: string): Task | undefined {
+    return tasks.find(task =>
       task.subjectWritingSystemId === wsId && task.subjectFields.length === 1 && task.subjectFields[0] === field);
   }
 
@@ -252,10 +259,15 @@ export class TasksService {
     }
   }
 
-  public static *makeTranslationTasks(analysis: IWritingSystem[], vernacular: IWritingSystem[]) {
-    const hasSentence = vernacular.length
+  /** Entries with an example sentence in any vernacular writing system, or '' when there are none. */
+  public static hasExampleSentenceFilter(vernacular: IWritingSystem[]): string {
+    return vernacular.length
       ? `(${vernacular.map(ws => `Senses.ExampleSentences.Sentence[${ws.wsId}]!=`).join('|')})`
       : '';
+  }
+
+  public static *makeTranslationTasks(analysis: IWritingSystem[], vernacular: IWritingSystem[]) {
+    const hasSentence = TasksService.hasExampleSentenceFilter(vernacular);
     for (const writingSystem of analysis) {
       const taskTranslation: Task = {
         id: `example-translation-${writingSystem.wsId}`,
@@ -268,7 +280,9 @@ export class TasksService {
         subjectWritingSystemType: writingSystem.type,
         prompt: writingSystem.isAudio ? gt`Record a Translation of the Example sentence` : gt`Translate the Example sentence`,
         taskKind: 'provide-missing',
-        // the two conditions can match different examples of one entry; rare enough to accept
+        // Each condition is its own "any example" check, so an entry with one translated example and another
+        // that has no sentence matches with nothing to translate, and "to go" never reaches 0. Known and
+        // accepted; the fix is a filter key that checks one example (#3081).
         gridifyFilter: [hasSentence, `Senses.ExampleSentences.Translations.Text[${writingSystem.wsId}]=`].filter(Boolean).join(', '),
         getSubjectValue: s => TasksService.getTranslationValue(s as IExampleSentence, writingSystem.wsId),
         isComplete: s => !!TasksService.getTranslationValue(s as IExampleSentence, writingSystem.wsId)

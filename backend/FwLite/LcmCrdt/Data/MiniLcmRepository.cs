@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using MiniLcm.Culture;
 using MiniLcm.Exceptions;
 using MiniLcm.SyncHelpers;
+using SIL.Harmony.Db;
 
 namespace LcmCrdt.Data;
 
@@ -254,10 +255,14 @@ public class MiniLcmRepository(
 
     public async Task<Entry?> GetEntry(Guid id)
     {
-        var entry = await AsyncExtensions.SingleOrDefaultAsync(Entries, e => e.Id == id);
+        var entry = await dbContext.Database.InReadTransaction(async () =>
+        {
+            var entry = await AsyncExtensions.SingleOrDefaultAsync(Entries, e => e.Id == id);
+            if (entry is not null) await LoadEntryChildren([entry]);
+            return entry;
+        });
         if (entry is not null)
         {
-            await LoadEntryChildren([entry]);
             var sortWs = await GetWritingSystem(WritingSystemId.Default, WritingSystemType.Vernacular);
             var complexFormComparer = ComplexFormComparer(sortWs);
             entry.Finalize(complexFormComparer);
@@ -300,13 +305,20 @@ public class MiniLcmRepository(
         return sense;
     }
 
+    // true for deleted entities too: they leave the projected tables but keep their snapshots
+    public async Task<bool> EverExisted(Guid entityId)
+    {
+        return await EntityFrameworkQueryableExtensions.AnyAsync(dbContext.Set<ObjectSnapshot>(), s => s.EntityId == entityId);
+    }
+
     // pictures live in the sense's jsonb column, so finding the owner means searching every sense's pictures
-    public async Task<Guid?> GetPictureSenseId(Guid pictureId)
+    public async Task<Sense?> GetPictureOwner(Guid pictureId)
     {
         var id = pictureId.ToString();
-        return await AsyncExtensions.FirstOrDefaultAsync(dbContext.Senses.ToLinqToDB()
-            .Where(s => Json.Query(s.Pictures).Any(p => Json.Value(p, p => p.Id.ToString()) == id))
-            .Select(s => (Guid?)s.Id));
+        var sense = await AsyncExtensions.FirstOrDefaultAsync(dbContext.Senses.ToLinqToDB()
+            .Where(s => Json.Query(s.Pictures).Any(p => Json.Value(p, p => p.Id.ToString()) == id)));
+        sense?.Finalize();
+        return sense;
     }
 
     public async Task<ExampleSentence?> GetExampleSentence(Guid id)

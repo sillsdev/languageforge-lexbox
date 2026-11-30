@@ -9,6 +9,8 @@
   import {SvelteSet} from 'svelte/reactivity';
   import {watch} from 'runed';
   import {IsMobile} from '$lib/hooks/is-mobile.svelte';
+  import {DONE_LABEL, OPEN_MULTI_TRIGGER, OPEN_TRIGGER} from '$lib/components/ui/select/select-list';
+  import {cn} from '$lib/utils';
   import {pt} from '$lib/views/view-text';
   import {useViewService} from '$lib/views/view-service.svelte';
   import {changeTypeSection, changeLabelOverrides, CHANGE_TYPE_SECTIONS, type ChangeTypeSection} from './change-type-groups';
@@ -171,9 +173,13 @@
     contentProps={IsMobile.value ? undefined : {class: 'w-80 p-0', align: 'start'}}>
     {#snippet trigger({props})}
       <Button {...props} variant="outline"
-        class="min-w-0 grow justify-between font-normal {active ? 'border-primary/50 font-medium' : ''} {active ? 'rounded-e-none border-e-0' : ''}">
+        class={cn('group min-w-0 grow justify-between font-normal', OPEN_TRIGGER, OPEN_MULTI_TRIGGER,
+          active && 'rounded-e-none border-e-0 border-primary/50 font-medium')}>
         <span class="truncate">{triggerLabel}</span>
-        <Icon icon="i-mdi-chevron-down" class="size-4 shrink-0 opacity-50" />
+        <span aria-hidden="true" class={cn('hidden text-sm group-aria-expanded:flex', DONE_LABEL)}>
+          {$t`Done`}<Icon icon="i-mdi-chevron-up" class="size-5" />
+        </span>
+        <Icon icon="i-mdi-chevron-down" class="size-4 shrink-0 opacity-50 group-aria-expanded:hidden" />
       </Button>
     {/snippet}
     <div class="flex max-h-96 flex-col">
