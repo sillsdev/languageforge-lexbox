@@ -84,6 +84,20 @@ test.describe('Multi-select save', () => {
     await expect.poll(async () => (await senseDomainNames(page, entryId)).sort()).toEqual(['Animal', 'Fruit']);
   });
 
+  test('the open trigger says Done, and clicking it closes and saves', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsdone');
+    const trigger = page.locator('[data-field-id="semanticDomains"]').getByRole('combobox');
+    await openDomainPicker(page, 'qmsdone');
+    await expect(trigger.getByText('Done')).toBeVisible();
+    await page.getByRole('option', {name: 'Fruit'}).click();
+
+    await trigger.click();
+
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger.getByText('Done')).toBeHidden();
+    await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Fruit']);
+  });
+
   test('a toggle reaches a new meaning when Add Meaning is clicked with the list open', async ({page}) => {
     const entryId = await createEntryWithSense(page, 'qmsaddsense');
     await projectPage.entriesList.filterByText('qmsaddsense');
