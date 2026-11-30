@@ -63,8 +63,9 @@ public class FwDataFactory(
             onDispose: () => Interlocked.Decrement(ref usage.OpenApis));
     }
 
-    // Concurrent: added under a project's lock, removed from the eviction callback's thread.
-    private ConcurrentDictionary<string, byte> _projectCacheKeys = new();
+    // Concurrent: set under a project's lock, removed from the eviction callback's thread.
+    // The value is the loaded cache, so a late eviction callback can't remove a reload's registration.
+    private ConcurrentDictionary<string, LcmCache> _projectCacheKeys = new();
     private LcmCache GetProjectServiceCached(FwDataProject project)
     {
         lock (Usage(project).Lock)
@@ -84,7 +85,7 @@ public class FwDataFactory(
                     logger.LogInformation("Loading project {ProjectFileName}", project.FileName);
                     var projectService = projectLoader.LoadCache(project);
                     logger.LogInformation("Project {ProjectFileName} loaded", project.FileName);
-                    _projectCacheKeys.TryAdd(key, 0);
+                    _projectCacheKeys[key] = projectService;
                     return projectService;
                 });
         if (projectService is null)
@@ -106,7 +107,7 @@ public class FwDataFactory(
         // disposing of the service while it's still in use would be bad.
         // one way around this would be to return a lease object, only after a timeout and no more references to the lease object would the service be disposed.
         var lcmCache = (LcmCache)value;
-        var (logger, projectCacheKeys) = ((ILogger<FwDataFactory>, ConcurrentDictionary<string, byte>))state!;
+        var (logger, projectCacheKeys) = ((ILogger<FwDataFactory>, ConcurrentDictionary<string, LcmCache>))state!;
         if (keyObj.ToString() is not string key)
         {
             Debug.Fail($"Eviction callback called with null key {keyObj}");
@@ -115,7 +116,7 @@ public class FwDataFactory(
         }
         var filePath = FilePathFromCacheKey(key);
         logger.LogInformation("Evicting project {ProjectFileName} from cache", filePath);
-        projectCacheKeys.TryRemove(key, out _);
+        projectCacheKeys.TryRemove(KeyValuePair.Create(key, lcmCache));
         if (!lcmCache.IsDisposed)
         {
             lcmCache.Dispose();
