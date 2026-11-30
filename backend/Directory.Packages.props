@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <NoWarn>$(NoWarn);NU1507</NoWarn>
-    <MauiVersion>10.0.60</MauiVersion>
+    <MauiVersion>10.0.130</MauiVersion>
     <HotChocolateVersion>15.1.16</HotChocolateVersion>
   </PropertyGroup>
   <ItemGroup>
