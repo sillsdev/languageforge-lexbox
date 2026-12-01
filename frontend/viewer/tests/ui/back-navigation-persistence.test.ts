@@ -109,13 +109,27 @@ test.describe('Back navigation persistence', () => {
     await projectPage.entriesList.selectEntryByIndex(1);
     await projectPage.entryView.waitForEntryLoaded();
     await expect(page).toHaveURL(new RegExp(entryBId));
+    // Hold entry C's load open, so the typing below is sure to happen while entry B is still on screen
+    let releaseLoad!: () => void;
+    const loadGate = new Promise<void>((resolve) => (releaseLoad = resolve));
+    await page.exposeFunction('entryLoadGate', () => loadGate);
+    await page.evaluate(() => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const getEntry = api.getEntry.bind(api);
+      api.getEntry = async (id) => {
+        await (window as unknown as {entryLoadGate: () => Promise<void>}).entryLoadGate();
+        return getEntry(id);
+      };
+    });
     await projectPage.entriesList.selectEntryByIndex(2);
+    await expect(page).toHaveURL(new RegExp(entryCId));
 
-    // Entry B is still on screen. force: a real click can land before the loading overlay covers it.
+    // focus(), not click: the loading overlay would catch the click
     const marker = `rich-B-${Date.now().toString().slice(-6)}`;
     const note = page.locator('[data-field-id="note"] [contenteditable="true"]').first();
-    await note.click({force: true});
+    await note.focus();
     await page.keyboard.type(marker);
+    releaseLoad();
 
     await expect(await projectPage.entryView.getLexemeInput()).toHaveValue(lexemeC);
     await expect(page.locator('[data-field-id="note"]').filter({hasText: marker})).toHaveCount(0);
