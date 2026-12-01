@@ -115,6 +115,8 @@
   // Plain text for the title tooltip; the heading itself renders the homograph number as a <sub>
   const headwordTitle = $derived((entry && writingSystemService.viewBestHeadwordWithHomograph(entry, viewService.currentView)) || $t`Untitled`);
   const loadingDebounced = new Debounced(() => entryResource.loading, 50);
+  // An edit typed into the outgoing entry after its commit can't be saved once the next entry arrives
+  const switchingEntry = $derived(entryResource.loading && entry?.id !== entryId);
   const dictionaryPreview: DictionaryPreviewMode = $derived(
     isDictionaryPreviewMode(dictionaryPreviewStorage.current) ? dictionaryPreviewStorage.current : 'show'
   );
@@ -256,7 +258,7 @@
               {@render preview(entry)}
             </div>
           {/if}
-          <div class="max-md:p-2 md:pt-1 md:pb-2 md:px-2">
+          <div class="max-md:p-2 md:pt-1 md:pb-2 md:px-2" inert={switchingEntry}>
             {#key entry.id}
               <EntryEditor
                 bind:this={editor}
