@@ -2033,10 +2033,6 @@ msgstr ""
 msgid "FieldWorks Lite collects usage data to help us improve it."
 msgstr "FieldWorks Lite는 서비스 개선을 위해 사용 현황 데이터를 수집합니다."
 
-#: src/lib/updates/UpdateDialog.svelte
-msgid "FieldWorks Lite gets its updates from Google Play."
-msgstr ""
-
 #: src/lib/notifications/NotificationOutlet.svelte
 msgid "FieldWorks Lite has been updated. Restart to finish installing."
 msgstr "FieldWorks Lite가 업데이트되었습니다. 설치를 완료하려면 다시 시작하십시오."
@@ -5234,6 +5230,10 @@ msgstr ""
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "업데이트"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr ""
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"

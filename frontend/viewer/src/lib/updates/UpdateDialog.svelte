@@ -77,7 +77,7 @@
     {#if updatesViaPlay}
       <div class="flex items-center gap-4 p-4 rounded-lg bg-muted">
         <Icon icon="i-mdi-information" />
-        <p>{$t`FieldWorks Lite gets its updates from Google Play.`}</p>
+        <p>{$t`Updates come from Google Play.`}</p>
       </div>
       <Button href={playStoreUrl} target="_blank" rel="noopener noreferrer" class="w-full" icon="i-mdi-open-in-new">
         {$t`Open in Google Play`}

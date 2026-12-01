@@ -2028,10 +2028,6 @@ msgstr "FieldWorks Classic (in Lexbox)"
 msgid "FieldWorks Lite collects usage data to help us improve it."
 msgstr "FieldWorks Lite collects usage data to help us improve it."
 
-#: src/lib/updates/UpdateDialog.svelte
-msgid "FieldWorks Lite gets its updates from Google Play."
-msgstr "FieldWorks Lite gets its updates from Google Play."
-
 #: src/lib/notifications/NotificationOutlet.svelte
 msgid "FieldWorks Lite has been updated. Restart to finish installing."
 msgstr "FieldWorks Lite has been updated. Restart to finish installing."
@@ -5229,6 +5225,10 @@ msgstr "Updated picture"
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "Updates"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr "Updates come from Google Play."
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
