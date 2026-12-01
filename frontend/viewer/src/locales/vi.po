@@ -3851,8 +3851,6 @@ msgid "Reference"
 msgstr "Tham chiếu"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "Tinh chỉnh bộ lọc để xem thêm..."
