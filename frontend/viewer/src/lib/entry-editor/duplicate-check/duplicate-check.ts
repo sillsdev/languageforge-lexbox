@@ -27,9 +27,9 @@ export interface DuplicateCheckMatch {
 }
 
 export interface VernacularDuplicateCheckQuery {
-  /** Diacritic-stripped, case-folded for most forgiving backend results. */
+  /** Diacritic-stripped, case-folded, for the loose similar-word comparison. */
   bare: string;
-  /** Case-folded, with diacritics kept, used to decide the exact same-word match. */
+  /** With diacritics kept: the search text, and used to decide the exact same-word match. */
   exact: string;
   /** The writing system the text was typed in — used to rank that WS's headword matches first */
   wsId: string;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using LcmCrdt.Data;
 using LinqToDB;
@@ -30,27 +31,30 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     //linq2db table
     private ITable<EntrySearchRecord> EntrySearchRecordsTable => dbContext.GetTable<EntrySearchRecord>();
 
-    public IQueryable<Entry> Filter(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes)
+    public IQueryable<Entry> Filter(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics)
     {
-        return FilterInternal(queryable, query, wsId, morphTypes).Select(t => t.Entry);
+        return FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics).Select(t => t.Entry);
     }
 
     /// <summary>
     /// Filters and ranks entries using FTS. Headword matches come first, preferring prefix matches
-    /// (e.g. when searching "tan" then "tanan" is before "matan"), then shorter headwords, then alphabetical.
+    /// (e.g. when searching "tan" then "tanan" is before "matan"), then exact diacritic matches, then shorter headwords, then alphabetical.
     /// Non-headword matches (gloss, definition) fall back to FTS rank.
     /// See also: <see cref="Sorting.ApplyRoughBestMatchOrder"/> for the non-FTS equivalent.
     /// </summary>
     public IQueryable<Entry> FilterAndRank(IQueryable<Entry> queryable,
         string query,
         WritingSystemId wsId,
-        MorphType[] morphTypes)
+        MorphType[] morphTypes,
+        bool matchDiacritics)
     {
         var morphTypeTable = dbContext.GetTable<MorphType>();
-        var filtered = FilterInternal(queryable, query, wsId, morphTypes);
+        var filtered = FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics);
         var ordered = filtered
             .OrderBy(t => t.HeadwordMatches ? double.MinValue : Sql.Ext.SQLite().Rank(t.SearchRecord))
             .ThenByDescending(t => t.HeadwordPrefixMatches)
+            .ThenByDescending(t => t.HeadwordExactPrefixMatches)
+            .ThenByDescending(t => t.HeadwordExactMatches)
             .ThenBy(t => t.Headword.Length)
             .ThenBy(t => t.Headword.CollateUnicode(wsId))
             .ThenBy(t => t.HeadwordMatches
@@ -64,9 +68,9 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         return ordered.Select(t => t.Entry);
     }
 
-    private sealed record FilterProjection(Entry Entry, EntrySearchRecord SearchRecord, string Headword, bool HeadwordMatches, bool HeadwordPrefixMatches);
+    private sealed record FilterProjection(Entry Entry, EntrySearchRecord SearchRecord, string Headword, bool HeadwordMatches, bool HeadwordPrefixMatches, bool HeadwordExactMatches, bool HeadwordExactPrefixMatches);
 
-    private IQueryable<FilterProjection> FilterInternal(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes)
+    private IQueryable<FilterProjection> FilterInternal(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics)
     {
         var ftsString = ToFts5LiteralString(query);
         var queryWithoutMorphTokens = StripMorphTokens(query, morphTypes);
@@ -75,18 +79,20 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
             from searchRecord in EntrySearchRecordsTable
             from entry in queryable.InnerJoin(r => r.Id == searchRecord.Id)
             where Sql.Ext.SQLite().Match(searchRecord, ftsString) &&
-                (entry.LexemeForm.SearchValue(queryWithoutMorphTokens)
-                || entry.CitationForm.SearchValue(query)
-                || entry.Senses.Any(s => s.Gloss.SearchValue(query))
-                || SqlHelpers.ContainsIgnoreCaseAccents(entry.Headword(wsId), query))
+                (entry.LexemeForm.SearchValue(queryWithoutMorphTokens, matchDiacritics)
+                || entry.CitationForm.SearchValue(query, matchDiacritics)
+                || entry.Senses.Any(s => s.Gloss.SearchValue(query, matchDiacritics))
+                || SqlHelpers.ContainsIgnoreCaseAccents(entry.Headword(wsId), query, matchDiacritics))
             // this does not include morph tokens, which is actually what we want. Morph-tokens should not affect sorting.
             // If the user uses a citation form with morph tokens, then oh well. Not even FLEx strips the morph-tokens before sorting in that case.
             let headword = entry.Headword(wsId)
             let headwordQuery = string.IsNullOrEmpty((Json.Value(entry.CitationForm, ms => ms[wsId]) ?? "").Trim())
                 ? queryWithoutMorphTokens : query
-            let headwordMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery)
-            let headwordPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery)
-            select new FilterProjection(entry, searchRecord, headword, headwordMatches, headwordPrefixMatches);
+            let headwordMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, matchDiacritics)
+            let headwordPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, matchDiacritics)
+            let headwordExactMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, true)
+            let headwordExactPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, true)
+            select new FilterProjection(entry, searchRecord, headword, headwordMatches, headwordPrefixMatches, headwordExactMatches, headwordExactPrefixMatches);
     }
 
     private static string StripMorphTokens(string input, MorphType[] morphTypes)
@@ -136,7 +142,9 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         return $"\"{query.Replace("\"", "\"\"")}\"";
     }
 
-    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormC).Length >= 3;
+    // the fts tokenizer drops combining diacritics, so they don't count toward its 3 char trigram minimum
+    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormC).EnumerateRunes()
+        .Count(r => Rune.GetUnicodeCategory(r) != UnicodeCategory.NonSpacingMark) >= 3;
 
     public static string? Best(MultiString ms, WritingSystem[] wss, WritingSystemType type)
     {

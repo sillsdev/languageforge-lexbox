@@ -46,6 +46,9 @@ public partial class CrdtProjectsService(
         return await serviceProvider.OpenCrdtProject(crdtProject);
     }
 
+    // A CRDT project holds nothing beyond its scope, which the caller disposes.
+    ValueTask IProjectProvider.CloseProjectIfUnused(IProjectIdentifier project) => ValueTask.CompletedTask;
+
     private Task<ProjectData> EnsureProjectDataCacheIsLoaded(CrdtProject project)
     {
         if (project.Data is not null) return Task.FromResult(project.Data);
