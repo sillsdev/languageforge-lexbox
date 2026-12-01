@@ -9,7 +9,7 @@
   import {pt} from '$lib/views/view-text';
   import {useViewService} from '$lib/views/view-service.svelte';
   import type {ReadonlyDeep} from 'type-fest';
-  import {senseInEntry, senseLabel} from '../sense-ref';
+  import {senseInEntry} from '../sense-ref';
 
   type Props = {
     /** All of the entry's complex forms; only the ones linked to `sense` (or, without it, to the whole entry) are shown */
@@ -31,10 +31,8 @@
   let writingSystemService = useWritingSystemService();
   const viewService = useViewService();
 
-  // A link to a sense the entry no longer has stays at the entry level, so it can still be seen and removed
   function isShownHere(cf: IComplexFormComponent): boolean {
-    if (sense) return cf.componentSenseId === sense.id;
-    return !cf.componentSenseId || senseInEntry(entry, cf.componentSenseId) === 'deleted';
+    return sense ? cf.componentSenseId === sense.id : !cf.componentSenseId;
   }
 
   const shown = $derived(value.filter(isShownHere));
@@ -54,14 +52,6 @@
     };
     value = [...value, complexForm];
     onchange?.(value);
-  }
-
-  function complexFormLabel(cf: IComplexFormComponent): string | undefined {
-    if (sense) return cf.complexFormHeadword;
-    const found = senseInEntry(entry, cf.componentSenseId);
-    const label = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
-    // Without a headword, leave the list its own placeholder rather than show only the sense
-    return label && cf.complexFormHeadword ? `${cf.complexFormHeadword} (${label})` : cf.complexFormHeadword;
   }
 
   // The dialog covers the sense, so it says which one the complex form will use
@@ -86,7 +76,7 @@
 </script>
 
 <EntryOrSenseItemList bind:items={() => shown, setShown} {readonly} onchange={() => onchange?.(value)}
-  getEntryId={(e) => e.complexFormEntryId} getHeadword={complexFormLabel}>
+  getEntryId={(e) => e.complexFormEntryId} getHeadword={(e) => e.complexFormHeadword}>
   {#snippet actions()}
     <EntryOrSensePicker title={pt($t`Add complex form`, $t`Add part of`, viewService.currentView)} description={pickerDescription}
       mode="only-entries" pick={(e) => addComplexForm(e)} {disableEntry}>
