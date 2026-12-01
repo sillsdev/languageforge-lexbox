@@ -8,7 +8,7 @@ msgstr ""
 "Language: vi\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-11-28 09:24\n"
+"PO-Revision-Date: 2026-12-01 13:26\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -1487,6 +1487,11 @@ msgstr "Ghi nhật ký chi tiết"
 msgid "Details"
 msgstr "Chi tiết"
 
+#. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
+#: src/project/browse/EntriesList.svelte
+msgid "Diacritics must match exactly."
+msgstr "Các dấu phụ phải trùng khớp chính xác."
+
 #. Page header/section title
 #: src/home/HomeView.svelte
 #: src/home/HomeView.svelte
@@ -1544,6 +1549,8 @@ msgstr "Đừng chạy chương trình đó"
 #. Tab label
 #. Also in the Tasks list: status label on a field whose task is complete.
 #: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/ui/select/select-trigger.svelte
 #: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TaskView.svelte
 msgid "Done"
@@ -2429,6 +2436,11 @@ msgstr "Nếu có nhiều hơn một ngôn ngữ, hãy chọn một ngôn ngữ.
 msgid "If you add it"
 msgstr "Nếu bạn thêm nó vào"
 
+#. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
+#: src/project/browse/EntriesList.svelte
+msgid "Ignore diacritics"
+msgstr "Bỏ qua các dấu phụ"
+
 #. Dev-mode only icon button tooltip on a Classic FieldWorks project list item. Imports the fwdata project into FwLite.
 #: src/home/HomeView.svelte
 msgid "Import"
@@ -2729,6 +2741,11 @@ msgstr "Quản lý"
 #: src/lib/updates/UpdateDialogContent.svelte
 msgid "Manual update is required. Please follow the instructions provided."
 msgstr "Cần thực hiện cập nhật thủ công. Vui lòng làm theo các hướng dẫn được cung cấp."
+
+#. Search setting (on/off switch). When on, searching "a" finds only plain "a", not á, à or ã. Diacritics are accent and tone marks on letters.
+#: src/project/browse/SearchFilter.svelte
+msgid "Match diacritics exactly"
+msgstr "Khớp chính xác các dấu phụ"
 
 #. Relevant view: Lite
 #. Classic view equivalent: "sense"
@@ -5347,6 +5364,11 @@ msgstr "Ý nghĩa của câu ví dụ này là gì?"
 #: src/project/dashboard/DashboardView.svelte
 msgid "What would you like to see here?"
 msgstr "Bạn muốn xem gì ở đây?"
+
+#. Help text under the "Match diacritics exactly" switch. You may replace the example letters with ones that fit your language.
+#: src/project/browse/SearchFilter.svelte
+msgid "When off, a, á, à and ã count as the same letter."
+msgstr "Khi không được viết hoa, các ký tự a, á, à và ã được coi là cùng một chữ cái."
 
 #. External link button text for help
 #: src/home/Server.svelte
