@@ -3847,8 +3847,6 @@ msgid "Reference"
 msgstr "참조"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "필터를 세분화하여 자세히 보기..."
