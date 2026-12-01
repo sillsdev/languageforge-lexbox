@@ -38,6 +38,7 @@
 
   let {
     search = $bindable(),
+    matchDiacritics = $bindable(false),
     gridifyFilter = $bindable(undefined),
     semanticDomain = $bindable(),
     partOfSpeech = $bindable(),
@@ -45,6 +46,7 @@
     unreadComments = $bindable(false),
   }: {
     search: string;
+    matchDiacritics?: boolean;
     gridifyFilter?: string;
     semanticDomain?: ISemanticDomain;
     partOfSpeech?: IPartOfSpeech;
@@ -217,6 +219,11 @@
             aria-label={$t`Toggle filters`} />
         {/snippet}
         <div class="space-y-4">
+          <div class="flex flex-col gap-1 pt-1">
+            <Switch bind:checked={matchDiacritics} label={$t`Match diacritics exactly`} aria-describedby="{uid}-diacritics-hint" />
+            <!-- ps-12 lines the hint up with the switch's label text -->
+            <p id="{uid}-diacritics-hint" class="ps-12 max-md:-mt-2 text-xs text-muted-foreground">{$t`When off, a, á, à and ã count as the same letter.`}</p>
+          </div>
           <div class="flex flex-col">
             <Label id="{uid}-morph-type-label" class="p-2">{$t`Morph type`}</Label>
             <MorphTypeSelect bind:value={morphTypes} bind:triggerRef={morphTypeTrigger} labelledBy="{uid}-morph-type-label"

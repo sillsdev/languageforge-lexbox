@@ -97,9 +97,26 @@ public class CurrentProjectService(
     {
         //ensure we only execute migrations once, this avoids race conditions, as well as doing duplicate work on startup
         //design based on https://andrewlock.net/making-getoradd-on-concurrentdictionary-thread-safe-using-lazy/
+        var dbPath = Project.DbPath;
 #pragma warning disable VSTHRD011
-        return MigrationTasks.GetOrAdd(Project.DbPath, _ => new Lazy<Task>(Execute)).Value;
+        var migration = MigrationTasks.GetOrAdd(dbPath, _ => new Lazy<Task>(Execute));
 #pragma warning restore VSTHRD011
+        return AwaitMigration(dbPath, migration);
+
+        static async Task AwaitMigration(string dbPath, Lazy<Task> migration)
+        {
+            try
+            {
+                await migration.Value;
+            }
+            catch
+            {
+                // Forget a failed attempt so the next open tries again instead of rethrowing this failure for the
+                // rest of the session. Removes only this attempt: a retry that already started is kept.
+                MigrationTasks.TryRemove(KeyValuePair.Create(dbPath, migration));
+                throw;
+            }
+        }
         async Task Execute()
         {
             try

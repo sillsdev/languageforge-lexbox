@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -61,6 +62,24 @@ public class CurrentProjectServiceTests : IAsyncLifetime
     {
         _service.SetupProjectContextForNewDb(new CrdtProject("sena-3", "test.sqlite"));
         _service.Project.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task SetupProjectContext_RetriesAfterAFailedMigration()
+    {
+        var source = await CreateProject("migration-retry-source");
+        var project = new CrdtProject("migration-retry", Path.Join(TestProjectPath, "migration-retry.sqlite"));
+        await File.WriteAllTextAsync(project.DbPath, "this is not a sqlite database, so migrating it fails");
+
+        var firstOpen = async () => await _service.SetupProjectContext(project);
+        await firstOpen.Should().ThrowAsync<Exception>();
+
+        // The problem goes away (e.g. another process released its lock): opening again must not reuse the failure
+        SqliteConnection.ClearAllPools();
+        File.Copy(source.DbPath, project.DbPath, overwrite: true);
+        var (_, _, service) = NewInstance();
+        var projectData = await service.SetupProjectContext(project);
+        projectData.Name.Should().Be("migration-retry-source");
     }
 
     [Fact]
