@@ -2033,6 +2033,10 @@ msgstr ""
 msgid "FieldWorks Lite collects usage data to help us improve it."
 msgstr "FieldWorks Lite mengumpul data penggunaan untuk membantu kami memperbaikinya."
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "FieldWorks Lite gets its updates from Google Play."
+msgstr ""
+
 #: src/lib/notifications/NotificationOutlet.svelte
 msgid "FieldWorks Lite has been updated. Restart to finish installing."
 msgstr "FieldWorks Lite telah dikemas kini. Mulakan semula untuk menamatkan pemasangan."
@@ -3344,6 +3348,10 @@ msgstr "Buka dalam pelayar"
 #: src/lib/components/OpenInFieldWorksButton.svelte
 msgid "Open in FieldWorks"
 msgstr "Buka dalam FieldWorks"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr ""
 
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte

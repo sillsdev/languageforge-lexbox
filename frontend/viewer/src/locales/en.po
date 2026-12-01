@@ -2028,6 +2028,10 @@ msgstr "FieldWorks Classic (in Lexbox)"
 msgid "FieldWorks Lite collects usage data to help us improve it."
 msgstr "FieldWorks Lite collects usage data to help us improve it."
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "FieldWorks Lite gets its updates from Google Play."
+msgstr "FieldWorks Lite gets its updates from Google Play."
+
 #: src/lib/notifications/NotificationOutlet.svelte
 msgid "FieldWorks Lite has been updated. Restart to finish installing."
 msgstr "FieldWorks Lite has been updated. Restart to finish installing."
@@ -3339,6 +3343,10 @@ msgstr "Open in browser"
 #: src/lib/components/OpenInFieldWorksButton.svelte
 msgid "Open in FieldWorks"
 msgstr "Open in FieldWorks"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr "Open in Google Play"
 
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
