@@ -3,25 +3,20 @@ import {watch, type Getter} from 'runed';
 export class StompGuard<T> {
   private _dirty = $state(false);
   private _value: T = $state<T>()!;
-  // What the parent held when the local changes began.
-  private base: T;
 
   constructor(
     private readonly parentGetter: Getter<T>,
     private readonly parentSetter: (value: T) => void,
-    /** Lets a parent change that arrives while dirty be kept, with the local changes redone on top of it. */
-    private readonly rebase?: (incoming: T, local: T, base: T) => T,
+    /** Lets a parent change that arrives while dirty be kept: returns it with the local changes redone on top. */
+    private readonly rebase?: (incoming: T) => T,
   ) {
-    this._value = this.base = parentGetter();
+    this._value = parentGetter();
     watch(parentGetter, (newParentValue) => {
       if (!this._dirty) {
         // accept parent changes
         this._value = newParentValue;
       } else if (newParentValue !== this._value) {
-        if (this.rebase) {
-          this._value = this.rebase(newParentValue, this._value, this.base);
-          this.base = newParentValue;
-        }
+        if (this.rebase) this._value = this.rebase(newParentValue);
         // revert parent changes, or hand back the rebased value
         parentSetter(this._value);
       }
@@ -37,7 +32,6 @@ export class StompGuard<T> {
   }
 
   set value(newValue: T) {
-    if (!this._dirty) this.base = this.parentGetter();
     this._dirty = true;
     this._value = newValue;
     this.parentSetter(this._value);

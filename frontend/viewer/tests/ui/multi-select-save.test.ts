@@ -66,21 +66,32 @@ test.describe('Multi-select save', () => {
     await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Animal']);
   });
 
-  test('a toggle and a change made elsewhere meanwhile both survive closing', async ({page}) => {
+  test('a toggle and changes made elsewhere meanwhile all survive closing', async ({page}) => {
     const entryId = await createEntryWithSense(page, 'qmsmerge');
     await openDomainPicker(page, 'qmsmerge');
-    await page.getByRole('option', {name: 'Fruit'}).click();
+    const fruit = page.getByRole('option', {name: 'Fruit'});
+    const animal = page.getByRole('option', {name: 'Animal'});
+    await fruit.click();
 
-    await page.evaluate(async (id) => {
-      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
-      const before = (await api.getEntry(id))!;
-      const animal = (await api.getSemanticDomains()).find((d) => d.name['en'] === 'Animal')!;
-      const after = structuredClone(before);
-      after.senses[0].semanticDomains = [animal];
-      await api.updateEntry(before, after);
-    }, entryId);
-    await expect(page.getByRole('option', {name: 'Animal'})).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
+    function setDomainsElsewhere(names: string[]) {
+      return page.evaluate(async ({id, names}) => {
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        const before = (await api.getEntry(id))!;
+        const domains = await api.getSemanticDomains();
+        const after = structuredClone(before);
+        after.senses[0].semanticDomains = names.map((name) => domains.find((d) => d.name['en'] === name)!);
+        await api.updateEntry(before, after);
+      }, {id: entryId, names});
+    }
+    // A change that agrees with the tick must not make a later one undo it.
+    await setDomainsElsewhere(['Animal', 'Fruit']);
+    await expect(animal).toHaveAttribute('aria-checked', 'true');
+    await setDomainsElsewhere([]);
+    await expect(animal).toHaveAttribute('aria-checked', 'false');
+    await expect(fruit).toHaveAttribute('aria-checked', 'true');
+    await setDomainsElsewhere(['Animal']);
+    await expect(animal).toHaveAttribute('aria-checked', 'true');
+    await expect(fruit).toHaveAttribute('aria-checked', 'true');
 
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await senseDomainNames(page, entryId)).sort()).toEqual(['Animal', 'Fruit']);

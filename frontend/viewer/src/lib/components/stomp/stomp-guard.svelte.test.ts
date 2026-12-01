@@ -77,7 +77,7 @@ describe('StompGuard', () => {
     cleanup();
   });
 
-  it('redoes the local changes on top of each parent change when given a rebase', async () => {
+  it('hands each parent change to rebase while dirty and keeps what it returns', async () => {
     let parentList = $state.raw([1, 2]);
     function parent() {
       return parentList;
@@ -87,21 +87,14 @@ describe('StompGuard', () => {
       listGuard = new StompGuard(
         parent,
         (value) => (parentList = value),
-        (incoming, local, base) => [
-          ...incoming.filter((n) => local.includes(n) || !base.includes(n)),
-          ...local.filter((n) => !base.includes(n)),
-        ],
+        (incoming) => [...incoming.filter((n) => n !== 1), 3], // the local changes: removed 1, added 3
       );
     });
-    listGuard!.value = [2, 3]; // removed 1, added 3
+    listGuard!.value = [2, 3];
     parentList = [1, 2, 4]; // parent added 4
     await tick();
     expect(parent()).toEqual([2, 4, 3]);
     expect(listGuard!.value).toEqual([2, 4, 3]);
-
-    parentList = [1, 2, 4, 5]; // parent, still without the local changes, added 5
-    await tick();
-    expect(parent()).toEqual([2, 4, 5, 3]);
     listGuard!.commitAndUnlock();
     cleanup();
   });

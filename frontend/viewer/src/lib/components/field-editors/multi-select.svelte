@@ -31,6 +31,7 @@
     trackActiveDescendant,
   } from '../ui/select/select-list';
   import {onDestroy, tick, untrack} from 'svelte';
+  import {SvelteMap, SvelteSet} from 'svelte/reactivity';
   import {StompGuard} from '../stomp/stomp-guard.svelte';
   import {useIdleService} from '$lib/services/idle-service';
   import {onEditorCommit} from '../editor/editor-root.svelte';
@@ -88,24 +89,21 @@
   };
 
   // Like text fields: each toggle reaches the bound value at once, but onchange (the save) waits until the list closes.
-  // Unlike them, a change that arrives meanwhile is kept: only the user's toggles are redone on top of it.
+  // Unlike them, a change that arrives meanwhile is kept: only the unsaved toggles are redone on top of it.
+  const added = new SvelteMap<Primitive, Value>();
+  const removed = new SvelteSet<Primitive>();
   const guard = new StompGuard(
     () => values,
     (newValues) => (values = newValues),
-    (incoming, local, base) => {
-      const inBase = new Set(base.map(getId));
-      const inLocal = new Set(local.map(getId));
-      const inIncoming = new Set(incoming.map(getId));
-      return sorted([
-        ...incoming.filter((v) => inLocal.has(getId(v)) || !inBase.has(getId(v))),
-        ...local.filter((v) => !inBase.has(getId(v)) && !inIncoming.has(getId(v))),
-      ]);
-    },
+    (incoming) =>
+      sorted([...incoming.filter((v) => !removed.has(getId(v)) && !added.has(getId(v))), ...added.values()]),
   );
 
   function commitAnyChanges() {
     if (guard.isDirty) {
       guard.commitAndUnlock();
+      added.clear();
+      removed.clear();
       onchange?.(values);
     }
   }
@@ -191,6 +189,8 @@
     const id = getId(value);
     const current = guard.value;
     const selected = current.some((v) => getId(v) === id);
+    if (!selected) added.set(id, value);
+    else if (!added.delete(id)) removed.add(id);
     guard.value = sorted(selected ? current.filter((v) => getId(v) !== id) : [...current, value]);
   }
 
