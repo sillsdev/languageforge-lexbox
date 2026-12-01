@@ -28,8 +28,15 @@ type NotEditorFields = {
   example: 'id' | 'deletedAt' | 'senseId';
 };
 
+// Editor fields stored on another entity: a sense's complex forms are entry.complexForms items with its componentSenseId.
+type BorrowedFields = {
+  entry: never;
+  sense: 'complexForms';
+  example: never;
+};
+
 type EditorFields<E extends keyof EntityModels> = {$label: ViewText} &
-  Record<Exclude<keyof EntityModels[E], NotEditorFields[E]>, FieldData>;
+  Record<Exclude<keyof EntityModels[E], NotEditorFields[E]> | BorrowedFields[E], FieldData>;
 
 export const entityConfig = {
   entry: {
@@ -88,6 +95,10 @@ export const entityConfig = {
     semanticDomains: {
       label: msg`Semantic domains`,
       helpId: 'User_Interface/Field_Descriptions/Lexicon/Lexicon_Edit_fields/Sense_level_fields/semantic_domains_field.htm',
+    },
+    complexForms: {
+      label: vt(msg`Complex forms`, msg`Part of`),
+      helpId: 'User_Interface/Field_Descriptions/Lexicon/Lexicon_Edit_fields/Sense_level_fields/Complex_Forms_sense.htm',
     },
     pictures: {
       label: msg`Pictures`,

@@ -3,7 +3,7 @@
   import * as Drawer from '$lib/components/ui/drawer';
   import * as Editor from '$lib/components/editor';
   import {Button, XButton} from '$lib/components/ui/button';
-  import {type Task, TasksService} from './tasks-service';
+  import {type Task, TasksService, taskEntity} from './tasks-service';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
   import SenseEditorPrimitive from '$lib/entry-editor/object-editors/SenseEditorPrimitive.svelte';
   import EntryEditorPrimitive from '$lib/entry-editor/object-editors/EntryEditorPrimitive.svelte';
@@ -13,7 +13,7 @@
   import {Progress} from '$lib/components/ui/progress';
   import {t} from 'svelte-i18n-lingui';
   import type {TaskSubject} from './subject.svelte';
-  import type {Overrides} from '$lib/views/view-data';
+  import type {Overrides, ShownFields} from '$lib/views/view-data';
   import DictionaryEntry from '$lib/components/dictionary/DictionaryEntry.svelte';
   import {pt} from '$lib/views/view-text';
   import {untrack} from 'svelte';
@@ -37,7 +37,8 @@
     onCompletedSubject?: (subject: TaskSubject) => void,
   } = $props();
   const viewService = useViewService();
-  const shownFields = $derived([...task.subjectFields, ...task.optionalFields ?? []]);
+  // a task's fields all belong to its subject's entity
+  const shownFields = $derived({[taskEntity(task)]: [...task.subjectFields, ...task.optionalFields ?? []]} as ShownFields);
   const entryPersistence = new EntryPersistence(() => entry);
   //need to create a snapshot, otherwise changes to the subjects will trigger this derived and it will skip to the next subject
   let subjects = $derived(TasksService.subjects(task, $state.snapshot(entry)));

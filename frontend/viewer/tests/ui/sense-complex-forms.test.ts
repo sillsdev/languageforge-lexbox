@@ -1,0 +1,88 @@
+import {expect, test, type Page} from '@playwright/test';
+import {MorphTypeKind} from '$lib/dotnet-types/generated-types/MiniLcm/Models/MorphTypeKind';
+import {DemoProjectPage} from './demo-project.page';
+
+type Seeded = {componentId: string; senseIds: [string, string]; entryLinked: string; senseLinked: string; unlinked: string};
+
+// One component entry with two senses, linked to one complex form as a whole and to another through its 2nd sense.
+async function seed(page: Page): Promise<Seeded> {
+  return page.evaluate(async ({morphType}) => {
+    const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+    const suffix = crypto.randomUUID().slice(0, 6);
+    function blank(headword: string) {
+      return {
+        id: crypto.randomUUID(), lexemeForm: {seh: headword}, citationForm: {}, senses: [], note: {}, literalMeaning: {},
+        morphType, components: [], complexForms: [], complexFormTypes: [], publishIn: [], homographNumber: 0,
+      };
+    }
+    const entryLinked = `cfwhole${suffix}`, senseLinked = `cfsense${suffix}`, unlinked = `cfnew${suffix}`;
+    const whole = blank(entryLinked), bySense = blank(senseLinked);
+    await api.createEntry(whole, {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+    await api.createEntry(bySense, {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+    await api.createEntry(blank(unlinked), {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+
+    const component = blank(`cfpart${suffix}`);
+    const senseIds: [string, string] = [crypto.randomUUID(), crypto.randomUUID()];
+    function sense(id: string, gloss: string) {
+      return {id, entryId: component.id, gloss: {en: gloss}, definition: {}, partOfSpeechId: undefined, semanticDomains: [], exampleSentences: [], pictures: []};
+    }
+    function link(complexForm: typeof whole, componentSenseId?: string) {
+      return {
+        id: crypto.randomUUID(), complexFormEntryId: complexForm.id, complexFormHeadword: complexForm.lexemeForm.seh,
+        componentEntryId: component.id, componentSenseId, componentHeadword: component.lexemeForm.seh,
+      };
+    }
+    await api.createEntry({
+      ...component,
+      senses: [sense(senseIds[0], 'first'), sense(senseIds[1], 'second')],
+      complexForms: [link(whole), link(bySense, senseIds[1])],
+    }, {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+    return {componentId: component.id, senseIds, entryLinked, senseLinked, unlinked};
+  }, {morphType: MorphTypeKind.Stem});
+}
+
+test.describe('Sense complex forms', () => {
+  test('shows a complex form under the sense it uses, not at entry level', async ({page}) => {
+    const projectPage = new DemoProjectPage(page);
+    await projectPage.goto();
+    const seeded = await seed(page);
+    await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
+
+    const [entryField, sense1Field, sense2Field] = await complexFormFields(page);
+    await expect(entryField).toContainText(seeded.entryLinked);
+    await expect(entryField).not.toContainText(seeded.senseLinked);
+    await expect(sense1Field).not.toContainText(seeded.senseLinked);
+    await expect(sense2Field).toContainText(seeded.senseLinked);
+    // The sense block already says which sense it is
+    await expect(sense2Field).not.toContainText('second');
+  });
+
+  test('adding a complex form from a sense links it to that sense', async ({page}) => {
+    const projectPage = new DemoProjectPage(page);
+    await projectPage.goto();
+    const seeded = await seed(page);
+    await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
+
+    const [, sense1Field] = await complexFormFields(page);
+    // The demo opens in the FieldWorks Lite view, which uses its simpler wording
+    await sense1Field.getByRole('button', {name: 'Part of'}).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAccessibleDescription('Meaning 1: first');
+    await dialog.getByPlaceholder('Find word...').fill(seeded.unlinked);
+    await dialog.getByText(seeded.unlinked, {exact: true}).click();
+    await dialog.getByRole('button', {name: 'Select Word'}).click();
+    await expect(dialog).toBeHidden();
+
+    await expect(sense1Field).toContainText(seeded.unlinked);
+    await expect.poll(() => page.evaluate(async (id) => {
+      const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
+      return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
+    }, seeded.componentId)).toEqual([null, seeded.senseIds[1], seeded.senseIds[0]]);
+  });
+});
+
+async function complexFormFields(page: Page) {
+  const fields = page.locator('[data-field-id="complexForms"]');
+  await expect(fields).toHaveCount(3);
+  return [fields.nth(0), fields.nth(1), fields.nth(2)] as const;
+}

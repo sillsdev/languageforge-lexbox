@@ -26,6 +26,9 @@ export function isCustomView(view: View): view is CustomView {
   return 'custom' in view;
 }
 
+/** Scoped by entity: entries and senses can have fields with the same id (e.g. complexForms) */
+export type ShownFields = {entry?: EntryFieldId[]; sense?: SenseFieldId[]; example?: ExampleFieldId[]};
+
 export type Overrides = Pick<Partial<View>, 'vernacular' | 'analysis' | 'senseFields'>;
 
 /** Convert a field array to a record keyed by fieldId, for template lookups. */
@@ -62,7 +65,8 @@ export const FW_LITE_VIEW: RootView = {
       definition: {show: true, order: 2},
       partOfSpeechId: {show: true, order: 3},
       semanticDomains: {show: true, order: 4},
-      pictures: {show: true, order: 5},
+      complexForms: {show: true, order: 5},
+      pictures: {show: true, order: 6},
     },
     example: {
       sentence: {show: true, order: 1},

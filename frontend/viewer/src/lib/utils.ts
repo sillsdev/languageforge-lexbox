@@ -2,6 +2,7 @@ import {MorphTypeKind, type IEntry, type IExampleSentence, type ISense, type ITr
 import {get, writable, type Readable} from 'svelte/store';
 import {type ClassValue, clsx} from 'clsx';
 import {twMerge} from 'tailwind-merge';
+import type {EntityType} from '$lib/views/entity-config';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -123,6 +124,12 @@ export function isSense(data: IEntry | ISense | IExampleSentence | undefined): d
 
 export function isExample(data: IEntry | ISense | IExampleSentence | undefined): data is IExampleSentence {
   return !!data && 'senseId' in data;
+}
+
+export function entityTypeOf(data: IEntry | ISense | IExampleSentence): EntityType {
+  if (isSense(data)) return 'sense';
+  if (isExample(data)) return 'example';
+  return 'entry';
 }
 export function makeHasHadValueTracker(): {store: Readable<boolean>, pushAndGet(currValueOrHasValue?: unknown): boolean} {
   const hasHadValueStore = writable<boolean>();
