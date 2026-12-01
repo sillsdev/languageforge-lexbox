@@ -73,7 +73,7 @@
     "eslint-plugin-promise": "^6.6.0",
     "eslint-plugin-react": "^7.37.4",
     "eslint-plugin-react-hooks": "^5.0.0",
-    "glob": "^10.5.0",
+    "glob": "^14.0.6",
     "lucide-react": "^1.8.0",
     "papi-dts": "file:../../paranext-core/lib/papi-dts",
     "platform-bible-react": "file:../../paranext-core/lib/platform-bible-react",
