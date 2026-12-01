@@ -45,12 +45,14 @@ test.describe('Long select paging', () => {
     await expect(options).toHaveCount(30);
 
     // Loading a page keeps the highlight where the arrow keys left it
-    for (let i = 0; i < 29; i++) await page.keyboard.press('ArrowDown');
-    await expect(options).toHaveCount(60);
-    await expect(options.nth(29)).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowDown');
-    await expect(options.nth(30)).toHaveAttribute('aria-selected', 'true');
-    await expect(options.nth(30)).toBeInViewport();
+    for (const pageEnd of [29, 59]) {
+      for (let i = 0; i < 29; i++) await page.keyboard.press('ArrowDown');
+      await expect(options).toHaveCount(pageEnd + 31);
+      await expect(options.nth(pageEnd)).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowDown');
+      await expect(options.nth(pageEnd + 1)).toHaveAttribute('aria-selected', 'true');
+      await expect(options.nth(pageEnd + 1)).toBeInViewport();
+    }
 
     // Reopening starts on the first option, not on one from a page that isn't rendered yet
     await page.keyboard.press('Escape');
