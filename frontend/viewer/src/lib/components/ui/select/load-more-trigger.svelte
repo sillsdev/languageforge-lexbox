@@ -14,21 +14,24 @@
 
   let element = $state<HTMLElement | null>(null);
 
-  // bits-ui highlights (and scrolls to) the first item whenever items register. Only that change is undone,
-  // so the undo expires after a frame and leaves the user's own key presses alone.
-  let undo: {highlighted: string; scrollTop: number} | undefined;
+  // bits-ui highlights the first item whenever items register, then a tick later scrolls to whatever is
+  // highlighted. Only that reset is undone: the highlight as soon as it happens, the scroll position after
+  // bits-ui's scroll. Both expire after a frame, leaving the user's own key presses alone.
+  let undo: {highlighted: string; scrollTop: number; reset: boolean} | undefined;
   function loadMore() {
-    undo = {highlighted, scrollTop: root?.scrollTop ?? 0};
+    const saved = (undo = {highlighted, scrollTop: root?.scrollTop ?? 0, reset: false});
     onLoadMore();
-    requestAnimationFrame(() => (undo = undefined));
+    requestAnimationFrame(() => {
+      if (saved.reset && root) root.scrollTop = saved.scrollTop;
+      if (undo === saved) undo = undefined;
+    });
   }
   watch(
     () => highlighted,
     () => {
-      if (!undo || highlighted === undo.highlighted) return;
+      if (!undo || undo.reset || highlighted === undo.highlighted) return;
+      undo.reset = true;
       if (undo.highlighted) highlighted = undo.highlighted;
-      if (root) root.scrollTop = undo.scrollTop;
-      undo = undefined;
     },
   );
 

@@ -32,6 +32,9 @@ test.describe('Long select paging', () => {
     await page.locator('[data-field-id="semanticDomains"]').getByRole('combobox').click();
     const options = page.getByRole('option');
     await expect(options).toHaveCount(30);
+    // A highlighted option that scrolls out of view mustn't pull the list back when the next page loads
+    await page.keyboard.press('ArrowDown');
+    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
 
     await scrollListToBottom(page);
     await expect(options).toHaveCount(60);
