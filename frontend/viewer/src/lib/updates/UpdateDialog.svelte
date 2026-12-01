@@ -9,7 +9,9 @@
   import UpdateDialogContent from './UpdateDialogContent.svelte';
   import {useEventBus} from '$lib/services/event-bus';
   import {FwEventType, type IAppUpdateProgressEvent} from '$lib/dotnet-types/generated-types/FwLiteShared/Events';
-  import {downloadPageUrl, releaseNotesUrl} from './utils';
+  import {downloadPageUrl, playStoreUrl, releaseNotesUrl} from './utils';
+  import {FwLitePlatform} from '$lib/dotnet-types/generated-types/FwLiteShared/FwLitePlatform';
+  import {Button} from '$lib/components/ui/button';
   import Anchor from '$lib/components/ui/anchor/anchor.svelte';
 
   let {open = $bindable()}: { open: boolean } = $props();
@@ -25,8 +27,11 @@
     downloadProgress = {bytesDownloaded: event.bytesDownloaded, bytesPerSecond: event.bytesPerSecond};
   });
 
+  // Play can lag the release feed, so on Android only Play's own prompt says whether an update is out.
+  const updatesViaPlay = config.os === FwLitePlatform.Android;
+
   watch(() => open, () => {
-    if (open) {
+    if (open && !updatesViaPlay) {
       // this is cached on the backend for a short time
       checkPromise = updateService.checkForUpdates();
     }
@@ -68,6 +73,16 @@
         </p>
       </DevContent>
     </div>
+
+    {#if updatesViaPlay}
+      <div class="flex items-center gap-4 p-4 rounded-lg bg-muted">
+        <Icon icon="i-mdi-information" />
+        <p>{$t`Updates come from Google Play.`}</p>
+      </div>
+      <Button href={playStoreUrl} target="_blank" rel="noopener noreferrer" class="w-full" icon="i-mdi-open-in-new">
+        {$t`Open in Google Play`}
+      </Button>
+    {/if}
 
     <UpdateDialogContent
       {checkPromise}

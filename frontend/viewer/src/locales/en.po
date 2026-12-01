@@ -3340,6 +3340,10 @@ msgstr "Open in browser"
 msgid "Open in FieldWorks"
 msgstr "Open in FieldWorks"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr "Open in Google Play"
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -5221,6 +5225,10 @@ msgstr "Updated picture"
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "Updates"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr "Updates come from Google Play."
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
