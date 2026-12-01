@@ -88,9 +88,19 @@
   };
 
   // Like text fields: each toggle reaches the bound value at once, but onchange (the save) waits until the list closes.
+  // Unlike them, a change that arrives meanwhile is kept: only the user's toggles are redone on top of it.
   const guard = new StompGuard(
     () => values,
     (newValues) => (values = newValues),
+    (incoming, local, base) => {
+      const inBase = new Set(base.map(getId));
+      const inLocal = new Set(local.map(getId));
+      const inIncoming = new Set(incoming.map(getId));
+      return sorted([
+        ...incoming.filter((v) => inLocal.has(getId(v)) || !inBase.has(getId(v))),
+        ...local.filter((v) => !inBase.has(getId(v)) && !inIncoming.has(getId(v))),
+      ]);
+    },
   );
 
   function commitAnyChanges() {
@@ -151,6 +161,10 @@
     return decoratedValues;
   }
 
+  function sorted(values: Value[]): Value[] {
+    return decorateAndSort(values).map((v) => v.value);
+  }
+
   function decorateValue(value: Value): DecoratedValue {
     const id = getId(value);
     const label = getLabel(value);
@@ -177,9 +191,7 @@
     const id = getId(value);
     const current = guard.value;
     const selected = current.some((v) => getId(v) === id);
-    guard.value = decorateAndSort(selected ? current.filter((v) => getId(v) !== id) : [...current, value]).map(
-      (v) => v.value,
-    );
+    guard.value = sorted(selected ? current.filter((v) => getId(v) !== id) : [...current, value]);
   }
 
   function itemValue(value: Value): string {

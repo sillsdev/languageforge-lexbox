@@ -133,35 +133,58 @@ test('task drawer: Next again while moving to the next entry does not save the s
   expect(await page.evaluate(() => (window as unknown as DoubleSaveWindow).senseSaves)).toBe(1);
 });
 
-test('task drawer: ticking a semantic domain enables Next while the list is still open', async ({page}) => {
+test('task drawer: a ticked semantic domain is saved by Next and dropped by Skip, with the list still open', async ({page}) => {
   await page.goto(`${tasksUrl}?taskId=missing-semantic-domain`);
   await page.waitForFunction(() => window.__PLAYWRIGHT_UTILS__?.demoApi);
-  const entryId = await page.evaluate(async () => {
+  const [nextEntryId, skipEntryId] = await page.evaluate(async () => {
     const api = window.__PLAYWRIGHT_UTILS__.demoApi;
-    const id = crypto.randomUUID();
-    await api.createEntry({
-      id, lexemeForm: {seh: '!!onedomain'}, citationForm: {}, note: {}, literalMeaning: {},
-      senses: [{id: crypto.randomUUID(), entryId: id, gloss: {en: 'gloss'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []}],
-      components: [], complexForms: [], complexFormTypes: [], publishIn: [],
-    } as unknown as Parameters<typeof api.createEntry>[0], {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
-    return id;
+    const ids: string[] = [];
+    for (const headword of ['!!onedomain', '!!skipdomain']) {
+      const id = crypto.randomUUID();
+      await api.createEntry({
+        id, lexemeForm: {seh: headword}, citationForm: {}, note: {}, literalMeaning: {},
+        senses: [{id: crypto.randomUUID(), entryId: id, gloss: {en: 'gloss'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []}],
+        components: [], complexForms: [], complexFormTypes: [], publishIn: [],
+      } as unknown as Parameters<typeof api.createEntry>[0], {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+      ids.push(id);
+    }
+    return ids;
   });
+  function savedDomains(entryId: string) {
+    return page.evaluate(async (id) => {
+      const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
+      return entry?.senses[0].semanticDomains.map((d) => d.name['en']);
+    }, entryId);
+  }
 
   await page.getByRole('row', {name: /onedomain/}).click();
   const dialog = page.getByRole('dialog');
   const next = dialog.getByRole('button', {name: 'Next'});
-  await expect(next).toBeDisabled();
-  await dialog.locator('[data-field-id="semanticDomains"]').getByRole('combobox').click();
-  await page.getByRole('option', {name: 'Fruit'}).click();
-  await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
+  const progress = dialog.getByRole('progressbar', {name: 'Progress'});
+  async function tickFruit() {
+    await expect(next).toBeDisabled();
+    await dialog.locator('[data-field-id="semanticDomains"]').getByRole('combobox').click();
+    await page.getByRole('option', {name: 'Fruit'}).click();
+    await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
+    await expect(next).toBeEnabled();
+  }
 
-  await expect(next).toBeEnabled();
-  await next.click();
-  await expect(dialog.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', /^1 of /);
-  expect(await page.evaluate(async (id) => {
-    const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
-    return entry?.senses[0].semanticDomains.map((d) => d.name['en']);
-  }, entryId)).toEqual(['Fruit']);
+  await test.step('Next saves the tick', async () => {
+    await tickFruit();
+    await next.click();
+    await expect(progress).toHaveAttribute('aria-valuetext', /^1 of /);
+    expect(await savedDomains(nextEntryId)).toEqual(['Fruit']);
+  });
+
+  await test.step('Skip drops the tick instead of passing it on to the next subject', async () => {
+    await expect(dialog.getByText('!!skipdomain').first()).toBeVisible();
+    await tickFruit();
+    await dialog.getByRole('button', {name: 'Skip'}).click();
+    await expect(dialog.getByText('!!skipdomain')).toBeHidden();
+    await expect(next).toBeDisabled();
+    await expect(progress).toHaveAttribute('aria-valuetext', /^1 of /);
+    expect(await savedDomains(skipEntryId)).toEqual([]);
+  });
 });
 
 test('read-only projects send /tasks to Browse and hide Tasks in the sidebar', async ({page}) => {

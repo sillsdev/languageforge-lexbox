@@ -66,9 +66,10 @@ test.describe('Multi-select save', () => {
     await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Animal']);
   });
 
-  test('a toggle keeps a change made elsewhere while the list is open', async ({page}) => {
+  test('a toggle and a change made elsewhere meanwhile both survive closing', async ({page}) => {
     const entryId = await createEntryWithSense(page, 'qmsmerge');
     await openDomainPicker(page, 'qmsmerge');
+    await page.getByRole('option', {name: 'Fruit'}).click();
 
     await page.evaluate(async (id) => {
       const api = window.__PLAYWRIGHT_UTILS__.demoApi;
@@ -79,8 +80,8 @@ test.describe('Multi-select save', () => {
       await api.updateEntry(before, after);
     }, entryId);
     await expect(page.getByRole('option', {name: 'Animal'})).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
 
-    await page.getByRole('option', {name: 'Fruit'}).click();
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await senseDomainNames(page, entryId)).sort()).toEqual(['Animal', 'Fruit']);
   });
@@ -134,13 +135,15 @@ test.describe('Multi-select save', () => {
 
   test('opening another entry with the list open saves the tick to the first entry', async ({page}) => {
     const entryId = await createEntryWithSense(page, 'qmsswitcha');
-    await createEntryWithSense(page, 'qmsswitchb');
+    const otherEntryId = await createEntryWithSense(page, 'qmsswitchb');
     await openDomainPicker(page, 'qmsswitcha', 'qmsswitch');
     await page.getByRole('option', {name: 'Fruit'}).click();
 
     await projectPage.entriesList.entryRows.filter({hasNotText: 'Add to dictionary'}).filter({hasText: 'qmsswitchb'}).click();
 
+    await expect(page.locator('[data-field-id="lexemeForm"] input').first()).toHaveValue('qmsswitchb');
     await expect.poll(() => senseDomainNames(page, entryId)).toEqual(['Fruit']);
+    expect(await senseDomainNames(page, otherEntryId)).toEqual([]);
   });
 
   test('the open trigger says Done, and clicking it closes and saves', async ({page}) => {
