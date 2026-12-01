@@ -73,11 +73,10 @@
   }
 
   async function advance(skip: boolean) {
-    if (!skip) {
-      if (!subject || !isSubjectComplete()) return;
-
-      await editor?.commit();
-
+    if (!skip && (!subject || !isSubjectComplete())) return;
+    // Skip too: a field still holding uncommitted edits must let go before the next subject shows.
+    await editor?.commit();
+    if (!skip && subject) {
       switch (task.subjectType) {
         case 'example-sentence':
           if (!subject.exampleSentence) throw new Error('Example sentence is undefined');
