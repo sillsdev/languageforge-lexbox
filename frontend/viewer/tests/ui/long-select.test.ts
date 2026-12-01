@@ -51,6 +51,13 @@ test.describe('Long select paging', () => {
     await page.keyboard.press('ArrowDown');
     await expect(options.nth(30)).toHaveAttribute('aria-selected', 'true');
     await expect(options.nth(30)).toBeInViewport();
+
+    // Reopening starts on the first option, not on one from a page that isn't rendered yet
+    await page.keyboard.press('Escape');
+    await expect(options).toHaveCount(0);
+    await page.locator('[data-field-id="semanticDomains"]').getByRole('combobox').click();
+    await expect(options).toHaveCount(30);
+    await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   });
 
   test('single-select opens around a deep value and loads more below it', async ({page}) => {

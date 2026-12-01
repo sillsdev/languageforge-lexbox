@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {useIntersectionObserver} from 'runed';
+  import {useIntersectionObserver, watch} from 'runed';
 
   /**
    * Option rows are slow to mount (hundreds of ms per 100 on a phone), so long selects render a page at a time and
@@ -14,16 +14,23 @@
 
   let element = $state<HTMLElement | null>(null);
 
-  // bits-ui highlights (and scrolls to) the first item whenever items register, so both are put back once it's done.
+  // bits-ui highlights (and scrolls to) the first item whenever items register. Only that change is undone,
+  // so the undo expires after a frame and leaves the user's own key presses alone.
+  let undo: {highlighted: string; scrollTop: number} | undefined;
   function loadMore() {
-    const keepHighlighted = highlighted;
-    const keepScrollTop = root?.scrollTop;
+    undo = {highlighted, scrollTop: root?.scrollTop ?? 0};
     onLoadMore();
-    requestAnimationFrame(() => {
-      if (keepHighlighted) highlighted = keepHighlighted;
-      if (root && keepScrollTop !== undefined) root.scrollTop = keepScrollTop;
-    });
+    requestAnimationFrame(() => (undo = undefined));
   }
+  watch(
+    () => highlighted,
+    () => {
+      if (!undo || highlighted === undo.highlighted) return;
+      if (undo.highlighted) highlighted = undo.highlighted;
+      if (root) root.scrollTop = undo.scrollTop;
+      undo = undefined;
+    },
+  );
 
   // The margin also loads when arrowing down to the last row.
   useIntersectionObserver(
