@@ -252,6 +252,7 @@
 
   const PAGE_SIZE = 30;
   let renderLimit = $state(PAGE_SIZE);
+  let highlighted = $state('');
   watch(
     () => filterValue,
     () => {
@@ -292,7 +293,13 @@
 {/snippet}
 
 {#snippet command()}
-  <Command shouldFilter={false} bind:ref={commandRef} class="outline-none" onkeydowncapture={onkeydown}>
+  <Command
+    shouldFilter={false}
+    bind:ref={commandRef}
+    bind:value={highlighted}
+    class="outline-none"
+    onkeydowncapture={onkeydown}
+  >
     {#if isLong}
       <CommandInput
         bind:ref={filterInput}
@@ -336,7 +343,12 @@
           {@render optionItem(value)}
         {/each}
         {#if renderedOptions.length < orderedOptions.length}
-          <LoadMoreTrigger root={listRef} rendered={renderLimit} onLoadMore={() => (renderLimit += PAGE_SIZE)} />
+          <LoadMoreTrigger
+            root={listRef}
+            rendered={renderLimit}
+            bind:highlighted
+            onLoadMore={() => (renderLimit += PAGE_SIZE)}
+          />
         {/if}
       </CommandGroup>
     </CommandList>

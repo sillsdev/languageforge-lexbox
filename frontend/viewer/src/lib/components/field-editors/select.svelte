@@ -286,7 +286,7 @@
             </CommandItem>
           {/each}
           {#if g === renderedGroups.length - 1 && renderEnd < filteredOptions.length}
-            <LoadMoreTrigger root={listRef} rendered={extraPages} onLoadMore={() => extraPages++} />
+            <LoadMoreTrigger root={listRef} rendered={extraPages} bind:highlighted onLoadMore={() => extraPages++} />
           {/if}
         </CommandGroup>
       {/each}

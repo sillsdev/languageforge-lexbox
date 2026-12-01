@@ -35,14 +35,22 @@ test.describe('Long select paging', () => {
 
     await scrollListToBottom(page);
     await expect(options).toHaveCount(60);
+    // Loading a page doesn't scroll the list back to the top
+    await expect(options.nth(29)).toBeInViewport();
     await scrollListToBottom(page);
     await expect(options).toHaveCount(90);
+    await expect(options.nth(59)).toBeInViewport();
 
     await page.getByPlaceholder('Filter...').fill('Domain 0');
     await expect(options).toHaveCount(30);
 
-    for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowDown');
+    // Loading a page keeps the highlight where the arrow keys left it
+    for (let i = 0; i < 29; i++) await page.keyboard.press('ArrowDown');
     await expect(options).toHaveCount(60);
+    await expect(options.nth(29)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(options.nth(30)).toHaveAttribute('aria-selected', 'true');
+    await expect(options.nth(30)).toBeInViewport();
   });
 
   test('single-select opens around a deep value and loads more below it', async ({page}) => {
@@ -60,6 +68,7 @@ test.describe('Long select paging', () => {
 
     await scrollListToBottom(page);
     await expect(domains.last()).toHaveAccessibleName('9.099 Domain 099');
+    await expect(page.getByRole('option', {name: '9.070 Domain 070'})).toBeInViewport();
 
     await page.getByPlaceholder('Filter...').fill('Domain');
     await expect(domains).toHaveCount(30);
