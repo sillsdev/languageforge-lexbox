@@ -78,6 +78,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -108,8 +129,6 @@
     .wrap.narrow .actions .btn { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
-  .bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
-  .bar > span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.25s ease; }
   .progress { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
   .progress-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 0.85rem; color: var(--text-muted); }
   .progress-top b { color: var(--text); }
@@ -147,7 +166,6 @@
   .rwc-row input.word { font-family: var(--vern-font); }
   .row-remove { color: var(--text-muted); }
   .row-remove:hover { color: var(--bad); }
-  .hint { font-size: 0.8rem; color: var(--text-muted); }
 
   .status { font-size: 0.88rem; padding: 10px 12px; border-radius: var(--radius); margin-top: 12px; }
   .status.warn { background: var(--warn-soft); color: var(--warn); }
@@ -163,7 +181,6 @@
     .wrap.narrow .actions #prev-btn { flex: 0 0 auto; }
   }
   @media (pointer: coarse) {
-    .hint.keys { display: none; }
     .row-head select { min-height: 44px; }
     .row-head, .rwc-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
   }
@@ -197,7 +214,7 @@
           <span>Domain <b id="stat-pos">0</b> of <b id="stat-total">0</b></span>
           <span>Added this session: <b id="stat-session">0</b></span>
         </div>
-        <div class="bar"><span id="progress-fill"></span></div>
+        <div class="meter" id="progress-meter" role="progressbar" aria-label="Domains done" aria-valuenow="0"><span id="progress-fill"></span></div>
         <div class="progress-top"><span id="stat-covered"></span></div>
       </div>
       <div class="jump">
@@ -222,7 +239,7 @@
           <span></span>
         </div>
         <div class="rows" id="rows"></div>
-        <div class="hint keys">Enter moves to the next box. Ctrl+Enter saves and moves to the next domain.</div>
+        <div class="kbd-hint">Enter moves to the next box. Ctrl+Enter (⌘+Enter on a Mac) saves and moves to the next domain.</div>
       </section>
       <div id="status" aria-live="polite"></div>
 
@@ -478,6 +495,8 @@
     $('stat-covered').textContent = covered.toLocaleString() + ' of ' + total.toLocaleString() +
       ' domains have words (' + Math.round(total ? covered / total * 100 : 0) + '%)';
     $('progress-fill').style.width = (total ? (state.index / total) * 100 : 0) + '%';
+    $('progress-meter').setAttribute('aria-valuenow', String(state.index));
+    $('progress-meter').setAttribute('aria-valuemax', String(total));
   }
 
   function setStatus(message, kind) {

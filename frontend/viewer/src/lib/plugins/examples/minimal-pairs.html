@@ -77,6 +77,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -107,12 +128,7 @@
     .wrap.narrow .actions .btn { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
-  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 12px; }
-  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .field label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
-  .field select { min-width: 180px; }
-  .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; user-select: none; }
-  .toggle input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex: none; }
+  .toolbar .field { flex: 0 1 240px; }
 
   .stats { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 2px 12px; color: var(--text-muted); }
   .stats b { color: var(--text); }
@@ -169,7 +185,7 @@
     .contrasts.collapsed .all-btn { display: inline-flex; }
   }
   @media (max-width: 600px) {
-    .field, .field select { width: 100%; }
+    .toolbar .field { flex-basis: 100%; }
     .pair { padding: 8px 10px; gap: 8px; }
   }
 </style>
@@ -189,12 +205,12 @@
   <div id="error" class="error-box" role="alert" hidden></div>
 
   <main id="app" hidden>
-    <div class="controls">
+    <div class="toolbar">
       <div class="field">
         <label for="ws-select">Writing system</label>
         <select id="ws-select"></select>
       </div>
-      <label class="toggle" for="near-toggle">
+      <label class="check" for="near-toggle">
         <input type="checkbox" id="near-toggle">
         Also show pairs where one sound is added or dropped
       </label>

@@ -79,6 +79,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -115,12 +136,10 @@
 
   .target { padding: 14px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
   .target .hw-block { flex: 1 1 200px; min-width: 0; }
-  .target .label, .sense-field label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
   .target .hw { font-family: var(--vern-font); font-weight: 700; font-size: 1.45rem; line-height: 1.15; margin-top: 2px; overflow-wrap: anywhere; }
   .target .no-target { color: var(--text-muted); margin-top: 4px; }
-  .sense-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .sense-field select { min-width: 180px; }
-  .sense-single { margin-top: 4px; overflow-wrap: anywhere; }
+  .sense-single { margin-top: 2px; overflow-wrap: anywhere; }
   .sense-single .n { color: var(--text-muted); }
 
   .stage-wrap { padding: 16px; }
@@ -147,9 +166,7 @@
     border-radius: var(--radius); display: flex; gap: 8px; align-items: flex-start;
   }
   .cam-note svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 2px; color: var(--warn); }
-  .caption-field { margin-top: 14px; display: flex; flex-direction: column; gap: 5px; }
-  .caption-field label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
-  .caption-field input { width: 100%; }
+  .caption-field { margin-top: 14px; }
   .stage-wrap .actions { margin-top: 14px; }
   .btn svg { width: 16px; height: 16px; }
   .btn .spin { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.5); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
@@ -169,8 +186,7 @@
   .rail-section { padding: 14px; }
   .rail-section h2 { font-size: 0.85rem; color: var(--text-muted); }
   .progress-num strong { font-size: 1.4rem; font-weight: 800; }
-  .bar { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin-top: 10px; }
-  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s ease; }
+  #prog-meter { margin-top: 10px; }
   .search-box { width: 100%; }
   .results { margin-top: 8px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
   .worklist { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
@@ -189,7 +205,6 @@
   .rail-done .lbl { color: var(--text); }
   .center-state .big { font-size: 1.1rem; color: var(--text); margin-bottom: 6px; }
   .center-state .emoji { font-size: 2.4rem; margin-bottom: 10px; }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 600px) {
     .stage-wrap { padding: 12px; }
     .stage-wrap .actions .btn { flex: 1 1 auto; }
@@ -220,16 +235,16 @@
     <div class="col-main">
       <div class="panel target" id="target">
         <div class="hw-block">
-          <div class="label">Illustrating</div>
+          <div class="field-label">Illustrating</div>
           <div class="hw" id="target-hw"></div>
           <div class="no-target" id="target-empty">Pick an entry from the list on the right, or search for one.</div>
         </div>
-        <div class="sense-field" id="sense-field" style="display:none;">
+        <div class="field sense-field" id="sense-field" style="display:none;">
           <label for="sense-select">Which sense?</label>
           <select id="sense-select"></select>
         </div>
-        <div class="sense-field" id="sense-single-wrap" style="display:none;">
-          <div class="label">Sense</div>
+        <div class="field sense-field" id="sense-single-wrap" style="display:none;">
+          <div class="field-label">Sense</div>
           <div class="sense-single" id="sense-single"></div>
         </div>
       </div>
@@ -251,7 +266,7 @@
           <span id="cam-note-text"></span>
         </div>
 
-        <div class="caption-field" id="caption-field" style="display:none;">
+        <div class="field caption-field" id="caption-field" style="display:none;">
           <label for="caption">Caption (optional)</label>
           <input class="text-input" id="caption" type="text" autocomplete="off" placeholder="Describe the picture">
         </div>
@@ -271,7 +286,7 @@
       <div class="panel rail-section">
         <h2>Progress</h2>
         <div class="progress-num"><strong id="prog-done">0</strong> of <span id="prog-total">0</span> entries illustrated</div>
-        <div class="bar"><span id="prog-bar" style="width:0%"></span></div>
+        <div class="meter" id="prog-meter" role="progressbar" aria-label="Entries illustrated" aria-valuenow="0"><span id="prog-bar"></span></div>
       </div>
 
       <div class="panel rail-section">
@@ -288,7 +303,7 @@
   </main>
 </div>
 
-<canvas id="canvas" class="visually-hidden" aria-hidden="true"></canvas>
+<canvas id="canvas" class="sr-only" aria-hidden="true"></canvas>
 
 <script>
 (function () {
@@ -440,6 +455,7 @@
     el('prog-total').textContent = total.toLocaleString() + (state.capped ? '+' : '');
     var pct = total ? Math.round((done / total) * 100) : 0;
     el('prog-bar').style.width = pct + '%';
+    el('prog-meter').setAttribute('aria-valuenow', String(pct));
   }
 
   function renderWorklist() {

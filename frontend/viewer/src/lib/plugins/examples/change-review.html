@@ -78,6 +78,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -110,7 +131,7 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
   .wrap.feed-wrap { max-width: 760px; }
   .toolbar {
-    position: sticky; top: 0; z-index: 6; display: flex; gap: 8px; align-items: center;
+    position: sticky; top: 0; z-index: 6; flex-wrap: nowrap; gap: 8px; align-items: center;
     margin: 0 -24px; padding: 8px 24px; background: var(--bg); border-bottom: 1px solid var(--border);
   }
   .toolbar select { flex: 1 1 0; min-width: 0; }
@@ -186,7 +207,6 @@
     background: var(--text); color: var(--bg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   }
   .snack .btn { min-height: 40px; background: transparent; border-color: transparent; color: var(--bg); text-decoration: underline; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 600px) {
     .toolbar { margin: 0 -12px; padding: 8px 12px; }
     .toolbar .btn { padding: 0 12px; }
@@ -216,7 +236,7 @@
 
   <main id="app" hidden>
     <div class="toolbar" id="toolbar">
-      <label class="sr" for="range">Show changes</label>
+      <label class="sr-only" for="range">Show changes</label>
       <select id="range"></select>
       <button type="button" class="btn primary" id="mark-all">Mark all reviewed</button>
     </div>
@@ -225,7 +245,7 @@
       <p>When you&rsquo;ve gone through the list, tap <b>Mark all reviewed</b>. Next time, &ldquo;Since my last review&rdquo; shows only what changed after that. This is remembered on this device only.</p>
       <button type="button" class="btn ghost icon" id="tip-close" aria-label="Dismiss tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-    <div id="live" class="sr" aria-live="polite"></div>
+    <div id="live" class="sr-only" aria-live="polite"></div>
     <div id="feed"></div>
   </main>
 </div>
@@ -702,31 +722,31 @@
     var dt = el('dt', {}, row.label), dd = el('dd', {});
     if (row.added || row.removed) {
       dd.className = 'chips';
-      row.added.forEach(function (t) { var n = el('ins', {}, '+ ' + t); n.prepend(el('span', { class: 'sr' }, 'added ')); dd.appendChild(n); });
-      row.removed.forEach(function (t) { var n = el('del', {}, '− ' + t); n.prepend(el('span', { class: 'sr' }, 'removed ')); dd.appendChild(n); });
+      row.added.forEach(function (t) { var n = el('ins', {}, '+ ' + t); n.prepend(el('span', { class: 'sr-only' }, 'added ')); dd.appendChild(n); });
+      row.removed.forEach(function (t) { var n = el('del', {}, '− ' + t); n.prepend(el('span', { class: 'sr-only' }, 'removed ')); dd.appendChild(n); });
       return [dt, dd];
     }
     var b = row.before, a = row.after;
     if (!b) {
-      dd.appendChild(el('span', { class: 'sr' }, 'added: '));
+      dd.appendChild(el('span', { class: 'sr-only' }, 'added: '));
       dd.appendChild(valueNode(a, 'ins', row.vern));
     } else if (!a) {
-      dd.appendChild(el('span', { class: 'sr' }, 'removed: '));
+      dd.appendChild(el('span', { class: 'sr-only' }, 'removed: '));
       dd.appendChild(valueNode(b, 'del', row.vern));
       dd.appendChild(el('span', { class: 'cleared' }, '(cleared)'));
     } else if (b.length + a.length <= 48 && !/\n/.test(b + a)) {
-      dd.appendChild(el('span', { class: 'sr' }, 'was '));
+      dd.appendChild(el('span', { class: 'sr-only' }, 'was '));
       dd.appendChild(valueNode(b, 'del', row.vern));
       dd.appendChild(el('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'));
-      dd.appendChild(el('span', { class: 'sr' }, ' now '));
+      dd.appendChild(el('span', { class: 'sr-only' }, ' now '));
       dd.appendChild(valueNode(a, 'ins', row.vern));
     } else {
       dd.className = 'stack';
       var wd = wordDiff(b, a);
       if (wd) {
         var dn = el('del', { class: 'words', dir: 'auto' }), inn = el('ins', { class: 'words', dir: 'auto' });
-        dn.appendChild(el('span', { class: 'sr' }, 'was: '));
-        inn.appendChild(el('span', { class: 'sr' }, 'now: '));
+        dn.appendChild(el('span', { class: 'sr-only' }, 'was: '));
+        inn.appendChild(el('span', { class: 'sr-only' }, 'now: '));
         wd.del.forEach(function (p) { dn.appendChild(p[1] ? el('del', {}, p[0]) : document.createTextNode(p[0])); });
         wd.ins.forEach(function (p) { inn.appendChild(p[1] ? el('ins', {}, p[0]) : document.createTextNode(p[0])); });
         if (row.vern) { dn.classList.add('vern'); inn.classList.add('vern'); }

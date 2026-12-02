@@ -403,6 +403,7 @@ ${responsiveGuidance}
 - **Fonts**: use the system font stack (\`--font\`). Show vernacular text with \`font-family: var(--vern-font)\`, and set \`--vern-font\` from the default vernacular writing system's \`font\` when it has one.
 - **Layout**: fill the frame rather than leaving wide empty margins: lists and dashboards up to ~1100px wide (\`.wrap\`), wide tables and grids with no width cap (\`.wrap.full\`); one-card-at-a-time flows ~640px wide and full height, with the main action buttons at the bottom on phones; games and visualizations full-window. Touch targets at least 44px tall.
 - **Buttons**: use the skeleton's \`.btn\` (\`.primary\` for the main action, \`.ghost\` for quiet ones). For an icon-only button use \`<button class="btn ghost icon" aria-label="Close">\` around a 24×24 stroke SVG, e.g. \`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>\` (Lucide-style paths); \`.btn.icon\` sizes it (40px square, 44px on touch screens) and styles the strokes. Every icon-only button needs an \`aria-label\`. Don't use Unicode glyphs (✕ ‹ › ▶ ⋯) as icons: they render at different sizes and heights in different fonts.
+- **Controls**: use the skeleton's classes so every plugin looks the same. Put each select or input in \`<div class="field"><label for="ws">Writing system</label><select id="ws"></select></div>\`, and a row of them in \`<div class="toolbar">\` (it wraps on phones). A checkbox or radio goes in \`<label class="check"><input type="checkbox"> Include examples</label>\`. Progress is \`<div class="meter" role="progressbar" aria-label="Recorded" aria-valuenow="40"><span style="width:40%"></span></div>\` (\`.meter.good\` for green); keep \`aria-valuenow\` in step with the width. To switch between views, use \`<div class="seg" role="group" aria-label="View">\` with \`<button aria-pressed="true">\` buttons, not \`role="tab"\` (tabs need arrow-key handling). Wrap keyboard-shortcut hints in \`.kbd-hint\` (hidden on touch screens) and screen-reader-only text in \`.sr-only\`.
 - Always render **loading**, **empty** and **error** states for async data. Make the empty state specific and say what the user can do about it ("No entries have a recording yet. Record some, then reload."), not just "nothing here".
 - Escape dictionary data before inserting it into the DOM (\`textContent\`, not \`innerHTML\`) — it can contain any characters.
 - **Games and drills** should skip affixes and clitics (\`entry.morphType\` such as \`Prefix\`/\`Suffix\`, or a headword starting or ending with \`-\`/\`=\`) and glosses that are grammatical tags (e.g. \`PST\`, \`3SG.SBJ\`), so players see real words.
@@ -429,9 +430,9 @@ ${skeletonPermissionsMeta}<title>My plugin</title>
 <style>
   :root { color-scheme: light; --bg: #fafafa; --surface: #fff; --surface-alt: #f4f4f5; --border: #e4e4e7; --text: #09090b; --text-muted: #71717a;
     --accent: #005de1; --accent-soft: #e8f0fd; --accent-fg: #fff; --good: #15803d; --good-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
-    --bad: #dc2626; --bad-soft: #fdecec; --radius: 10px; --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; --vern-font: var(--font); }
+    --bad: #dc2626; --bad-soft: #fdecec; --shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 3px rgba(9, 9, 11, 0.06); --radius: 10px; --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; --vern-font: var(--font); }
   html[data-theme="dark"] { color-scheme: dark; --bg: #09090b; --surface: #18181b; --surface-alt: #27272a; --border: #2e2e33; --text: #fafafa; --text-muted: #a1a1aa;
-    --accent: #3b82f6; --accent-soft: #172a4d; --good: #4ade80; --good-soft: #13301f; --warn: #fbbf24; --warn-soft: #3a2a0c; --bad: #f87171; --bad-soft: #3d1717; }
+    --accent: #3b82f6; --accent-soft: #172a4d; --good: #4ade80; --good-soft: #13301f; --warn: #fbbf24; --warn-soft: #3a2a0c; --bad: #f87171; --bad-soft: #3d1717; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); }
@@ -449,6 +450,26 @@ ${skeletonPermissionsMeta}<title>My plugin</title>
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; max-width: 100%; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select { min-height: 44px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button { flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* your styles — always reference the variables above */
 </style>
 </head>

@@ -77,6 +77,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -107,24 +128,15 @@
     .wrap.narrow .actions .btn { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
-  .toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
-  .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; min-width: 0; }
-  .field label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
-  .field select { width: 100%; }
+  .toolbar .field.wide { flex-grow: 2; }
 
   .summary { color: var(--text-muted); margin: 0 0 12px; }
   .summary b { color: var(--text); }
   .cap-note { margin: 0 0 12px; }
 
-  .tabs { display: flex; gap: 4px 16px; margin-bottom: 12px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
-  .tab {
-    appearance: none; background: none; border: none; font: inherit; cursor: pointer; white-space: nowrap;
-    min-height: 44px; padding: 0 2px; margin-bottom: -1px; color: var(--text-muted); font-weight: 600;
-    border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 8px;
-  }
-  .tab:hover { color: var(--text); }
-  .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-  .tab[aria-selected="true"] .chip { background: var(--accent-soft); color: var(--accent); }
+  .views { margin-bottom: 12px; }
+  .views button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; }
+  .views button[aria-pressed="true"] .chip { background: var(--accent-soft); color: var(--accent); }
   .tab-hint { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 12px; }
 
   .clusters { display: flex; flex-direction: column; gap: 12px; }
@@ -152,22 +164,19 @@
   .celebrate .big { font-size: 2.6rem; }
   .celebrate .msg { font-weight: 600; color: var(--good); margin-top: 10px; }
   .celebrate .sub { color: var(--text-muted); font-size: 0.9rem; margin-top: 6px; }
-  .scan-bar { max-width: 320px; margin: 16px auto 0; background: var(--surface-alt); border-radius: 999px; height: 10px; overflow: hidden; }
-  .scan-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.35s ease; }
+  #scan-meter { max-width: 320px; margin: 16px auto 0; }
 
   @media (max-width: 600px) {
-    .field { flex-basis: calc(50% - 6px); }
-    .field.wide { flex-basis: 100%; }
+    .toolbar .field.wide { flex-basis: 100%; }
     .cluster { padding: 12px; }
     .members { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
     .member { padding: 8px 10px; }
     .member .open { display: none; }
-    #summary, .tab .opt { display: none; }
-    .tabs { gap: 4px 10px; }
-    .tab { gap: 5px; }
-    .tab .chip { padding: 2px 7px; }
-    .tab .label { display: inline-block; }
-    .tab .label::first-letter { text-transform: uppercase; }
+    #summary, .views .opt { display: none; }
+    .views button { gap: 5px; padding: 0 4px; }
+    .views .chip { padding: 2px 7px; }
+    .views .label { display: inline-block; }
+    .views .label::first-letter { text-transform: uppercase; }
   }
 </style>
 </head>
@@ -179,7 +188,7 @@
   <div id="loading" class="center-state">
     <div class="spinner"></div>
     <div id="loading-text">Loading entries&hellip;</div>
-    <div class="scan-bar"><i id="scan-fill" style="width:0%"></i></div>
+    <div class="meter" id="scan-meter" role="progressbar" aria-label="Loading entries" aria-valuenow="0"><span id="scan-fill"></span></div>
   </div>
 
   <div id="empty" class="center-state" hidden>
@@ -211,14 +220,14 @@
     <p class="summary" id="summary"></p>
     <div id="cap-note" class="chip warn cap-note" hidden></div>
 
-    <div class="tabs" role="tablist" id="tabs">
-      <button class="tab" type="button" role="tab" data-tab="exact" aria-selected="true">
+    <div class="seg views" role="group" aria-label="Kind of duplicate" id="tabs">
+      <button type="button" data-tab="exact" aria-pressed="true">
         <span class="label"><span class="opt">Same </span>headword</span><span class="chip" id="badge-exact">0</span>
       </button>
-      <button class="tab" type="button" role="tab" data-tab="near" aria-selected="false">
+      <button type="button" data-tab="near" aria-pressed="false">
         <span class="label"><span class="opt">Similar </span>spelling</span><span class="chip" id="badge-near">0</span>
       </button>
-      <button class="tab" type="button" role="tab" data-tab="gloss" aria-selected="false">
+      <button type="button" data-tab="gloss" aria-pressed="false">
         <span class="label"><span class="opt">Same </span>gloss</span><span class="chip" id="badge-gloss">0</span>
       </button>
     </div>
@@ -356,6 +365,7 @@
         out = out.concat(page);
         var pct = target ? Math.round(out.length / target * 100) : 100;
         $('scan-fill').style.width = pct + '%';
+        $('scan-meter').setAttribute('aria-valuenow', String(pct));
         $('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries…';
         if (!page.length || out.length >= target) return out;
         return loadNext();
@@ -745,8 +755,8 @@
 
   function selectTab(tab) {
     state.activeTab = tab;
-    Array.prototype.forEach.call($('tabs').querySelectorAll('.tab'), function (btn) {
-      btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tab ? 'true' : 'false');
+    Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-tab') === tab ? 'true' : 'false');
     });
     savePrefs();
     renderActiveTab();
@@ -825,7 +835,7 @@
         $('sensitivity').addEventListener('change', function () {
           state.sensitivity = this.value; savePrefs(); refresh();
         });
-        Array.prototype.forEach.call($('tabs').querySelectorAll('.tab'), function (btn) {
+        Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (btn) {
           btn.addEventListener('click', function () { selectTab(btn.getAttribute('data-tab')); });
         });
 

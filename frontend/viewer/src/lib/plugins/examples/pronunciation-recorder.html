@@ -79,6 +79,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -109,22 +130,17 @@
     .wrap.narrow .actions .btn { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   @media (min-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
   .main { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 110px); max-width: 640px; width: 100%; margin: 0 auto; }
 
-  .toolbar { display: flex; gap: 8px; align-items: center; }
+  .toolbar { flex-wrap: nowrap; gap: 8px; align-items: center; margin-bottom: 0; }
   .setup-btn { flex: 1 1 auto; min-width: 0; justify-content: space-between; }
   .setup-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .list-btn { flex: 0 0 auto; }
   @media (min-width: 760px) { .list-btn { display: none; } }
   @media (min-width: 760px) { .main { min-height: 0; } .mic-area { margin-top: 8px; } }
   .setup { display: grid; gap: 12px; }
-  .setup label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
-  .setup label.check { display: flex; align-items: center; gap: 10px; font-weight: 500; color: var(--text); min-height: 44px; }
-  .setup label.check input { width: 20px; height: 20px; }
-  .setup select { width: 100%; }
 
   .notice, .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; border-radius: var(--radius); padding: 6px 6px 6px 12px; font-size: 0.875rem; background: var(--warn-soft); border: 1px solid var(--warn); }
   .notice .msg, .banner .msg { flex: 1 1 180px; }
@@ -134,8 +150,6 @@
   .pos { font-weight: 700; font-variant-numeric: tabular-nums; }
   .tally { color: var(--text-muted); text-align: right; }
   .tally button { font: inherit; color: var(--accent); background: none; border: none; padding: 0 0 0 6px; cursor: pointer; font-weight: 600; text-decoration: underline; }
-  .progress { height: 6px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
-  .progress-fill { height: 100%; width: 0; background: var(--good); border-radius: 999px; transition: width 0.3s ease; }
 
   .last-take { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: var(--radius); background: var(--good-soft); min-height: 48px; }
   .last-take .what { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
@@ -243,14 +257,15 @@
       </div>
 
       <div id="setup" class="card setup" hidden>
-        <label>What to record <select id="what"></select></label>
-        <label id="ws-field">Audio writing system <select id="ws"></select></label>
-        <label>Order
+        <div class="field"><label for="what">What to record</label><select id="what"></select></div>
+        <div class="field" id="ws-field"><label for="ws">Audio writing system</label><select id="ws"></select></div>
+        <div class="field">
+          <label for="order">Order</label>
           <select id="order">
             <option value="az">A to Z, words before affixes</option>
             <option value="domain">By semantic domain</option>
           </select>
-        </label>
+        </div>
         <label class="check"><input type="checkbox" id="include-done"> Include items that already have a recording</label>
         <div class="actions"><button type="button" class="btn primary" id="setup-done">Done</button></div>
       </div>
@@ -271,7 +286,7 @@
           <span class="pos" id="pos"></span>
           <span class="tally"><span id="tally"></span><button type="button" id="save-now" hidden>Save now</button></span>
         </div>
-        <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="meter good" id="progress" role="progressbar" aria-label="Recorded" aria-valuenow="0"><span id="progress-fill"></span></div>
       </div>
 
       <div id="last" class="last-take" hidden>
@@ -877,7 +892,9 @@
     var done = state.queue.filter(isDone).length;
     var it = current();
     el('pos').textContent = total ? (it ? (state.pos + 1) + ' of ' + total : 'All ' + total) : '';
-    el('progress-fill').style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+    var pct = total ? Math.round(done / total * 100) : 0;
+    el('progress-fill').style.width = pct + '%';
+    el('progress').setAttribute('aria-valuenow', String(pct));
     var parts = [];
     if (state.savedCount) parts.push(state.savedCount + ' saved');
     if (state.pending.length) parts.push(state.pending.length + ' waiting');

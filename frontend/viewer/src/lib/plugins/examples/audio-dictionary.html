@@ -77,6 +77,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -119,19 +140,11 @@
   .coverage-headline { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
   .coverage-sub { font-size: 0.85rem; color: var(--text-muted); }
   .ws-select-row { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ws-select-row label { font-size: 0.85rem; color: var(--text-muted); }
   .ws-bars { margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
   .ws-bar-row { font-size: 0.85rem; }
   .ws-bar-head { display: flex; justify-content: space-between; margin-bottom: 3px; color: var(--text-muted); }
-  .bar { background: var(--surface-alt); border-radius: 999px; height: 7px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s ease; }
 
-  .tabs { display: flex; gap: 6px; margin-bottom: 16px; max-width: 520px; }
-  .tab {
-    flex: 1; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
-  }
-  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .views { margin-bottom: 16px; max-width: 520px; }
 
   .search { width: 100%; max-width: 520px; margin-bottom: 12px; }
   .count-note { font-size: 0.85rem; color: var(--text-muted); margin: 0 2px 10px; }
@@ -176,15 +189,14 @@
   .practice-fail { color: var(--bad); font-size: 0.85rem; min-height: 1.1em; margin-top: 4px; }
   .practice-controls { justify-content: center; margin-top: 18px; }
   .practice-controls .btn { min-width: 120px; }
-  kbd { margin-left: 6px; font-size: 0.75rem; opacity: 0.75; font-family: inherit; }
-  .practice-kbd { color: var(--text-muted); font-size: 0.8rem; margin-top: 14px; }
-  @media (hover: none) { kbd, .practice-kbd { display: none; } }
+  .btn kbd { margin-left: 6px; font-size: 0.75rem; opacity: 0.75; font-family: inherit; color: inherit; }
+  .practice-card > .kbd-hint { margin-top: 14px; }
   @media (max-width: 600px) {
     .coverage { gap: 14px; padding: 14px; }
     .ring { width: 88px; height: 88px; }
     .ring svg { width: 88px; height: 88px; }
     .ring-pct { font-size: 1.25rem; }
-    .tabs { max-width: none; }
+    .views { max-width: none; }
     .rows { grid-template-columns: 1fr; }
   }
 </style>
@@ -226,7 +238,7 @@
         <div class="coverage-sub" id="coverage-sub"></div>
         <div class="ws-select-row">
           <span id="ws-select-wrap" hidden>
-            <label for="ws-select">Recordings in</label>
+            <label class="field-label" for="ws-select">Recordings in</label>
             <select id="ws-select"></select>
           </span>
           <button class="btn" id="refresh-btn" type="button">Refresh</button>
@@ -236,13 +248,13 @@
 
     <div class="ws-bars" id="ws-bars" hidden></div>
 
-    <div class="tabs" role="tablist">
-      <button class="tab" id="tab-listen" role="tab" aria-selected="true" aria-controls="view-listen">Listen</button>
-      <button class="tab" id="tab-practice" role="tab" aria-selected="false" aria-controls="view-practice">Practice</button>
-      <button class="tab" id="tab-missing" role="tab" aria-selected="false" aria-controls="view-missing">Missing</button>
+    <div class="seg views" role="group" aria-label="View">
+      <button type="button" id="tab-listen" aria-pressed="true" aria-controls="view-listen">Listen</button>
+      <button type="button" id="tab-practice" aria-pressed="false" aria-controls="view-practice">Practice</button>
+      <button type="button" id="tab-missing" aria-pressed="false" aria-controls="view-missing">Missing</button>
     </div>
 
-    <section id="view-listen" role="tabpanel" aria-labelledby="tab-listen">
+    <section id="view-listen" aria-labelledby="tab-listen">
       <input type="search" class="search" id="search" placeholder="Search headword or meaning&hellip;" autocomplete="off" aria-label="Search recordings">
       <p class="count-note" id="listen-count"></p>
       <div id="listen-list" class="rows"></div>
@@ -255,7 +267,7 @@
       <div id="listen-no-match" class="center-state" hidden>No entries match your search.</div>
     </section>
 
-    <section id="view-practice" role="tabpanel" aria-labelledby="tab-practice" hidden>
+    <section id="view-practice" aria-labelledby="tab-practice" hidden>
       <div id="practice-empty" class="center-state" hidden>
         <div class="big-emoji">&#127911;</div>
         <p><strong>Nothing to practice yet.</strong></p>
@@ -275,13 +287,13 @@
         <div class="practice-fail" id="practice-fail"></div>
         <div class="practice-controls actions">
           <button class="btn" id="btn-reveal" type="button">Reveal</button>
-          <button class="btn primary" id="btn-next" type="button">Next <kbd>&rarr;</kbd></button>
+          <button class="btn primary" id="btn-next" type="button">Next <kbd class="kbd-hint">&rarr;</kbd></button>
         </div>
-        <div class="practice-kbd">Space plays &middot; &rarr; goes to the next word</div>
+        <div class="kbd-hint">Space plays &middot; &rarr; goes to the next word</div>
       </div>
     </section>
 
-    <section id="view-missing" role="tabpanel" aria-labelledby="tab-missing" hidden>
+    <section id="view-missing" aria-labelledby="tab-missing" hidden>
       <p class="count-note" id="missing-count"></p>
       <p class="hint" style="margin:0 2px 12px;">This plugin can't record audio. <strong>Record in app</strong> opens the
       entry in the editor, where you can add a pronunciation.</p>
@@ -501,9 +513,11 @@
         val.textContent = c.have + '/' + c.total + ' (' + p + '%)';
         head.appendChild(nm); head.appendChild(val);
         var bar = document.createElement('div');
-        bar.className = 'bar';
-        var fill = document.createElement('div');
-        fill.className = 'bar-fill';
+        bar.className = 'meter';
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', w.name);
+        bar.setAttribute('aria-valuenow', String(p));
+        var fill = document.createElement('span');
         fill.style.width = p + '%';
         bar.appendChild(fill);
         row.appendChild(head); row.appendChild(bar);
@@ -729,7 +743,7 @@
     state.activeTab = tab;
     savePrefs();
     ['listen', 'practice', 'missing'].forEach(function (t) {
-      el('tab-' + t).setAttribute('aria-selected', String(t === tab));
+      el('tab-' + t).setAttribute('aria-pressed', String(t === tab));
       show('view-' + t, t === tab);
     });
     if (tab === 'listen') renderListen();

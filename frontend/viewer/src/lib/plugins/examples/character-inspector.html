@@ -78,6 +78,27 @@
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
   .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -113,13 +134,7 @@
   .card { margin-bottom: 16px; }
 
   /* --- Controls --- */
-  .controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
-  .ctrl { display: flex; flex-direction: column; gap: 6px; }
-  .ctrl.grow { flex: 1; min-width: 180px; }
-  label.fld { font-size: 0.82rem; color: var(--text-muted); }
-  .ctrl select { width: 100%; }
-  .checkline { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; min-height: 44px; }
-  .checkline input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .card > .toolbar { margin-bottom: 0; }
 
   /* --- Totals --- */
   .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -222,9 +237,6 @@
   }
 
   @media (max-width: 600px) {
-    .controls { gap: 10px; }
-    .ctrl, .ctrl.grow { flex: 1 1 40%; min-width: 0; }
-    .checkline { flex: 1 1 100%; }
     .card { padding: 12px; }
     .totals { grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .stat-card { padding: 10px; }
@@ -250,19 +262,19 @@
 
   <main id="app" hidden>
     <div class="card">
-      <div class="controls">
-        <div class="ctrl grow">
-          <label class="fld" for="ws-select">Writing system to inspect</label>
+      <div class="toolbar">
+        <div class="field">
+          <label for="ws-select">Writing system to inspect</label>
           <select id="ws-select"></select>
         </div>
-        <div class="ctrl">
-          <label class="fld" for="sort-select">Sort characters by</label>
+        <div class="field">
+          <label for="sort-select">Sort characters by</label>
           <select id="sort-select">
             <option value="freq">Frequency</option>
             <option value="code">Code point</option>
           </select>
         </div>
-        <label class="checkline"><input type="checkbox" id="include-examples"> Also scan example sentences</label>
+        <label class="check"><input type="checkbox" id="include-examples"> Also scan example sentences</label>
       </div>
     </div>
 
