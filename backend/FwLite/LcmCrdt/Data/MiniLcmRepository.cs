@@ -350,8 +350,8 @@ public class MiniLcmRepository(
         // Checking that first is far cheaper than listing every sorted id.
         var matches = await queryable.Where(e => e.Id == entryId).Select(e => e.Id).ToListAsyncEF();
         if (matches.Count == 0) return -1;
-        // SQLite's ROW_NUMBER() cannot easily inherit the existing ORDER BY from the query. (AI tried a billion things)
-        // This is pretty efficient since we only select IDs, not full entities.
+        // ROW_NUMBER() is no faster (the sort is the cost) and SQLite numbers rows before sorting.
+        // Counting rows that sort before the entry would skip the sort for headword order: #3140.
         var sortedIds = await queryable.Select(e => e.Id).ToListAsyncEF();
         return sortedIds.IndexOf(entryId);
     }
