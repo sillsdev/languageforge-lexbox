@@ -4421,6 +4421,11 @@ msgstr ""
 msgid "Show or hide captions"
 msgstr "Afficher ou masquer les légendes"
 
+#. Floating button over the entries list, shown after the user scrolls away from the selected entry. Scrolls back to that entry.
+#: src/project/browse/EntriesList.svelte
+msgid "Show selected"
+msgstr ""
+
 #. Button in the activity view's change preview. It also shows the fields that this change did not modify
 #: src/lib/entry-editor/diff-view/DiffCollapsed.svelte
 msgid "Show unchanged fields"

@@ -13,6 +13,7 @@
   import EntryMenu from './EntryMenu.svelte';
   import FabContainer from '$lib/components/fab/fab-container.svelte';
   import {VList, type VListHandle} from 'virtua/svelte';
+  import type {ScrollToIndexAlign} from 'virtua';
   import type {SortConfig} from './sort/options';
   import {AppNotification} from '$lib/notifications/notifications';
   import {Icon} from '$lib/components/ui/icon';
@@ -92,8 +93,8 @@
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
     void entryLoader?.quietReset().then(() => {
       // follow the selected entry if it "jumps"/reorders
-      if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) {
-        return tryToScrollToEntry(selectedEntryId);
+      if (followSelected && selectedEntryId && changedEntryIds.includes(selectedEntryId)) {
+        return tryToScrollToEntry(selectedEntryId, 'nearest');
       }
     });
   });
@@ -142,19 +143,73 @@
   }
 
   let vList = $state<VListHandle>();
-  watch(() => [vList, selectedEntryId, entryLoader?.loading], () => {
-    if (!vList || entryLoader?.loading !== false) return;
-    void scrollToSelectedOrTop();
+
+  // The list follows the selected entry until the user scrolls it out of view; after that it
+  // only moves on an explicit selection or "Show selected". A new search always starts at the top.
+  let followSelected = $state(true);
+  // Set by user input that can scroll, consumed at scroll end, cleared by our own scrolls,
+  // so virtua's programmatic and resize-driven scrolls never stop the following.
+  let userScrollIntent = false;
+  let nextSelectAlign: ScrollToIndexAlign = 'center';
+  let lastSearchKey: string | undefined;
+  function searchKey(): string {
+    return search.trim() ? `${search}|${matchDiacritics}` : '';
+  }
+
+  let selectedIndex = $state(-1);
+  watch(() => [selectedEntryId, entryLoader?.generation], () => {
+    selectedIndex = -1;
+    const id = selectedEntryId;
+    if (!id || !entryLoader || entryLoader.generation < 0) return;
+    void entryLoader.getOrLoadEntryIndex(id).then(index => {
+      if (id === selectedEntryId) selectedIndex = index;
+    });
   });
+
+  watch(() => selectedEntryId, () => {
+    followSelected = true;
+    const align = nextSelectAlign;
+    nextSelectAlign = 'center';
+    if (!selectedEntryId || !vList || entryLoader?.loading !== false) return;
+    void tryToScrollToEntry(selectedEntryId, align);
+  });
+
+  watch(() => [vList, entryLoader?.loading], () => {
+    if (!vList || entryLoader?.loading !== false) return;
+    const key = searchKey();
+    const searchChanged = lastSearchKey !== undefined && key !== lastSearchKey;
+    lastSearchKey = key;
+    if (key && searchChanged) scrollToTop();
+    else if (followSelected) void scrollToSelectedOrTop();
+    else scrollToTop();
+  });
+
+  function scrollToTop() {
+    if (!vList) return;
+    userScrollIntent = false;
+    // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
+    if (vList.getScrollOffset() !== 0) vList.scrollTo(0);
+  }
 
   async function scrollToSelectedOrTop() {
     const currentId = selectedEntryId;
     if (!vList) return;
     const scrolled = currentId && await tryToScrollToEntry(currentId);
-    if (!scrolled && selectedEntryId === currentId) vList.scrollTo(0);
+    if (!scrolled && selectedEntryId === currentId) scrollToTop();
   }
 
-  export async function tryToScrollToEntry(entryId: string): Promise<boolean> {
+  function rowPosition(index: number): 'above' | 'below' | 'visible' | undefined {
+    if (!vList || index < 0) return undefined;
+    const visibleStart = vList.getScrollOffset();
+    const visibleEnd = visibleStart + vList.getViewportSize();
+    const itemStart = vList.getItemOffset(index);
+    const itemEnd = itemStart + vList.getItemSize(index);
+    if (itemEnd <= visibleStart) return 'above';
+    if (itemStart >= visibleEnd) return 'below';
+    return 'visible';
+  }
+
+  async function tryToScrollToEntry(entryId: string, align: ScrollToIndexAlign = 'center'): Promise<boolean> {
     if (!entryLoader || !vList) return false;
 
     const index = await entryLoader.getOrLoadEntryIndex(entryId);
@@ -163,17 +218,64 @@
     if (!vList) return false; // may have unmounted during the await
 
     const visibleStart = vList.getScrollOffset();
-    const visibleSize = vList.getViewportSize();
-    const visibleEnd = visibleStart + visibleSize;
+    const visibleEnd = visibleStart + vList.getViewportSize();
     const itemStart = vList.getItemOffset(index);
-    const itemSize = vList.getItemSize(index);
-    const itemEnd = itemStart + itemSize;
+    const itemEnd = itemStart + vList.getItemSize(index);
 
     if (itemStart < visibleStart || itemEnd > visibleEnd) {
+      userScrollIntent = false;
       //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
-      vList.scrollToIndex(index, { align: 'center' });
+      vList.scrollToIndex(index, {align});
     }
     return true;
+  }
+
+  export async function showSelected(): Promise<boolean> {
+    followSelected = true;
+    if (!selectedEntryId) return false;
+    return tryToScrollToEntry(selectedEntryId);
+  }
+
+  let scrollOffset = $state(0);
+  let tableElem = $state<HTMLElement>();
+  $effect(() => {
+    const elem = tableElem;
+    if (!elem) return;
+    function onUserScrollInput() {
+      userScrollIntent = true;
+    }
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    for (const event of events) elem.addEventListener(event, onUserScrollInput, {passive: true});
+    return () => {
+      for (const event of events) elem.removeEventListener(event, onUserScrollInput);
+    };
+  });
+
+  function onScrollEnd() {
+    if (!userScrollIntent) return;
+    userScrollIntent = false;
+    const position = rowPosition(selectedIndex);
+    if (position === 'above' || position === 'below') followSelected = false;
+  }
+
+  const selectedPosition = $derived.by(() => {
+    void scrollOffset;
+    void displayedEntryCount;
+    return rowPosition(selectedIndex);
+  });
+  const showSelectedButton = $derived(!followSelected && !loading.current && (selectedPosition === 'above' || selectedPosition === 'below'));
+
+  async function onShowSelectedClick() {
+    if (!await showSelected()) return;
+    // The button unmounts, so hand focus to the row rather than letting it drop to <body>.
+    // The row may first render as a skeleton until its batch loads, so wait for it.
+    const deadline = performance.now() + 2000;
+    function focusSelectedRow() {
+      const row = tableElem?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]');
+      if (row) row.focus({preventScroll: true});
+      else if (performance.now() < deadline) requestAnimationFrame(focusSelectedRow);
+    }
+    requestAnimationFrame(focusSelectedRow);
   }
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
@@ -189,6 +291,8 @@
     }
 
     const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
+    // stepping through entries shouldn't jump the list by half a screen each time
+    nextSelectAlign = 'nearest';
     onSelectEntry(nextEntry);
     return nextEntry;
   }
@@ -222,7 +326,19 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full" role="table">
+{#if showSelectedButton}
+  <div class="absolute inset-x-0 bottom-4 md:bottom-6 flex justify-center pointer-events-none z-10">
+    <Button variant="secondary"
+            size="sm"
+            class="pointer-events-auto rounded-full shadow-md"
+            icon={selectedPosition === 'above' ? 'i-mdi-arrow-up' : 'i-mdi-arrow-down'}
+            onclick={onShowSelectedClick}>
+      {$t`Show selected`}
+    </Button>
+  </div>
+{/if}
+
+<div class="flex-1 h-full" role="table" bind:this={tableElem}>
   {#if entryLoader?.error}
     <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
       <Icon icon="i-mdi-alert-circle-outline" />
@@ -252,6 +368,8 @@
             data={rows}
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
             getKey={(row: ListRow) => row.key}
+            onscroll={(offset) => scrollOffset = offset}
+            onscrollend={onScrollEnd}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
           {#if row.create}

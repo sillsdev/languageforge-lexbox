@@ -138,6 +138,83 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.selectedEntry).toContainText(headword);
     });
 
+    test('scrolling the selected entry out of view stops following it until "Show selected"', async ({browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      const selectedText = await projectPage.entriesList.selectFirstFullyVisibleEntry();
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+
+      await projectPage.entriesList.wheelScroll(-50 * ESTIMATED_ITEM_HEIGHT);
+      await expect(projectPage.entriesList.selectedEntry).not.toBeInViewport();
+      await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
+
+      await projectPage.entriesList.filterByText('a');
+      await projectPage.entriesList.clearFilter();
+      expect(await projectPage.entriesList.getScrollTop()).toBe(0);
+      await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
+
+      await projectPage.entriesList.showSelectedButton.click();
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+      await expect(projectPage.entriesList.selectedEntry).toContainText(selectedText.slice(0, 20));
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+      await expect(projectPage.entriesList.selectedEntry).toBeFocused();
+
+      // following again: a filter round trip comes back to the entry
+      await projectPage.entriesList.filterByText('a');
+      await projectPage.entriesList.clearFilter();
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+    });
+
+    test('a small scroll that keeps the selected entry in view keeps following it', async ({browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      await projectPage.entriesList.selectFirstFullyVisibleEntry();
+
+      await projectPage.entriesList.wheelScroll(ESTIMATED_ITEM_HEIGHT);
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+
+      await projectPage.entriesList.filterByText('a');
+      await projectPage.entriesList.clearFilter();
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+    });
+
+    test('a search starts at the top even when the selected entry matches', async ({browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      const selectedText = await projectPage.entriesList.selectFirstFullyVisibleEntry();
+
+      await projectPage.entriesList.filterByText(selectedText.slice(0, 1));
+      expect(await projectPage.entriesList.getScrollTop()).toBe(0);
+      // the entry is in the results, just further down
+      await expect(projectPage.entriesList.selectedEntry).not.toBeInViewport();
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+    });
+
+    test('an edit to the selected entry does not pull the list back after scrolling away', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      await projectPage.entriesList.selectFirstFullyVisibleEntry();
+      const entryId = new URL(page.url()).searchParams.get('entryId') ?? '';
+      expect(entryId).toBeTruthy();
+
+      await projectPage.entriesList.wheelScroll(-50 * ESTIMATED_ITEM_HEIGHT);
+      const scrollTop = await projectPage.entriesList.getScrollTop();
+
+      const index = await projectPage.api.getEntryIndex(entryId);
+      const {updatedHeadword} = await projectPage.api.updateEntryHeadword(index, '-edited');
+      // past the event debounce
+      await page.waitForTimeout(1500);
+
+      expect(await projectPage.entriesList.getScrollTop()).toBe(scrollTop);
+      await projectPage.entriesList.showSelectedButton.click();
+      await expect(projectPage.entriesList.selectedEntry).toContainText(updatedHeadword);
+    });
+
     test('searching an existing entry after load shows it', async () => {
       const {headword} = await projectPage.api.getEntryWithEnglishGloss();
       expect(headword.length).toBeGreaterThan(0);
