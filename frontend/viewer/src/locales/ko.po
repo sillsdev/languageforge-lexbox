@@ -4363,7 +4363,7 @@ msgid "Show or hide captions"
 msgstr "설명 표시 또는 숨기기"
 
 #. Floating button over the entries list, shown after the user scrolls away from the selected entry. Scrolls back to that entry.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/ShowSelectedButton.svelte
 msgid "Show selected"
 msgstr ""
 
