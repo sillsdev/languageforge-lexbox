@@ -5,6 +5,7 @@ using FwHeadless.Services;
 using FwLiteProjectSync;
 using LcmCrdt;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using MiniLcm.Project;
 using MiniLcmWeb;
@@ -14,6 +15,7 @@ namespace FwHeadless;
 public static class FwHeadlessKernel
 {
     public const string LexboxHttpClientName = "LexboxHttpClient";
+    public const string LexboxSyncHttpClientName = "LexboxSyncHttpClient";
     public static IServiceCollection AddFwHeadless(this IServiceCollection services)
     {
         services
@@ -29,6 +31,7 @@ public static class FwHeadlessKernel
         services.AddScoped<ISendReceiveService, SendReceiveService>();
         services.AddScoped<IProjectLookupService, ProjectLookupService>();
         services.AddScoped<ProjectDeletionService>();
+        services.AddScoped<ProjectCreationService>();
         services.AddScoped<LogSanitizerService>();
         services.AddScoped<SafeLoggingProgress>();
         // Singleton so its file lock is shared across requests and the sync worker
@@ -37,6 +40,14 @@ public static class FwHeadlessKernel
             .AddLcmCrdtClientCore()
             .AddFwDataBridge(ServiceLifetime.Scoped)
             .AddFwLiteProjectSync();
+        // The LCM project templates (NewLangProj.fwdata etc.) ship in our output (see FwHeadless.csproj).
+        // FwDataBridgeConfig's default TemplatesFolder points at the FieldWorks user-data dir, which
+        // doesn't exist in the container; point it at the shipped templates unless overridden in config.
+        services.Configure<FwDataBridgeConfig>(config =>
+        {
+            if (config.TemplatesFolder == new FwDataBridgeConfig().TemplatesFolder)
+                config.TemplatesFolder = Path.Combine(AppContext.BaseDirectory, "Templates");
+        });
         services.RemoveAll(typeof(IMediaAdapter));
         services.AddScoped<IMediaAdapter, LexboxFwDataMediaAdapter>();
         services.AddScoped<MediaFileService>();
@@ -51,11 +62,35 @@ public static class FwHeadlessKernel
         services.AddScoped<CrdtSyncService>();
         services.AddScoped<ProjectContextFromIdService>();
         services.AddTransient<HttpClientAuthHandler>();
-        services.AddHttpClient(LexboxHttpClientName,
+        services.AddLexboxHttpClient(LexboxHttpClientName);
+        // Lexbox stores a push in one transaction, so a project's whole unpushed history must fit in one attempt.
+        services.AddLexboxHttpClient(LexboxSyncHttpClientName, options =>
+        {
+            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(90);
+            // must be at least twice the attempt timeout
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
+        });
+        return services;
+    }
+
+    private static IHttpClientBuilder AddLexboxHttpClient(this IServiceCollection services, string name,
+        Action<HttpStandardResilienceOptions>? configureResilience = null)
+    {
+        var builder = services.AddHttpClient(name,
             (provider, client) =>
             {
                 client.BaseAddress = new Uri(provider.GetRequiredService<IOptions<FwHeadlessConfig>>().Value.LexboxUrl);
-            }).AddHttpMessageHandler<HttpClientAuthHandler>();
-        return services;
+            });
+        if (configureResilience is not null)
+        {
+#pragma warning disable EXTEXP0001
+            builder.RemoveAllResilienceHandlers()
+#pragma warning restore EXTEXP0001
+                .AddStandardResilienceHandler(configureResilience);
+        }
+        // Auth goes after the resilience handler (the default one is added first), so every retry re-runs auth.
+        builder.AddHttpMessageHandler<HttpClientAuthHandler>();
+        return builder;
     }
 }

@@ -27,7 +27,7 @@ namespace LexBoxApi.Auth;
 public static class AuthKernel
 {
     public const string DefaultScheme = "JwtOrCookie";
-    public const string JwtOverBasicAuthUsername = "bearer";
+    public const string JwtOverBasicAuthUsername = LexAuthConstants.JwtOverBasicAuthUsername;
     public const string AuthCookieName = LexAuthConstants.AuthCookieName;
     public const string OAuthAuthenticationType = "OAuth";
 
@@ -69,7 +69,18 @@ public static class AuthKernel
                         );
                 });
 
+            // lexicon clients get single files (pictures and audio their entries point to) but not the project's file list
             options.AddPolicy(FileUploadProxy.UserCanDownloadMediaFilesPolicy,
+                builder =>
+                {
+                    builder.RequireAuthenticatedUser()
+                        .AddRequirements(
+                            new MediaFilesRequirement(false),
+                            new RequireScopeAttribute(LexboxAuthScope.LexboxApi, LexboxAuthScope.SendAndReceive,
+                                LexboxAuthScope.LexiconRead, LexboxAuthScope.LexiconWrite)
+                        );
+                });
+            options.AddPolicy(FileUploadProxy.UserCanListMediaFilesPolicy,
                 builder =>
                 {
                     builder.RequireAuthenticatedUser()

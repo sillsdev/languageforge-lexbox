@@ -26,8 +26,8 @@ task fw-lite-web   # from repo root
 # Fast inner loop: FwLiteShared builds in seconds and regenerates the viewer's TS types
 dotnet build backend/FwLite/FwLiteShared/FwLiteShared.csproj
 # One MAUI head (~40 s Windows, ~80 s Android). BuildAndroid=false skips restoring the Android TFM.
-dotnet build backend/FwLite/FwLiteMaui/FwLiteMaui.csproj -f net10.0-windows10.0.19041.0 -p:BuildAndroid=false -clp:ErrorsOnly
-dotnet build backend/FwLite/FwLiteMaui/FwLiteMaui.csproj -f net10.0-android -clp:ErrorsOnly
+dotnet build backend/FwLite/FwLiteMaui/FwLiteMaui.csproj -f net11.0-windows10.0.19041.0 -p:BuildAndroid=false -clp:ErrorsOnly
+dotnet build backend/FwLite/FwLiteMaui/FwLiteMaui.csproj -f net11.0-android -clp:ErrorsOnly
 ```
 
 Batch edits before a head build. `dotnet build` takes one project: build the csproj, never the folder.
@@ -57,6 +57,12 @@ Observed in agent sessions; plan around them.
 | FwLiteWeb | `./fw-lite-web.log` in its working directory (`FwLiteWeb:LogFileName`) |
 | Android | `adb logcat -d -t 200 \| grep DOTNET` (console logging lands under the `DOTNET` tag) |
 
+To read a log file, open `tools/log-browser.html` in a browser and drop the file(s) on it: filter by level and category, per-day summary, text search.
+
+Two MAUI data folders (`FwLiteMauiConfig.cs`): `BaseDataDir` holds app-local state only (logs, auth cache, settings file) and is deleted when an MSIX install is uninstalled. Projects, media and failed syncs live in the folder `FwLiteMauiConfig.ResolveProjectDataDir()` returns (override with env `FwLiteMaui__OverrideProjectDataDir`), which is `C:\ProgramData\SIL\FieldWorks Lite\<profile folder>\` on MSIX (the `C:\Users\<name>` folder name, which survives account renames) and `BaseDataDir` elsewhere. In code, read the folder in use from `LcmCrdtConfig.ProjectPath`, not `ResolveProjectDataDir()`: a failed migration falls back to `BaseDataDir`.
+
+Isolated Windows launch (scripted QA, no real data): `FwLiteMaui.exe --start-url /` skips the saved last page; env `FwDataBridge__ProjectsFolder` replaces the registry FieldWorks projects folder.
+
 ## Testing on Android (agents)
 
 No emulator running? Start one yourself — don't ask. `emulator -list-avds` (try `$ANDROID_HOME/emulator/`, `$LOCALAPPDATA/Android/Sdk/emulator/`, etc.) → pick an `fwlite_*` image → launch in background with `-no-snapshot-load -no-boot-anim` → wait until `adb -e get-state` is `device` and `sys.boot_completed` is `1` → `task android-emulator-dev`. Physical device fallback: `task android-dev`. Drive UI with `adb -e shell input tap/swipe` + `adb -e exec-out screencap -p > path.png`.
@@ -74,6 +80,8 @@ task fw-lite:has-stale-generated-types
 ```
 
 The configuration for this lives in `FwLiteShared/TypeGen/ReinforcedFwLiteTypingConfig.cs` and `FwLiteShared/Reinforced.Typings.settings.xml`. The `index.ts` barrels under `generated-types/` are hand-maintained: add an export when you add an event or service. A new `[JSInvokable]` method on `MiniLcmJsInvokable` also needs a stub in `frontend/viewer/src/project/demo/in-memory-demo-api.ts`, or svelte-check fails late.
+
+> **.NET 11 preview note:** Reinforced.Typings 1.6.7 has no net11 tool, so `FwLiteShared.csproj` forces its net10 `rtcli` and patches the tool's runtimeconfig to run on the net11 runtime (`_RtPatchToolRuntimeConfig` target). It's self-contained — no env vars needed. Delete `RtForceTargetFramework` + that target once the package ships a net11 tool.
 
 ⚠️ **`[JSInvokable]` methods must not have optional/defaulted parameters (nor a `CancellationToken`).** The generated TS marks them optional (`arg?`), but that's a lie: Blazor JSInterop requires JS to pass every parameter, and can't marshal a `CancellationToken` — so JS callers break at runtime. If a server-side (REST) caller needs cancellation or an extra arg, add a separate **non-`[JSInvokable]`** overload for it (see `AuthService.SignInWebView`).
 
@@ -228,6 +236,19 @@ This orchestrates the bidirectional sync:
    - `fwdataApi.Save()` must be called after changes
    - Missing this = data loss
 
+### FLEx reparents objects, guid-intact
+
+Assume any object owned by an entry or sense can show up under a different parent with the same id. Sync must apply that as a move, never a delete plus create. FLEx features that do it:
+
+- **Merge Sense into...**: the merged sense's examples, pictures and subsenses move to the surviving sense.
+- **Merge with entry...**: senses move to the surviving entry.
+- **Move Sense to a New Entry**, promote/demote: senses move.
+- Drag-and-drop in the entry editor moves an item of an owning sequence to another owner of the same field (`SliceTreeNode.OnDragDrop` → `MoveOwnSeq`), so likely examples and pictures too.
+
+Sync supports moving senses, examples and pictures. A moved translation still throws `MoveNotSupportedException` (`SyncContext.VerifyNoUnsupportedMoves`), but FLEx can't move one: `Translations` is an owning collection, so a drag-and-drop move fails, and no merge or LIFT import re-owns a translation (Chorus merge and Bulk Edit unchecked).
+
+On CRDT a picture is part of its sense's row, so a picture move is a remove plus a same-id create carrying the data as of the sync. An edit or delete another client made to the picture under its old sense doesn't follow it, and two concurrent moves leave it in both senses. Fixing that needs one change that edits both senses (harmony#48); FW Lite can't reparent a picture yet, so it can't happen today.
+
 ### Concurrency model: CRDT forgives, FwData doesn't
 
 Sync applies a diff of the stale last-synced snapshot vs current FwData onto CRDT, but a diff of live FwData vs live CRDT onto FwData. So a change reaching CRDT can be invalid (another client deleted or reparented its target since the snapshot), while a change reaching FwData is never stale. That's the point of a CRDT: it merges conflicting intent (delete-wins, etc.); FwData has no conflict resolution and must not fake one.
@@ -257,9 +278,9 @@ To debug a sync bug: reproduce it in `FwLiteProjectSync.Tests/`, then run a dry-
    - See `CreateComplexFormType.cs` for create example
    - See `JsonPatchChange.cs` for simple field updates
 
-2. Register in `LcmCrdt/LcmCrdtKernel.cs` → `ConfigureCrdt()`
+2. Register it by listing it in a new model version in `LcmCrdt/LcmCrdtKernel.cs` → `ConfigureCrdt()` (never edit a released version)
    ```csharp
-   config.AddChangeEntity<MyNewChange>()
+   .Add(3, "My feature", v => v.Change<MyNewChange>())
    ```
 
 3. Add test in `LcmCrdt.Tests/Changes/UseChangesTests.cs`

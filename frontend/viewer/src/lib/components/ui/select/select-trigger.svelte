@@ -5,6 +5,8 @@
   import type {IconClass} from '$lib/icon-class';
   import XButton from '../button/x-button.svelte';
   import type {ComponentProps} from 'svelte';
+  import {DONE_LABEL, OPEN_CHEVRON, OPEN_TRIGGER} from './select-list';
+  import {t} from 'svelte-i18n-lingui';
 
   let {
     ref = $bindable(null),
@@ -13,12 +15,15 @@
     size = 'default',
     downIcon = 'i-mdi-chevron-down',
     onClear,
+    multiple = false,
     style: styleProps,
     ...restProps
   }: WithoutChild<SelectPrimitive.TriggerProps> & {
     size?: 'sm' | 'default';
     downIcon?: IconClass | null;
     onClear?: ComponentProps<typeof XButton>['onclick'];
+    /** The list stays open after a pick, so the open trigger says how to finish */
+    multiple?: boolean;
   } = $props();
 
   // turn style into a normal html format
@@ -36,6 +41,9 @@
       'hover:bg-accent hover:text-accent-foreground',
       'text-start',
       'x-ellipsis mr-4',
+      OPEN_TRIGGER,
+      multiple &&
+        'aria-expanded:bg-primary/10 aria-expanded:hover:bg-primary/20 aria-expanded:pe-20 dark:aria-expanded:bg-primary/15 dark:aria-expanded:hover:bg-primary/25',
     )}
     {...restProps}
   >
@@ -45,8 +53,20 @@
     {#if onClear && !restProps.disabled}
       <XButton class="pointer-events-auto group-has-data-placeholder:hidden" onclick={onClear} />
     {/if}
+    {#if multiple}
+      <span aria-hidden="true" class={cn('mr-2 hidden text-sm group-has-aria-expanded:flex', DONE_LABEL)}>
+        {$t`Done`}<Icon icon="i-mdi-chevron-up" class="size-5" />
+      </span>
+    {/if}
     {#if downIcon}
-      <Icon icon={downIcon} class="mr-2 size-5 shrink-0 opacity-50" />
+      <Icon
+        icon={downIcon}
+        class={cn(
+          'mr-2 size-5 shrink-0 opacity-50',
+          multiple && 'group-has-aria-expanded:hidden',
+          downIcon === 'i-mdi-chevron-down' && [OPEN_CHEVRON, 'group-has-aria-expanded:rotate-180'],
+        )}
+      />
     {/if}
   </div>
 </div>

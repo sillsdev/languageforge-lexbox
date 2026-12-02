@@ -1,9 +1,11 @@
+using System.Buffers;
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
 using LinqToDB.Interceptors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using StringExtensions = MiniLcm.Culture.StringExtensions;
 
 namespace LcmCrdt.Data;
 
@@ -11,6 +13,7 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
 {
     public const string ContainsFunction = "contains";
     public const string StartsWithFunction = "startsWith";
+    public const string HeadwordMatchRankFunction = "headwordMatchRank";
 
     public void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -57,52 +60,47 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
     public static void RegisterCustomFunctions(SqliteConnection sqliteConnection)
     {
         sqliteConnection.CreateFunction(ContainsFunction,
-            (byte[]? str, byte[]? value) =>
-            {
-                if (str is null || value is null) return false;
-
-                Span<char> source = stackalloc char[Encoding.UTF8.GetCharCount(str)];
-                Span<char> search = stackalloc char[Encoding.UTF8.GetCharCount(value)];
-                Encoding.UTF8.GetChars(str, source);
-                Encoding.UTF8.GetChars(value, search);
-                var options = DiacriticMatchOptions(search);
-                return CultureInfo.InvariantCulture.CompareInfo.IndexOf(source, search, options) >= 0;
-            });
+            (byte[]? str, byte[]? value, bool matchDiacritics) =>
+                str is not null && value is not null && WithChars(str, value, matchDiacritics,
+                    static (source, search, matchDiacritics) => CultureInfo.InvariantCulture.CompareInfo
+                        .IndexOf(source, search, StringExtensions.DiacriticMatchOptions(matchDiacritics)) >= 0));
 
         sqliteConnection.CreateFunction(StartsWithFunction,
-            (byte[]? str, byte[]? value) =>
-            {
-                if (str is null || value is null) return false;
+            (byte[]? str, byte[]? value, bool matchDiacritics) =>
+                str is not null && value is not null && WithChars(str, value, matchDiacritics,
+                    static (source, search, matchDiacritics) => CultureInfo.InvariantCulture.CompareInfo
+                        .IsPrefix(source, search, StringExtensions.DiacriticMatchOptions(matchDiacritics))));
 
-                Span<char> source = stackalloc char[Encoding.UTF8.GetCharCount(str)];
-                Span<char> search = stackalloc char[Encoding.UTF8.GetCharCount(value)];
-                Encoding.UTF8.GetChars(str, source);
-                Encoding.UTF8.GetChars(value, search);
-                var options = DiacriticMatchOptions(search);
-                return CultureInfo.InvariantCulture.CompareInfo.IsPrefix(source, search, options);
-            });
+        sqliteConnection.CreateFunction(HeadwordMatchRankFunction,
+            (byte[]? str, byte[]? value, bool matchDiacritics) =>
+                str is null || value is null
+                    ? StringExtensions.NoHeadwordMatch
+                    : WithChars(str, value, matchDiacritics, StringExtensions.HeadwordMatchRank));
     }
 
-    private static CompareOptions DiacriticMatchOptions(in ReadOnlySpan<char> search)
-    {
-        return ContainsDiacritic(search)
-            ? CompareOptions.IgnoreCase
-            : CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
-    }
+    private delegate T CharsFunc<out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, bool matchDiacritics);
 
-    private static bool ContainsDiacritic(in ReadOnlySpan<char> value)
+    private static T WithChars<T>(byte[] str, byte[] value, bool matchDiacritics, CharsFunc<T> func)
     {
-        bool hasAccent = false;
-        //todo we could maybe get rid of this normalization step if the text is already normalized
-        //that would mean we could just iterate the value here rather than creating a new string
-        foreach (var ch in new string(value).Normalize(NormalizationForm.FormD))
+        const int maxStackChars = 512;
+        var sourceLength = Encoding.UTF8.GetCharCount(str);
+        var length = sourceLength + Encoding.UTF8.GetCharCount(value);
+        // a long field (e.g. a big gloss) must not blow the stack
+        char[]? rented = null;
+        var buffer = length <= maxStackChars
+            ? stackalloc char[maxStackChars]
+            : rented = ArrayPool<char>.Shared.Rent(length);
+        try
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
-            {
-                hasAccent = true;
-                break;
-            }
+            var source = buffer[..sourceLength];
+            var search = buffer[sourceLength..length];
+            Encoding.UTF8.GetChars(str, source);
+            Encoding.UTF8.GetChars(value, search);
+            return func(source, search, matchDiacritics);
         }
-        return hasAccent;
+        finally
+        {
+            if (rented is not null) ArrayPool<char>.Shared.Return(rented);
+        }
     }
 }

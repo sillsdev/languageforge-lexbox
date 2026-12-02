@@ -39,18 +39,21 @@ Windows and Linux computers, and Android phones and tablets (from Google Play). 
 same app on every device. There is no iPhone or iPad version yet.
 
 :::warning[Mac: early testers only]
-A Mac version is available for people who want to try it early. It doesn't update itself
-yet, and it is less tested than the other versions. To try it, download
-`FieldWorksLite.dmg` from the **Assets** of the
+A Mac version is available for people who want to try it early. It is less tested than the
+other versions. To try it, download `FieldWorksLite.dmg` from the **Assets** of the
 [latest FieldWorks Lite release on GitHub](https://github.com/sillsdev/languageforge-lexbox/releases/latest).
+
+It doesn't install updates by itself. When a new version is out, it tells you and offers a
+**Download** button. Open the downloaded file and drag FieldWorks Lite into Applications,
+replacing the old one. Your projects stay on your Mac.
 :::
 
 ## Is my work safe if my phone or computer breaks?
 
 Anything that has reached Lexbox is safe. You can install FieldWorks Lite on a new device,
 log in and download the project again. Changes that are still only on a broken device
-can't be recovered, so open the app while you are online now and then, and check that
-**Synchronize** says **Up to date**.
+can't be recovered, so open the app while you are online now and then: open **Sync Changes**,
+tap **Other FieldWorks Lite users** and check that it says **Up to date**.
 
 ## Something is missing or wrong in my project
 
@@ -62,8 +65,8 @@ that look wrong.
 
 In the project list, right-click the project (on a phone or tablet, press and hold it) and
 choose **Delete**. This removes only the copy on this device. The project stays on Lexbox
-and you can download it again. Changes that haven't synced yet are lost, so first check
-that **Synchronize** says **Up to date**.
+and you can download it again. Changes that haven't synced yet are lost, so first open
+**Sync Changes**, tap **Other FieldWorks Lite users** and check that it says **Up to date**.
 
 ## I forgot my password
 
@@ -81,7 +84,7 @@ device you were using and what you were doing at the time helps a lot.
 
 Include a screenshot or the exact text of any error. If support asks for your log file,
 open **Troubleshoot** (in **Help & More** inside a project, or the ⋮ menu on the home
-screen) and choose **Share Log file**, or **Open Log file** and attach it to your email.
+screen) and choose **Share log file**, or **Open log file** and attach it to your email.
 
 ## Is FieldWorks Lite finished?
 

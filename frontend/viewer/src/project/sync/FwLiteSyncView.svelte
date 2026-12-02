@@ -15,19 +15,23 @@
   import {resource} from 'runed';
   import type {SyncTarget} from './sync-target';
   import * as Popover from '$lib/components/ui/popover';
+  import DevContent from '$lib/layout/DevContent.svelte';
 
   interface Props {
     syncStatus: SyncStatus;
     server?: ILexboxServer;
     serverId?: string;
     projectCode?: string;
-    /** Which sync is running, shared with the other tab so only one runs at a time */
+    /** Which sync is running, shared across the dialog so only one runs at a time */
     syncing?: SyncTarget;
     /** Bumped by the dialog after each sync; the status reloads when it changes */
     syncCount?: number;
     /** The user can't sync with FieldWorks Classic, so tell them how its changes still reach them */
     explainFieldWorksSync?: boolean;
+    /** Off where the dialog already names this view, unless the heading carries the FieldWorks Classic explanation */
+    showHeading?: boolean;
     onLoginStatusChange?: (status: 'logged-in' | 'logged-out') => void;
+    onUploadClick?: () => void;
   }
 
   let {
@@ -38,7 +42,9 @@
     syncing = $bindable(),
     syncCount = 0,
     explainFieldWorksSync = false,
+    showHeading = true,
     onLoginStatusChange = () => {},
+    onUploadClick,
   }: Props = $props();
 
   const service = useSyncStatusService();
@@ -86,7 +92,8 @@
     });
   }
 </script>
-<p class="mb-6 text-lg text-center">
+{#if explainFieldWorksSync || showHeading}
+<p class="mb-4 max-md:px-10 text-sm text-muted-foreground text-center">
   {#if explainFieldWorksSync}
     <Popover.Root>
       <Popover.InfoTrigger>
@@ -100,6 +107,7 @@
     {heading}
   {/if}
 </p>
+{/if}
 <div class="text-center my-2">
   <span class="text-foreground/80">
     <T msg="Last sync: #">
@@ -139,15 +147,15 @@
             variant="outline"
             class="border-primary text-primary hover:text-primary"
             loading={syncing === 'lite'}
-            disabled={syncing === 'classic'}
+            disabled={!!syncing && syncing !== 'lite'}
             onclick={onSyncClick}
             icon="i-mdi-sync"
             iconProps={{ class: 'size-5' }}>
-            {#if syncing === 'lite'}
-              {$t`Syncing...`}
-            {:else}
-              {$t`Auto syncing`}
-            {/if}
+            <!-- Both labels take space so the button doesn't resize -->
+            <span class="grid">
+              <span class="col-start-1 row-start-1" class:invisible={syncing === 'lite'}>{$t`Auto syncing`}</span>
+              <span class="col-start-1 row-start-1" class:invisible={syncing !== 'lite'}>{$t`Syncing...`}</span>
+            </span>
           </Button>
         {:else if syncStatus === SyncStatus.Offline}
           <span>{$t`Offline`}</span>
@@ -161,6 +169,13 @@
             <span>{$t`Unknown server`}</span>
           {:else}
             <span>{$t`No server`}</span>
+            {#if onUploadClick}
+              <DevContent>
+                <Button variant="outline" size="sm" icon="i-mdi-cloud-upload-outline" onclick={onUploadClick}>
+                  Upload to Lexbox...
+                </Button>
+              </DevContent>
+            {/if}
           {/if}
         {:else}
           <div class="text-destructive">{$t`Error getting sync status.`}</div>

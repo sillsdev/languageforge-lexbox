@@ -45,6 +45,9 @@ import type {ILcmFileMetadata} from '$lib/dotnet-types/generated-types/MiniLcm/M
 import type {IUploadFileResponse} from '$lib/dotnet-types/generated-types/MiniLcm/Media/IUploadFileResponse';
 import {UploadFileResult} from '$lib/dotnet-types/generated-types/MiniLcm/Media/UploadFileResult';
 import {DownloadProjectByCodeResult} from '$lib/dotnet-types/generated-types/FwLiteShared/Projects/DownloadProjectByCodeResult';
+import type {IOpenFromFolderResult} from '$lib/dotnet-types/generated-types/FwLiteShared/LocalSync/IOpenFromFolderResult';
+import type {IServerStatus} from '$lib/dotnet-types/generated-types/FwLiteShared/Auth/IServerStatus';
+import type {IFolderSyncSummary} from '$lib/dotnet-types/generated-types/FwLiteShared/LocalSync/IFolderSyncSummary';
 import type {IUpdateService} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IUpdateService';
 import {type IAvailableUpdate, UpdateResult} from '$lib/dotnet-types/generated-types/FwLiteShared/AppUpdate';
 import {type EventBus, useEventBus, ProjectEventBus} from '$lib/services/event-bus';
@@ -89,7 +92,6 @@ export const mockFwLiteConfig: IFwLiteConfig = {
   edition: 0,
   updateCheckCondition: 0,
   updateCheckInterval: 0,
-  updateUrl: ''
 };
 
 export const mockUpdateService: IUpdateService = {
@@ -112,7 +114,7 @@ export const mockUpdateService: IUpdateService = {
 };
 
 const mockJsEventListener: IJsEventListener = {
-  nextEventAsync: () => Promise.resolve(undefined!),
+  nextEventsAsync: () => Promise.resolve([]),
   lastEvent: () => Promise.resolve(undefined)
 };
 
@@ -137,7 +139,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     const projectContext = initProjectContext();
     const eventBus = useEventBus();
     const inMemoryLexboxApi = new InMemoryDemoApi(projectContext, eventBus);
-    projectContext.setup({api: inMemoryLexboxApi, projectName: inMemoryLexboxApi.projectName, projectCode: inMemoryLexboxApi.projectName})
+    projectContext.setup({api: inMemoryLexboxApi, projectName: inMemoryLexboxApi.projectName, projectCode: inMemoryLexboxApi.projectName, projectType: 'crdt'})
     initProjectStorage(projectContext.projectCode);
     window.lexbox.ServiceProvider.setService(DotnetService.FwLiteConfig, mockFwLiteConfig);
     let hasHardwareKeyboard = true;
@@ -165,6 +167,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
           api: inMemoryLexboxApi,
           projectName: inMemoryLexboxApi.projectName,
           projectCode: inMemoryLexboxApi.projectName,
+          projectType: 'crdt',
           projectData: {name: inMemoryLexboxApi.projectName, code: inMemoryLexboxApi.projectName, id: 'demo', clientId: 'demo', role},
         });
       },
@@ -194,13 +197,25 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
       downloadProjectByCode: function (_code, _server, _userRole): Promise<DownloadProjectByCodeResult> {
         return Promise.resolve(DownloadProjectByCodeResult.Success);
       },
-      createProject: function (_name: string, _code: string, _vernacularWs: string, _analysisWs?: string): Promise<void> {
+      createProject: function (): Promise<void> {
         return Promise.resolve();
+      },
+      knownLexboxAccount: function (): Promise<IServerStatus | undefined> {
+        return Promise.resolve(undefined);
       },
       createDemoProject: function (_name: string): Promise<void> {
         return Promise.resolve();
       },
       deleteProject: function (_code: string): Promise<void> {
+        return Promise.resolve();
+      },
+      openFromFolder: function (_path: string): Promise<IOpenFromFolderResult> {
+        return Promise.reject(new Error('Opening from a folder is not available in the demo'));
+      },
+      syncProjectWithFolder: function (_projectCode: string, _path: string): Promise<IFolderSyncSummary> {
+        return Promise.reject(new Error('Folder sync is not available in the demo'));
+      },
+      uploadCrdtProject: function (_server, _code): Promise<void> {
         return Promise.resolve();
       }
     });
@@ -483,7 +498,20 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return entries.slice(options.offset, options.offset + options.count);
   }
 
-  private filterEntries(entries: IEntry[], query: string): IEntry[] {
+  private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
+    function fold(value: string) {
+      const lower = value.normalize('NFD').toLowerCase();
+      return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
+    }
+    const foldedQuery = fold(query);
+    // "cafe" must not match the start of "café": a match can't end just before a combining mark
+    function matches(value: string) {
+      const folded = fold(value);
+      for (let i = folded.indexOf(foldedQuery); i >= 0; i = folded.indexOf(foldedQuery, i + 1)) {
+        if (!/\p{Mn}/u.test(folded.charAt(i + foldedQuery.length))) return true;
+      }
+      return false;
+    }
     return entries.filter(entry =>
       [
         ...this.#writingSystemService.vernacular.map(ws => this.#writingSystemService.headword(entry, ws.wsId)),
@@ -491,7 +519,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
         ...entry.senses.flatMap(sense => [
           ...Object.values(sense.gloss ?? {}),
         ]),
-      ].some(value => value?.toLowerCase().includes(query.toLowerCase())));
+      ].some(value => value && matches(value)));
   }
 
   private getFilteredSortedEntries(query?: string, options?: Omit<IQueryOptions, 'count' | 'offset'>): IEntry[] {
@@ -520,7 +548,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
 
   private getFilteredEntries(query?: string, options?: IFilterQueryOptions): IEntry[] {
     let entries = this._Entries();
-    if (query) entries = this.filterEntries(entries, query);
+    if (query) entries = this.filterEntries(entries, query, options?.matchDiacritics);
     if (!options) return entries;
 
     const defaultWs = writingSystems.vernacular[0].wsId;
@@ -870,8 +898,8 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
   // Files uploaded during the demo session (e.g. via the "+ Picture" button), keyed by the
   // mediaUri handed back from saveFile. Lets the demo round-trip an upload without a backend.
   #uploadedFiles = new Map<string, Blob>();
-  // Maps an already-uploaded filename to its mediaUri, mirroring how the real server dedups by
-  // filename (LcmMediaService keys by the file name within the project's resource cache).
+  // Maps an already-uploaded filename to its mediaUri. Like the real backend, a re-upload is only
+  // treated as the same file when both the name and the content match.
   #uploadedFilenames = new Map<string, string>();
   // Pre-seeded demo pictures that have been "downloaded" from the (simulated) remote media service,
   // so a later local-only request returns them instead of NotFound — mirroring how a synced project
@@ -919,24 +947,32 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     });
   }
 
-  saveFile(streamReference: Blob | ArrayBuffer | Uint8Array, metadata: ILcmFileMetadata): Promise<IUploadFileResponse> {
+  async saveFile(streamReference: Blob | ArrayBuffer | Uint8Array, metadata: ILcmFileMetadata): Promise<IUploadFileResponse> {
     const blob = streamReference instanceof Blob
       ? streamReference
       : new Blob([streamReference as BlobPart], {type: metadata.mimeType});
     // The demo stands in for the server, so it enforces the same 10 MB limit the real
     // backend does — exercising the client's TooBig handling without a backend.
     if (blob.size > DEMO_FILE_SIZE_LIMIT) {
-      return Promise.resolve({result: UploadFileResult.TooBig});
+      return {result: UploadFileResult.TooBig};
     }
-    // Same filename as an earlier upload: report AlreadyExists and hand back the existing
-    // mediaUri (as the real server does) so the caller can point a new Picture at that file.
+    // Same filename and content as an earlier upload: report AlreadyExists and hand back the
+    // existing mediaUri (as the real backend does) so the caller can point a new Picture at it.
     const existing = this.#uploadedFilenames.get(metadata.filename);
-    if (existing) {
-      return Promise.resolve({result: UploadFileResult.AlreadyExists, mediaUri: existing});
+    const existingBlob = existing ? this.#uploadedFiles.get(existing) : undefined;
+    if (existing && existingBlob && await blobsEqual(existingBlob, blob)) {
+      return {result: UploadFileResult.AlreadyExists, mediaUri: existing};
     }
     const mediaUri = `demo-upload/${randomId()}`;
     this.#uploadedFiles.set(mediaUri, blob);
     this.#uploadedFilenames.set(metadata.filename, mediaUri);
-    return Promise.resolve({result: UploadFileResult.SavedLocally, mediaUri});
+    return {result: UploadFileResult.SavedLocally, mediaUri};
   }
+}
+
+async function blobsEqual(a: Blob, b: Blob): Promise<boolean> {
+  if (a.size !== b.size) return false;
+  const bytesA = new Uint8Array(await a.arrayBuffer());
+  const bytesB = new Uint8Array(await b.arrayBuffer());
+  return bytesA.every((byte, i) => byte === bytesB[i]);
 }

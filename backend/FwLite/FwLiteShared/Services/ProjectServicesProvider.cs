@@ -8,6 +8,7 @@ using LexCore.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using MiniLcm;
 using MiniLcm.Models;
 using MiniLcm.Project;
 
@@ -19,7 +20,8 @@ public class ProjectServicesProvider(
     IServiceProvider serviceProvider,
     LexboxProjectService lexboxProjectService,
     IEnumerable<IProjectProvider> projectProviders,
-    IAnalyticsService analytics
+    IAnalyticsService analytics,
+    StartupProjectWarmup startupProjectWarmup
 ): IAsyncDisposable
 {
     private IProjectProvider? FwDataProjectProvider =>
@@ -52,6 +54,7 @@ public class ProjectServicesProvider(
     {
         return Task.Run(async () =>
         {
+            await startupProjectWarmup.WaitFor(code);
             var serviceScope = serviceProvider.CreateAsyncScope();
             ProjectScope? scope = null;
             try
@@ -92,26 +95,37 @@ public class ProjectServicesProvider(
         {
             var serviceScope = serviceProvider.CreateAsyncScope();
             ProjectScope? scope = null;
+            IMiniLcmApi? api = null;
             try
             {
                 var scopedServices = serviceScope.ServiceProvider;
-                if (FwDataProjectProvider is null)
-                    throw new InvalidOperationException("FwData Project provider is not available");
-                var project = FwDataProjectProvider.GetProject(projectName) ??
+                var projectProvider = FwDataProjectProvider ??
+                                      throw new InvalidOperationException("FwData Project provider is not available");
+                var project = projectProvider.GetProject(projectName) ??
                               throw new InvalidOperationException($"FwData Project '{projectName}' not found");
-                var miniLcm = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(
-                    scopedServices,
-                    await FwDataProjectProvider.OpenProject(project, scopedServices),
-                    project
-                );
+                api = await projectProvider.OpenProject(project, scopedServices);
+                var miniLcm = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(scopedServices, api, project);
                 scope = ProjectScope.Create(serviceScope, this, projectName, miniLcm);
+                var openApi = api;
+                scope.AfterCleanup = async () =>
+                {
+                    // The api doesn't come from DI, so nothing else disposes it. Disposing it saves,
+                    // and it stops counting as a user of the project, so the project can be closed
+                    // now instead of staying loaded until its cache entry expires.
+                    openApi.Dispose();
+                    await projectProvider.CloseProjectIfUnused(project);
+                };
                 _projectScopes.TryAdd(scope, scope);
                 return scope;
             }
             catch
             {
                 if (scope is not null) await scope.CleanupAsync();
-                else await serviceScope.DisposeAsync();
+                else
+                {
+                    api?.Dispose();
+                    await serviceScope.DisposeAsync();
+                }
                 throw;
             }
         });
@@ -162,6 +176,18 @@ public class ProjectScope
             MiniLcm.Value.Dispose();
             MiniLcm.Dispose();
             await serviceScope.DisposeAsync();
+            if (AfterCleanup is not null)
+            {
+                try
+                {
+                    await AfterCleanup();
+                }
+                catch (Exception e)
+                {
+                    // Don't skip the rest of this cleanup, or the other scopes' cleanup on shutdown
+                    logger.LogError(e, "Error after disposing project scope {ProjectName}", projectName);
+                }
+            }
             //cleanup the dotnet object reference, this will not trigger this callback again
             Cleanup?.Dispose();
             Cleanup = null;
@@ -184,6 +210,8 @@ public class ProjectScope
     }
 
     public DotNetObjectReference<IAsyncDisposable>? Cleanup { get; set; }
+    // Runs after the scope is disposed. Internal, so it isn't serialized to JS.
+    internal Func<Task>? AfterCleanup { get; set; }
     public string ProjectName { get; set; }
     public LexboxServer? Server { get; set; }
     public ProjectData? ProjectData { get; set; }

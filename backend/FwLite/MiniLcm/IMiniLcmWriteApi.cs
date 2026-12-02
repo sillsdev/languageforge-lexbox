@@ -148,7 +148,8 @@ public interface IMiniLcmWriteApi
         Picture before,
         Picture after,
         IMiniLcmApi? api = null);
-    Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position);
+    Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder);
+    Task SubmitMovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder);
     Task DeletePicture(Guid entryId, Guid senseId, Guid pictureId);
     #endregion
 
@@ -164,6 +165,7 @@ public interface IMiniLcmWriteApi
     Task SubmitUpdateSense(Guid entryId, Guid senseId, UpdateObjectInput<Sense> update);
     Task SubmitCreateExampleSentence(Guid entryId, Guid senseId, ExampleSentence exampleSentence, BetweenPosition? position = null);
     Task SubmitUpdateExampleSentence(Guid entryId, Guid senseId, Guid exampleSentenceId, UpdateObjectInput<ExampleSentence> update);
+    Task SubmitCreatePicture(Guid entryId, Guid senseId, Picture picture, BetweenPosition? position = null);
     // Dependency types too (they sync before entries, outside EntrySync's try/catch). WritingSystem is omitted
     // (its update resolves the entity id, so it can't be a blind submit); MorphType is omitted (not deletable).
     Task SubmitUpdatePartOfSpeech(Guid id, UpdateObjectInput<PartOfSpeech> update);
@@ -277,6 +279,9 @@ public interface IMiniLcmWriteApi
 
     /// <summary>
     /// Saves a media file using the provided data stream and metadata.
+    /// If a file with the same name and the same content is already saved, returns
+    /// <see cref="UploadFileResult.AlreadyExists"/> with that file's MediaUri. A different file with
+    /// the same name is saved as a separate file.
     /// </summary>
     /// <param name="stream">The stream containing the media file data to be saved.</param>
     /// <param name="metadata">Metadata associated with the media file, including details like filename and upload information.</param>

@@ -21,7 +21,9 @@
   import {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
   import {onDestroy, untrack} from 'svelte';
   import {useViewService} from '$lib/views/view-service.svelte';
+  import {useWritingSystemService} from '$project/data';
   import {pt} from '$lib/views/view-text';
+  import {useFeatures} from '$lib/services/feature-service';
 
   let {
     search = '',
@@ -32,6 +34,7 @@
     sort,
     onSelectEntry,
     gridifyFilter = undefined,
+    matchDiacritics = $bindable(false),
     previewDictionary = false,
     disableNewEntry = false,
     entryCount = $bindable(null),
@@ -44,6 +47,7 @@
     sort?: SortConfig;
     onSelectEntry: (entry?: IEntry) => void;
     gridifyFilter?: string;
+    matchDiacritics?: boolean;
     previewDictionary?: boolean,
     disableNewEntry?: boolean,
     entryCount?: number | null,
@@ -53,12 +57,15 @@
   const dialogsService = useDialogsService();
   const projectEventBus = useProjectEventBus();
   const viewService = useViewService();
+  const writingSystemService = useWritingSystemService();
+  const features = useFeatures();
 
   // The closures maybe need to be created OUTSIDE untrack so they maintain reactivity
   const deps = {
     search: () => search,
     sort: () => sort,
     gridifyFilter: () => gridifyFilter,
+    matchDiacritics: () => matchDiacritics,
   };
 
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));
@@ -106,7 +113,7 @@
   // Generate a random number of skeleton rows
   const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
 
-  const canCreateFromSearch = $derived(search?.trim() && !disableNewEntry);
+  const canCreateFromSearch = $derived(search?.trim() && !disableNewEntry && features.write);
   const showTerminalCreateRow = $derived(canCreateFromSearch && displayedEntryCount > 0);
 
   type ListRow = {key: string, index: number, create?: boolean};
@@ -123,7 +130,8 @@
   });
 
   async function handleNewEntry(headword: string | undefined = undefined) {
-    const entry = await dialogsService.createNewEntry(headword, {
+    const wsId = sort?.writingSystem ?? writingSystemService.viewVernacularNoAudio(viewService.currentView)[0]?.wsId;
+    const entry = await dialogsService.createNewEntry(headword ? {text: headword, wsId} : undefined, {
       publishIn: publication ? [publication] : [],
     }, {
       semanticDomains: semanticDomain ? [semanticDomain] : [],
@@ -224,7 +232,15 @@
     <div class="h-full">
       {#if entryLoader?.totalCount === 0}
         <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
-          <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
+          <div class="flex flex-col items-center gap-1 text-center">
+            <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
+            {#if matchDiacritics && search}
+              <p class="text-sm text-muted-foreground">
+                {$t`Diacritics must match exactly.`}
+                <button type="button" class="underline hover:text-foreground" onclick={() => matchDiacritics = false}>{$t`Ignore diacritics`}</button>
+              </p>
+            {/if}
+          </div>
 
           {#if canCreateFromSearch}
             {@render newEntryFromSearchRow('max-w-md')}

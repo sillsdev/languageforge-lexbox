@@ -28,11 +28,12 @@ GitHub Actions workflows and deployment. Full runs take 30-60+ min across Linux,
 | Workflow | Triggers | What it does |
 |----------|----------|--------------|
 | `integration-test.yaml` | Called by others | Run integration tests (except hg client tests) against an environment |
-| `hg-client-test.yaml` | Called by `release-pipeline.yaml` | Run the hg client tests (`Category=HgIntegration`) with one hg version (3, 6 or 7) against an environment |
+| `hg-client-test.yaml` | Called by `release-pipeline.yaml` | Run the hg client tests (`Category=HgIntegration`) from `backend/HgClientTests` with one hg version (3, 6 or 7) and the LibChorus FLEx Bridge shipped with it, against an environment |
 | `integration-test-gha.yaml` | API/UI changes | Spin up K8s in GHA, run integration tests |
 | `deploy.yaml` | Called by others | Deploy to K8s environment via fleet repo |
 | `deploy-branch.yaml` | Manual | Deploy feature branch to develop |
-| `release-pipeline.yaml` | Manual dispatch (develop only) | Release LexBox (build → test → deploy, then a `lexbox-v<date>-<sha>` GitHub release) and FW Lite with one shared version |
+| `release-pipeline.yaml` | Manual dispatch (develop only) | Release LexBox (build → test → deploy, then a `lexbox-v<date>-<sha>` GitHub release) and FW Lite with one shared version; publishes the docs site once the FW Lite release succeeds |
+| `docs.yaml` | Docs PRs, release pipeline, manual dispatch | Build the docs site; publish to GitHub Pages when called by the release pipeline or dispatched on develop |
 
 ### Development Workflows
 
@@ -57,6 +58,8 @@ Start with `.github/scripts/ci-logs.sh <run-id|run-or-job-url> [job-name-substri
 
 1. **cert-manager webhook CA race** (`GHA integration tests / dotnet`): `ClusterIssuer` apply fails with `x509: certificate signed by unknown authority` ~3 min in, pods still `ContainerCreating`. `setup-k8s` now waits for all cert-manager deployments plus `cmctl check api --wait=2m`; a rare repeat is still a flake.
 2. **`MediaFileTests.UploadReplacementFile_TooLarge_ThrowsError`**: `HttpRequestException: Error while copying content to a stream` instead of the validation error (Failed: 1 / Passed: ~146).
+3. **Docker Hub 429** (`setup-k8s` pod wait times out; `describe-*.txt` shows `429 Too Many Requests` pulling `postgres`/`busybox`/`maildev`): the kind node now pulls docker.io through `mirror.gcr.io` and falls back to Docker Hub only when the mirror doesn't have the image, so this should be rare.
+4. **`SendNewProject_Big` `HTTP Error 502`** with no matching `unbundle` line in hgweb's log: a pooled lexbox→hgweb connection hit Apache's keep-alive close (was 5s). Apache now keeps idle connections 120s, longer than the proxy's 60s pool idle timeout; if it recurs, check the hgweb image under test has that `KeepAliveTimeout` and look for `Forwarder Failed` in lexbox-api's log.
 
 ### Known systemic (re-running won't help)
 
@@ -116,7 +119,7 @@ flowchart TD
 - **Affected detection** is the nx graph (`nx` + `@nx/dotnet` at the repo root, graph-only: nothing builds or caches through nx). `.github/scripts/affected.sh` prints one JSON object (`projects`, `viewer`, `extension`, `everything`, `tiers`, `fallback`); `task ci:affected` runs the same script locally against `origin/develop` (`AFFECTED_BASE=<ref>` to override) and must give the same answer as the `detect` job. Any detector failure falls back to everything affected with a warning annotation. Rules live in the graph: `nx.json` `sharedGlobals` lists the shared files (props, `global.json`, solution files, lockfiles, nx config) that mark everything affected; `frontend/viewer/project.json` and `platform.bible-extension/project.json` register the two npm projects.
 - **.NET**: `dotnet` builds `FwLiteCore.slnf` whole (EF-model and generated-TS drift checks stay unconditional) and tests only the affected test projects through a generated `FwLiteAffectedTests.slnf` (`.github/scripts/write-test-slnf.mjs`) with `--filter "Category!=Slow&Category!=Benchmark"`. `Slow` marks tests over ~20 s (`Sena3SyncTests`, `CanSyncRandomEntries`, `BulkCreateEntriesPerformance`, `GetEntryIndex_LargeList_ReturnsCorrectIndex`); the `slow-tests` tier runs them in a parallel job.
 - **Viewer**: two jobs so wall clock is max, not sum: `viewer-checks` (i18n extract drift, viewer-only svelte-check and eslint, prettier, vitest on Chromium only via `VITEST_CHROMIUM_ONLY`, vite build) and `viewer-ui-tests` (Playwright, Chromium; `ci:webkit` adds WebKit). Firefox vitest stays on develop.
-- **Escalation tiers** (`.github/ci-tiers/<name>/project.json`, README there): `slow-tests`, `maui-windows`, `e2e` fire by path rule; `apple`, `android`, `webkit` by label only; `full` on `pr.yaml` itself or the setup composites it shares with `fw-lite.yaml` (`.github/actions/setup-{frontend,playwright,dotnet-build}`). A `ci:<tier>` label does the same (`ci:full` = all) and re-triggers the run; shared-file changes run the whole PR tier but never escalate. When develop goes red on something the PR tier skipped, the fix is a one-line rule edit.
+- **Escalation tiers** (`.github/ci-tiers/<name>/project.json`, README there): `slow-tests`, `maui-windows`, `e2e` fire by path rule; `webkit` by label only; the app smoke tiers `ios`, `mac`, `android` (build, launch, wait for "Viewer loaded"; the PR's Mac build is unsigned) by label or a change to their own `.github/scripts/smoke-<tier>.sh`; `web-linux` (publish FwLiteWeb linux-x64, launch under headless Chrome, `smoke-linux.sh`) the same way, plus whenever the viewer or `FwLiteWeb` is affected, shared files included; `full` on `pr.yaml` itself or the setup composites it shares with `fw-lite.yaml` (`.github/actions/setup-{frontend,playwright,dotnet-build}`). A `ci:<tier>` label does the same (`ci:full` = all) and re-triggers the run; shared-file changes run the whole PR tier but never escalate. When develop goes red on something the PR tier skipped, the fix is a one-line rule edit.
 - **CI calls the script directly**, not `task ci:affected` (Taskfile prefixes output with the task name).
 - History: dotnet-affected was prototyped against nx for this role (branch `claude/proto-affected-dotnet-affected-febda6`, commit `978a92bb7`) and lost: it is three files and ~3 s, but it missed a `Directory.Packages.props` bump entirely and cannot see the viewer; nx's MSBuild evaluation inputs attribute shared props to every project and the viewer is a real graph node. Delete that branch once `pr.yaml` is merged.
 
@@ -233,8 +236,10 @@ This is the most complex workflow because it:
 | `frontend` | ubuntu-latest | Build viewer, Playwright snapshots |
 | `frontend-component-unit-tests` | ubuntu-latest | Vitest unit tests |
 | `build-apple` | macos-latest | MAUI Release builds for iOS simulator + Mac Catalyst; signs Mac Catalyst with the SIL Developer ID and notarizes a DMG when the signing secret is present (upstream), else unsigned compile check (fork PRs) |
-| `launch-mac` | macos-latest + macos-15-intel | Checks Gatekeeper accepts the notarized DMG, then launches the app on each CPU and waits for its "Viewer loaded" log line (upstream only; gates `create-release`) |
-| `publish-linux` | ubuntu-latest | Linux binaries; launches linux-x64 under headless Chrome and waits for its "Viewer loaded" log line |
+| `launch-mac` | macos-latest + macos-15-intel | Checks Gatekeeper accepts the notarized DMG, then launches the app on each CPU and waits for its "Viewer loaded" log line (`.github/scripts/smoke-mac.sh`; upstream only; gates `create-release`) |
+| `launch-ios` | macos-latest | Boots an iPhone simulator, installs the simulator build and waits for "Viewer loaded" (`.github/scripts/smoke-ios.sh`) |
+| `launch-android` | ubuntu-latest | Boots an x86_64 emulator (API 35), installs the published APK and waits for "Viewer loaded" in logcat (`.github/actions/smoke-android`) |
+| `publish-linux` | ubuntu-latest | Linux binaries; launches linux-x64 under headless Chrome and waits for its "Viewer loaded" log line (`.github/scripts/smoke-linux.sh`) |
 | `publish-win` | windows-latest | MAUI tests, Windows MAUI publish + MSIX; launches the portable exe and waits for its "Viewer loaded" log line |
 | `publish-win-web` | windows-latest | Windows FwLiteWeb (win-x64), signed; launches it under headless Chrome and waits for its "Viewer loaded" log line |
 | `package-extension` | ubuntu-latest | Platform.Bible extension zip: bundles the `publish-win-web` and `publish-linux` outputs, stamps the build's version into `package.json` and `manifest.json`, packages with the extension's npm tooling |

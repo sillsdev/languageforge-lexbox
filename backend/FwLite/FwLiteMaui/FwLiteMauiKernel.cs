@@ -7,6 +7,7 @@ using FwLiteShared.Auth;
 using FwLiteShared.KeepAwake;
 using FwLiteShared.Services;
 using LcmCrdt;
+using LcmCrdt.Project;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -97,6 +98,7 @@ public static class FwLiteMauiKernel
 #if ANDROID
         services.Configure<AuthConfig>(config => config.GetParentActivityOrWindow = () => Platform.CurrentActivity);
         services.Replace(ServiceDescriptor.Singleton<IKeepAwakePlatform, AndroidKeepAwakePlatform>());
+        services.Replace(ServiceDescriptor.Singleton<FwLiteShared.LocalSync.Hosting.ILocalNetworkAccess, AndroidLocalNetworkAccess>());
         //Google Play in-app updates. One singleton (one AppUpdateManager) resolved both as the concrete
         //type (by MainActivity, to drive the launch/resume checks) and as IPlatformUpdateService (for the
         //shared RestartToApplyUpdate hook). Disposed by the container at shutdown.
@@ -108,6 +110,7 @@ public static class FwLiteMauiKernel
         services.Replace(ServiceDescriptor.Singleton<IKeepAwakePlatform, IosKeepAwakePlatform>());
 #endif
         services.AddSingleton<IAppLauncher, AppLauncher>();
+        services.Replace(ServiceDescriptor.Singleton<FwLiteShared.LocalSync.Hosting.IDeviceName, MauiDeviceName>());
 
         services.Configure<FwLiteConfig>(config =>
         {
@@ -143,18 +146,24 @@ public static class FwLiteMauiKernel
 
         services.AddOptions<FwLiteMauiConfig>().BindConfiguration("FwLiteMaui");
         var fwLiteMauiConfig = configuration.GetSection("FwLiteMaui").Get<FwLiteMauiConfig>() ?? new();
-        var baseDataPath = fwLiteMauiConfig.BaseDataDir;
         //filters come from configuration (defaults in DefaultConfiguration) so a user can raise a category at
         //runtime, e.g. Logging__LogLevel__FwLiteShared.Auth.LoggerAdapter=Information for MSAL sign in details
         logging.AddConfiguration(configuration.GetSection("Logging"));
-        Directory.CreateDirectory(baseDataPath);
-        services.Configure<LcmCrdtConfig>(config =>
+        Directory.CreateDirectory(fwLiteMauiConfig.BaseDataDir);
+        // runs the one-time data migration when IOptions<LcmCrdtConfig> is first constructed, during MauiApp.Build()
+        services.AddSingleton(sp => ProjectDataLocation.Resolve(fwLiteMauiConfig,
+            sp.GetRequiredService<IAnalyticsService>(), sp.GetRequiredService<ILogger<ProjectDataLocation>>()));
+        services.AddOptions<LcmCrdtConfig>().Configure((LcmCrdtConfig config, ProjectDataLocation location) =>
         {
-            config.ProjectPath = baseDataPath;
+            config.ProjectPath = location.Root;
+            config.UseProjectFolders = location.UseProjectFolders;
         });
         services.Configure<AuthConfig>(config =>
         {
             config.CacheFileName = fwLiteMauiConfig.AuthCacheFilePath;
+#if MACCATALYST
+            config.TokenCacheStore = new FileTokenCacheStore(fwLiteMauiConfig.AuthCacheFilePath);
+#endif
             config.SystemWebViewLogin = true;
             config.OpenSystemBrowser = async uri =>
             {
@@ -162,10 +171,9 @@ public static class FwLiteMauiKernel
                 if (!await Launcher.Default.OpenAsync(uri)) throw new InvalidOperationException("Could not open the system browser");
             };
         });
-        services.Configure<HarmonyConfig>(config =>
+        services.AddOptions<HarmonyConfig>().Configure((HarmonyConfig config, ProjectDataLocation location) =>
         {
-            config.FailedSyncOutputPath = Path.Combine(baseDataPath, "failedSyncs");
-            config.LocalResourceCachePath = Path.Combine(baseDataPath, "localResourcesCache");
+            config.FailedSyncOutputPath = Path.Combine(location.Root, ProjectDataFolderMigration.FailedSyncsDirName);
         });
 
         logging.AddFile(fwLiteMauiConfig.AppLogFilePath, options =>

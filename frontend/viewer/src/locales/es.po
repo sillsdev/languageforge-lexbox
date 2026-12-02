@@ -62,6 +62,10 @@ msgstr ""
 msgid "“{0}” will ask before making changes again."
 msgstr ""
 
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "\"{0}\" will be saved as \"{1}\". Is there an extra \"{2}\"?"
+msgstr ""
+
 #. Muted note after a component's name in the activity view: the sense the complex form pointed at no longer exists
 #. Shown in place of the sense's number and gloss; "sense" is "meaning" in the Lite view
 #: src/lib/activity/ActivityItemChangePreview.svelte
@@ -131,6 +135,14 @@ msgstr "{0} hace"
 msgid "{0} authors"
 msgstr "{0} autores"
 
+#: src/home/OpenFromFolderItem.svelte
+msgid "{0} can't be added: this device already has a different project with the same code, {1}."
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+msgid "{0} is already on this device, so it was opened without syncing."
+msgstr ""
+
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "{0} KB"
@@ -148,6 +160,13 @@ msgstr ""
 #: src/lib/components/audio/audio-editor.svelte
 msgid "{0} MB"
 msgstr "{0} MB"
+
+#. Progress through a round of a task, e.g. "3 of 10 done". {0} = items filled in so far, {1} = items in the round.
+#. Progress through a round of a task, e.g. "3 of 10 done". {0} = items filled in so far, {1} = items in the round.
+#: src/project/tasks/SubjectPopup.svelte
+#: src/project/tasks/SubjectPopup.svelte
+msgid "{0} of {1} done"
+msgstr ""
 
 #: src/lib/entry-editor/comments/CommentThread.svelte
 msgid "{0} replies"
@@ -176,10 +195,17 @@ msgstr ""
 msgid "{num, plural, one {# change} other {# changes}}"
 msgstr "{num, plural, one {# cambio} other {# cambios}}"
 
+#: src/project/tasks/DoneView.svelte
 #: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TasksView.svelte
 msgid "{num, plural, one {# entry to go} other {# entries to go}}"
 msgstr "{num, plural, one {Falta # entrada} other {Faltan # entradas}}"
+
+#. Text on the morph type filter dropdown trigger, summarizing the selection. # is the number of selected morph types.
+#. Morph type: linguistic category of an entry (e.g. stem, prefix, clitic).
+#: src/project/browse/filter/MorphTypeSelect.svelte
+msgid "{num, plural, one {# morph type} other {# morph types}}"
+msgstr ""
 
 #. Commit count display
 #: src/project/sync/FwClassicSyncView.svelte
@@ -195,6 +221,7 @@ msgstr "{num, plural, one {# nuevo commit de FieldWorks Lite} other {# nuevos co
 msgid "{num, plural, one {# unread comment} other {# unread comments}}"
 msgstr "{num, plural, one {# comentario sin leer} other {# comentarios sin leer}}"
 
+#: src/project/tasks/DoneView.svelte
 #: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TasksView.svelte
 msgid "{num, plural, one {# word to go} other {# words to go}}"
@@ -204,6 +231,20 @@ msgstr "{num, plural, one {Falta # palabra} other {Faltan # palabras}}"
 #: src/lib/entry-editor/duplicate-check/DuplicateCheck.svelte
 msgid "{num, plural, one {Show # more...} other {Show # more...}}"
 msgstr "{num, plural, one {Mostrar # más} other {Mostrar # más}}"
+
+#. Relevant view: Classic
+#. Lite view equivalent: "You filled in # word"
+#. Summary on the task-done screen. # is how many entries the user completed.
+#: src/project/tasks/DoneView.svelte
+msgid "{num, plural, one {You filled in # entry} other {You filled in # entries}}"
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "You filled in # entry"
+#. Summary on the task-done screen. # is how many words the user completed.
+#: src/project/tasks/DoneView.svelte
+msgid "{num, plural, one {You filled in # word} other {You filled in # words}}"
+msgstr ""
 
 #. Description of Lite view
 #: src/project/browse/ViewPicker.svelte
@@ -241,17 +282,81 @@ msgstr ""
 msgid "3. Try it here"
 msgstr ""
 
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "A circumfix is two parts with their markers and a space between them, like \"a- -b\"."
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "A full explanation of the sense"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "A full explanation of the meaning"
+msgstr ""
+
+#. Relevant view: Classic
+#. Lite view equivalent: "A full explanation of the meaning"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "A full explanation of the sense"
+msgstr ""
+
 #. Update notification
 #: src/lib/notifications/NotificationOutlet.svelte
 msgid "A new version of FieldWorks Lite is available."
 msgstr "Una nueva versión de FieldWorks Lite está disponible."
 
+#: src/home/OpenFromFolderItem.svelte
+msgid "A newer version of FieldWorks Lite wrote this folder. Update FieldWorks Lite to open it."
+msgstr ""
+
+#: src/project/sync/folder-sync-messages.ts
+msgid "A newer version of FieldWorks Lite wrote this folder. Update FieldWorks Lite to sync with it."
+msgstr ""
+
+#. Heading of a list on the Plugins page. Each item under it completes the sentence, e.g. "A plugin can" + "Add and change entries".
+#: src/lib/plugins/PluginsView.svelte
+msgid "A plugin can"
+msgstr ""
+
+#. Heading of a list on the Plugins page. Each item under it completes the sentence, e.g. "A plugin can't" + "Use the internet".
+#: src/lib/plugins/PluginsView.svelte
+msgid "A plugin can't"
+msgstr ""
+
 #: src/lib/plugins/PluginsView.svelte
 msgid "A project manager can add plugins for the team."
 msgstr ""
 
+#. Relevant view: Classic
+#. Lite view equivalent: "A sentence that uses the word"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "A sentence that uses the entry"
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "A sentence that uses the entry"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "A sentence that uses the word"
+msgstr ""
+
 #: src/lib/plugins/studio/panels/DetailsPanel.svelte
 msgid "A short summary shown on the plugin's card."
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "A short translation of the sense"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "A short translation of the meaning"
+msgstr ""
+
+#. Relevant view: Classic
+#. Lite view equivalent: "A short translation of the meaning"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "A short translation of the sense"
 msgstr ""
 
 #. Relevant view: Classic
@@ -284,6 +389,14 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Accept"
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Accept everyone who joins"
+msgstr ""
+
 #. Sidebar menu item
 #: src/project/ProjectSidebar.svelte
 msgid "Account"
@@ -297,6 +410,11 @@ msgstr "Actividad"
 #. Error boundary title shown if the whole Activity view crashes while rendering.
 #: src/lib/activity/ActivityView.svelte
 msgid "Activity view failed"
+msgstr ""
+
+#. List item under the heading "A plugin can"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Add and change entries"
 msgstr ""
 
 #. Button to add audio file to entry
@@ -335,6 +453,8 @@ msgstr ""
 #. Adds sentence/phrase showing how a word is used in context
 #. Each example can have translation and source reference
 #: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
 msgid "Add Example"
 msgstr "Añadir ejemplo"
 
@@ -344,6 +464,8 @@ msgstr "Añadir ejemplo"
 #. Small button to add another sense/meaning to a word
 #: src/lib/entry-editor/object-editors/AddSenseButton.svelte
 #: src/lib/entry-editor/object-editors/AddSenseButton.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
 msgid "Add Meaning"
 msgstr "Añadir significado"
 
@@ -372,6 +494,8 @@ msgstr "Añadir foto"
 #. Small button to add another sense/meaning for a word
 #: src/lib/entry-editor/object-editors/AddSenseButton.svelte
 #: src/lib/entry-editor/object-editors/AddSenseButton.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
 msgid "Add Sense"
 msgstr "Añadir acepción"
 
@@ -448,9 +572,26 @@ msgstr ""
 msgid "Added to {0}"
 msgstr ""
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Address"
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Address, e.g. 192.168.137.1"
+msgstr ""
+
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Advanced: settings file"
-msgstr "Avanzado: archivo de configuración"
+msgid "Adds more detail to the log file, including sign-in details. Turn it off when support has what they need."
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Advanced"
+msgstr ""
+
+#. Group header in morph type lists. Affixes are bound morphemes added to a stem (prefix, suffix, infix...).
+#: src/project/data/morph-type-groups.ts
+msgid "Affixes"
+msgstr ""
 
 #. Radio option in custom view writing system picker.
 #. Includes all writing systems (no filtering).
@@ -475,12 +616,26 @@ msgstr "Todos los tipos de actividad"
 msgid "All authors"
 msgstr "Todos los autores"
 
+#. Option in the morph type filter list that selects or clears every morph type at once.
+#: src/project/browse/filter/MorphTypeSelect.svelte
+#: src/project/browse/filter/MorphTypeSelect.svelte
+msgid "All morph types"
+msgstr ""
+
+#: src/project/tasks/TaskList.svelte
+msgid "All tasks"
+msgstr ""
+
 #: src/lib/plugins/studio/InternetPromptDialog.svelte
 msgid "Allow and run it"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Already have a plugin file? It runs in the preview straight away, before anyone else can see it."
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Also on this network"
 msgstr ""
 
 #: src/lib/plugins/PluginWriteConfirmDialog.svelte
@@ -515,12 +670,21 @@ msgstr "Sistemas de análisis de escritura"
 msgid "Analytics are turned off."
 msgstr "Los análisis están desactivados."
 
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Another FieldWorks Lite window is already sharing a project. Stop sharing it there first."
+msgstr ""
+
 #. Relevant view: Classic
 #. Lite view equivalent: "Any part of speech"
 #. Filter option: clear grammatical info filter
 #: src/project/browse/filter/PartOfSpeechSelect.svelte
 msgid "Any grammatical info."
 msgstr "Cualquier información gramatical."
+
+#. Text on the morph type filter dropdown trigger when no morph type filter is applied.
+#: src/project/browse/filter/MorphTypeSelect.svelte
+msgid "Any morph type"
+msgstr ""
 
 #. Relevant view: Lite
 #. Classic view equivalent: "Any grammatical info."
@@ -563,6 +727,10 @@ msgstr ""
 msgid "Are you sure you want to delete {0}?"
 msgstr "¿Estás seguro de que quieres borrar {0}?"
 
+#: src/project/browse/ReadonlyChip.svelte
+msgid "Ask a project manager if you need edit access."
+msgstr ""
+
 #: src/lib/plugins/studio/StudioSidePanel.svelte
 msgid "Ask AI"
 msgstr ""
@@ -583,7 +751,9 @@ msgid "audio"
 msgstr ""
 
 #. Field label in the activity change-preview diff for a writing system. Shows whether it's an audio writing system (Yes/No).
+#. Also in the Tasks list: group heading and screen-reader label (on a microphone icon) for tasks on recorded audio languages. Opposite of "Written".
 #: src/lib/entry-editor/diff-view/diff-fields.ts
+#: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TasksView.svelte
 msgid "Audio"
@@ -609,6 +779,8 @@ msgstr "Audio guardado y subido a Lexbox"
 msgid "Audio saved locally"
 msgstr "Audio guardado localmente"
 
+#: src/home/CreateProjectDialog.svelte
+#: src/home/CreateProjectDialog.svelte
 #: src/lib/media-manager/MediaFileDetail.svelte
 msgid "Author"
 msgstr "Autor"
@@ -628,11 +800,20 @@ msgstr "Auto"
 msgid "Auto syncing"
 msgstr "Sincronización automática"
 
+#: src/project/sync/SyncMethodList.svelte
+msgid "Auto syncing. Last sync: #"
+msgstr ""
+
 #: src/lib/entry-editor/comments/CommentPanel.svelte
+#: src/project/SyncDialog.svelte
 msgid "Back"
 msgstr "Atrás"
 
-#: src/lib/plugins/PluginRunView.svelte
+#. aria-label (screen readers only) of the back arrow on phones; returns from the language list to the list of all tasks.
+#: src/project/tasks/TaskList.svelte
+msgid "Back to all tasks"
+msgstr ""
+
 #: src/lib/plugins/PluginRunView.svelte
 #: src/lib/plugins/PluginRunView.svelte
 #: src/lib/plugins/PluginRunView.svelte
@@ -642,6 +823,7 @@ msgstr "Atrás"
 msgid "Back to plugins"
 msgstr ""
 
+#: src/project/tasks/DoneView.svelte
 #: src/project/tasks/TaskView.svelte
 #: src/project/tasks/TasksView.svelte
 msgid "Back to tasks"
@@ -674,6 +856,7 @@ msgstr "Mejor partido"
 msgid "blue"
 msgstr "azul"
 
+#: src/lib/plugins/PluginRunView.svelte
 #: src/lib/plugins/studio/StudioHeader.svelte
 msgid "Breadcrumb"
 msgstr ""
@@ -713,12 +896,17 @@ msgstr ""
 msgid "Can use the internet"
 msgstr ""
 
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Can't reach the other device. Check that you're on its Wi-Fi network. Retrying..."
+msgstr ""
+
 #. Button to close dialog without saving
 #. Appears in dialog footer; discards any pending edits
 #. Synonyms across UI: "Don't delete" (Delete dialog), "Close" (About dialog)
 #. Keep translation brief (3-4 chars in some languages) to fit button layout
 #: src/home/CreateProjectDialog.svelte
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
+#: src/lib/author/NameDialog.svelte
 #: src/lib/components/SubmitOrCancel.svelte
 #: src/lib/components/audio/AudioDialog.svelte
 #: src/lib/components/field-editors/select.svelte
@@ -728,9 +916,11 @@ msgstr ""
 #: src/lib/entry-editor/comments/CommentPanel.svelte
 #: src/lib/entry-editor/comments/CommentReplyInput.svelte
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
+#: src/lib/entry-editor/object-editors/AddObjectDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/views/custom/CustomViewForm.svelte
+#: src/project/sync/FolderPicker.svelte
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -738,6 +928,16 @@ msgstr "Cancelar"
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "Caption"
 msgstr "Leyenda"
+
+#: src/home/CreateProjectDialog.svelte
+#: src/lib/author/AuthorNameLine.svelte
+msgid "Change"
+msgstr ""
+
+#. List item under the heading "A plugin can't"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Change anything without asking"
+msgstr ""
 
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "Change entry"
@@ -770,10 +970,18 @@ msgstr ""
 msgid "Changes can also be the result of fields being added to new versions of FieldWorks Lite."
 msgstr "Los cambios también pueden ser el resultado de que los campos sean agregados a nuevas versiones de FieldWorks Lite."
 
+#: src/lib/author/NameDialog.svelte
+msgid "Changes you already made keep the old name."
+msgstr ""
+
 #. Explanation of commits vs changes
 #: src/project/sync/FwClassicSyncView.svelte
 msgid "Changing the same field twice, for example, can result in two commits but only one change that needs to be applied to FieldWorks Classic. Commits can also consist of multiple changes."
 msgstr "Cambiar el mismo campo dos veces, por ejemplo, puede resultar en dos commits pero sólo un cambio que necesita ser aplicado a FieldWorks Classic. Los commits también pueden consistir en varios cambios."
+
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "Check the markers in \"{0}\". Did you mean {1}?"
+msgstr ""
 
 #. Relevant view: Classic
 #. Lite view equivalent: "Checking for similar words…"
@@ -793,6 +1001,10 @@ msgstr "Comprobando palabras similares…"
 #: src/lib/updates/UpdateDialogContent.svelte
 msgid "Checking for updates..."
 msgstr "Buscando actualizaciones..."
+
+#: src/project/sync/FolderPicker.svelte
+msgid "Choose a folder"
+msgstr ""
 
 #. Button label
 #: src/lib/components/ThemePicker.svelte
@@ -814,11 +1026,14 @@ msgid "Classic FieldWorks Projects"
 msgstr "Proyectos clásicos de FieldWorks"
 
 #. Button to clear selection
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "clear"
 msgstr "borrar"
+
+#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/field-editors/select.svelte
+msgid "Clear filter"
+msgstr ""
 
 #. Activity-log line. {0} = field label (e.g. "Gloss", "Definition"). Means the field's value was erased.
 #: src/lib/activity/ChangeSummary.svelte
@@ -826,8 +1041,12 @@ msgstr "borrar"
 msgid "Cleared {0}"
 msgstr ""
 
+#. Group header in morph type lists. Clitics are bound forms that act like words but attach phonologically to a neighbor (proclitic, enclitic).
+#: src/project/data/morph-type-groups.ts
+msgid "Clitics"
+msgstr ""
+
 #. Button to close popup
-#: src/lib/components/field-editors/multi-select.svelte
 #: src/lib/components/ui/button/x-button.svelte
 #: src/lib/entry-editor/EditEntryDialog.svelte
 #: src/lib/entry-editor/duplicate-check/DuplicateSummaryPill.svelte
@@ -876,6 +1095,7 @@ msgstr ""
 
 #: src/lib/entry-editor/comments/CommentPanel.svelte
 #: src/project/browse/EntryView.svelte
+#: src/project/browse/SearchFilter.svelte
 msgid "Comments"
 msgstr "Comentarios"
 
@@ -892,10 +1112,6 @@ msgstr ""
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Compares the version right after this change with the last version before deletion."
 msgstr ""
-
-#: src/project/tasks/TaskList.svelte
-msgid "Complete"
-msgstr "Complete"
 
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "Complex form"
@@ -963,6 +1179,10 @@ msgstr ""
 msgid "Components"
 msgstr "Componentes"
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Connected to {0} at {1}"
+msgstr ""
+
 #. Filter operator
 #. Search operator: matches fields containing the search term anywhere
 #. Related operators: "Starts with", "Ends with", "Equals"
@@ -974,6 +1194,10 @@ msgstr "Contiene"
 msgid "Contexts"
 msgstr ""
 
+#: src/lib/author/NameDialog.svelte
+msgid "Continue"
+msgstr ""
+
 #: src/lib/entry-editor/comments/CommentPanel.svelte
 msgid "Conversation"
 msgstr "Conversación"
@@ -982,6 +1206,10 @@ msgstr "Conversación"
 #: src/lib/components/ui/button/copy-button.svelte
 msgid "Copied to clipboard"
 msgstr "Copiado al portapapeles"
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Copy path"
+msgstr ""
 
 #. Button
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
@@ -1002,6 +1230,10 @@ msgstr "No se pudo comprobar si hay entradas similares"
 msgid "Could not check for similar words"
 msgstr "No se pudo comprobar palabras similares"
 
+#: src/project/sync/folder-sync-messages.ts
+msgid "Couldn't finish syncing with the folder. Nothing on this device was lost. Check that the drive is still plugged in, then try again."
+msgstr ""
+
 #: src/project/sync/FwClassicSyncView.svelte
 msgid "Couldn't get the FieldWorks Classic status from Lexbox."
 msgstr "No se pudo obtener el estado de FieldWorks Classic de Lexbox."
@@ -1018,11 +1250,35 @@ msgstr ""
 msgid "Couldn't load this plugin"
 msgstr ""
 
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Couldn't open the folder. Copy its path from this dialog instead."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Couldn't reach the other device. Check that you're on its Wi-Fi network, then try again."
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Couldn't rebuild search index"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Couldn't rebuild snapshots"
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Couldn't share on that network. Try another one."
+msgstr ""
+
 #. Transient warning toast (short timeout) shown when "Sync to local" fails (offline, server unreachable, or not logged in).
 #. Both clauses matter: the failure reason is implicit; the reassurance that local data is intact is intentional.
 #: src/project/sync/FwLiteSyncView.svelte
 msgid "Couldn't sync right now — your local changes are safe."
 msgstr "No se pudo sincronizar ahora mismo, los cambios locales están seguros."
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Couldn't sync with the other device. Your changes are safe."
+msgstr ""
 
 #. Confirm button in the create-project dialog footer; creates the new dictionary project.
 #: src/home/CreateProjectDialog.svelte
@@ -1071,6 +1327,15 @@ msgstr ""
 #. Example: "Created 100 semantic domains". Order and inflection of {0} and {1} may vary by language.
 #: src/lib/activity/ChangeSummary.svelte
 msgid "Created {0} {1}"
+msgstr ""
+
+#: src/lib/components/field-editors/multi-select.svelte
+msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
+msgstr ""
+
+#. Read aloud by screen readers on the project switcher row of the project that is open now
+#: src/project/ProjectDropdown.svelte
+msgid "Current"
 msgstr ""
 
 #. Relevant view: Classic
@@ -1129,10 +1394,9 @@ msgstr "Cuadro de mandos"
 msgid "Dashboard failed to load"
 msgstr "No se pudo cargar el panel"
 
-#. Field label
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Data Directory"
-msgstr "Directorio de datos"
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Decline"
+msgstr ""
 
 #. Field label
 #. Definition for a sense/meaning (e.g., "bank" = "financial institution")
@@ -1228,11 +1492,20 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Detailed logging"
+msgstr ""
+
 #. Tab in the activity change preview: technical details of the change
 #: src/lib/activity/ActivityItem.svelte
 #: src/lib/plugins/studio/StudioSidePanel.svelte
 msgid "Details"
 msgstr "Detalles"
+
+#. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
+#: src/project/browse/EntriesList.svelte
+msgid "Diacritics must match exactly."
+msgstr ""
 
 #. Page header/section title
 #: src/home/HomeView.svelte
@@ -1250,6 +1523,16 @@ msgstr "Diccionario"
 msgid "Dictionary Preview"
 msgstr "Vista previa del diccionario"
 
+#: src/project/sync/WifiSyncSection.svelte
+#: src/project/sync/WifiSyncSection.svelte
+#: src/project/sync/WifiSyncSection.svelte
+msgid "different app version"
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "different project"
+msgstr ""
+
 #. Button to discard audio changes
 #: src/lib/components/audio/audio-editor.svelte
 #: src/lib/plugins/studio/StudioHeader.svelte
@@ -1265,11 +1548,6 @@ msgstr "Descartar"
 msgid "Display as"
 msgstr "Mostrar como"
 
-#. Prompt text
-#: src/project/tasks/DoneView.svelte
-msgid "Do you want to:"
-msgstr "Quieres para:"
-
 #: src/lib/plugins/PluginWriteConfirmDialog.svelte
 msgid "Don't allow"
 msgstr ""
@@ -1284,6 +1562,11 @@ msgid "Don't run it"
 msgstr ""
 
 #. Tab label
+#. Also in the Tasks list: status label on a field whose task is complete.
+#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/ui/select/select-trigger.svelte
+#: src/project/tasks/TaskList.svelte
 #: src/project/tasks/TaskView.svelte
 msgid "Done"
 msgstr "Hecho"
@@ -1345,6 +1628,10 @@ msgstr "Descargado {0}"
 #: src/home/Server.svelte
 msgid "Downloading {0}..."
 msgstr "Descargando {0}..."
+
+#: src/lib/notifications/NotificationOutlet.svelte
+msgid "Downloading update in the background. We'll let you know when it's ready."
+msgstr ""
 
 #: src/lib/updates/UpdateDialogContent.svelte
 msgid "Downloading update..."
@@ -1478,14 +1765,15 @@ msgstr "Termina con"
 msgid "Enrich & clean up"
 msgstr ""
 
+#: src/home/CreateProjectDialog.svelte
+#: src/lib/author/NameDialog.svelte
+msgid "Enter your name"
+msgstr ""
+
 #. Standalone plural noun interpolated as {1} into "Created {0} {1}" activity-log lines (after a count). Refers to dictionary entries (headwords with their senses/definitions).
 #: src/lib/activity/ChangeSummary.svelte
 msgid "entries"
 msgstr ""
-
-#: src/project/tasks/tasks-service.ts
-msgid "Entries missing both Lexeme form and Citation form"
-msgstr "Entradas sin forma del lexema ni formulario de cita"
 
 #. Filter option label
 #. Dropdown to filter entries by missing fields
@@ -1495,12 +1783,29 @@ msgid "Entries missing..."
 msgstr "Entradas faltantes..."
 
 #: src/project/dashboard/DashboardView.svelte
+msgid "Entries with a part of speech"
+msgstr ""
+
+#: src/project/dashboard/DashboardView.svelte
 msgid "Entries with examples"
 msgstr "Entradas con ejemplos"
 
 #: src/project/dashboard/DashboardView.svelte
+msgid "Entries with grammatical info."
+msgstr ""
+
+#: src/project/dashboard/DashboardView.svelte
+msgid "Entries with semantic domains"
+msgstr ""
+
+#: src/project/dashboard/DashboardView.svelte
 msgid "Entries with senses"
 msgstr "Entradas con acepciones"
+
+#. Small note under the list item "Read this project's dictionary": examples of what a plugin can read.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Entries, audio, pictures, comments, change history and more"
+msgstr ""
 
 #. EntryView label for the current dictionary object when FieldWorks Classic is shown
 #: src/lib/activity/ChangeSummary.svelte
@@ -1561,6 +1866,7 @@ msgstr "Error comprobando actualizaciones: {0}"
 
 #. Error notification
 #: src/project/ProjectSidebar.svelte
+#: src/project/sync/SyncMethodList.svelte
 msgid "Error getting sync status"
 msgstr "Error al obtener el estado de sincronización"
 
@@ -1613,6 +1919,10 @@ msgstr "Ejemplo de frase"
 msgid "Example sentences"
 msgstr "Ejemplos de frases"
 
+#: src/project/dashboard/DashboardView.svelte
+msgid "Example translations"
+msgstr ""
+
 #: src/lib/plugins/studio/StudioHeader.svelte
 msgid "Example, not in this project"
 msgstr ""
@@ -1646,9 +1956,14 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
+#. List item under the heading "A plugin can"; it completes that sentence. The plugin makes a file (e.g. a spreadsheet of entries) that the user downloads.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Export files to this device"
+msgstr ""
+
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Failed to change verbose logging"
-msgstr "Error al cambiar el registro detallado"
+msgid "Failed to change detailed logging"
+msgstr ""
 
 #. Error message when copy fails
 #: src/lib/components/ui/button/copy-button.svelte
@@ -1688,33 +2003,14 @@ msgstr "Error al cargar archivos multimedia"
 msgid "Failed to load metadata"
 msgstr "Error al cargar los metadatos"
 
-#. Error message
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Failed to open data directory, use the path in the text field instead"
-msgstr "Error al abrir el directorio de datos, utilice la ruta en el campo de texto en su lugar"
-
 #. Error message with URL
 #: src/lib/services/url-opener.ts
 msgid "Failed to open URL: {0}"
 msgstr "Error al abrir la URL: {0}"
 
-#. Error toast when snapshot regeneration fails in the Troubleshoot dialog
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Failed to regenerate Harmony snapshots"
-msgstr "Error al regenerar instantáneas de Harmony"
-
-#. Error toast when search index regeneration fails in the Troubleshoot dialog
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Failed to regenerate search index"
-msgstr "Error al regenerar el índice de búsqueda"
-
 #: src/lib/media-manager/MediaFileDetail.svelte
 msgid "Failed to save file"
 msgstr "Error al guardar el archivo"
-
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Failed to save settings"
-msgstr "Error al guardar la configuración"
 
 #. Error notification
 #: src/lib/services/sync-status-service.ts
@@ -1744,10 +2040,9 @@ msgstr "Campo"
 msgid "Fields"
 msgstr "Campos"
 
-#. Product name
 #: src/project/SyncDialog.svelte
-msgid "FieldWorks Lite"
-msgstr "FieldWorks Lite"
+msgid "FieldWorks Classic (in Lexbox)"
+msgstr ""
 
 #: src/home/HomeView.svelte
 msgid "FieldWorks Lite collects usage data to help us improve it."
@@ -1757,13 +2052,20 @@ msgstr "FieldWorks Lite recopila datos de uso para ayudarnos a mejorarlos."
 msgid "FieldWorks Lite has been updated. Restart to finish installing."
 msgstr "FieldWorks Lite ha sido actualizado. Reinicie para terminar de instalar."
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "FieldWorks Lite isn't open on it"
+msgstr ""
+
+#: src/lib/components/FwLiteLogo.svelte
+msgid "FieldWorks Lite logo"
+msgstr ""
+
 #. Explanatory text in a popover on the sync panel. "FieldWorks Lite" and "FieldWorks Classic" are product names — do not translate.
 #: src/project/sync/FwClassicSyncView.svelte
 msgid "FieldWorks Lite users will automatically receive changes that were made in FieldWorks Classic. FieldWorks Classic users will see changes that were made in FieldWorks Lite after they do Send/Receive."
 msgstr "Los usuarios de FieldWorks Lite recibirán automáticamente cambios realizados en FieldWorks Classic. Los usuarios de FieldWorks Classic verán los cambios que se hicieron en FieldWorks Lite después de que hagan Enviar/Recibir."
 
 #. Field label in Troubleshoot and Update dialogs. "FieldWorks Lite" is a product name — do not translate.
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/updates/UpdateDialog.svelte
 msgid "FieldWorks Lite version"
 msgstr "Versión de FieldWorks Lite"
@@ -1774,7 +2076,6 @@ msgstr "Versión de FieldWorks Lite"
 #: src/lib/components/OpenInFieldWorksButton.svelte
 #: src/project/ProjectDropdown.svelte
 #: src/project/sync/FwClassicSyncView.svelte
-#: src/project/sync/FwClassicSyncView.svelte
 msgid "FieldWorks logo"
 msgstr "Logo de FieldWorks"
 
@@ -1782,11 +2083,6 @@ msgstr "Logo de FieldWorks"
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "File"
 msgstr ""
-
-#. Error message for duplicate file upload
-#: src/lib/components/audio/AudioDialog.svelte
-msgid "File already exists"
-msgstr "El archivo ya existe"
 
 #. Label for audio file name input
 #: src/lib/components/audio/audio-editor.svelte
@@ -1818,9 +2114,19 @@ msgstr "Archivo demasiado grande"
 msgid "Filename"
 msgstr "Nombre de archivo"
 
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Fill in at least one field"
+msgstr ""
+
 #: src/project/tasks/tasks-service.ts
 msgid "Fill in Display as"
 msgstr "Rellenar Mostrar como"
+
+#. Intro line of the help card at the top of the Tasks list.
+#: src/project/tasks/TaskList.svelte
+msgid "Fill in what's missing, a few at a time."
+msgstr ""
 
 #: src/project/tasks/tasks-service.ts
 msgid "Fill in Word or Display as"
@@ -1895,6 +2201,10 @@ msgstr "Filtros"
 msgid "Find entry..."
 msgstr "Buscar entrada..."
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Find nearby devices"
+msgstr ""
+
 #. Relevant view: Lite
 #. Classic view equivalent: "Find entry..."
 #. Search field placeholder in picker
@@ -1906,6 +2216,14 @@ msgstr "Encuentra la palabra..."
 #: src/project/tasks/ReviewList.svelte
 msgid "Finish"
 msgstr "Finalizar"
+
+#: src/project/sync/FolderPicker.svelte
+msgid "Folder path"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Folders"
+msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Follow-up prompt downloaded. Attach it in the same AI chat, then paste its reply below."
@@ -1925,6 +2243,14 @@ msgstr ""
 msgid "For any other inquiries, feel free to send us an email."
 msgstr "Para cualquier otra consulta, no dude en enviarnos un correo electrónico."
 
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "For morph type {0}, type \"{1}\"."
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+msgid "From a USB drive or shared folder"
+msgstr ""
+
 #. Source of entry creation option
 #: src/lib/entry-editor/NewEntryDialog.svelte
 msgid "From active filter"
@@ -1933,6 +2259,10 @@ msgstr "De filtro activo"
 #: src/lib/plugins/PluginRunView.svelte
 #: src/lib/plugins/PluginRunView.svelte
 msgid "Fullscreen"
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+msgid "Get project from folder..."
 msgstr ""
 
 #. Button in feedback menu
@@ -1949,6 +2279,10 @@ msgstr "Obtener soporte"
 #: src/project/dashboard/DashboardView.svelte
 msgid "Gloss"
 msgstr "Glosa"
+
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Gloss or Definition is required"
+msgstr ""
 
 #: src/lib/plugins/PluginConsentCard.svelte
 msgid "Go back"
@@ -2005,6 +2339,11 @@ msgstr "Ir a la palabra"
 msgid "Go to Word"
 msgstr ""
 
+#. Button that closes the "How tasks work" help card in the Tasks list.
+#: src/project/tasks/TaskList.svelte
+msgid "Got it"
+msgstr ""
+
 #. Filter option label
 #. Relevant view: Classic
 #. Lite view equivalent: "Part of speech"
@@ -2023,22 +2362,9 @@ msgstr "verde"
 msgid "Handle content with cultural care"
 msgstr ""
 
-#. Success toast after rebuilding Harmony snapshot/projected tables from commit history
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Harmony snapshots regenerated successfully"
-msgstr "Las instantáneas de Harmony se regeneraron con éxito"
-
-#: src/project/browse/SearchFilter.svelte
-msgid "Has comments"
-msgstr "Tiene comentarios"
-
-#: src/project/browse/SearchFilter.svelte
-msgid "Has unread comments"
-msgstr "Tiene comentarios no leídos"
-
-#: src/project/browse/SearchFilter.svelte
-msgid "Has unresolved comments"
-msgstr "Tiene comentarios sin resolver"
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Hasn't asked to join"
+msgstr ""
 
 #. Sort option
 #. Sort results by headword/main entry form (alphabetically)
@@ -2082,6 +2408,25 @@ msgstr "Mantén presionado para grabar o#presionar y liberar para empezar a grab
 msgid "Homograph number"
 msgstr ""
 
+#. Title of a collapsible help card at the top of the Tasks list.
+#: src/project/tasks/TaskList.svelte
+msgid "How tasks work"
+msgstr ""
+
+#. Relevant view: Classic
+#. Lite view equivalent: "How the word is shown in the dictionary"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "How the entry is shown in the dictionary"
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "How the entry is shown in the dictionary"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "How the word is shown in the dictionary"
+msgstr ""
+
 #. External link button text for help
 #: src/home/Server.svelte
 msgid "I don't see my project"
@@ -2097,8 +2442,18 @@ msgstr "Entiendo que esto no se puede deshacer"
 msgid "ID"
 msgstr "ID"
 
+#. Step in the "How tasks work" help card of the Tasks list. "Language" means a writing system (written or audio).
+#: src/project/tasks/TaskList.svelte
+msgid "If there's more than one language, pick one."
+msgstr ""
+
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
 msgid "If you add it"
+msgstr ""
+
+#. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
+#: src/project/browse/EntriesList.svelte
+msgid "Ignore diacritics"
 msgstr ""
 
 #. Dev-mode only icon button tooltip on a Classic FieldWorks project list item. Imports the fwdata project into FwLite.
@@ -2143,6 +2498,15 @@ msgstr "Instalando actualización..."
 msgid "Internet"
 msgstr ""
 
+#: src/project/sync/WifiSyncSection.svelte
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Join"
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Joined"
+msgstr ""
+
 #. Relative timestamp used instead of a duration when the event is less than one unit old, e.g. "Last sync: just now". Lowercase because it is usually substituted into a longer phrase.
 #: src/lib/components/ui/format/format-relative-date-fn.svelte.ts
 msgid "just now"
@@ -2176,6 +2540,10 @@ msgstr "Último cambio: #"
 msgid "Last sync: #"
 msgstr "Última sincronización: #"
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Last synced"
+msgstr ""
+
 #. Tab: shows changes made to this item after this change.
 #: src/lib/activity/ActivityItem.svelte
 msgid "Later changes"
@@ -2186,13 +2554,13 @@ msgid "Learn more"
 msgstr "Aprende más"
 
 #: src/lib/plugins/studio/LeaveDialog.svelte
+#: src/project/sync/WifiSyncSection.svelte
 msgid "Leave"
 msgstr ""
 
-#. Placeholder for the release channel text box. Production has no feature flags.
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Leave empty for production"
-msgstr "Dejar vacío para producción"
+msgid "Leave this empty unless support gives you a value."
+msgstr ""
 
 #: src/lib/plugins/studio/LeaveDialog.svelte
 msgid "Leave without saving?"
@@ -2206,16 +2574,6 @@ msgstr "Longitud:"
 #: src/lib/plugins/studio/InternetPromptDialog.svelte
 msgid "Let this version use the internet?"
 msgstr ""
-
-#. Product name
-#: src/project/SyncDialog.svelte
-msgid "Lexbox"
-msgstr "Lexbox"
-
-#. Alt text for the Lexbox logo image shown in the home screen app bar. "Lexbox" is a product name — do not translate.
-#: src/home/HomeView.svelte
-msgid "Lexbox logo"
-msgstr "Logotipo de Lexbox"
 
 #. Relevant view: Classic
 #. Lite view equivalent: "Word"
@@ -2343,6 +2701,10 @@ msgstr "Inicie sesión para ver los proyectos"
 msgid "Logout"
 msgstr "Cierre de sesión"
 
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Logs and settings"
+msgstr ""
+
 #: src/lib/entry-editor/diff-view/diff-fields.ts
 msgid "Louw-Nida codes"
 msgstr ""
@@ -2395,6 +2757,11 @@ msgstr "Gerente"
 msgid "Manual update is required. Please follow the instructions provided."
 msgstr "Se requiere una actualización manual. Siga las instrucciones proporcionadas."
 
+#. Search setting (on/off switch). When on, searching "a" finds only plain "a", not á, à or ã. Diacritics are accent and tone marks on letters.
+#: src/project/browse/SearchFilter.svelte
+msgid "Match diacritics exactly"
+msgstr ""
+
 #. Relevant view: Lite
 #. Classic view equivalent: "sense"
 #. Lowercase singular noun interpolated into activity-log lines (e.g. "Added meaning «happy»"). A sense is one meaning of a word.
@@ -2413,6 +2780,16 @@ msgstr ""
 #: src/lib/views/entity-config.ts
 msgid "Meaning"
 msgstr "Significado"
+
+#. Add Example dialog subtitle when the meaning has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Meaning {0}"
+msgstr ""
+
+#. Add Example dialog subtitle naming the meaning the new example belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Meaning {0}: {1}"
+msgstr ""
 
 #. Relevant view: Lite
 #. Classic view equivalent: "senses"
@@ -2483,6 +2860,11 @@ msgstr "Falta parte de la oración"
 msgid "Missing Semantic domains"
 msgstr "Faltan dominios semánticos"
 
+#. Task subject label in the task list. {0} = writing system abbreviation (e.g., "en", "fr"). Identifies example sentences lacking a translation in that writing system.
+#: src/project/tasks/tasks-service.ts
+msgid "Missing Translation {0}"
+msgstr ""
+
 #: src/project/tasks/tasks-service.ts
 msgid "Missing Word {0}"
 msgstr "Falta la palabra {0}"
@@ -2517,9 +2899,14 @@ msgstr ""
 msgid "morph type"
 msgstr ""
 
-#: src/lib/entry-editor/diff-view/DiffEntryPrimitive.svelte
 #: src/lib/plugins/plugin-api-adapter.ts
+#: src/lib/views/entity-config.ts
+#: src/project/browse/SearchFilter.svelte
 msgid "Morph type"
+msgstr ""
+
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "Morph type: {0}"
 msgstr ""
 
 #. Standalone plural noun interpolated as {1} into "Created {0} {1}" activity-log lines (after a count). Morph types classify the morphological status of entries (e.g. "root", "stem", "bound stem").
@@ -2573,9 +2960,14 @@ msgstr "Se requiere nombre"
 msgid "Needs {0}, which this project doesn't support, so it may not work properly"
 msgstr ""
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Network"
+msgstr ""
+
 #: src/project/sync/FwClassicSyncView.svelte
 #: src/project/sync/FwClassicSyncView.svelte
 #: src/project/sync/FwLiteSyncView.svelte
+#: src/project/sync/SyncMethodList.svelte
 msgid "Never"
 msgstr "Nunca"
 
@@ -2680,6 +3072,10 @@ msgstr "No hay autores"
 msgid "No custom views yet."
 msgstr "Aún no hay vistas personalizadas."
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "No devices found. Make sure you're on the same Wi-Fi network."
+msgstr ""
+
 #: src/project/ProjectDropdown.svelte
 msgid "No Dictionaries found"
 msgstr "No se han encontrado diccionarios"
@@ -2739,6 +3135,10 @@ msgstr "No se encontraron archivos multimedia"
 msgid "No new data"
 msgstr "No hay nuevos datos"
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "No one has joined yet."
+msgstr ""
+
 #: src/lib/entry-editor/comments/CommentPanel.svelte
 #: src/lib/entry-editor/comments/CommentPanel.svelte
 msgid "No open conversations"
@@ -2761,6 +3161,7 @@ msgstr "Sin servidor"
 
 #. Status text in the project sidebar when the project has no server/sync partner configured.
 #: src/project/ProjectSidebar.svelte
+#: src/project/sync/SyncMethodList.svelte
 msgid "No server configured"
 msgstr "Ningún servidor configurado"
 
@@ -2777,11 +3178,6 @@ msgstr "No se encontraron entradas similares"
 #: src/lib/entry-editor/duplicate-check/DuplicateCheck.svelte
 msgid "No similar words found"
 msgstr "No se encontraron palabras similares"
-
-#. Error message in the task editing drawer when no subject entity can be found. {0} = subject type (e.g., "sense", "example-sentence").
-#: src/project/tasks/SubjectPopup.svelte
-msgid "No subject, unable to create a new {0}"
-msgstr "No hay tema, no se puede crear un nuevo {0}"
 
 #: src/project/dashboard/DashboardView.svelte
 msgid "No vernacular writing systems configured."
@@ -2802,7 +3198,7 @@ msgstr "No se han encontrado palabras"
 
 #. Selection option for optional fields
 #. Dropdown option: No value is selected (e.g. no part of speech or semantic domains)
-#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/field-editors/badge-list.svelte
 #: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "None"
@@ -2825,6 +3221,7 @@ msgstr ""
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
 #: src/project/ProjectSidebar.svelte
+#: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "No conectado"
 
@@ -2845,6 +3242,11 @@ msgstr "Nota"
 #: src/lib/components/ui/button/copy-button.svelte
 msgid "Nothing to copy"
 msgstr "Nada que copiar"
+
+#. Short description under the field name in the Tasks list. Same in both views. Describes Part of speech (Lite) / Grammatical info. (Classic).
+#: src/project/tasks/tasks-service.ts
+msgid "Noun, verb and so on"
+msgstr ""
 
 #. Under a change's headword in the activity view. # is the entry's current headword; shown when a later change renamed it
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -2890,20 +3292,22 @@ msgstr "Desconectado, no se puede descargar"
 msgid "Offline, unable to open file"
 msgstr "Desconectado, no se puede abrir el archivo"
 
+#: src/project/sync/SyncMethodList.svelte
+msgid "Offline. Your changes are saved on this device."
+msgstr ""
+
 #. Sort option in activity view — earliest commit first.
 #: src/lib/activity/ActivityFilter.svelte
 msgid "Oldest first"
 msgstr "Lo más antiguo primero"
 
-#. Warning in regenerate-snapshots confirm dialog: operation is slow and must not be interrupted
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "On large projects this may take a long time. Do not close the app or interrupt the process."
-msgstr "En proyectos grandes esto puede llevar mucho tiempo. No cierre la aplicación o interrumpa el proceso."
+msgid "On large projects this may take a long time. Do not close the app until it finishes."
+msgstr ""
 
-#. Warning in regenerate-search-index confirm dialog: operation may be slow
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "On large projects this may take a while. Do not close the app or interrupt the process."
-msgstr "En proyectos grandes esto puede tardar un tiempo. No cierre la aplicación o interrumpa el proceso."
+msgid "On large projects this may take a while. Do not close the app until it finishes."
+msgstr ""
 
 #. Explanation of sync behavior
 #: src/project/sync/FwClassicSyncView.svelte
@@ -2918,19 +3322,29 @@ msgstr ""
 msgid "Only allow it if the plugin needs to go online, for example to look up words or download pictures."
 msgstr ""
 
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Only change these when support asks you to."
+msgstr ""
+
+#. Small note under the list item "Add and change entries" (heading "A plugin can"). "it" is the plugin.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Only if editing was turned on for it, and only with your approval"
+msgstr ""
+
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Only project managers can add or change plugins."
 msgstr ""
 
 #. Button to open downloaded project
 #: src/home/Server.svelte
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Open"
 msgstr "Abrir"
 
-#. Button
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Open Data Directory"
-msgstr "Directorio de datos abiertos"
+#. List item under the heading "A plugin can"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Open entries and show you short messages"
+msgstr ""
 
 #: src/project/browse/EntryMenu.svelte
 msgid "Open in {0}"
@@ -2946,6 +3360,10 @@ msgstr "Abrir en el navegador"
 msgid "Open in FieldWorks"
 msgstr "Abrir en FieldWorks"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr ""
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -2953,10 +3371,13 @@ msgstr "Abrir en FieldWorks"
 msgid "Open in new Window"
 msgstr "Abrir en una ventana nueva"
 
-#. Button
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Open Log file"
-msgstr "Abrir archivo Log"
+msgid "Open log file"
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+msgid "Opened {0} from the folder. You can remove the drive."
+msgstr ""
 
 #. Status message shown after the user clicks "Open in FieldWorks" while the handoff is in progress. "FieldWorks" is a product name — do not translate.
 #: src/lib/components/OpenInFieldWorksButton.svelte
@@ -2976,6 +3397,19 @@ msgstr "Desactivar los análisis"
 #: src/lib/components/ThemePicker.svelte
 msgid "orange"
 msgstr "naranja"
+
+#. Group header in morph type lists for morph types that are not words and phrases, affixes, or clitics.
+#: src/project/data/morph-type-groups.ts
+msgid "Other"
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Other devices on this network can join at"
+msgstr ""
+
+#: src/project/SyncDialog.svelte
+msgid "Other FieldWorks Lite users"
+msgstr ""
 
 #. Relevant view: Lite
 #. Classic view equivalent: "Component"
@@ -3018,6 +3452,10 @@ msgstr "Parte de la oración"
 msgid "parts of speech"
 msgstr ""
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Password"
+msgstr ""
+
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Paste HTML"
 msgstr ""
@@ -3026,10 +3464,6 @@ msgstr ""
 msgid "Paste or upload"
 msgstr ""
 
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Paste settings from support here. Saving replaces the file and applies it immediately; leave it empty to remove the file. Log file size and count only change after a restart."
-msgstr "Pegue aquí la configuración que le dio el soporte. Al guardar se reemplaza el archivo y se aplica de inmediato; déjelo vacío para eliminar el archivo. El tamaño y el número de archivos de registro solo cambian después de reiniciar."
-
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 #: src/lib/plugins/studio/panels/NewPluginAiPanel.svelte
 msgid "Paste the AI's reply"
@@ -3037,6 +3471,10 @@ msgstr ""
 
 #: src/lib/plugins/studio/panels/PasteBox.svelte
 msgid "Paste the AI's reply or the plugin's HTML here"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Paste the settings support sent you. Saving replaces the whole file and applies it right away. Save it empty to go back to the defaults. Changes to log file size or count need a restart."
 msgstr ""
 
 #. Sync status
@@ -3069,6 +3507,16 @@ msgstr "Escoger información gramatical."
 msgid "Pick one or more Semantic domains"
 msgstr "Elige uno o más dominios semánticos"
 
+#. Placeholder beside the Tasks list until the user picks a field. Some fields then show their languages here, others start straight away.
+#: src/project/tasks/TaskList.svelte
+msgid "Pick what's missing to get started."
+msgstr ""
+
+#. Step in the "How tasks work" help card. "Gloss" and "Example sentence" are field names.
+#: src/project/tasks/TaskList.svelte
+msgid "Pick what's missing, like a Gloss or an Example sentence."
+msgstr ""
+
 #. Three uses: (1) alt text for a picture image when no caption is available; (2) label on a currently-disabled "+ Picture" add button in the sense editor; (3) title for fullscreen picture viewer dialog
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/entry-editor/field-editors/PictureViewerDialog.svelte
@@ -3100,7 +3548,6 @@ msgid "Pinned"
 msgstr "Pinned"
 
 #. Field label for operating system/platform
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/updates/UpdateDialog.svelte
 msgid "Platform"
 msgstr "Plataforma"
@@ -3145,6 +3592,7 @@ msgstr ""
 msgid "plugins"
 msgstr ""
 
+#: src/lib/plugins/PluginRunView.svelte
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/studio/StudioHeader.svelte
 #: src/project/ProjectSidebar.svelte
@@ -3222,6 +3670,10 @@ msgstr "Imagen anterior"
 msgid "Privacy"
 msgstr "Privacidad"
 
+#: src/project/tasks/SubjectPopup.svelte
+msgid "Progress"
+msgstr ""
+
 #. Label in project card
 #: src/home/HomeView.svelte
 msgid "Project"
@@ -3236,6 +3688,21 @@ msgstr "Proyecto {0} no encontrado en {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "El proyecto {0} en {1} aún no está configurado para FieldWorks Lite"
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Projects"
+msgstr ""
+
+#. Second line under the "Your name" field. "Lexbox" is a product name — do not translate.
+#: src/home/CreateProjectDialog.svelte
+#: src/lib/author/NameDialog.svelte
+msgid "Projects that sync with Lexbox use your Lexbox account name instead."
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Projects, logs and settings"
+msgstr ""
 
 #: src/lib/plugins/studio/panels/NewPluginAiPanel.svelte
 msgid "Prompt options"
@@ -3281,9 +3748,16 @@ msgstr ""
 msgid "Publish Word in"
 msgstr "Publicar palabra en"
 
+#. List item under the heading "A plugin can"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Read this project's dictionary"
+msgstr ""
+
 #: src/lib/plugins/PluginsView.svelte
 #: src/project/ProjectDropdown.svelte
 #: src/project/ProjectDropdown.svelte
+#: src/project/browse/ReadonlyChip.svelte
+#: src/project/browse/ReadonlyChip.svelte
 msgid "Read-only"
 msgstr "Sólo lectura"
 
@@ -3293,6 +3767,40 @@ msgstr ""
 
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
 msgid "Reads the dictionary, never changes it"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuild"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuild search index"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuild search index?"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuild snapshots"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuild snapshots?"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuilding search index. This may take a while. Do not close the app."
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Rebuilding snapshots. This may take a long time. Do not close the app."
+msgstr ""
+
+#. Heading above the tiles of recently opened tasks in the Tasks list.
+#: src/project/tasks/TaskList.svelte
+msgid "Recent"
 msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
@@ -3319,13 +3827,19 @@ msgstr "Grabar una forma del lexema"
 msgid "Record a Lexeme form or Citation form"
 msgstr "Grabar una forma del lexema o formulario de cita"
 
+#. Task instruction for an audio writing system: record a spoken translation of the highlighted sentence.
+#: src/project/tasks/tasks-service.ts
+msgid "Record a Translation of the Example sentence"
+msgstr ""
+
 #: src/project/tasks/tasks-service.ts
 msgid "Record a Word"
 msgstr "Grabar una palabra"
 
+#. Task instruction for an audio writing system: record the sentence with the microphone.
 #: src/project/tasks/tasks-service.ts
-msgid "Record an example sentence"
-msgstr "Grabar una frase de ejemplo"
+msgid "Record an Example sentence"
+msgstr ""
 
 #: src/project/tasks/tasks-service.ts
 msgid "Record Display as"
@@ -3352,7 +3866,6 @@ msgid "Reference"
 msgstr "Referencia"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "Afine su filtro para ver más..."
@@ -3367,46 +3880,10 @@ msgstr "Refrescar"
 msgid "Refresh Projects"
 msgstr "Actualizar proyectos"
 
-#. Confirm button in the regenerate-snapshots warning dialog (Troubleshoot)
+#. Field label in Troubleshoot. Takes the names of release channels or feature flags, separated by commas or spaces. Empty means the production channel (no preview flags).
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerate"
-msgstr "Regenerar"
-
-#. Troubleshoot dialog button: rebuilds Harmony snapshot/projected tables from commit history
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerate Harmony snapshots"
-msgstr "Regenerar instantáneas de Harmony"
-
-#. Alert dialog title before starting Harmony snapshot regeneration
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerate Harmony snapshots?"
-msgstr "¿Regenerar instantáneas de Harmony?"
-
-#. Troubleshoot dialog button: rebuilds the FTS entry search index from dictionary data
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerate search index"
-msgstr "Regenerar índice de búsqueda"
-
-#. Alert dialog title before starting search index regeneration
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerate search index?"
-msgstr "¿Regenerar el índice de búsqueda?"
-
-#. Blocking progress message while Harmony snapshots are being rebuilt
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerating Harmony snapshots. This may take a long time — do not close the app."
-msgstr "Regenerando instantáneas de Harmony. Esto puede llevar mucho tiempo — no cierre la aplicación."
-
-#. Blocking progress message while the entry search index is being rebuilt
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Regenerating search index. This may take a while — do not close the app."
-msgstr "Regenerando el índice de búsqueda. Esto puede tardar un rato — no cierre la aplicación."
-
-#. Field label in Troubleshoot. Empty means the production channel (no preview flags).
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Release channel"
-msgstr "Canal de lanzamiento"
+msgid "Release channel or feature flags"
+msgstr ""
 
 #. Link label to open release notes
 #: src/lib/updates/UpdateDialog.svelte
@@ -3419,6 +3896,11 @@ msgstr ""
 
 #: src/lib/plugins/PluginRunView.svelte
 msgid "Reload plugin"
+msgstr ""
+
+#. List item under the heading "A plugin can"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Remember its own settings on this device"
 msgstr ""
 
 #: src/lib/media-manager/media-file-utils.ts
@@ -3500,6 +3982,10 @@ msgstr ""
 msgid "Reordered pictures"
 msgstr ""
 
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Repair current project"
+msgstr ""
+
 #. Button to overwrite audio file
 #: src/lib/components/field-editors/audio-input.svelte
 msgid "Replace audio"
@@ -3535,6 +4021,11 @@ msgstr ""
 msgid "Reset"
 msgstr "Reset"
 
+#. Tooltip of the Reset button in the entry-list filter popover. Restores the filters the current view applies by default.
+#: src/project/browse/SearchFilter.svelte
+msgid "Reset to view defaults"
+msgstr ""
+
 #: src/lib/entry-editor/comments/CommentPanel.svelte
 #: src/lib/entry-editor/comments/CommentThread.svelte
 #: src/lib/entry-editor/comments/CommentThread.svelte
@@ -3551,13 +4042,13 @@ msgstr "Reiniciar"
 msgid "Restore"
 msgstr "Restaurar"
 
-#. Button option
-#: src/project/tasks/DoneView.svelte
-msgid "Review"
-msgstr "Revisión"
-
 #: src/lib/plugins/PluginsView.svelte
 msgid "Review & history"
+msgstr ""
+
+#. Button on the task-done screen; shows the entries the user just filled in.
+#: src/project/tasks/DoneView.svelte
+msgid "Review what you filled in"
 msgstr ""
 
 #. Color theme option
@@ -3611,6 +4102,7 @@ msgstr "Misma forma del lexema"
 msgid "Same word"
 msgstr "Misma palabra"
 
+#: src/lib/author/NameDialog.svelte
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Save"
 msgstr "Guardar"
@@ -3650,6 +4142,10 @@ msgstr ""
 msgid "Saving turns off \"Always allow\" on this device, so the new version asks before its first change."
 msgstr ""
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Scan with a phone camera to join this device's Wi-Fi, or join it in Wi-Fi settings:"
+msgstr ""
+
 #. Search placeholder
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
 msgid "Search # or #"
@@ -3660,13 +4156,17 @@ msgstr "Buscar # o #"
 msgid "Search Dictionaries"
 msgstr "Buscar en diccionarios"
 
-#. Success toast after rebuilding the FTS entry search index
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Search index regenerated successfully"
-msgstr "Índice de búsqueda regenerado con éxito"
+msgid "Search index rebuilt"
+msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
 msgid "See all {0} examples"
+msgstr ""
+
+#. List item under the heading "A plugin can't"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "See your account, other projects or the rest of the app"
 msgstr ""
 
 #. Dialog title with field name
@@ -3753,6 +4253,16 @@ msgstr ""
 msgid "Sense"
 msgstr "Acepción"
 
+#. Add Example dialog subtitle when the sense has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Sense {0}"
+msgstr ""
+
+#. Add Example dialog subtitle naming the sense the new example belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Sense {0}: {1}"
+msgstr ""
+
 #. Field label in the activity change-preview diff for a custom view: which sense-level fields it shows.
 #: src/lib/entry-editor/diff-view/diff-fields.ts
 msgid "Sense fields"
@@ -3771,6 +4281,10 @@ msgstr ""
 #: src/lib/views/entity-config.ts
 msgid "Sentence"
 msgstr "Sentencia"
+
+#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+msgid "Sentence is required"
+msgstr ""
 
 #. Activity-log line. {0} = field label; used when the new value is an audio recording (an audio marker chip follows instead of a text value). Compare "Set {0} to", which shows a text value chip.
 #: src/lib/activity/ChangeSummary.svelte
@@ -3811,6 +4325,10 @@ msgid "Settings"
 msgstr "Ajustes"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Settings file"
+msgstr ""
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Settings saved and applied"
 msgstr "Ajustes guardados y aplicados"
 
@@ -3824,15 +4342,22 @@ msgstr "Shadcn Sandbox # #"
 msgid "Share ideas and vote on new features or improvements."
 msgstr "Comparte ideas y vota sobre nuevas características o mejoras."
 
-#. Button
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Share Log file"
-msgstr "Compartir archivo de registro"
+msgid "Share log file"
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Share on {0} ({1})"
+msgstr ""
 
 #. Button
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Share project data file"
 msgstr "Compartir archivo de datos del proyecto"
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Share this project on a new Wi-Fi network"
+msgstr ""
 
 #. Button label
 #: src/project/browse/EditorViewOptions.svelte
@@ -3843,6 +4368,11 @@ msgstr "Mostrar"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
 msgid "Show {0} more..."
 msgstr "Mostrar {0} más..."
+
+#. Link-style button after the hint "This view shows only whole words and phrases." Removes the morph type filter.
+#: src/project/browse/SearchFilter.svelte
+msgid "Show all"
+msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
 msgid "Show fewer examples"
@@ -3926,9 +4456,17 @@ msgstr "Saltar"
 msgid "Small custom apps that work with this project's dictionary — shared with the whole team."
 msgstr ""
 
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Snapshots rebuilt"
+msgstr ""
+
 #. Info popover on the sync dialog, for users whose role can't sync with FieldWorks Classic
 #: src/project/sync/FwLiteSyncView.svelte
 msgid "Some people may work on this project in FieldWorks Classic. Changes only move between FieldWorks Lite and FieldWorks Classic when someone with permission syncs them."
+msgstr ""
+
+#: src/project/sync/folder-sync-messages.ts
+msgid "Some pictures or audio files couldn't be copied. They will be copied the next time you sync."
 msgstr ""
 
 #: src/lib/layout/ViewErrorBoundary.svelte
@@ -3964,6 +4502,11 @@ msgstr "Iniciar una conversación"
 msgid "Start a conversation…"
 msgstr "Iniciar una conversación…"
 
+#. Screen-reader-only hint on Tasks list rows that open a task straight away (instead of showing a language list).
+#: src/project/tasks/TaskList.svelte
+msgid "Starts the task"
+msgstr ""
+
 #. Filter operator
 #. Search operator: matches fields beginning with the search term
 #. Related operators: "Contains", "Ends with", "Equals"
@@ -3981,18 +4524,19 @@ msgstr ""
 msgid "stone"
 msgstr "piedra"
 
-#. Error message
-#: src/project/tasks/SubjectPopup.svelte
-msgid "Subject does not have suitable object of type: {0}"
-msgstr "El asunto no tiene un objeto de tipo adecuado: {0}"
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Stop sharing"
+msgstr ""
 
 #. Button to confirm selection
 #: src/lib/components/SubmitOrCancel.svelte
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/multi-select.svelte
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 msgid "Submit"
 msgstr "Enviar"
+
+#: src/lib/troubleshoot/TroubleshootDialog.svelte
+msgid "Support files"
+msgstr ""
 
 #. Button or tab label
 #: src/project/sync/FwClassicSyncView.svelte
@@ -4000,6 +4544,7 @@ msgid "Sync"
 msgstr "Sincronizar"
 
 #. Dialog title
+#: src/project/ProjectSidebar.svelte
 #: src/project/SyncDialog.svelte
 msgid "Sync Changes"
 msgstr "Sincronizar Cambios"
@@ -4014,6 +4559,32 @@ msgstr "Sincronización completa. {0} se aplicaron a FieldWorks Classic. {1} se 
 msgid "Sync FieldWorks Lite and FieldWorks Classic"
 msgstr "Sync FieldWorks Lite y FieldWorks Clásico"
 
+#: src/project/sync/SyncMethodList.svelte
+msgid "Sync FieldWorks Lite and FieldWorks Classic in Lexbox"
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Sync now"
+msgstr ""
+
+#: src/project/sync/FolderSyncSection.svelte
+#: src/project/sync/SyncMethodList.svelte
+msgid "Sync with {0}"
+msgstr ""
+
+#: src/project/sync/FolderSyncSection.svelte
+msgid "Sync with a folder..."
+msgstr ""
+
+#: src/project/sync/SyncMethodList.svelte
+msgid "Sync with a USB drive or another folder"
+msgstr ""
+
+#: src/project/sync/FolderSyncSection.svelte
+msgid "Sync with another folder..."
+msgstr ""
+
 #. Introductory text for sync status panel
 #: src/project/sync/FwLiteSyncView.svelte
 msgid "Sync your changes with other FieldWorks Lite users"
@@ -4021,6 +4592,7 @@ msgstr "Sincroniza tus cambios con otros usuarios de FieldWorks Lite"
 
 #. Sync status label in the project sidebar indicating all changes are in sync with the server.
 #: src/project/ProjectSidebar.svelte
+#: src/project/sync/WifiSyncSection.svelte
 msgid "Synced"
 msgstr "Sincronizado"
 
@@ -4039,23 +4611,28 @@ msgstr "Sincronizado más antiguo"
 msgid "Synced with {0}"
 msgstr "Sincronizado con {0}"
 
+#: src/project/sync/folder-sync-messages.ts
+msgid "Synced with the folder. You can remove the drive."
+msgstr ""
+
 #. Label showing sync timestamp in activity
 #: src/lib/activity/ActivityItem.svelte
 msgid "Synced: #"
 msgstr "Sincronizado: #"
-
-#. Menu item to start sync
-#: src/project/ProjectSidebar.svelte
-msgid "Synchronize"
-msgstr "Sincronice"
 
 #. Progress message during sync
 #: src/project/sync/FwClassicSyncView.svelte
 msgid "Synchronizing FieldWorks Lite and FieldWorks Classic..."
 msgstr "Sincronizando FieldWorks Lite y FieldWorks Classic..."
 
+#: src/home/OpenFromFolderItem.svelte
+msgid "Syncing with the folder..."
+msgstr ""
+
 #. Progress indicator
+#: src/project/sync/FolderSyncSection.svelte
 #: src/project/sync/FwLiteSyncView.svelte
+#: src/project/sync/WifiSyncSection.svelte
 msgid "Syncing..."
 msgstr "Sincronizando..."
 
@@ -4103,6 +4680,39 @@ msgstr "La vista *FieldWorks Classic*, por otra parte, está diseñada para usua
 msgid "The *FieldWorks Lite* view is designed for non-linguists and differs from the *FieldWorks Classic* view in the following ways:"
 msgstr "La vista *FieldWorks Lite* está diseñada para las no-listas y difiere de la vista *FieldWorks Classic* de las siguientes maneras:"
 
+#. Relevant view: Classic
+#. Lite view equivalent: "The base form of the word"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "The base form of the entry"
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "The base form of the entry"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "The base form of the word"
+msgstr ""
+
+#: src/project/sync/folder-sync-messages.ts
+msgid "The copy of {0} in this folder didn't come from the same original as the copy on this device, so the two can't be combined. Choose another folder."
+msgstr ""
+
+#. Relevant view: Classic
+#. Lite view equivalent: "The word's main form, for words that have none yet"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "The entry's main form, for entries that have none yet"
+msgstr ""
+
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "The markers in \"{0}\" are for a custom morph type. FieldWorks Lite can't create those yet."
+msgstr ""
+
+#: src/lib/entry-editor/NewEntryDialog.svelte
+msgid "The markers in \"{0}\" can't be used this way."
+msgstr ""
+
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "The new version asks to change the dictionary"
 msgstr ""
@@ -4121,12 +4731,45 @@ msgstr "El número de commits de FieldWorks Classic no necesariamente coincidir�
 msgid "The number of FieldWorks Lite commits will not necessarily match the number of changes shown in the sync result message."
 msgstr "El número de commits de FieldWorks Lite no necesariamente coincidirá con el número de cambios mostrados en el mensaje de resultado de sincronización."
 
+#: src/project/sync/wifi-sync-messages.ts
+msgid "The other device declined."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "The other device didn't let this one join."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+#: src/project/sync/wifi-sync-messages.ts
+msgid "The other device has a separate copy of this project that can't be merged with yours."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "The other device is sharing a different project."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "The other device stopped sharing."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "The other device's copy of this project shares no writing system with yours."
+msgstr ""
+
 #: src/lib/plugins/PluginWriteConfirmDialog.svelte
 msgid "The plugin “{0}” is asking to make this change to your dictionary:"
 msgstr ""
 
+#: src/project/sync/folder-sync-messages.ts
+msgid "The project in this folder uses different writing systems ({0}) from the copy on this device ({1}), so the two can't be synced. Choose another folder, or compare the writing systems in each copy."
+msgstr ""
+
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 msgid "The prompt includes the API guide, this project's setup and this plugin's current code. Attach the file in any AI chat."
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "The sync session ended."
 msgstr ""
 
 #. Error message
@@ -4145,6 +4788,13 @@ msgstr ""
 
 #: src/lib/plugins/studio/InternetPromptDialog.svelte
 msgid "The version before it worked offline. Online, a plugin can send this project's data to any website."
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "The entry's main form, for entries that have none yet"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "The word's main form, for words that have none yet"
 msgstr ""
 
 #. Error message when changes are pending upload
@@ -4167,10 +4817,18 @@ msgstr "Este {0} ha sido eliminado"
 msgid "This change"
 msgstr ""
 
+#: src/project/sync/wifi-sync-messages.ts
+msgid "This computer couldn't create a Wi-Fi network. Share on a network it's already on instead."
+msgstr ""
+
 #. Example text for i18n
 #: src/stories/i18n/i18n.stories.svelte
 msgid "This date # and this emoji # are snippets"
 msgstr "Esta fecha # y este emoji # son fragmentos"
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "This device is sharing {0}. Stop sharing it to share this project."
+msgstr ""
 
 #: src/lib/plugins/studio/panels/PasteBox.svelte
 msgid "This doesn't look like a complete plugin. It should be one HTML file that starts with <!DOCTYPE html> and ends with </html>."
@@ -4191,8 +4849,34 @@ msgstr ""
 msgid "This file is only available remotely."
 msgstr "Este archivo sólo está disponible de forma remota."
 
+#: src/project/sync/folder-sync-messages.ts
+msgid "This folder already has a folder called {0}, but it doesn't hold a FieldWorks Lite project. Choose another folder."
+msgstr ""
+
+#: src/project/sync/FolderPicker.svelte
+msgid "This folder doesn't exist. Check the path. Example: /media/yourname/USB"
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+msgid "This folder doesn't hold a FieldWorks Lite project. Choose the project's own folder, not the drive or folder it's in."
+msgstr ""
+
+#: src/project/sync/folder-sync-messages.ts
+msgid "This folder holds a different project, {0}, not the one that is open. To open that project, go to the home screen and choose Get project from folder."
+msgstr ""
+
+#: src/home/OpenFromFolderItem.svelte
+msgid "This folder is empty. To put a project in it, open that project on a device that has it and choose Sync with a folder."
+msgstr ""
+
 #: src/lib/plugins/PluginWriteConfirmDialog.svelte
 msgid "This is a preview, so nothing is saved. Once added, \"{0}\" would ask to make this change to your dictionary:"
+msgstr ""
+
+#. Explains why the app asks for the user's name: it is shown on their edits and comments.
+#: src/home/CreateProjectDialog.svelte
+#: src/lib/author/NameDialog.svelte
+msgid "This lets others see which changes you made."
 msgstr ""
 
 #: src/lib/entry-editor/field-editors/PicturesEditor.svelte
@@ -4233,15 +4917,13 @@ msgstr ""
 msgid "This project is now open in FieldWorks. To continue working in FieldWorks Lite, close the project in FieldWorks and click Reopen."
 msgstr "Este proyecto está ahora abierto en FieldWorks. Para continuar trabajando en FieldWorks Lite, cierre el proyecto en FieldWorks y haga clic en Vuelva a abrir."
 
-#. Warning in regenerate-snapshots confirm dialog: explains what the operation does
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "This rebuilds snapshot and projected tables from commit history."
-msgstr "Esto reconstruye las instantáneas y las tablas proyectadas a partir del historial de confirmaciones."
+msgid "This rebuilds the project's stored data from its history of changes."
+msgstr ""
 
-#. Warning in regenerate-search-index confirm dialog: explains what the operation does
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "This rebuilds the full-text search index from dictionary entries."
-msgstr "Esto reconstruye el índice de búsqueda de texto completo desde entradas de diccionario."
+msgid "This rebuilds the search index from the dictionary entries."
+msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/studio/panels/DetailsPanel.svelte
@@ -4249,12 +4931,19 @@ msgid "This removes the plugin for everyone on this project."
 msgstr ""
 
 #. Status message
+#: src/project/tasks/DoneView.svelte
 #: src/project/tasks/TaskView.svelte
 msgid "This task is complete"
 msgstr "Esta tarea está completa"
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "This version"
+msgstr ""
+
+#. Relevant view: Lite
+#. Hint under the morph type filter in the entry-list filter popover; a "Show all" button follows it.
+#: src/project/browse/SearchFilter.svelte
+msgid "This view shows only whole words and phrases."
 msgstr ""
 
 #. Description of sync operation
@@ -4279,11 +4968,30 @@ msgstr "Alternar filtros"
 msgid "Toggle pinned"
 msgstr "Alternar fijado"
 
+#. Relevant view: Lite
+#. Classic view equivalent: "Topics the sense belongs to"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "Topics the meaning belongs to"
+msgstr ""
+
+#. Relevant view: Classic
+#. Lite view equivalent: "Topics the meaning belongs to"
+#. Short description under the field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "Topics the sense belongs to"
+msgstr ""
+
 #: src/project/dashboard/DashboardView.svelte
 #: src/project/dashboard/DashboardView.svelte
 #: src/project/dashboard/DashboardView.svelte
 msgid "Total entries"
 msgstr "Total de entradas"
+
+#. Task instruction. The sentence to translate is highlighted in the entry shown above it.
+#: src/project/tasks/tasks-service.ts
+msgid "Translate the Example sentence"
+msgstr ""
 
 #. Standalone noun used as {0} in activity-log strings (e.g. "Added translation"). Refers to one of an example sentence's free translations.
 #: src/lib/activity/ChangeSummary.svelte
@@ -4371,8 +5079,8 @@ msgstr "Escribe una palabra"
 
 #. Task instruction
 #: src/project/tasks/tasks-service.ts
-msgid "Type an example sentence"
-msgstr "Escriba una frase de ejemplo"
+msgid "Type an Example sentence"
+msgstr ""
 
 #. Label for audio file type
 #: src/lib/components/audio/audio-editor.svelte
@@ -4453,6 +5161,16 @@ msgstr "Servidor desconocido"
 msgid "Unknown update result"
 msgstr "Resultado de actualización desconocido"
 
+#. Small note under the list item "Use the internet" (heading "A plugin can't"). "it" is the plugin.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Unless internet access was turned on for it"
+msgstr ""
+
+#. Small note under the list item "Change anything without asking" (heading "A plugin can't"). "it" is the plugin.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Unless you choose to always allow its changes"
+msgstr ""
+
 #: src/lib/entry-editor/comments/CommentThread.svelte
 #: src/lib/entry-editor/comments/CommentThread.svelte
 msgid "Unread"
@@ -4471,7 +5189,7 @@ msgstr ""
 #: src/lib/activity/ActivityItemChangePreview.svelte
 #: src/lib/activity/ActivityItemChangePreview.svelte
 #: src/lib/activity/ChangeSummary.svelte
-#: src/lib/components/field-editors/multi-select.svelte
+#: src/lib/components/field-editors/badge-list.svelte
 #: src/lib/components/field-editors/multi-select.svelte
 #: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
@@ -4509,6 +5227,7 @@ msgid "Update downloading in the background. Restart to apply once it's finished
 msgstr "La actualización se está descargando en segundo plano. Reinicie para aplicarla cuando termine."
 
 #. Error message when update fails to install
+#: src/lib/notifications/NotificationOutlet.svelte
 #: src/lib/updates/UpdateDialogContent.svelte
 msgid "Update failed to install."
 msgstr "Error al instalar la actualización."
@@ -4529,6 +5248,10 @@ msgstr ""
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "Actualizaciones"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr ""
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
@@ -4555,6 +5278,19 @@ msgstr "Archivos pendientes cargados"
 msgid "Uploading pictures is not supported here"
 msgstr "La carga de imágenes no está soportada aquí"
 
+#: src/project/SyncDialog.svelte
+msgid "USB Drive / Folder"
+msgstr ""
+
+#. List item under the heading "A plugin can't"; it completes that sentence.
+#: src/lib/plugins/PluginsView.svelte
+msgid "Use the internet"
+msgstr ""
+
+#: src/project/sync/FolderPicker.svelte
+msgid "Use this folder"
+msgstr ""
+
 #: src/lib/plugins/studio/panels/PasteBox.svelte
 msgid "Use this version"
 msgstr ""
@@ -4572,10 +5308,6 @@ msgstr ""
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
 msgid "Uses the internet"
 msgstr ""
-
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Verbose logging"
-msgstr "Registro detallado"
 
 #. Section heading in custom view writing system picker.
 #. Labels the vernacular language writing systems (the language being documented).
@@ -4630,6 +5362,10 @@ msgstr "Ver la política de privacidad de SIL"
 msgid "violet"
 msgstr "violeta"
 
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Waiting for {0} to accept..."
+msgstr ""
+
 #: src/lib/about/PrivacyDialog.svelte
 msgid "We also collect error reports with technical details about what went wrong. Before sending them, we try to remove anything that might be dictionary text, file names or other personal details."
 msgstr "También recopilamos informes de errores con detalles técnicos sobre lo que salió mal. Antes de enviarlos, tratamos de eliminar cualquier cosa que pueda ser texto del diccionario, nombres de archivos u otros datos personales."
@@ -4638,13 +5374,27 @@ msgstr "También recopilamos informes de errores con detalles técnicos sobre lo
 msgid "We collect usage data to understand how FieldWorks Lite is used and where to improve it. When you're signed in to Lexbox it's linked to your account, and it never includes your dictionary content."
 msgstr "Recogemos datos de uso para entender cómo se utiliza FieldWorks Lite y dónde mejorarlo. Cuando has iniciado sesión en Lexbox está vinculado a tu cuenta, y nunca incluye el contenido de tu diccionario."
 
+#: src/lib/plugins/PluginsView.svelte
+msgid "What can a plugin do?"
+msgstr ""
+
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
 msgid "What it asks for"
+msgstr ""
+
+#. Short description under the Translation field name in the Tasks list.
+#: src/project/tasks/tasks-service.ts
+msgid "What the example sentence means"
 msgstr ""
 
 #: src/project/dashboard/DashboardView.svelte
 msgid "What would you like to see here?"
 msgstr "¿Qué te gustaría ver aquí?"
+
+#. Help text under the "Match diacritics exactly" switch. You may replace the example letters with ones that fit your language.
+#: src/project/browse/SearchFilter.svelte
+msgid "When off, a, á, à and ã count as the same letter."
+msgstr ""
 
 #. External link button text for help
 #: src/home/Server.svelte
@@ -4656,6 +5406,38 @@ msgstr "¿Dónde están mis proyectos?"
 #: src/project/sync/FwClassicSyncView.svelte
 msgid "Why is that?"
 msgstr "¿Por qué?"
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Wi-Fi is busy with something else, such as Mobile hotspot. Turn that off, then try again."
+msgstr ""
+
+#: src/project/sync/wifi-sync-messages.ts
+msgid "Wi-Fi is turned off on this computer. Turn it on, then try again."
+msgstr ""
+
+#: src/project/sync/WifiSyncSection.svelte
+msgid "Wi-Fi QR code"
+msgstr ""
+
+#. Option in the entry-list "Comments" filter: entries that have any comment threads.
+#: src/project/browse/filter/CommentSelect.svelte
+msgid "With comments"
+msgstr ""
+
+#. Placeholder of the entry-list "Comments" filter when no option is chosen, i.e. comments do not filter the list.
+#: src/project/browse/filter/CommentSelect.svelte
+msgid "With or without comments"
+msgstr ""
+
+#. Option in the entry-list "Comments" filter: entries with comments the user has not read.
+#: src/project/browse/filter/CommentSelect.svelte
+msgid "With unread comments"
+msgstr ""
+
+#. Option in the entry-list "Comments" filter: entries with comment threads not yet marked resolved.
+#: src/project/browse/filter/CommentSelect.svelte
+msgid "With unresolved comments"
+msgstr ""
 
 #. EntryView label for the current dictionary object when FieldWorks Lite is shown
 #: src/lib/activity/ChangeSummary.svelte
@@ -4704,17 +5486,14 @@ msgstr "Palabra o significado:"
 msgid "words"
 msgstr ""
 
-#: src/project/tasks/tasks-service.ts
-msgid "Words missing both Word and Display as"
-msgstr "Palabras sin Palabra ni Mostrar como"
+#. Group header in morph type lists: whole words and multi-word phrases (stems, phrases, etc.), as opposed to affixes and clitics.
+#: src/project/data/morph-type-groups.ts
+msgid "Words and phrases"
+msgstr ""
 
 #: src/lib/plugins/studio/panels/NewPluginAiPanel.svelte
 msgid "Works on phones"
 msgstr ""
-
-#: src/lib/troubleshoot/TroubleshootDialog.svelte
-msgid "Writes detailed logs, including sign-in diagnostics, to the log file. Turn it off again once support has what they need."
-msgstr "Escribe registros detallados, incluyendo el diagnóstico de inicio de sesión, en el archivo de registro. Desactívalo una vez que el soporte tenga lo que necesitan."
 
 #. Standalone singular noun used as {0} in "Reordered {0}" when naming one item, e.g. "Reordered writing system" plus a chip with its name. Paired with plural "writing systems".
 #: src/lib/activity/ChangeSummary.svelte
@@ -4754,6 +5533,11 @@ msgstr "Sistemas de escritura"
 msgid "Writing Systems"
 msgstr "Sistemas de escritura"
 
+#. Group heading in the Tasks list: tasks for typed (text) languages. Opposite of "Audio" (recorded languages).
+#: src/project/tasks/TaskList.svelte
+msgid "Written"
+msgstr ""
+
 #: src/lib/entry-editor/diff-view/DiffFieldRows.svelte
 msgid "Yes"
 msgstr ""
@@ -4768,10 +5552,13 @@ msgstr "Pareces estar desconectado. ¿Puedes conectarte a {0}?"
 msgid "You are running the latest version."
 msgstr "Estás ejecutando la última versión."
 
-#. Success message with task and count
-#: src/project/tasks/DoneView.svelte
-msgid "You completed {0} {1}"
-msgstr "Has completado {0} {1}"
+#: src/project/browse/ReadonlyChip.svelte
+msgid "You can read and comment on this project, but not change it."
+msgstr ""
+
+#: src/project/browse/ReadonlyChip.svelte
+msgid "You can read this project, but not change it."
+msgstr ""
 
 #. Permission error
 #: src/home/Server.svelte
@@ -4783,6 +5570,25 @@ msgstr "No tiene permiso para descargar el proyecto {0} desde {1}"
 #: src/home/Server.svelte
 msgid "You have already downloaded the {0} project"
 msgstr "Ya has descargado el proyecto {0}"
+
+#. Small note under the list item "Open entries and show you short messages": the entry opens in the normal FieldWorks Lite entry view or editor, so the user does the editing, not the plugin.
+#: src/lib/plugins/PluginsView.svelte
+msgid "You view or edit the entry in FieldWorks Lite as usual"
+msgstr ""
+
+#. Relevant view: Classic
+#. Lite view equivalent: "You'll see the words that need it, a few at a time. Fill them in or skip them."
+#. Step in the "How tasks work" help card.
+#: src/project/tasks/TaskList.svelte
+msgid "You'll see the entries that need it, a few at a time. Fill them in or skip them."
+msgstr ""
+
+#. Relevant view: Lite
+#. Classic view equivalent: "You'll see the entries that need it, a few at a time. Fill them in or skip them."
+#. Step in the "How tasks work" help card.
+#: src/project/tasks/TaskList.svelte
+msgid "You'll see the words that need it, a few at a time. Fill them in or skip them."
+msgstr ""
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 msgid "You're offline"
@@ -4808,9 +5614,22 @@ msgstr "Has superado cada hito. ¡Qué logro!"
 msgid "Your changes to this plugin will be lost."
 msgstr ""
 
+#. # is the user's own name
+#: src/lib/author/AuthorNameLine.svelte
+msgid "Your changes will show the name #."
+msgstr ""
+
 #: src/project/dashboard/DashboardView.svelte
 msgid "Your dictionary starts here"
 msgstr "Tu diccionario comienza aquí"
+
+#: src/home/CreateProjectDialog.svelte
+#: src/home/CreateProjectDialog.svelte
+#: src/home/HomeView.svelte
+#: src/lib/author/NameDialog.svelte
+#: src/lib/author/NameDialog.svelte
+msgid "Your name"
+msgstr ""
 
 #: src/lib/plugins/studio/StudioPreview.svelte
 msgid "Your plugin will run here"

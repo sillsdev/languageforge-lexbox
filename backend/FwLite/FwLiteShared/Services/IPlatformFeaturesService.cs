@@ -31,6 +31,33 @@ public interface IPlatformFeaturesService
     //Screen size is deliberately not a factor: tablets and landscape phones are wide, but still touch-first.
     [JSInvokable]
     Task<bool> HasHardwareKeyboard();
+
+    //Sync folders need a real path on this machine: from a native folder picker, or typed in where the viewer
+    //runs on the same machine as this host (FwLiteWeb, e.g. on Linux). A phone's app sandbox has no such path yet.
+    [JSInvokable]
+    Task<bool> SupportsFolderSync();
+
+    //Without one, the viewer asks for the path in a text box instead of calling PickFolder.
+    [JSInvokable]
+    Task<bool> HasFolderPicker();
+
+    //Null when the user cancels.
+    [JSInvokable]
+    Task<string?> PickFolder();
+
+    [JSInvokable]
+    Task<bool> FolderExists(string path);
+
+    [JSInvokable]
+    Task<string?> SuggestedAuthorName();
+
+    //Joining a nearby device's sync session over Wi-Fi
+    [JSInvokable]
+    Task<bool> SupportsWifiSync();
+
+    //Sharing a project for nearby devices to join; needs a host that can listen on the network (laptops for now)
+    [JSInvokable]
+    Task<bool> SupportsWifiSyncHosting();
 }
 
 internal class DummyPlatformFeaturesService : IPlatformFeaturesService
@@ -57,4 +84,26 @@ internal class DummyPlatformFeaturesService : IPlatformFeaturesService
 
     [JSInvokable]
     public Task<bool> HasHardwareKeyboard() => Task.FromResult(true);
+
+    [JSInvokable]
+    public Task<bool> SupportsFolderSync() => Task.FromResult(true);
+
+    [JSInvokable]
+    public Task<bool> HasFolderPicker() => Task.FromResult(false);
+
+    [JSInvokable]
+    public Task<string?> PickFolder() =>
+        throw new NotSupportedException("Folder picking is only available in the Windows MAUI host");
+
+    [JSInvokable]
+    public Task<bool> FolderExists(string path) => Task.FromResult(Directory.Exists(path));
+
+    [JSInvokable]
+    public Task<string?> SuggestedAuthorName() => Task.FromResult(OsUserName.Suggest());
+
+    [JSInvokable]
+    public Task<bool> SupportsWifiSync() => Task.FromResult(false);
+
+    [JSInvokable]
+    public Task<bool> SupportsWifiSyncHosting() => Task.FromResult(false);
 }

@@ -15,8 +15,10 @@ There is no scheduler, no cron and no Mercurial hook. A merge happens because so
 
 Both go `POST /api/fw-lite/sync/trigger/{projectId}` (Lexbox) → `POST /api/merge/execute` (FwHeadless), which
 only *queues* the job. [One global worker](https://github.com/sillsdev/languageforge-lexbox/blob/develop/backend/FwHeadless/Services/SyncHostedService.cs) processes projects one
-at a time, so a queued project waits. Queuing is deduplicated: triggering a project that's already queued or running
-is a no-op.
+at a time, so a queued project waits. Queuing is deduplicated: triggering a project that's already queued is a no-op,
+because the queued job hasn't read the repo yet and will pick up the caller's changes. Triggering a project whose job is
+already *running* is refused with `429`, since that job may have read the repo before the caller's changes arrived; the
+caller sees "A sync is already running for this project" and tries again once it finishes.
 
 The client then polls for the result, but the job doesn't depend on it: closing FieldWorks Lite or the web page
 doesn't stop a queued job. FieldWorks Lite stops waiting after **15 minutes**; the Lexbox web button keeps waiting. The **first-ever**
@@ -92,7 +94,8 @@ waiting on a job can also time out while the job keeps running.
 
 **Blocking.** If Chorus reports a rollback during Send/Receive, FwHeadless blocks the project from syncing
 immediately, before *and* after the merge. A blocked project is refused at the trigger endpoint (HTTP 423) and
-checked again when its queued job starts. Unblocking is a deliberate action; there's no button for it.
+checked again when its queued job starts. Only an admin can unblock it (or block a project by hand); there's no
+button for it.
 
 Other landmines worth knowing: a stale snapshot makes every subsequent diff wrong; a stale hg lock hangs
 Send/Receive; and a FieldWorks data-model version that doesn't match FwHeadless's risks corrupt data.

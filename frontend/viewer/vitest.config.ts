@@ -24,6 +24,7 @@ const browserInstances = () =>
 const sharedAlias = [
   {find: '$lib', replacement: '/src/lib'},
   {find: '$project', replacement: '/src/project'},
+  {find: '$logos', replacement: path.resolve(import.meta.dirname, '../../logos')},
 ];
 
 export default defineConfig({
@@ -39,7 +40,7 @@ export default defineConfig({
           // We can add a node environment test project later if needed.
           environment: 'jsdom',
           // jsdom doesn't provide a working `localStorage` here; the setup polyfills it.
-          setupFiles: ['./src/test-setup/local-storage.ts'],
+          setupFiles: ['./src/test-setup/local-storage.ts', './src/test-setup/locale.ts'],
           exclude: [
             browserTestPattern,
             manualTestPattern,

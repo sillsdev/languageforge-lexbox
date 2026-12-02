@@ -45,9 +45,9 @@ public class FakeSyncSource(Commit[] commits, SyncState? currentSyncState = null
         {
             var config = new HarmonyConfig();
             LcmCrdtKernel.ConfigureCrdt(config);
-            // Full external options (resolver + Harmony's IChange converter); the resolver alone can't
+            // Full sync options (resolver + Harmony's IChange converter); the resolver alone can't
             // deserialize the ChangeEntity<IChange> fields in the captured sync payload.
-            options = config.MakeLcmCrdtExternalJsonOptions();
+            options = config.MakeLcmCrdtSyncJsonOptions();
         }
 
         using var file = File.OpenRead(path);
@@ -58,9 +58,9 @@ public class FakeSyncSource(Commit[] commits, SyncState? currentSyncState = null
         return new FakeSyncSource(changes.MissingFromClient, changes.ServerSyncState);
     }
 
-    public Task AddRangeFromSync(IEnumerable<Commit> commits)
+    public Task<Commit[]> AddRangeFromSync(IEnumerable<Commit> commits)
     {
-        return Task.CompletedTask;
+        return Task.FromResult<Commit[]>([]);
     }
 
     public Task<SyncState> GetSyncState()

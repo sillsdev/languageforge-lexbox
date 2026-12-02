@@ -63,6 +63,7 @@
   import {useSubjectContext} from '$lib/entry-editor/object-editors/subject-context';
   import LexiconEditorPrimitive from '$lib/entry-editor/object-editors/LexiconEditorPrimitive.svelte';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
+  import ReadonlyField from './readonly-field.svelte';
 
   let {
     loader = defaultLoader,
@@ -94,10 +95,10 @@
     if (!file.stream) {
       switch (file.result) {
         case ReadFileResult.NotFound:
-          AppNotification.display($t`File not found`, 'warning');
+          AppNotification.display($t`File not found`, {type: 'warning', timeout: 'long'});
           break;
         case ReadFileResult.Offline:
-          AppNotification.display($t`Offline, unable to download`, 'warning');
+          AppNotification.display($t`Offline, unable to download`, {type: 'warning', timeout: 'long'});
           break;
         default:
           AppNotification.error($t`Unknown error ${file.errorMessage ?? file.result}`);
@@ -319,9 +320,7 @@
         {$t`Add audio`}
       </Button>
     {:else}
-      <div class="text-muted-foreground p-1">
-        {$t`No audio`}
-      </div>
+      <ReadonlyField placeholder={$t`No audio`} />
     {/if}
   {:else if isNotFoundAudioId(audioId)}
     <div class="text-muted-foreground p-1">
@@ -353,7 +352,7 @@
             audioRuned.currentTime = sliderValue = value;
           }}
           {onDraggingChange}
-          max={audioRuned?.duration}
+          max={Number.isFinite(audioRuned.duration) ? audioRuned.duration : 0}
           step={0.01}
         />
         <span class="break-keep text-nowrap flex flex-nowrap gap-1">
