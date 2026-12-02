@@ -12,6 +12,7 @@ import type {
   LocalLexiconsResult,
   LoginResult,
 } from '../utils/fw-lite-api';
+import useThemedTabIcon from '../utils/use-themed-tab-icon';
 
 async function titleForProject(projectName: string): Promise<string> {
   const template = await localization.getLocalizedString({
@@ -25,6 +26,7 @@ globalThis.webViewComponent = function LexiconSelect({
   id: webViewId,
   updateWebViewDefinition,
 }: LexiconWebViewProps) {
+  useThemedTabIcon(updateWebViewDefinition);
   const [authServers, setAuthServers] = useState<AuthServerStatus[] | undefined>();
   const [lexiconList, setLexiconList] = useState<LocalLexiconsResult | undefined>();
   const [listError, setListError] = useState('');
