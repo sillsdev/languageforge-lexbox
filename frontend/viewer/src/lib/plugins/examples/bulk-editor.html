@@ -386,7 +386,14 @@
   function nameOf(ms) { return (ms && fwlite.firstValue(ms, analysisWs)) || ''; }
   function posById(id) { return posList.filter(function (p) { return p.id === id; })[0] || null; }
   function domainById(id) { return domains.filter(function (d) { return d.id === id; })[0] || null; }
-  function posLabel(id) { var p = posById(id); return p ? nameOf(p.name) || '(unnamed)' : '(unknown)'; }
+  // Two parts of speech can share a name; the id prefix tells them apart.
+  function posLabel(id) {
+    var p = posById(id);
+    if (!p) return '(unknown)';
+    var name = nameOf(p.name) || '(unnamed)';
+    var twin = posList.some(function (o) { return o !== p && (nameOf(o.name) || '(unnamed)') === name; });
+    return twin ? name + ' (' + String(p.id).slice(0, 8) + ')' : name;
+  }
   function domainLabel(d) { return d ? ((d.code ? d.code + ' ' : '') + nameOf(d.name)).trim() : ''; }
   function glossOf(sense) {
     return fwlite.firstValue(sense.gloss, analysisWs) || fwlite.asText(fwlite.firstValue(sense.definition, analysisWs)) || '(no gloss)';
@@ -408,7 +415,7 @@
     if (choice.op === 'pos') {
       var currentId = sense.partOfSpeechId || (sense.partOfSpeech && sense.partOfSpeech.id);
       var current = !currentId ? 'No part of speech'
-        : sense.partOfSpeech && sense.partOfSpeech.id === currentId && nameOf(sense.partOfSpeech.name) || posLabel(currentId);
+        : !posById(currentId) && sense.partOfSpeech && sense.partOfSpeech.id === currentId && nameOf(sense.partOfSpeech.name) || posLabel(currentId);
       return {before: current, after: posLabel(choice.targetPosId)};
     }
     return {add: domainLabel(domainById(choice.targetDomainId))};
@@ -485,7 +492,7 @@
     $('search-box').value = choice.search;
   }
   function wireStep1() {
-    var posLabelOf = function (p) { return nameOf(p.name) || '(unnamed)'; };
+    var posLabelOf = function (p) { return posLabel(p.id); };
     var sortedDomains = domains.slice().sort(function (a, b) { return (a.code || '').localeCompare(b.code || '', undefined, {numeric: true}); });
     fillSelect($('target-pos'), posList, posLabelOf);
     fillSelect($('source-pos'), posList, posLabelOf);
