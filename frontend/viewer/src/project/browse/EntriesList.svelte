@@ -113,7 +113,29 @@
   // Generate a random number of skeleton rows
   const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
 
-  const canCreateFromSearch = $derived(search?.trim() && !disableNewEntry && features.write);
+  // The search the shown results belong to, so the create row and empty state swap in with them.
+  const shownSearch = $derived(entryLoader?.committedSearch ?? '');
+  const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
+
+  // Stale results stay visible while a new query runs; only flag the wait once it's noticeable,
+  // and then keep the flag up long enough that it doesn't blink.
+  const PENDING_SHOW_DELAY_MS = 400;
+  const PENDING_MIN_VISIBLE_MS = 300;
+  const pending = $derived(!!entryLoader?.querying && entryLoader.totalCount !== undefined);
+  let showPending = $state(false);
+  let pendingShownAt = 0;
+  $effect(() => {
+    if (pending) {
+      if (untrack(() => showPending)) return;
+      const timer = setTimeout(() => {
+        showPending = true;
+        pendingShownAt = Date.now();
+      }, PENDING_SHOW_DELAY_MS);
+      return () => clearTimeout(timer);
+    }
+    const timer = setTimeout(() => showPending = false, Math.max(0, pendingShownAt + PENDING_MIN_VISIBLE_MS - Date.now()));
+    return () => clearTimeout(timer);
+  });
   const showTerminalCreateRow = $derived(canCreateFromSearch && displayedEntryCount > 0);
 
   type ListRow = {key: string, index: number, create?: boolean};
@@ -198,11 +220,11 @@
 {#snippet newEntryFromSearchRow(className: string = '')}
   <ListItem
     class={cn('bg-transparent shadow-none hover:shadow-none border-2 border-dashed border-muted-foreground/40', className)}
-    onclick={() => handleNewEntry(search)}>
+    onclick={() => handleNewEntry(shownSearch)}>
     {#snippet icon()}
       <Icon icon="i-mdi-plus-thick" class="size-6 text-primary/60" />
     {/snippet}
-    <span class="font-medium text-2xl">{search}</span>
+    <span class="font-medium text-2xl">{shownSearch}</span>
     <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
   </ListItem>
 {/snippet}
@@ -222,19 +244,24 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full" role="table">
+<div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading}>
+  {#if showPending}
+    <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
+      <div class="h-full w-2/5 bg-primary animate-indeterminate-bar"></div>
+    </div>
+  {/if}
   {#if entryLoader?.error}
     <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
       <Icon icon="i-mdi-alert-circle-outline" />
       <p>{$t`Failed to load entries`}</p>
     </div>
   {:else}
-    <div class="h-full">
+    <div class={cn('h-full transition-opacity', showPending && 'opacity-60')}>
       {#if entryLoader?.totalCount === 0}
         <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
           <div class="flex flex-col items-center gap-1 text-center">
             <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
-            {#if matchDiacritics && search}
+            {#if matchDiacritics && shownSearch}
               <p class="text-sm text-muted-foreground">
                 {$t`Diacritics must match exactly.`}
                 <button type="button" class="underline hover:text-foreground" onclick={() => matchDiacritics = false}>{$t`Ignore diacritics`}</button>

@@ -20,7 +20,7 @@
 	</Delayed>
 -->
 <script lang="ts" generics="T">
-  import type {Snippet} from 'svelte';
+  import {untrack, type Snippet} from 'svelte';
   import {watch} from 'runed';
 
   type DelayedState<T> = {
@@ -38,11 +38,13 @@
 
   let {load, getCached, delay = 150, children}: Props<T> = $props();
 
-  let state = $state<DelayedState<T>>({
-    loading: true,
-    current: undefined,
-    error: undefined,
-  });
+  // Read the cache up front so a cached item never renders its loading state for a frame.
+  const initialCached = untrack(() => getCached?.());
+  let state = $state<DelayedState<T>>(
+    initialCached !== undefined
+      ? {loading: false, current: initialCached, error: undefined}
+      : {loading: true, current: undefined, error: undefined},
+  );
 
   watch(
     () => [load, getCached],

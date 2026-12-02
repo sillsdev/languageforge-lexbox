@@ -2641,6 +2641,7 @@ msgid "loading..."
 msgstr "loading..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "Loading..."
 

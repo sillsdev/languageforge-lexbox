@@ -6,7 +6,6 @@
 import {SvelteMap, SvelteSet} from 'svelte/reactivity';
 import {useDebounce, watch} from 'runed';
 
-import {DEFAULT_DEBOUNCE_TIME} from '$lib/utils/time';
 import type {IEntry} from '$lib/dotnet-types';
 import type {IFilterQueryOptions} from '$lib/dotnet-types/generated-types/MiniLcm/IFilterQueryOptions';
 import type {IMiniLcmJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IMiniLcmJsInvokable';
@@ -21,6 +20,8 @@ interface QueryDeps {
   matchDiacritics: () => boolean;
 }
 
+// Short because stale results stay visible until the new ones commit, so extra queries don't flicker.
+const FILTER_DEBOUNCE_MS = 150;
 const EVENT_DEBOUNCE_MS = 600;
 
 
@@ -40,15 +41,19 @@ export class EntryLoaderService {
   static readonly DEFAULT_GENERATION = 0;
 
   totalCount = $state<number | undefined>();
+  /** True through the debounce too; see `querying` for when a query is actually running. */
   loading = $state(true);
+  querying = $state(false);
   error = $state<Error | undefined>();
+  /** The search the committed results belong to; lags `deps.search` while a reset is pending. */
+  committedSearch = $state('');
 
   #generation = $state(-1);
   #latestReset = 0;
   readonly #cache: EntryCache;
   readonly #viewport = new ViewportTracker();
 
-  #debouncedFilterReset = useDebounce(() => this.#executeReset(false), DEFAULT_DEBOUNCE_TIME) as unknown as DebouncedVoidFn;
+  #debouncedFilterReset = useDebounce(() => this.#executeReset(false), FILTER_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
   #debouncedEventReset = useDebounce(() => this.#executeReset(true), EVENT_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
   #filterResetInFlight?: Promise<void>;
   #eventPendingAfterFilterReset = false;
@@ -153,25 +158,26 @@ export class EntryLoaderService {
     // debounced resets can overlap, so only the newest one may commit
     const resetId = ++this.#latestReset;
     const isCurrent = () => gen === this.#generation && resetId === this.#latestReset;
-    const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [];
+    // After a filter reset the list usually shows its top, so batch 0 is what will show.
+    // Fetching it with the count lets the new results replace the old ones in one swap.
+    const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [0];
+    const search = this.deps.search();
     let success = false;
+    if (!isQuiet) this.querying = true;
 
     try {
       const [count, entries] = await Promise.all([
         this.#fetchCount(),
-        batchesToPreload.length > 0
-          ? this.#fetchBatchRange(batchesToPreload)
-          : Promise.resolve([]),
+        this.#fetchBatchRange(batchesToPreload),
       ]);
 
       if (!isCurrent()) return;
 
       this.#cache.clear();
-      if (entries.length > 0) {
-        this.#cache.storeBatches(batchesToPreload, entries);
-      }
+      this.#cache.storeBatches(batchesToPreload, entries);
 
       this.totalCount = count;
+      this.committedSearch = search;
       this.error = undefined;
       success = true;
     } catch (e) {
@@ -179,6 +185,7 @@ export class EntryLoaderService {
       this.error = e instanceof Error ? e : new Error(String(e));
     } finally {
       if (isCurrent()) {
+        this.querying = false;
         // a quiet reset may have superseded the initial load
         if (!isQuiet || !this.#filterResetInFlight) {
           this.loading = false;

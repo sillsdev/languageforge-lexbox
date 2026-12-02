@@ -2646,6 +2646,7 @@ msgid "loading..."
 msgstr "đang tải..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "Đang tải..."
 

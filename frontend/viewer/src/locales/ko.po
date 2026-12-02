@@ -2646,6 +2646,7 @@ msgid "loading..."
 msgstr "로딩 중..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "로딩 중..."
 

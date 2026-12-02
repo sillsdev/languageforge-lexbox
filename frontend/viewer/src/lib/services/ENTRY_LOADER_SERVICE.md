@@ -9,8 +9,8 @@ flowchart TD
     A[Filter change] --> B[scheduleFilterReset]
     B --> |cancels pending event reset| C[debounce]
     C --> D[executeReset quiet=false]
-    D --> E[Fetch count]
-    E --> F[Clear cache + update totalCount]
+    D --> E[Fetch count + batch 0]
+    E --> F[Clear cache + preload batch 0 + update totalCount]
     F --> G[If success, bump generation]
 
     H[Entry update/delete] --> I{filterResetInFlight?}
@@ -30,7 +30,7 @@ flowchart TD
 
 ## Key Behaviors
 
-- **Filter reset** shows loading state and clears cache
+- **Filter reset** shows loading state; the old results stay cached and shown until the new count and first batch replace them in one swap
 - **Event reset** is "quiet" - no loading flash, preloads viewed batches
 - Events during filter reset are queued and processed after
 - Filter reset cancels any pending event reset (will be superseded)
