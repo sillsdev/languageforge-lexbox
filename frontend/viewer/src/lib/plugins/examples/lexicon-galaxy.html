@@ -116,11 +116,25 @@
   .icon-btn { width: 44px; padding: 0; flex-shrink: 0; font-size: 1.15rem; }
   .icon-btn svg { width: 20px; height: 20px; }
 
-  #topbar { position: fixed; top: 12px; left: 12px; width: min(480px, calc(100% - 24px)); padding: 6px 6px 8px 14px; z-index: 5; }
-  .bar-row { display: flex; align-items: center; gap: 6px; }
-  #topbar h1 { font-size: 1.05rem; margin: 0 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .search-box { position: relative; flex: 1 1 0; min-width: 110px; }
-  #search { width: 100%; border-radius: 999px; padding-left: 14px; background: var(--surface-alt); }
+  #topbar {
+    position: fixed; top: 12px; left: 12px; width: min(400px, calc(100% - 24px)); z-index: 5;
+    display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px;
+  }
+  .bar-row { display: flex; align-items: center; gap: 12px; padding-left: 4px; }
+  .title-block { flex: 1; min-width: 0; }
+  #topbar h1 { font-size: 1.05rem; line-height: 1.25; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topbar .btn { min-height: 40px; border-radius: 999px; }
+  #topbar .icon-btn { width: 40px; }
+  #list-btn { background: var(--surface-alt); border-color: transparent; }
+  #list-btn:hover:not(:disabled) { background: var(--border); }
+  .search-box { position: relative; }
+  #search { width: 100%; min-height: 40px; border-radius: 999px; padding: 0 16px; background: var(--surface-alt); border-color: transparent; }
+  #search:focus { border-color: var(--accent); }
+  @media (pointer: coarse) {
+    #topbar .btn { min-height: 44px; }
+    #topbar .icon-btn { width: 44px; }
+    #search { min-height: 44px; }
+  }
   #results {
     position: absolute; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none;
     background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
@@ -131,10 +145,9 @@
   #results li.none { cursor: default; color: var(--text-muted); }
   #results .r-hw { font-weight: 600; font-family: var(--vern-font); overflow-wrap: anywhere; }
   #results .r-sub { font-size: 0.8rem; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #subtitle { margin: 2px 0 0; font-size: 0.8rem; }
-  #crumbs { display: flex; align-items: center; gap: 2px; margin-top: 4px; min-width: 0; }
-  #crumbs .btn { min-height: 40px; padding: 0 10px; }
-  #crumbs .icon-btn { width: 40px; padding: 0; }
+  #subtitle { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.3; }
+  #crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  #crumbs .btn:not(.icon-btn) { padding: 0 12px; }
   #crumb-text { flex: 1; min-width: 0; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #crumb-text b { color: var(--text); }
 
@@ -195,7 +208,7 @@
     #card { top: var(--top-h, 120px); max-height: calc(100% - var(--top-h, 120px) - 160px); }
   }
   @media (max-width: 600px) {
-    #topbar { top: 8px; left: 8px; width: calc(100% - 16px); padding-left: 12px; }
+    #topbar { top: 8px; left: 8px; width: calc(100% - 16px); padding: 10px; gap: 8px; }
     #subtitle { font-size: 0.75rem; }
     .sheet { left: 0; right: 0; bottom: 0; max-height: 50dvh; border-radius: 16px 16px 0 0; border-bottom: none; }
     #zoom { right: 8px; bottom: calc(var(--sheet-h, 0px) + 8px); }
@@ -206,17 +219,19 @@
 <body>
 <header id="topbar" class="panel">
   <div class="bar-row">
-    <h1>Lexicon Galaxy</h1>
-    <div class="search-box">
-      <input id="search" type="search" placeholder="Find a word" autocomplete="off" spellcheck="false" disabled
-        role="combobox" aria-label="Find a word" aria-autocomplete="list" aria-expanded="false" aria-controls="results">
-      <ul id="results" role="listbox" hidden></ul>
+    <div class="title-block">
+      <h1>Lexicon Galaxy</h1>
+      <p id="subtitle" class="subtitle"></p>
     </div>
     <button type="button" class="btn icon-btn" id="list-btn" aria-label="Constellations" title="Constellations" aria-expanded="false" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>
     </button>
   </div>
-  <p id="subtitle" class="subtitle"></p>
+  <div class="search-box">
+    <input id="search" type="search" placeholder="Find a word" autocomplete="off" spellcheck="false" disabled
+      role="combobox" aria-label="Find a word" aria-autocomplete="list" aria-expanded="false" aria-controls="results">
+    <ul id="results" role="listbox" hidden></ul>
+  </div>
   <nav id="crumbs" aria-label="Focused constellation" hidden>
     <button type="button" class="btn ghost" id="crumb-all">&lsaquo; All</button>
     <span id="crumb-text" class="muted"></span>
@@ -524,7 +539,7 @@
   }
 
   function viewRect() {
-    var top = $('topbar').getBoundingClientRect().bottom + 8, left = 8, right = W - 8, bottom = H - 8;
+    var top = $('topbar').getBoundingClientRect().bottom + 24, left = 8, right = W - 8, bottom = H - 8;
     if (narrow()) {
       bottom = H - sheetHeight() - 8;
     } else {
