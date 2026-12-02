@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -166,7 +170,6 @@
   .hw { font-family: var(--vern-font); font-weight: 700; font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
   .gloss { font-size: 0.875rem; line-height: 1.25; overflow-wrap: anywhere; }
   .cap { color: var(--text-muted); font-size: 0.8rem; line-height: 1.25; font-style: italic; overflow-wrap: anywhere; }
-  .center-state .big { font-size: 1.05rem; color: var(--text); margin-bottom: 6px; }
 
   .lightbox {
     position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
@@ -206,8 +209,9 @@
   </div>
 
   <div id="empty" class="center-state" hidden>
-    <div class="big">No illustrated entries yet</div>
-    <div>Add a picture to a sense in the entry editor, then reload to see it here.</div>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+    <div class="title" id="empty-title">No pictures yet.</div>
+    <div id="empty-text">Add a picture to a sense in FW Lite, then reload.</div>
   </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
@@ -246,6 +250,9 @@
 <script>
 (function () {
   'use strict';
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fw = window.fwlite;
   var PAGE_SIZE = 1000;   // API max per call
@@ -268,7 +275,7 @@
   var lightboxAudioUrl = null;
   var observer = null;
 
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
   function openEntry(id, mode) {
     return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
       fwlite.notify('Couldn’t open that entry. It may have been deleted.');
@@ -279,14 +286,10 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   function showError(message) {
-    el('loading').hidden = true;
-    el('app').hidden = true;
-    var box = el('error');
+    $('loading').hidden = true;
+    $('app').hidden = true;
+    var box = $('error');
     box.hidden = false;
     box.textContent = message;
   }
@@ -354,7 +357,7 @@
       var limit = Math.min(PAGE_SIZE, target - out.length);
       return fw.getEntries({limit: limit, offset: out.length}).then(function (page) {
         out = out.concat(page);
-        el('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries';
+        $('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries';
         if (!page.length || out.length >= target) return out;
         return loadNext();
       });
@@ -409,7 +412,7 @@
   }
 
   function fillDomainSelect() {
-    var sel = el('domain');
+    var sel = $('domain');
     sel.innerHTML = '';
     var all = document.createElement('option');
     all.value = '';
@@ -564,7 +567,7 @@
   }
 
   function updateCoverage(shown) {
-    var cov = el('coverage');
+    var cov = $('coverage');
     cov.innerHTML = '';
     var strong1 = document.createElement('strong');
     strong1.textContent = state.illustratedEntries.toLocaleString();
@@ -589,7 +592,7 @@
   }
 
   function render() {
-    var gallery = el('gallery');
+    var gallery = $('gallery');
     gallery.innerHTML = '';
     var list = filteredItems();
     updateCoverage(list.length);
@@ -598,9 +601,25 @@
       var msg = document.createElement('div');
       msg.className = 'center-state';
       msg.style.gridColumn = '1 / -1';
-      msg.textContent = (state.filter.domain || state.filter.search)
-        ? 'No illustrated entries match your filter.'
-        : 'Nothing to show.';
+      var q = state.filter.search.trim();
+      var title = msg.appendChild(document.createElement('div'));
+      title.className = 'title';
+      if (!q && !state.filter.domain) {
+        title.textContent = 'No pictures yet.';
+        gallery.appendChild(msg);
+        return;
+      }
+      title.textContent = q ? 'No pictures match “' + q + '”' + (state.filter.domain ? ' in this domain.' : '.') : 'No pictures in this domain.';
+      var clearBtn = msg.appendChild(document.createElement('button'));
+      clearBtn.type = 'button';
+      clearBtn.className = 'btn';
+      clearBtn.textContent = 'Clear filters';
+      clearBtn.addEventListener('click', function () {
+        state.filter.domain = state.filter.search = '';
+        $('domain').value = $('search').value = '';
+        persistFilter();
+        render();
+      });
       gallery.appendChild(msg);
       return;
     }
@@ -617,7 +636,7 @@
   var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
 
   function lightboxMediaFor(item) {
-    var mediaBox = el('lb-media');
+    var mediaBox = $('lb-media');
     // Clear everything except the close button.
     Array.prototype.slice.call(mediaBox.querySelectorAll(':scope > :not(#lb-close)')).forEach(function (n) { n.remove(); });
     mediaBox.dataset.uri = item.picture.mediaUri;
@@ -636,15 +655,15 @@
   function openLightbox(item, opener) {
     lightboxOpener = opener || null;
     lightboxMediaFor(item);
-    el('lb-hw').textContent = item.headword || '—';
-    var gloss = el('lb-gloss');
+    $('lb-hw').textContent = item.headword || '—';
+    var gloss = $('lb-gloss');
     gloss.textContent = item.gloss || '';
     gloss.style.display = item.gloss ? '' : 'none';
-    var cap = el('lb-cap');
+    var cap = $('lb-cap');
     cap.textContent = item.caption || '';
     cap.style.display = item.caption ? '' : 'none';
 
-    var actions = el('lb-actions');
+    var actions = $('lb-actions');
     actions.innerHTML = '';
 
     var audioRef = audioRefFor(item.entry);
@@ -674,9 +693,9 @@
       actions.appendChild(edit);
     }
 
-    var lb = el('lightbox');
+    var lb = $('lightbox');
     lb.classList.add('open');
-    el('lb-close').focus();
+    $('lb-close').focus();
   }
 
   function makeAudioButton(audioRef) {
@@ -714,7 +733,7 @@
   }
 
   function closeLightbox() {
-    el('lightbox').classList.remove('open');
+    $('lightbox').classList.remove('open');
     if (lightboxOpener) { lightboxOpener.focus(); lightboxOpener = null; }
     if (lightboxAudioUrl) { URL.revokeObjectURL(lightboxAudioUrl); lightboxAudioUrl = null; }
   }
@@ -726,23 +745,23 @@
   }
 
   function wireEvents() {
-    el('domain').addEventListener('change', function () {
+    $('domain').addEventListener('change', function () {
       state.filter.domain = this.value;
       persistFilter();
       render();
     });
     var timer = null;
-    el('search').addEventListener('input', function () {
+    $('search').addEventListener('input', function () {
       state.filter.search = this.value;
       clearTimeout(timer);
       timer = setTimeout(function () { persistFilter(); render(); }, 150);
     });
-    el('lb-close').addEventListener('click', closeLightbox);
-    el('lightbox').addEventListener('click', function (e) {
-      if (e.target === el('lightbox')) closeLightbox();
+    $('lb-close').addEventListener('click', closeLightbox);
+    $('lightbox').addEventListener('click', function (e) {
+      if (e.target === $('lightbox')) closeLightbox();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && el('lightbox').classList.contains('open')) closeLightbox();
+      if (e.key === 'Escape' && $('lightbox').classList.contains('open')) closeLightbox();
     });
     window.addEventListener('pagehide', function () {
       Object.keys(mediaCache).forEach(function (uri) {
@@ -754,7 +773,7 @@
 
   function init(context) {
     applyTheme();
-    el('subtitle').textContent = 'A visual gallery of illustrated entries in ' + context.project.projectName + '.';
+    $('subtitle').textContent = 'A visual gallery of illustrated entries in ' + context.project.projectName + '.';
 
     Promise.all([
       fw.getWritingSystems(),
@@ -772,7 +791,7 @@
       state.analysisWs = wsIds((ws.analysis || []).filter(function (w) { return !w.isAudio; }));
       state.audioWs = wsIds((ws.vernacular || []).concat(ws.analysis || []).filter(function (w) { return w.isAudio; }));
 
-      applyVernFont((ws.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
+      setVernFont((ws.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
 
       if (savedFilter && typeof savedFilter === 'object') {
         state.filter.domain = typeof savedFilter.domain === 'string' ? savedFilter.domain : '';
@@ -780,10 +799,10 @@
       }
 
       if (total === 0) {
-        el('loading').hidden = true;
-        el('empty').hidden = false;
-        el('empty').querySelector('.big').textContent = 'This project has no entries yet';
-        el('empty').lastElementChild.textContent = 'Add entries and pictures in the editor, then they will appear here.';
+        $('loading').hidden = true;
+        $('empty').hidden = false;
+        $('empty-title').textContent = 'No entries yet.';
+        $('empty-text').textContent = 'Add some in FW Lite, then reload.';
         return;
       }
       state.capped = total > ENTRY_CAP;
@@ -792,19 +811,19 @@
         var domainSet = buildItems(entries);
 
         if (!state.items.length) {
-          el('loading').hidden = true;
-          el('empty').hidden = false;
+          $('loading').hidden = true;
+          $('empty').hidden = false;
           return;
         }
 
         buildDomainList(domainSet, allDomains);
         ensureObserver();
         fillDomainSelect();
-        el('search').value = state.filter.search;
+        $('search').value = state.filter.search;
         wireEvents();
 
-        el('loading').hidden = true;
-        el('app').hidden = false;
+        $('loading').hidden = true;
+        $('app').hidden = false;
         render();
       });
     }).catch(function (err) {

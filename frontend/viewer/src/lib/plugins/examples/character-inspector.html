@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -169,7 +173,7 @@
     background: var(--good-soft); border: 1px solid var(--good);
     border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
   }
-  .all-clean .big { font-size: 1.8rem; }
+  .all-clean .mark { width: 28px; height: 28px; flex: none; color: var(--good); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .all-clean .msg { font-weight: 600; }
   .all-clean .sub { font-size: 0.85rem; color: var(--text-muted); }
 
@@ -178,7 +182,6 @@
   .detail-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .detail-head h3 { margin: 0; font-size: 0.98rem; }
   .list { display: flex; flex-direction: column; gap: 8px; }
-  .more { margin-top: 10px; width: 100%; }
   .item { background: var(--surface-alt); border-radius: 10px; padding: 11px 13px; }
   .item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .item .hw { font-weight: 700; font-family: var(--vern-font); word-break: break-word; }
@@ -258,7 +261,10 @@
   </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
-  <div id="empty" class="center-state" hidden>No entries yet. Add some in FW Lite, then reload.</div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title" id="empty-title">No entries yet.</div>
+    <div id="empty-text">Add some in FW Lite, then reload.</div>
+  </div>
 
   <main id="app" hidden>
     <div class="card">
@@ -319,6 +325,22 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var PAGE = 1000, CAP = 5000, DETAIL_PAGE = 50, BATCH = 25, STORAGE_KEY = 'char-inspector';
   var fwlite = window.fwlite;
@@ -396,9 +418,7 @@
     var b = $('error'); b.hidden = false; b.textContent = msg;
   }
   function applyVernFont() {
-    var ws = state.vernacular.find(function (w) { return w.wsId === state.ws; });
-    var font = ws && ws.font ? '"' + ws.font + '", ' : '';
-    document.documentElement.style.setProperty('--vern-font', font + 'inherit');
+    setVernFont(state.vernacular.find(function (w) { return w.wsId === state.ws; }));
   }
 
   // --- Character classification ------------------------------------------------
@@ -609,10 +629,10 @@
     });
   }
 
-  function showEmpty(message) {
+  function showEmpty(title, text) {
     $('app').hidden = true;
     $('empty').hidden = false;
-    if (message) $('empty').textContent = message;
+    if (title) { $('empty-title').textContent = title; $('empty-text').textContent = text; }
   }
 
   // --- Render ------------------------------------------------------------------
@@ -668,9 +688,11 @@
     if (totalIssues === 0) {
       var banner = document.createElement('div');
       banner.className = 'all-clean';
-      var big = document.createElement('div'); big.className = 'big'; big.textContent = '✓';
+      var tpl = document.createElement('template');
+      tpl.innerHTML = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+      var big = tpl.content.firstChild;
       var txt = document.createElement('div');
-      var msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = 'No problems found';
+      var msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = 'No problems found.';
       var sub = document.createElement('div'); sub.className = 'sub';
       sub.textContent = 'Every character is in the alphabet, with no stray whitespace, invisible, or mixed-script characters.';
       txt.appendChild(msg); txt.appendChild(sub);
@@ -770,7 +792,7 @@
     head.className = 'detail-head';
     var h = document.createElement('h3');
     var meta = FLAG_META.find(function (m) { return m.key === key; });
-    h.textContent = meta.title + ': ' + items.length + ' ' + (items.length === 1 ? 'entry' : 'entries');
+    h.textContent = meta.title + ': ' + plural(items.length, 'entry', 'entries');
     head.appendChild(h);
 
     if (key === 'whitespace') {
@@ -796,15 +818,19 @@
     var list = document.createElement('div');
     list.className = 'list';
     wrap.appendChild(list);
+    var moreRow = document.createElement('div');
+    moreRow.className = 'more';
     var more = document.createElement('button');
-    more.className = 'btn more';
-    wrap.appendChild(more);
+    more.type = 'button';
+    more.className = 'btn';
+    moreRow.appendChild(more);
+    wrap.appendChild(moreRow);
     var shown = 0;
     function showMore() {
       items.slice(shown, shown + DETAIL_PAGE).forEach(function (item) { list.appendChild(renderItem(key, item)); });
       shown = Math.min(items.length, shown + DETAIL_PAGE);
-      more.hidden = shown >= items.length;
-      more.textContent = 'Show ' + Math.min(DETAIL_PAGE, items.length - shown) + ' more (' + (items.length - shown).toLocaleString() + ' left)';
+      moreRow.hidden = shown >= items.length;
+      more.textContent = moreLabel(items.length - shown, DETAIL_PAGE);
     }
     more.addEventListener('click', showMore);
     showMore();
@@ -1042,18 +1068,12 @@
       $('app').hidden = false;
 
       if (state.vernacular.length === 0) {
-        showEmpty('This project has no vernacular writing system with text to inspect. Add one in FieldWorks, then reload.');
+        showEmpty('No vernacular writing system yet.', 'Add one in FieldWorks, then reload.');
         return;
       }
 
       var select = $('ws-select');
-      select.innerHTML = '';
-      state.vernacular.forEach(function (w) {
-        var opt = document.createElement('option');
-        opt.value = w.wsId;
-        opt.textContent = w.name + ' (' + w.wsId + ')';
-        select.appendChild(opt);
-      });
+      fillWsSelect(select, state.vernacular);
 
       var savedWs = state.vernacular.some(function (w) { return w.wsId === saved.ws; }) ? saved.ws : state.vernacular[0].wsId;
       state.ws = savedWs;

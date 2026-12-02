@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -175,7 +179,6 @@
   html[data-theme="dark"] .hw mark { color: var(--text); }
   .gl { display: block; color: var(--text-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
   .multi-badge { font-family: var(--font); font-size: 0.7rem; color: var(--text-muted); margin-left: 4px; vertical-align: super; }
-  .more-row { text-align: center; padding: 8px; }
   .all-btn { display: none; }
   .empty-inline { color: var(--text-muted); padding: 6px 2px; }
 
@@ -200,7 +203,10 @@
     <div id="loading-text">Loading entries&hellip;</div>
   </div>
 
-  <div id="empty" class="center-state" hidden>This project has no entries to analyze yet. Add some in FW Lite, then reload.</div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title" id="empty-title">No entries yet.</div>
+    <div id="empty-text">Add some in FW Lite, then reload.</div>
+  </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
 
@@ -230,7 +236,7 @@
         </div>
       </div>
       <div class="empty-inline" id="strict-empty" hidden>
-        No minimal pairs found for this writing system. Try another, or add more words.
+        No minimal pairs in this writing system yet. Pick another, or add more words, then reload.
       </div>
     </section>
 
@@ -245,7 +251,7 @@
         </div>
       </div>
       <div class="empty-inline" id="near-empty" hidden>
-        No near-minimal pairs found for this writing system.
+        No near-minimal pairs in this writing system yet.
       </div>
     </section>
   </main>
@@ -254,6 +260,18 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
 
   var PAGE_SIZE = 1000;             // API max per call
   var ENTRY_CAP = 5000;             // stop paging past this many entries
@@ -289,7 +307,7 @@
     projectName: '',
   };
 
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
 
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -297,9 +315,9 @@
   }
 
   function showError(message) {
-    el('loading').hidden = true;
-    el('app').hidden = true;
-    var box = el('error');
+    $('loading').hidden = true;
+    $('app').hidden = true;
+    var box = $('error');
     box.hidden = false;
     box.textContent = message;
   }
@@ -321,7 +339,7 @@
       var limit = Math.min(PAGE_SIZE, target - out.length);
       return window.fwlite.getEntries({limit: limit, offset: out.length}).then(function (page) {
         out = out.concat(page);
-        el('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries…';
+        $('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries…';
         if (!page.length || out.length >= target) return out;
         return loadNext();
       });
@@ -500,7 +518,7 @@
           totalPairs++;
         }
       }
-      el('loading-text').textContent = 'Comparing words (length ' + lengths[li] + ')…';
+      $('loading-text').textContent = 'Comparing words (length ' + lengths[li] + ')…';
       if (state._comparisons - lastYield > 250000 || li % 4 === 3) {
         lastYield = state._comparisons;
         return yieldToUi().then(function () { return processLength(li + 1); });
@@ -537,7 +555,7 @@
           }
         }
       }
-      el('loading-text').textContent = 'Comparing lengths ' + lengths[li] + '/' + (lengths[li] + 1) + '…';
+      $('loading-text').textContent = 'Comparing lengths ' + lengths[li] + '/' + (lengths[li] + 1) + '…';
       if (state._comparisons - lastYield > 250000 || li % 4 === 3) {
         lastYield = state._comparisons;
         return yieldToUi().then(function () { return processLength(li + 1); });
@@ -598,7 +616,7 @@
       btn.appendChild(badge);
     }
     btn.title = rec.entryIds.length > 1
-      ? 'Open first of ' + rec.entryIds.length + ' entries for “' + rec.form + '”'
+      ? 'Open first of ' + rec.entryIds.length.toLocaleString() + ' entries for “' + rec.form + '”'
       : 'Open “' + rec.form + '”';
     btn.addEventListener('click', function () { openEntry(rec.entryIds[0]); });
     word.appendChild(btn);
@@ -635,7 +653,7 @@
   function renderPairs(contrast, headEl, listEl, wrapEl, from) {
     from = from || 0;
     if (!from) listEl.innerHTML = '';
-    var oldMore = listEl.querySelector('.more-row');
+    var oldMore = listEl.querySelector(':scope > .more');
     if (oldMore) oldMore.remove();
     var pairs = contrast.pairs;
     var shown = Math.min(pairs.length, from + PAIR_PAGE);
@@ -660,11 +678,11 @@
     var rest = pairs.length - shown;
     if (rest > 0) {
       var more = document.createElement('div');
-      more.className = 'more-row';
+      more.className = 'more';
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn';
-      btn.textContent = 'Show ' + Math.min(PAIR_PAGE, rest) + ' more (' + rest.toLocaleString() + ' left)';
+      btn.textContent = moreLabel(rest, PAIR_PAGE);
       btn.addEventListener('click', function () { renderPairs(contrast, headEl, listEl, wrapEl, shown); });
       more.appendChild(btn);
       frag.appendChild(more);
@@ -723,7 +741,7 @@
       var all = document.createElement('button');
       all.type = 'button';
       all.className = 'btn ghost all-btn';
-      all.textContent = 'Show all ' + contrasts.length + ' contrasts';
+      all.textContent = 'Show all ' + contrasts.length.toLocaleString() + ' contrasts';
       all.addEventListener('click', function () { chipsEl.classList.remove('collapsed'); });
       frag.appendChild(all);
     }
@@ -738,28 +756,28 @@
   function renderStrict() {
     var data = state.strict;
     var hasAny = data.contrasts.length > 0;
-    el('strict-empty').hidden = hasAny;
-    el('strict-pairs-wrap').hidden = true;
+    $('strict-empty').hidden = hasAny;
+    $('strict-pairs-wrap').hidden = true;
     state.selected.strict = null;
-    renderChips(data.contrasts, el('strict-chips'), 'strict',
-      el('strict-pairs-head'), el('strict-pairs'), el('strict-pairs-wrap'));
+    renderChips(data.contrasts, $('strict-chips'), 'strict',
+      $('strict-pairs-head'), $('strict-pairs'), $('strict-pairs-wrap'));
   }
 
   function renderNear() {
-    var section = el('near-section');
+    var section = $('near-section');
     if (!state.includeNear) { section.hidden = true; return; }
     section.hidden = false;
     var data = state.near;
     var hasAny = data && data.contrasts.length > 0;
-    el('near-empty').hidden = hasAny;
-    el('near-pairs-wrap').hidden = true;
+    $('near-empty').hidden = hasAny;
+    $('near-pairs-wrap').hidden = true;
     state.selected.near = null;
-    renderChips(data ? data.contrasts : [], el('near-chips'), 'near',
-      el('near-pairs-head'), el('near-pairs'), el('near-pairs-wrap'));
+    renderChips(data ? data.contrasts : [], $('near-chips'), 'near',
+      $('near-pairs-head'), $('near-pairs'), $('near-pairs-wrap'));
   }
 
   function renderStats() {
-    var stats = el('stats');
+    var stats = $('stats');
     stats.innerHTML = '';
     function stat(value, label) {
       var span = document.createElement('span');
@@ -778,7 +796,7 @@
       stat(state.near.totalPairs.toLocaleString(), 'near-minimal pairs');
     }
 
-    var noteEl = el('cap-note');
+    var noteEl = $('cap-note');
     var notes = [];
     if (state.capped) notes.push('Analyzing the first ' + ENTRY_CAP.toLocaleString() + ' entries only.');
     if (state.truncated) notes.push('Stopped comparing early on this large project, so some pairs may be missing.');
@@ -788,9 +806,9 @@
 
   // Re-run analysis for the current ws + toggle, showing the loading state while scanning.
   function analyze() {
-    el('app').hidden = true;
-    el('loading').hidden = false;
-    el('loading-text').textContent = 'Reading headwords…';
+    $('app').hidden = true;
+    $('loading').hidden = false;
+    $('loading-text').textContent = 'Reading headwords…';
     state._comparisons = 0;
     state.truncated = false;
 
@@ -801,31 +819,18 @@
         renderStats();
         renderStrict();
         renderNear();
-        el('loading').hidden = true;
-        el('app').hidden = false;
+        $('loading').hidden = true;
+        $('app').hidden = false;
       });
   }
 
-  function fillWsSelect(chosen) {
-    var select = el('ws-select');
-    select.innerHTML = '';
-    state.vernacular.forEach(function (ws) {
-      var opt = document.createElement('option');
-      opt.value = ws.wsId;
-      opt.textContent = ws.name || ws.wsId;
-      if (ws.wsId === chosen) opt.selected = true;
-      select.appendChild(opt);
-    });
-    select.disabled = state.vernacular.length <= 1;
-  }
-
   function wireEvents() {
-    el('ws-select').addEventListener('change', function () {
+    $('ws-select').addEventListener('change', function () {
       state.ws = this.value;
       window.fwlite.storage.set(WS_KEY, state.ws).catch(function () {});
       analyze().catch(reportScanError);
     });
-    el('near-toggle').addEventListener('change', function () {
+    $('near-toggle').addEventListener('change', function () {
       state.includeNear = this.checked;
       window.fwlite.storage.set(NEAR_KEY, state.includeNear).catch(function () {});
       analyze().catch(reportScanError);
@@ -854,9 +859,10 @@
       state.vernacular = (ws.vernacular || []).filter(function (w) { return !w.isAudio; });
       state.analysisIds = (ws.analysis || []).filter(function (w) { return !w.isAudio; }).map(function (w) { return w.wsId; });
       if (!state.vernacular.length) {
-        el('loading').hidden = true;
-        el('empty').textContent = 'This project has no text (non-audio) vernacular writing systems to analyze.';
-        el('empty').hidden = false;
+        $('loading').hidden = true;
+        $('empty-title').textContent = 'No vernacular writing system yet.';
+        $('empty-text').textContent = 'Add one in FieldWorks, then reload.';
+        $('empty').hidden = false;
         return;
       }
       var wsIds = state.vernacular.map(function (w) { return w.wsId; });
@@ -864,17 +870,18 @@
       state.includeNear = savedNear === true;
 
       if (total === 0) {
-        el('loading').hidden = true;
-        el('empty').hidden = false;
+        $('loading').hidden = true;
+        $('empty').hidden = false;
         return;
       }
       state.capped = total > ENTRY_CAP;
 
       return fetchAll(total).then(function (entries) {
         state.entries = entries;
-        fillWsSelect(state.ws);
-        el('near-toggle').checked = state.includeNear;
-        el('subtitle').textContent = 'Words in ' + state.projectName +
+        fillWsSelect($('ws-select'), state.vernacular, state.ws);
+        $('ws-select').disabled = state.vernacular.length <= 1;
+        $('near-toggle').checked = state.includeNear;
+        $('subtitle').textContent = 'Words in ' + state.projectName +
           ' that differ by a single sound, the evidence for phonemic contrasts.';
         wireEvents();
         return analyze();

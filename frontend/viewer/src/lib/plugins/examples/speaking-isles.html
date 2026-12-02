@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -344,7 +348,7 @@
   @keyframes echobob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   #echo .who { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: var(--gold); text-transform: uppercase; }
   #echo .txt { font-size: 0.94rem; line-height: 1.5; margin-top: 2px; min-height: 2.8em; }
-  #echo .more { font-size: 0.72rem; color: var(--text-muted); margin-top: 5px; }
+  #echo .tap-more { font-size: 0.72rem; color: var(--text-muted); margin-top: 5px; }
 
   /* ---------- modals ---------- */
   .overlay {
@@ -524,7 +528,7 @@
   <div>
     <div class="who">Echo</div>
     <div class="txt" id="echo-text"></div>
-    <div class="more" id="echo-more">tap to continue</div>
+    <div class="tap-more" id="echo-more">tap to continue</div>
   </div>
 </div>
 
@@ -2882,7 +2886,7 @@ function tryBeacon() {
   var b = World.beacon;
   burst(b.x + 0.5, b.y + 2, b.z + 0.5, [1, 0.92, 0.6], 80, true);
   Game.lumens += 150;
-  try { fwlite.notify('The Great Beacon of ' + (Dict.project ? Dict.project.projectName : 'the Isles') + ' shines again, ' + Game.learned.size + ' words strong.'); } catch (e) { /* not fatal */ }
+  try { fwlite.notify('The Great Beacon of ' + (Dict.project ? Dict.project.projectName : 'the Isles') + ' shines again, ' + Game.learned.size.toLocaleString() + ' words strong.'); } catch (e) { /* not fatal */ }
   $('fin-words').textContent = Game.learned.size.toLocaleString();
   $('fin-isles').textContent = restoredCount().toLocaleString();
   $('fin-given').textContent = Game.given.toLocaleString();
@@ -3520,13 +3524,13 @@ function startGame(hasSave) {
 }
 
 /* ---- pause ---- */
-function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
 function togglePause() {
   if (!Game.started) return;
   if ($('pause-overlay').classList.contains('hidden')) {
     $('pause-progress').textContent =
-      plural(Game.learned.size, 'word') + ' learned · ' + restoredCount() + ' of ' + liveRegionCount() + ' isles awake · ' +
-      plural(Game.given, 'gift') + ' given · ' + plural(Game.placed, 'block') + ' placed';
+      plural(Game.learned.size, 'word', 'words') + ' learned · ' + restoredCount() + ' of ' + liveRegionCount() + ' isles awake · ' +
+      plural(Game.given, 'gift', 'gifts') + ' given · ' + plural(Game.placed, 'block', 'blocks') + ' placed';
     $('pause-sound').textContent = 'Sound: ' + (Sound.muted ? 'off' : 'on');
     showOverlay('pause-overlay');
   } else {

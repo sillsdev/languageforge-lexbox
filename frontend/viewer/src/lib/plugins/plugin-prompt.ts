@@ -400,11 +400,39 @@ ${culturalSection}## Design guidance
 
 ${responsiveGuidance}
 - **Theme & palette**: drive every color through the CSS custom properties in the skeleton (\`--bg\`, \`--surface\`, \`--surface-alt\`, \`--border\`, \`--text\`, \`--text-muted\`, \`--accent\`, \`--accent-soft\`, \`--accent-fg\`, \`--good\`, \`--warn\`, \`--bad\` (each with a \`-soft\` background variant), \`--radius\`, \`--font\`, \`--vern-font\`). Keep the skeleton's values: they match FW Lite's own look (its blue accent, neutral greys, 10px corners), so the plugin feels like part of the app. Dark values live under \`html[data-theme="dark"]\`; set \`data-theme\` from \`fwlite.theme\` after ready, falling back to \`prefers-color-scheme\`. Never hard-code raw colors on elements.
-- **Fonts**: use the system font stack (\`--font\`). Show vernacular text with \`font-family: var(--vern-font)\`, and set \`--vern-font\` from the default vernacular writing system's \`font\` when it has one.
+- **Fonts**: use the system font stack (\`--font\`). Show vernacular text with \`font-family: var(--vern-font)\`, and set \`--vern-font\` with the \`setVernFont(ws)\` helper below for the vernacular writing system being shown.
 - **Layout**: fill the frame rather than leaving wide empty margins: lists and dashboards up to ~1100px wide (\`.wrap\`), wide tables and grids with no width cap (\`.wrap.full\`); one-card-at-a-time flows ~640px wide and full height, with the main action buttons at the bottom on phones; games and visualizations full-window. Touch targets at least 44px tall.
 - **Buttons**: use the skeleton's \`.btn\` (\`.primary\` for the main action, \`.ghost\` for quiet ones). For an icon-only button use \`<button class="btn ghost icon" aria-label="Close">\` around a 24×24 stroke SVG, e.g. \`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>\` (Lucide-style paths); \`.btn.icon\` sizes it (40px square, 44px on touch screens) and styles the strokes. Every icon-only button needs an \`aria-label\`. Don't use Unicode glyphs (✕ ‹ › ▶ ⋯) as icons: they render at different sizes and heights in different fonts.
 - **Controls**: use the skeleton's classes so every plugin looks the same. Put each select or input in \`<div class="field"><label for="ws">Writing system</label><select id="ws"></select></div>\`, and a row of them in \`<div class="toolbar">\` (it wraps on phones). A checkbox or radio goes in \`<label class="check"><input type="checkbox"> Include examples</label>\`. Progress is \`<div class="meter" role="progressbar" aria-label="Recorded" aria-valuenow="40"><span style="width:40%"></span></div>\` (\`.meter.good\` for green); keep \`aria-valuenow\` in step with the width. To switch between views, use \`<div class="seg" role="group" aria-label="View">\` with \`<button aria-pressed="true">\` buttons, not \`role="tab"\` (tabs need arrow-key handling). Wrap keyboard-shortcut hints in \`.kbd-hint\` (hidden on touch screens) and screen-reader-only text in \`.sr-only\`.
-- Always render **loading**, **empty** and **error** states for async data. Make the empty state specific and say what the user can do about it ("No entries have a recording yet. Record some, then reload."), not just "nothing here".
+- Always render **loading**, **empty** and **error** states for async data, in the skeleton's \`.center-state\`: a \`.title\` line, then one line saying what to do. Word them one way:
+  - Nothing there yet: title "No <things> yet.", then "<what to do>, then reload." (\`No recordings yet.\` / \`Record some in FW Lite, then reload.\`). If the plugin itself can fix it, offer a \`.btn\` instead.
+  - A search or filter matches nothing: title "No <things> match “<query>”." plus a "Clear search" / "Clear filters" \`.btn\` when there is one to clear.
+  - An icon is optional: \`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">\` with the same stroke paths as icon buttons, first inside the \`.center-state\`. No emoji.
+- **Long lists**: render a page at a time and end with \`<div class="more"><button class="btn">\` labelled by \`moreLabel\` below.
+- **Numbers**: format every count users see with \`toLocaleString()\` ("1,380", not "1380"), including in labels like "Whole dictionary (1,380)".
+
+Copy these helpers verbatim when you need them:
+
+\`\`\`js
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+// "Name", plus " (wsId)" only where two writing systems share a name. Filter out isAudio ones first when the select is for text.
+function fillWsSelect(select, list, chosenId) {
+  var seen = {};
+  list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+  select.replaceChildren();
+  list.forEach(function (w) {
+    var n = w.name || w.wsId;
+    select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+  });
+  if (chosenId) select.value = chosenId;
+}
+function setVernFont(ws) {
+  document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+}
+\`\`\`
 - Escape dictionary data before inserting it into the DOM (\`textContent\`, not \`innerHTML\`) — it can contain any characters.
 - **Games and drills** should skip affixes and clitics (\`entry.morphType\` such as \`Prefix\`/\`Suffix\`, or a headword starting or ending with \`-\`/\`=\`) and glosses that are grammatical tags (e.g. \`PST\`, \`3SG.SBJ\`), so players see real words.
 - Users of this plugin are dictionary editors, not developers — keep the UI friendly and obvious.
@@ -463,22 +491,27 @@ ${skeletonPermissionsMeta}<title>My plugin</title>
   .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
-  .seg button { flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+  .seg button { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   @media (pointer: coarse) { .seg button { min-height: 44px; } }
   .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
   @media (hover: none) { .kbd-hint { display: none; } }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   /* your styles — always reference the variables above */
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>My plugin</h1>
-  <div id="loading">Loading…</div>
+  <div id="loading" class="center-state">Loading…</div>
   <div id="error" role="alert" hidden></div>
-  <div id="empty" hidden>No entries yet. Add some words, then reload.</div>
+  <div id="empty" class="center-state" hidden><div class="title">No entries yet.</div><div>Add some in FW Lite, then reload.</div></div>
   <main id="app" hidden></main>
 </div>
 <script>

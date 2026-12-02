@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -153,7 +157,6 @@
   .pager { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 16px; }
   .pager .btn { flex: 1 1 0; }
   .pager .top { flex: 0 0 auto; }
-  .more { width: 100%; margin-top: 12px; }
 
   /* Print: an offscreen, mm-sized copy is paginated by measuring, so guide words match the printed pages. */
   #print-root { position: absolute; left: -10000px; top: 0; width: 178mm; visibility: hidden; }
@@ -199,7 +202,10 @@
   <p class="subtitle" id="subtitle">Meanings in alphabetical order, each pointing back to the words that mean it.</p>
   <div id="loading" class="center-state"><div class="spinner"></div><div id="loading-text">Loading&hellip;</div></div>
   <div id="error" class="error-box" role="alert" hidden></div>
-  <div id="empty" class="center-state" hidden>No entries yet. Add some in FW Lite, then reload.</div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title" id="empty-title">No entries yet.</div>
+    <div id="empty-text">Add some in FW Lite, then reload.</div>
+  </div>
   <main id="app" hidden>
     <div class="toolbar">
       <div class="field">
@@ -226,6 +232,18 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
   var fwlite = window.fwlite;
   var LETTER_PAGE = 300, SEARCH_CAP = 300;
   // Dropped when splitting English meanings into words; the whole phrase ("to run") is always indexed too.
@@ -254,13 +272,13 @@
     return {entries: entries, total: total, capped: total > cap};
   }
 
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
   function openEntry(id, mode) {
     return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
       fwlite.notify('Couldn’t open that entry. It may have been deleted.');
     });
   }
-  function make(tag, cls, text) {
+  function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
@@ -332,7 +350,7 @@
     bar.textContent = '';
     bar.hidden = sections.length < 2;
     sections.forEach(function (sec) {
-      var b = make('button', null, sec.label);
+      var b = el('button', null, sec.label);
       b.type = 'button';
       b.setAttribute('aria-label', sec.label + ', ' + sec.items.length.toLocaleString());
       if (sec.key === currentKey) b.setAttribute('aria-current', 'true');
@@ -350,11 +368,11 @@
     root.textContent = '';
     var cur;
     function newSheet() {
-      var sheet = make('div', 'psheet');
-      var band = make('div', 'pband');
-      var g1 = make('span', 'gw'), g2 = make('span', 'gw');
-      band.appendChild(g1); band.appendChild(make('span', 'gt', title)); band.appendChild(g2);
-      var body = make('div', 'pbody');
+      var sheet = el('div', 'psheet');
+      var band = el('div', 'pband');
+      var g1 = el('span', 'gw'), g2 = el('span', 'gw');
+      band.appendChild(g1); band.appendChild(el('span', 'gt', title)); band.appendChild(g2);
+      var body = el('div', 'pbody');
       sheet.appendChild(band); sheet.appendChild(body);
       root.appendChild(sheet);
       cur = {body: body, g1: g1, g2: g2, first: '', last: ''};
@@ -363,7 +381,7 @@
     function overflowed() { return cur.body.scrollWidth > cur.body.clientWidth + 1 || cur.body.scrollHeight > cur.body.clientHeight + 1; }
     newSheet();
     items.forEach(function (item) {
-      var node = item.divider ? make('div', 'pdiv', item.divider) : item.node();
+      var node = item.divider ? el('div', 'pdiv', item.divider) : item.node();
       cur.body.appendChild(node);
       if (cur.body.childNodes.length > 1 && overflowed()) {
         cur.body.removeChild(node);
@@ -443,63 +461,70 @@
 
   function refLabel(parent, ref) {
     parent.appendChild(document.createTextNode(ref.hw || '—'));
-    if (ref.homograph) parent.appendChild(make('sup', null, String(ref.homograph)));
+    if (ref.homograph) parent.appendChild(el('sup', null, String(ref.homograph)));
   }
 
   function renderWord(rec) {
-    var word = make('div', 'rev-word');
-    word.appendChild(make('div', 'rev-term', rec.display));
-    var refs = make('div', 'rev-refs');
+    var word = el('div', 'rev-word');
+    word.appendChild(el('div', 'rev-term', rec.display));
+    var refs = el('div', 'rev-refs');
     rec.refList.forEach(function (ref, i) {
-      if (i) refs.appendChild(make('span', 'ref-sep', ', '));
-      var b = make('button', 'link ref');
+      if (i) refs.appendChild(el('span', 'ref-sep', ', '));
+      var b = el('button', 'link ref');
       b.type = 'button';
       refLabel(b, ref);
       b.addEventListener('click', function () {
         openEntry(ref.id);
       });
       refs.appendChild(b);
-      if (ref.pos.length) refs.appendChild(make('span', 'ref-pos', ref.pos.join(', ')));
+      if (ref.pos.length) refs.appendChild(el('span', 'ref-pos', ref.pos.join(', ')));
     });
     word.appendChild(refs);
     return word;
   }
 
   function printWord(rec) {
-    var div = make('div', 'pentry');
-    div.appendChild(make('span', 't', rec.display));
+    var div = el('div', 'pentry');
+    div.appendChild(el('span', 't', rec.display));
     div.appendChild(document.createTextNode('  '));
     rec.refList.forEach(function (ref, i) {
       if (i) div.appendChild(document.createTextNode(', '));
-      var h = make('span', 'h');
+      var h = el('span', 'h');
       refLabel(h, ref);
       div.appendChild(h);
-      if (ref.pos.length) div.appendChild(make('span', 'p', ref.pos.join(', ')));
+      if (ref.pos.length) div.appendChild(el('span', 'p', ref.pos.join(', ')));
     });
     return div;
   }
 
   function letterPage(sec, count) {
-    var page = make('section', 'card index');
-    var head = make('h2', 'letter-head', sec.label);
+    var page = el('section', 'card index');
+    var head = el('h2', 'letter-head', sec.label);
     head.tabIndex = -1;
-    head.appendChild(make('span', 'n', count.toLocaleString() + (count === 1 ? ' word' : ' words')));
+    head.appendChild(el('span', 'n', count.toLocaleString() + (count === 1 ? ' word' : ' words')));
     page.appendChild(head);
-    var list = make('div', 'words');
+    var list = el('div', 'words');
     page.appendChild(list);
     return {page: page, head: head, list: list};
   }
 
   function render() {
-    var view = el('view');
+    var view = $('view');
     view.textContent = '';
     var q = state.query ? fold(state.ws, state.query.normalize('NFC')) : '';
-    renderLetterBar(el('letters'), state.sections, q ? null : state.letter, pickLetter);
+    renderLetterBar($('letters'), state.sections, q ? null : state.letter, pickLetter);
     if (!state.records.length) {
-      el('status').textContent = '';
-      view.appendChild(make('div', 'center-state', state.includeDefs
-        ? 'No glosses or definitions in this language yet. Pick another language above.'
-        : 'No glosses in this language yet. Pick another language, or include words from definitions.'));
+      $('status').textContent = '';
+      var none = el('div', 'center-state');
+      none.appendChild(el('div', 'title', state.includeDefs ? 'No glosses or definitions in this language yet.' : 'No glosses in this language yet.'));
+      none.appendChild(el('div', null, 'Pick another language above.'));
+      if (!state.includeDefs) {
+        var withDefs = el('button', 'btn', 'Include words from definitions');
+        withDefs.type = 'button';
+        withDefs.addEventListener('click', function () { $('defs-toggle').checked = true; state.includeDefs = true; persist(); rebuild(); });
+        none.appendChild(withDefs);
+      }
+      view.appendChild(none);
       return;
     }
     if (q) return renderSearch(view, q);
@@ -507,18 +532,20 @@
     var sec = state.sections[idx];
     var parts = [state.records.length.toLocaleString() + ' index words'];
     if (state.capped) parts.push('from the first ' + CAP.toLocaleString() + ' of ' + state.total.toLocaleString() + ' entries');
-    el('status').textContent = parts.join(' ');
+    $('status').textContent = parts.join(' ');
     var p = letterPage(sec, sec.items.length);
     view.appendChild(p.page);
-    var more = make('button', 'btn more');
+    var moreRow = el('div', 'more');
+    var more = el('button', 'btn');
     more.type = 'button';
-    p.page.appendChild(more);
+    moreRow.appendChild(more);
+    p.page.appendChild(moreRow);
     var shown = 0;
     function showMore() {
       sec.items.slice(shown, shown + LETTER_PAGE).forEach(function (r) { p.list.appendChild(renderWord(r)); });
       shown = Math.min(sec.items.length, shown + LETTER_PAGE);
-      more.hidden = shown >= sec.items.length;
-      more.textContent = 'Show more ' + sec.label + ' (' + (sec.items.length - shown).toLocaleString() + ' left)';
+      moreRow.hidden = shown >= sec.items.length;
+      more.textContent = moreLabel(sec.items.length - shown, LETTER_PAGE);
     }
     more.addEventListener('click', showMore);
     showMore();
@@ -528,14 +555,14 @@
 
   function renderSearch(view, q) {
     var hits = state.records.filter(function (r) { return r.find.indexOf(q) >= 0; });
-    var status = el('status');
+    var status = $('status');
     status.textContent = hits.length
-      ? (hits.length > SEARCH_CAP ? 'Showing the first ' + SEARCH_CAP + ' of ' + hits.length.toLocaleString() + ' matches. Type more to narrow it down. '
+      ? (hits.length > SEARCH_CAP ? 'Showing the first ' + SEARCH_CAP.toLocaleString() + ' of ' + hits.length.toLocaleString() + ' matches. Type more to narrow it down. '
         : hits.length.toLocaleString() + (hits.length === 1 ? ' match' : ' matches') + ' in all letters. ')
-      : 'No matches in any letter for “' + state.query + '”. ';
-    var clear = make('button', 'linkish', 'Clear search');
+      : 'No meanings match “' + state.query + '”. ';
+    var clear = el('button', 'linkish', 'Clear search');
     clear.type = 'button';
-    clear.addEventListener('click', function () { el('search').value = ''; state.query = ''; render(); });
+    clear.addEventListener('click', function () { $('search').value = ''; state.query = ''; render(); });
     status.appendChild(clear);
     groupByLetter(hits.slice(0, SEARCH_CAP), state.alphabet, function (r) { return r.display; }).forEach(function (sec) {
       var p = letterPage(sec, sec.items.length);
@@ -545,15 +572,15 @@
   }
 
   function pager(idx) {
-    var row = make('nav', 'pager');
+    var row = el('nav', 'pager');
     row.setAttribute('aria-label', 'Previous and next letter');
     var prev = state.sections[idx - 1], next = state.sections[idx + 1];
     if (prev) row.appendChild(navButton('‹ ' + prev.label, prev.key));
-    var top = make('button', 'btn ghost top', 'All letters ↑');
+    var top = el('button', 'btn ghost top', 'All letters ↑');
     top.type = 'button';
     top.addEventListener('click', function () {
-      var cur = el('letters').querySelector('[aria-current="true"]');
-      el('letters').scrollIntoView({block: 'start'});
+      var cur = $('letters').querySelector('[aria-current="true"]');
+      $('letters').scrollIntoView({block: 'start'});
       if (cur) cur.focus();
     });
     if (state.sections.length > 1) row.appendChild(top);
@@ -561,7 +588,7 @@
     return row;
   }
   function navButton(text, key) {
-    var b = make('button', 'btn', text);
+    var b = el('button', 'btn', text);
     b.type = 'button';
     b.addEventListener('click', function () { pickLetter(key); });
     return b;
@@ -569,7 +596,7 @@
 
   function pickLetter(key) {
     state.letter = key;
-    if (state.query) { state.query = ''; el('search').value = ''; }
+    if (state.query) { state.query = ''; $('search').value = ''; }
     persist();
     var head = render();
     if (head) { head.scrollIntoView({block: 'start'}); head.focus({preventScroll: true}); }
@@ -585,23 +612,23 @@
       items.push({divider: sec.label});
       sec.items.forEach(function (r) { items.push({guide: r.display, node: function () { return printWord(r); }}); });
     });
-    return paginate(el('print-root'), items, state.projectName);
+    return paginate($('print-root'), items, state.projectName);
   }
 
   function wire() {
-    el('ws-select').addEventListener('change', function () { state.ws = this.value; persist(); rebuild(); });
-    el('defs-toggle').addEventListener('change', function () { state.includeDefs = this.checked; persist(); rebuild(); });
+    $('ws-select').addEventListener('change', function () { state.ws = this.value; persist(); rebuild(); });
+    $('defs-toggle').addEventListener('change', function () { state.includeDefs = this.checked; persist(); rebuild(); });
     var timer = null;
-    el('search').addEventListener('input', function () {
+    $('search').addEventListener('input', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { state.query = el('search').value.trim(); render(); }, 150);
+      timer = setTimeout(function () { state.query = $('search').value.trim(); render(); }, 150);
     });
-    el('print-btn').addEventListener('click', function () {
+    $('print-btn').addEventListener('click', function () {
       buildPrint();
       try { window.print(); } catch (e) { fwlite.notify('Could not open the print dialog. Press Ctrl+P (Cmd+P on a Mac) instead.'); }
     });
-    window.addEventListener('beforeprint', function () { if (!el('print-root').childNodes.length) buildPrint(); });
-    window.addEventListener('afterprint', function () { el('print-root').textContent = ''; });
+    window.addEventListener('beforeprint', function () { if (!$('print-root').childNodes.length) buildPrint(); });
+    window.addEventListener('afterprint', function () { $('print-root').textContent = ''; });
   }
 
   fwlite.ready.then(async function (context) {
@@ -617,37 +644,33 @@
       state.includeDefs = !!prefs.includeDefs;
       state.letter = prefs.letter || null;
       if (!state.ws) {
-        el('loading').hidden = true;
-        el('empty').textContent = 'This project has no analysis writing system to index meanings in. Add one in FieldWorks, then reload.';
-        el('empty').hidden = false;
+        $('loading').hidden = true;
+        $('empty-title').textContent = 'No analysis writing system yet.';
+        $('empty-text').textContent = 'Add one in FieldWorks, then reload.';
+        $('empty').hidden = false;
         return;
       }
       applyVernFont(state.vernacular[0]);
       var loaded = await loadAll(function (n, of) {
-        el('loading-text').textContent = 'Loaded ' + n.toLocaleString() + ' of ' + of.toLocaleString() + ' entries…';
+        $('loading-text').textContent = 'Loaded ' + n.toLocaleString() + ' of ' + of.toLocaleString() + ' entries…';
       });
-      el('loading').hidden = true;
-      if (!loaded.entries.length) { el('empty').hidden = false; return; }
+      $('loading').hidden = true;
+      if (!loaded.entries.length) { $('empty').hidden = false; return; }
       state.entries = loaded.entries;
       state.capped = loaded.capped;
       state.total = loaded.total;
-      if (/Android/i.test(navigator.userAgent)) el('print-hint').textContent = 'Prints every letter. If nothing happens, print from FW Lite on a computer.';
-      var select = el('ws-select');
-      state.analysis.forEach(function (w) {
-        var opt = make('option', null, w.name || w.wsId);
-        opt.value = w.wsId;
-        select.appendChild(opt);
-      });
-      select.value = state.ws;
+      if (/Android/i.test(navigator.userAgent)) $('print-hint').textContent = 'Prints every letter. If nothing happens, print from FW Lite on a computer.';
+      var select = $('ws-select');
+      fillWsSelect(select, state.analysis, state.ws);
       select.disabled = state.analysis.length <= 1;
-      el('defs-toggle').checked = state.includeDefs;
+      $('defs-toggle').checked = state.includeDefs;
       wire();
-      el('app').hidden = false;
+      $('app').hidden = false;
       rebuild();
     } catch (err) {
-      el('loading').hidden = true;
-      el('error').textContent = 'Could not build the reversal index: ' + (err && err.message ? err.message : String(err));
-      el('error').hidden = false;
+      $('loading').hidden = true;
+      $('error').textContent = 'Could not build the reversal index: ' + (err && err.message ? err.message : String(err));
+      $('error').hidden = false;
     }
   });
 })();

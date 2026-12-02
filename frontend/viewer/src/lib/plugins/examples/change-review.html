@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -197,10 +201,8 @@
   .card-err { margin-top: 8px; font-size: 0.85rem; color: var(--bad); }
   .card-err .link-btn { color: var(--accent); }
   .link-btn { border: 0; background: none; padding: 0 2px; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
-  .more { text-align: center; margin: 18px 0 4px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  #feed .more { flex-direction: column; gap: 10px; align-items: center; margin: 18px 0 4px; }
   .note { font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 0; text-align: center; }
-  .big { font-size: 2.4rem; margin-bottom: 8px; }
-  .lead { font-size: 1.05rem; color: var(--text); margin-bottom: 4px; font-weight: 600; }
   .snack {
     position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; width: max-content; max-width: calc(100% - 24px);
     display: flex; gap: 12px; align-items: center; padding: 6px 6px 6px 16px; border-radius: var(--radius);
@@ -227,8 +229,8 @@
   </div>
 
   <div id="empty" class="center-state" hidden>
-    <div class="big" aria-hidden="true">&#128220;</div>
-    <div class="lead">Change history isn&rsquo;t available for this project</div>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+    <div class="title">Change history isn&rsquo;t available for this project.</div>
     <div>This project doesn&rsquo;t keep a change history, so there&rsquo;s nothing to review here. The demo project is one of these.</div>
   </div>
 
@@ -254,6 +256,10 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var F = window.fwlite;
   var STORE_KEY = 'change-review-v2';
@@ -294,10 +300,6 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   // Payloads over the bridge may be camelCase or PascalCase.
   function prop(obj, key) {
     if (!obj || typeof obj !== 'object') return undefined;
@@ -876,7 +878,7 @@
     var foot = el('div', { class: 'c-foot' });
     if (card.log.length > 1) {
       var det = el('details', { class: 'edits' });
-      det.appendChild(el('summary', {}, 'Show ' + card.log.length + ' edits'));
+      det.appendChild(el('summary', {}, 'Show ' + card.log.length.toLocaleString() + ' edits'));
       det.addEventListener('toggle', function () {
         if (!det.open || det.querySelector('ol')) return;
         var ol = el('ol', {});
@@ -1000,7 +1002,7 @@
     });
     var more = el('div', { class: 'more' });
     if (state.cards.length > state.shown) {
-      var btn = el('button', { type: 'button', class: 'btn' }, 'Show more (' + (state.cards.length - state.shown) + ' left)');
+      var btn = el('button', { type: 'button', class: 'btn' }, moreLabel(state.cards.length - state.shown, CARDS_PER_PAGE));
       btn.addEventListener('click', function () { state.shown += CARDS_PER_PAGE; render(); });
       more.appendChild(btn);
     } else if (state.cards.some(function (c) { return !isReviewed(c); })) {
@@ -1016,18 +1018,23 @@
   function renderEmptyFeed(feed) {
     var box = el('div', { class: 'center-state' });
     if (state.range === 'since') {
-      box.appendChild(el('div', { class: 'big', 'aria-hidden': 'true' }, '✓'));
-      box.appendChild(el('div', { class: 'lead', tabindex: '-1', id: 'uptodate' }, 'You’re up to date'));
+      box.appendChild(stateIcon('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'));
+      box.appendChild(el('div', { class: 'title', tabindex: '-1', id: 'uptodate' }, 'You’re up to date.'));
       box.appendChild(el('div', {}, 'Nothing has changed since ' + shortStamp(state.store.marker.at) + '.'));
       box.appendChild(rangeButton('7', 'Show the last 7 days'));
     } else {
-      box.appendChild(el('div', { class: 'lead' }, 'No changes in the ' + RANGES[state.range].toLowerCase()));
+      box.appendChild(el('div', { class: 'title' }, 'No changes in the ' + RANGES[state.range].toLowerCase() + '.'));
       if (state.range !== '30') box.appendChild(rangeButton('30', 'Show the last 30 days'));
     }
     feed.appendChild(box);
   }
+  function stateIcon(paths) {
+    var t = document.createElement('template');
+    t.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>';
+    return t.content.firstChild;
+  }
   function rangeButton(r, label) {
-    var b = el('button', { type: 'button', class: 'btn', style: 'margin-top:14px' }, label);
+    var b = el('button', { type: 'button', class: 'btn' }, label);
     b.addEventListener('click', function () { setRange(r); });
     return b;
   }
@@ -1095,9 +1102,9 @@
     }, function (err) {
       clear(feed);
       var box = el('div', { class: 'center-state' });
-      box.appendChild(el('div', { class: 'lead' }, 'Couldn’t load changes'));
+      box.appendChild(el('div', { class: 'title' }, 'Couldn’t load changes.'));
       box.appendChild(el('div', {}, errMsg(err)));
-      var retry = el('button', { type: 'button', class: 'btn', style: 'margin-top:14px' }, 'Retry');
+      var retry = el('button', { type: 'button', class: 'btn' }, 'Retry');
       retry.addEventListener('click', reload);
       box.appendChild(retry);
       feed.appendChild(box);
@@ -1132,7 +1139,7 @@
         state.ws.abbr[w.wsId] = w.abbreviation || w.wsId;
       });
       var vern = (ws.vernacular || []).filter(function (w) { return !w.isAudio; });
-      applyVernFont(vern[0]);
+      setVernFont(vern[0]);
       state.ws.vern = vern.map(function (w) { return w.wsId; });
       state.ws.anal = (ws.analysis || []).filter(function (w) { return !w.isAudio; }).map(function (w) { return w.wsId; });
       if (saved && typeof saved === 'object') {

@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -158,12 +162,8 @@
   .member .meta .sep { opacity: 0.5; margin: 0 6px; }
   .member .meta .pos { font-style: italic; }
   .member .meta .muted { font-style: italic; }
-  .more-row { text-align: center; padding: 4px 0 8px; }
 
-  .celebrate { text-align: center; padding: 44px 20px; }
-  .celebrate .big { font-size: 2.6rem; }
-  .celebrate .msg { font-weight: 600; color: var(--good); margin-top: 10px; }
-  .celebrate .sub { color: var(--text-muted); font-size: 0.9rem; margin-top: 6px; }
+  #all-clear-icon { color: var(--good); }
   #scan-meter { max-width: 320px; margin: 16px auto 0; }
 
   @media (max-width: 600px) {
@@ -173,7 +173,7 @@
     .member { padding: 8px 10px; }
     .member .open { display: none; }
     #summary, .views .opt { display: none; }
-    .views button { gap: 5px; padding: 0 4px; }
+    .views button { flex-direction: column; gap: 2px; padding: 4px; }
     .views .chip { padding: 2px 7px; }
     .views .label { display: inline-block; }
     .views .label::first-letter { text-transform: uppercase; }
@@ -192,7 +192,8 @@
   </div>
 
   <div id="empty" class="center-state" hidden>
-    This project has no entries yet. Add some words, then come back to check for duplicates.
+    <div class="title">No entries yet.</div>
+    <div>Add some in FW Lite, then reload.</div>
   </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
@@ -235,10 +236,10 @@
     <p class="tab-hint" id="tab-hint"></p>
     <div class="clusters" id="clusters"></div>
 
-    <div id="all-clear" class="celebrate" hidden>
-      <div class="big">&#9989;</div>
-      <div class="msg" id="all-clear-msg"></div>
-      <div class="sub" id="all-clear-sub"></div>
+    <div id="all-clear" class="center-state" hidden>
+      <svg class="icon" id="all-clear-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      <div class="title" id="all-clear-msg"></div>
+      <div id="all-clear-sub"></div>
     </div>
   </main>
 </div>
@@ -246,6 +247,21 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var PAGE = 1000;              // API max per call
   var CAP = 5000;               // safety cap on entries scanned
@@ -567,8 +583,7 @@
     });
     return n;
   }
-  function pluralGroups(n) { return n.toLocaleString() + ' group' + (n === 1 ? '' : 's'); }
-  function pluralEntries(n) { return n.toLocaleString() + ' entr' + (n === 1 ? 'y' : 'ies'); }
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
 
   function renderMember(m) {
     var btn = document.createElement('button');
@@ -601,7 +616,7 @@
     var nSenses = (m.entry.senses || []).length;
     meta.appendChild(sep());
     var sc = document.createElement('span');
-    sc.textContent = nSenses + ' sense' + (nSenses === 1 ? '' : 's');
+    sc.textContent = plural(nSenses, 'sense', 'senses');
     meta.appendChild(sc);
     btn.appendChild(meta);
 
@@ -630,7 +645,7 @@
     head.appendChild(title);
     var meta = document.createElement('span');
     meta.className = 'cluster-meta';
-    meta.textContent = pluralEntries(cluster.members.length);
+    meta.textContent = plural(cluster.members.length, 'entry', 'entries');
     head.appendChild(meta);
     card.appendChild(head);
 
@@ -662,6 +677,7 @@
     if (tab === 'near' && state.sensitivity === 'exact') {
       host.hidden = true;
       $('all-clear').hidden = false;
+      $('all-clear-icon').toggleAttribute('hidden', true);
       $('all-clear-msg').textContent = 'Near-match scanning is off.';
       $('all-clear-sub').textContent = 'Choose a sensitivity above to include accent/case or close-spelling matches.';
       return;
@@ -669,6 +685,7 @@
     if (!clusters.length) {
       host.hidden = true;
       $('all-clear').hidden = false;
+      $('all-clear-icon').toggleAttribute('hidden', false);
       $('all-clear-msg').textContent = ALL_CLEAR[tab].msg;
       $('all-clear-sub').textContent = ALL_CLEAR[tab].sub;
       return;
@@ -686,7 +703,7 @@
   }
 
   function renderClusterPage(host, clusters, from) {
-    var old = host.querySelector('.more-row');
+    var old = host.querySelector(':scope > .more');
     if (old) old.remove();
     var frag = document.createDocumentFragment();
     var to = Math.min(clusters.length, from + GROUP_PAGE);
@@ -694,11 +711,11 @@
     var rest = clusters.length - to;
     if (rest > 0) {
       var more = document.createElement('div');
-      more.className = 'more-row';
+      more.className = 'more';
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn';
-      btn.textContent = 'Show ' + Math.min(GROUP_PAGE, rest) + ' more (' + rest.toLocaleString() + ' left)';
+      btn.textContent = moreLabel(rest, GROUP_PAGE);
       btn.addEventListener('click', function () { renderClusterPage(host, clusters, to); });
       more.appendChild(btn);
       frag.appendChild(more);
@@ -722,9 +739,9 @@
     }
     var parts = [];
     var strong = ex.filter(function (c) { return c.strong; }).length;
-    if (ex.length) parts.push(pluralGroups(ex.length) + ' sharing a headword (' + strong.toLocaleString() + ' with the same gloss too)');
-    if (near.length) parts.push(pluralGroups(near.length) + ' with similar spelling');
-    if (gl.length) parts.push(pluralGroups(gl.length) + ' of shared glosses');
+    if (ex.length) parts.push(plural(ex.length, 'group', 'groups') + ' sharing a headword (' + strong.toLocaleString() + ' with the same gloss too)');
+    if (near.length) parts.push(plural(near.length, 'group', 'groups') + ' with similar spelling');
+    if (gl.length) parts.push(plural(gl.length, 'group', 'groups') + ' of shared glosses');
     var s = $('summary');
     s.innerHTML = '';
     s.appendChild(document.createTextNode('Found '));
@@ -762,22 +779,8 @@
     renderActiveTab();
   }
 
-  function setVernFont() {
-    var ws = state.vernacular.filter(function (w) { return w.wsId === state.vernWs; })[0];
-    var font = ws && ws.font;
-    document.documentElement.style.setProperty('--vern-font', (font ? '"' + font + '", ' : '') + 'inherit');
-  }
-
-  function fillSelect(select, list, chosen) {
-    select.innerHTML = '';
-    list.forEach(function (w) {
-      var opt = document.createElement('option');
-      opt.value = w.wsId;
-      opt.textContent = w.name || w.wsId;
-      if (w.wsId === chosen) opt.selected = true;
-      select.appendChild(opt);
-    });
-    select.disabled = list.length <= 1;
+  function applyVernFont() {
+    setVernFont(state.vernacular.filter(function (w) { return w.wsId === state.vernWs; })[0]);
   }
 
   // --- Init -----------------------------------------------------------------
@@ -817,17 +820,17 @@
 
       return fetchAll(total).then(function (entries) {
         state.entries = entries;
-        setVernFont();
+        applyVernFont();
 
-        fillSelect($('vern-ws'), state.vernacular, state.vernWs);
+        fillWsSelect($('vern-ws'), state.vernacular, state.vernWs); $('vern-ws').disabled = state.vernacular.length <= 1;
         if (state.analysis.length > 1) {
           $('anal-ws-field').hidden = false;
-          fillSelect($('anal-ws'), state.analysis, state.analWs);
+          fillWsSelect($('anal-ws'), state.analysis, state.analWs); $('anal-ws').disabled = state.analysis.length <= 1;
         }
         $('sensitivity').value = state.sensitivity;
 
         $('vern-ws').addEventListener('change', function () {
-          state.vernWs = this.value; setVernFont(); savePrefs(); refresh();
+          state.vernWs = this.value; applyVernFont(); savePrefs(); refresh();
         });
         $('anal-ws').addEventListener('change', function () {
           state.analWs = this.value; savePrefs(); refresh();

@@ -91,7 +91,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -117,6 +117,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -245,8 +249,9 @@
   <div id="loading" class="center-state"><div class="spinner"></div><div id="loading-text">Loading entries&hellip;</div></div>
   <div id="error" class="error-box" role="alert" hidden></div>
   <div id="empty" class="center-state" hidden>
-    <p><strong>This project has no audio writing system.</strong></p>
-    <p>Recordings are stored in a writing system marked as audio. Add one in the project's writing-system settings, then open this plugin again.</p>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>
+    <div class="title">No audio writing system yet.</div>
+    <div>Recordings are stored in an audio writing system. Add one in FieldWorks, then reload.</div>
   </div>
 
   <div id="app" class="layout" hidden>
@@ -355,6 +360,21 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
   var fw = window.fwlite;
   var PREFS_KEY = 'pronunciation-recorder-prefs';
   var PENDING_KEY = 'pronunciation-recorder-pending';
@@ -362,8 +382,8 @@
   var HOLD_MS = 400;
   var MAX_TAKE_MS = 60000;
 
-  function el(id) { return document.getElementById(id); }
-  function show(id, on) { el(id).hidden = !on; }
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).hidden = !on; }
   function openEntry(id, mode) {
     return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
       fwlite.notify('Couldn’t open that entry. It may have been deleted.');
@@ -383,10 +403,6 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   var PAGE = 1000, CAP = 5000;
   async function loadAll(onProgress, cap) {
     cap = cap || CAP;
@@ -656,7 +672,7 @@
         state.savedCount += takes.length;
         state.blocked = '';
         persistPending();
-        announce(takes.length + (takes.length === 1 ? ' take saved' : ' takes saved'));
+        announce(plural(takes.length, 'take', 'takes') + ' saved');
       }, function (err) {
         var outcome = writeOutcome(err);
         if (outcome === 'conflict' && !retried) {
@@ -833,7 +849,7 @@
   }
 
   // ---- Playback ----
-  var player = el('player');
+  var player = $('player');
   var playUrl = null;
   function stopPlayback() {
     player.pause();
@@ -858,18 +874,18 @@
   var timerId = null;
   function startTimer() {
     var t0 = Date.now();
-    el('timer').textContent = '0:00';
+    $('timer').textContent = '0:00';
     timerId = setInterval(function () {
       var s = Math.floor((Date.now() - t0) / 1000);
-      el('timer').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+      $('timer').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
       if (Date.now() - t0 >= MAX_TAKE_MS) stopTake();
     }, 200);
   }
-  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } el('timer').textContent = ''; }
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } $('timer').textContent = ''; }
 
-  function setError(msg) { el('inline-error').textContent = msg; show('inline-error', !!msg); }
-  function announce(msg) { el('live').textContent = msg; }
-  function focusMic() { if (!document.body.classList.contains('list-open') && el('setup').hidden) el('mic').focus({preventScroll: true}); }
+  function setError(msg) { $('inline-error').textContent = msg; show('inline-error', !!msg); }
+  function announce(msg) { $('live').textContent = msg; }
+  function focusMic() { if (!document.body.classList.contains('list-open') && $('setup').hidden) $('mic').focus({preventScroll: true}); }
 
   var KIND_LABEL = {headword: 'Headwords', example: 'Example sentences', gloss: 'Glosses'};
   var KIND_PROMPT = {headword: 'Say the word', example: 'Say the sentence', gloss: 'Say the gloss'};
@@ -884,51 +900,51 @@
 
   function renderSetupLabel() {
     var ws = currentWs();
-    el('setup-label').textContent = KIND_LABEL[state.prefs.what] + (ws ? ' · ' + ws.name : '');
+    $('setup-label').textContent = KIND_LABEL[state.prefs.what] + (ws ? ' · ' + ws.name : '');
   }
 
   function renderStatus() {
     var total = state.queue.length;
     var done = state.queue.filter(isDone).length;
     var it = current();
-    el('pos').textContent = total ? (it ? (state.pos + 1) + ' of ' + total : 'All ' + total) : '';
+    $('pos').textContent = total ? (it ? (state.pos + 1) + ' of ' + total : 'All ' + total) : '';
     var pct = total ? Math.round(done / total * 100) : 0;
-    el('progress-fill').style.width = pct + '%';
-    el('progress').setAttribute('aria-valuenow', String(pct));
+    $('progress-fill').style.width = pct + '%';
+    $('progress').setAttribute('aria-valuenow', String(pct));
     var parts = [];
     if (state.savedCount) parts.push(state.savedCount + ' saved');
     if (state.pending.length) parts.push(state.pending.length + ' waiting');
     if (state.saving) parts.push('saving…');
-    el('tally').textContent = parts.join(' · ');
+    $('tally').textContent = parts.join(' · ');
     show('save-now', state.pending.length > 0 && !state.saving && !state.blocked);
     show('session', total > 0);
 
     var b = state.blocked, n = state.pending.length;
-    var takes = n + (n === 1 ? ' take' : ' takes');
+    var takes = plural(n, 'take', 'takes');
     show('banner', !!b && n > 0);
-    if (b === 'preview') el('banner-text').textContent = WRITE_NOTE.preview;
-    else if (b === 'declined') el('banner-text').textContent = WRITE_NOTE.declined + ' Keep recording; nothing more is saved until you press Save.';
-    else if (b === 'restored') el('banner-text').textContent = takes + ' from last time were not saved yet.';
-    else if (b === 'error') el('banner-text').textContent = takes + ' not saved: ' + (state.blockedMessage || 'something went wrong') + '.';
-    el('banner-save').disabled = state.saving;
+    if (b === 'preview') $('banner-text').textContent = WRITE_NOTE.preview;
+    else if (b === 'declined') $('banner-text').textContent = WRITE_NOTE.declined + ' Keep recording; nothing more is saved until you press Save.';
+    else if (b === 'restored') $('banner-text').textContent = takes + ' from last time were not saved yet.';
+    else if (b === 'error') $('banner-text').textContent = takes + ' not saved: ' + (state.blockedMessage || 'something went wrong') + '.';
+    $('banner-save').disabled = state.saving;
 
     var last = state.last;
     show('last', !!last);
     if (last) {
-      var lt = el('last-text');
+      var lt = $('last-text');
       lt.textContent = (last.sent ? '✓ Saved ' : '✓ Recorded ');
       var bEl = document.createElement('b');
       bEl.textContent = last.label;
       lt.appendChild(bEl);
-      el('last-undo').hidden = last.sent;
+      $('last-undo').hidden = last.sent;
     }
 
     var mode = recorder.mode();
     show('notice', mode === 'none' || mode === 'dialog');
-    el('notice-text').textContent = mode === 'none'
+    $('notice-text').textContent = mode === 'none'
       ? "Plugins can't use the microphone yet. Until they can, record this item in the app."
       : 'This version of FW Lite records in a dialog, so each take needs an extra tap.';
-    el('open-in-app').hidden = mode !== 'none' || !current();
+    $('open-in-app').hidden = mode !== 'none' || !current();
   }
 
   function renderItem() {
@@ -937,11 +953,11 @@
     show('done', !it);
     show('mic-area', !!it);
     if (!it) { renderDone(); return; }
-    el('item-kind').textContent = KIND_PROMPT[it.kind];
-    var p = el('prompt');
+    $('item-kind').textContent = KIND_PROMPT[it.kind];
+    var p = $('prompt');
     p.textContent = it.prompt;
     p.classList.toggle('long', it.prompt.length > 28);
-    var sub = el('item-sub');
+    var sub = $('item-sub');
     sub.textContent = '';
     if (it.subVern) {
       var v = document.createElement('span');
@@ -952,20 +968,20 @@
     } else {
       sub.textContent = it.sub || '';
     }
-    var chip = el('item-chip');
+    var chip = $('item-chip');
     var label = isPending(it) ? 'Recorded, waiting to save' : state.savedKeys[it.key] ? 'Saved' : it.existing ? 'Has a recording: a new take replaces it' : state.skipped[it.key] ? 'Skipped' : '';
     chip.hidden = !label;
     chip.textContent = label;
     chip.className = 'chip ' + (isDone(it) ? 'good' : it.existing ? 'warn' : '');
     var next = nextIndex(state.pos);
-    el('next-up').textContent = next >= 0 ? 'Next: ' + state.queue[next].prompt : '';
-    el('back').disabled = state.pos === 0;
+    $('next-up').textContent = next >= 0 ? 'Next: ' + state.queue[next].prompt : '';
+    $('back').disabled = state.pos === 0;
   }
 
   function renderDone() {
     var total = state.queue.length;
     var skippedKeys = Object.keys(state.skipped);
-    var actions = el('done-actions');
+    var actions = $('done-actions');
     actions.textContent = '';
     function btn(text, cls, fn) {
       var b = document.createElement('button');
@@ -974,23 +990,23 @@
       actions.appendChild(b);
     }
     if (!total) {
-      el('done-title').textContent = state.prefs.includeDone || state.prefs.what === 'example'
+      $('done-title').textContent = state.prefs.includeDone || state.prefs.what === 'example'
         ? 'Nothing to record here.' : 'Everything here already has a recording.';
-      el('done-text').textContent = state.prefs.what === 'example'
+      $('done-text').textContent = state.prefs.what === 'example'
         ? 'No example sentences have text to read out. Add example sentences first, or record headwords.'
         : 'Pick something else to record, or include items that already have a recording.';
       btn('Change what to record', 'primary', openSetup);
       return;
     }
-    el('done-title').textContent = skippedKeys.length ? 'You reached the end of the list.' : 'Done. Every item in this list is recorded.';
-    el('done-text').textContent = state.savedCount + state.pending.length + ' recorded this session' +
-      (skippedKeys.length ? ', ' + skippedKeys.length + ' skipped.' : '.');
-    if (skippedKeys.length) btn('Record the ' + skippedKeys.length + ' skipped', 'primary', function () {
+    $('done-title').textContent = skippedKeys.length ? 'You reached the end of the list.' : 'Done. Every item in this list is recorded.';
+    $('done-text').textContent = (state.savedCount + state.pending.length).toLocaleString() + ' recorded this session' +
+      (skippedKeys.length ? ', ' + skippedKeys.length.toLocaleString() + ' skipped.' : '.');
+    if (skippedKeys.length) btn('Record the ' + skippedKeys.length.toLocaleString() + ' skipped', 'primary', function () {
       var first = state.queue.findIndex(function (it) { return state.skipped[it.key]; });
       state.skipped = {};
       goTo(first);
     });
-    if (state.pending.length) btn('Save ' + state.pending.length + ' waiting', skippedKeys.length ? '' : 'primary', function () { save(true); });
+    if (state.pending.length) btn('Save ' + state.pending.length.toLocaleString() + ' waiting', skippedKeys.length ? '' : 'primary', function () { save(true); });
     btn('Record something else', '', openSetup);
   }
 
@@ -998,9 +1014,9 @@
   function renderMic() {
     var it = current();
     var mode = recorder.mode();
-    var area = el('mic-area');
+    var area = $('mic-area');
     area.classList.toggle('recording', state.rec === 'recording');
-    var mic = el('mic');
+    var mic = $('mic');
     mic.setAttribute('aria-pressed', String(state.rec === 'recording'));
     mic.setAttribute('aria-disabled', String(mode === 'none'));
     mic.setAttribute('aria-label', MIC_SVG_LABEL[state.rec] + (it && state.rec === 'idle' ? ' ' + it.prompt : ''));
@@ -1008,20 +1024,20 @@
     if (state.rec === 'recording') hint = state.holdMode ? 'Recording… tap to finish' : 'Recording… release or tap to finish';
     else if (state.rec === 'dialog') hint = 'Recording in FW Lite…';
     else if (state.rec === 'idle' && mode !== 'none') hint = mode === 'dialog' ? 'Tap to record' : 'Hold to record, or tap to start and stop';
-    el('hint').textContent = hint;
-    el('last-undo').disabled = state.rec !== 'idle';
-    el('last-redo').disabled = state.rec !== 'idle' || lastIndex() < 0;
+    $('hint').textContent = hint;
+    $('last-undo').disabled = state.rec !== 'idle';
+    $('last-redo').disabled = state.rec !== 'idle' || lastIndex() < 0;
   }
 
   function renderRail() {
-    var q = el('search').value.trim().toLowerCase();
-    var list = el('rail-list');
+    var q = $('search').value.trim().toLowerCase();
+    var list = $('rail-list');
     list.textContent = '';
     var items = state.queue.map(function (it, i) { return {it: it, i: i}; });
     if (q) items = items.filter(function (x) {
       return x.it.prompt.toLowerCase().indexOf(q) >= 0 || (x.it.sub || '').toLowerCase().indexOf(q) >= 0 || (x.it.hw || '').toLowerCase().indexOf(q) >= 0;
     });
-    el('rail-title').textContent = KIND_LABEL[state.prefs.what] + ' (' + state.queue.length + ')';
+    $('rail-title').textContent = KIND_LABEL[state.prefs.what] + ' (' + state.queue.length.toLocaleString() + ')';
     var cap = 300;
     var start = 0;
     if (!q && items.length > cap) start = Math.max(0, Math.min(state.pos - 20, items.length - cap));
@@ -1045,14 +1061,14 @@
       frag.appendChild(row);
     });
     list.appendChild(frag);
-    if (!items.length) note(q ? 'Nothing matches.' : 'Nothing to record.');
-    else if (items.length > cap) note(q ? 'Showing the first ' + cap + ' matches.' : 'Showing ' + cap + ' around the current item. Search to find others.');
+    if (!items.length) note(q ? 'No items match “' + $('search').value.trim() + '”.' : 'Nothing to record.');
+    else if (items.length > cap) note(q ? 'Showing the first ' + cap.toLocaleString() + ' matches.' : 'Showing ' + cap.toLocaleString() + ' around the current item. Search to find others.');
     function note(text) { var d = document.createElement('div'); d.className = 'rail-note'; d.textContent = text; list.appendChild(d); }
   }
 
   // ---- Setup ----
   function fillSetup() {
-    var what = el('what');
+    var what = $('what');
     what.textContent = '';
     [['headword', state.vernAudio], ['example', state.vernAudio], ['gloss', state.analysisAudio]].forEach(function (pair) {
       if (!pair[1].length) return;
@@ -1062,44 +1078,43 @@
     });
     what.value = state.prefs.what;
     var list = wsFor(state.prefs.what);
-    var sel = el('ws');
-    sel.textContent = '';
-    list.forEach(function (w) { var o = document.createElement('option'); o.value = w.wsId; o.textContent = w.name; sel.appendChild(o); });
+    var sel = $('ws');
+    fillWsSelect(sel, list);
     var ws = currentWs();
     if (ws) sel.value = ws.wsId;
     show('ws-field', list.length > 1);
-    el('order').value = state.prefs.order;
-    el('include-done').checked = !!state.prefs.includeDone;
+    $('order').value = state.prefs.order;
+    $('include-done').checked = !!state.prefs.includeDone;
   }
   function openSetup() {
     fillSetup();
     show('setup', true);
-    el('setup-btn').setAttribute('aria-expanded', 'true');
-    el('what').focus();
+    $('setup-btn').setAttribute('aria-expanded', 'true');
+    $('what').focus();
   }
   function closeSetup() {
     show('setup', false);
-    el('setup-btn').setAttribute('aria-expanded', 'false');
+    $('setup-btn').setAttribute('aria-expanded', 'false');
     focusMic();
   }
   function onSetupChange() {
-    state.prefs.what = el('what').value;
-    if (el('ws').value && wsFor(state.prefs.what).some(function (w) { return w.wsId === el('ws').value; })) state.prefs.ws[state.prefs.what] = el('ws').value;
-    state.prefs.order = el('order').value;
-    state.prefs.includeDone = el('include-done').checked;
+    state.prefs.what = $('what').value;
+    if ($('ws').value && wsFor(state.prefs.what).some(function (w) { return w.wsId === $('ws').value; })) state.prefs.ws[state.prefs.what] = $('ws').value;
+    state.prefs.order = $('order').value;
+    state.prefs.includeDone = $('include-done').checked;
     fw.storage.set(PREFS_KEY, state.prefs).catch(function () {});
     fillSetup();
     buildQueue();
     render();
   }
 
-  function openList() { document.body.classList.add('list-open'); el('search').focus(); }
+  function openList() { document.body.classList.add('list-open'); $('search').focus(); }
   function closeList() { document.body.classList.remove('list-open'); }
 
   // ---- Input ----
   function isField(t) { return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.tagName === 'SUMMARY'); }
   function wire() {
-    var mic = el('mic');
+    var mic = $('mic');
     mic.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0) return;
       ev.preventDefault();
@@ -1114,8 +1129,8 @@
     mic.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
 
     document.addEventListener('keydown', function (ev) {
-      if (isField(ev.target) || el('app').hidden || !el('setup').hidden || document.body.classList.contains('list-open')) {
-        if (ev.key === 'Escape') { closeList(); if (!el('setup').hidden) closeSetup(); }
+      if (isField(ev.target) || $('app').hidden || !$('setup').hidden || document.body.classList.contains('list-open')) {
+        if (ev.key === 'Escape') { closeList(); if (!$('setup').hidden) closeSetup(); }
         return;
       }
       if (ev.ctrlKey || ev.metaKey) {
@@ -1133,28 +1148,28 @@
       else if (k === 'r' || k === 'R') { ev.preventDefault(); redo(); }
       else if (k === 'p' || k === 'P') { ev.preventDefault(); playLast(); }
       else if (k === 'Escape') cancelTake();
-      else if (k === '/') { ev.preventDefault(); if (window.innerWidth < 760) openList(); else el('search').focus(); }
+      else if (k === '/') { ev.preventDefault(); if (window.innerWidth < 760) openList(); else $('search').focus(); }
     });
     document.addEventListener('keyup', function (ev) {
       if (ev.key === ' ' && !isField(ev.target)) { ev.preventDefault(); releaseOrToggle(); }
     });
 
-    el('skip').addEventListener('click', skip);
-    el('back').addEventListener('click', back);
-    el('last-play').addEventListener('click', playLast);
-    el('last-redo').addEventListener('click', redo);
-    el('last-undo').addEventListener('click', undo);
-    el('save-now').addEventListener('click', function () { save(true); });
-    el('banner-save').addEventListener('click', function () { save(true); });
-    el('banner-discard').addEventListener('click', discardPending);
-    el('setup-btn').addEventListener('click', function () { if (el('setup').hidden) openSetup(); else closeSetup(); });
-    el('setup-done').addEventListener('click', closeSetup);
-    ['what', 'ws', 'order', 'include-done'].forEach(function (id) { el(id).addEventListener('change', onSetupChange); });
-    el('list-btn').addEventListener('click', openList);
-    el('rail-close').addEventListener('click', function () { closeList(); focusMic(); });
+    $('skip').addEventListener('click', skip);
+    $('back').addEventListener('click', back);
+    $('last-play').addEventListener('click', playLast);
+    $('last-redo').addEventListener('click', redo);
+    $('last-undo').addEventListener('click', undo);
+    $('save-now').addEventListener('click', function () { save(true); });
+    $('banner-save').addEventListener('click', function () { save(true); });
+    $('banner-discard').addEventListener('click', discardPending);
+    $('setup-btn').addEventListener('click', function () { if ($('setup').hidden) openSetup(); else closeSetup(); });
+    $('setup-done').addEventListener('click', closeSetup);
+    ['what', 'ws', 'order', 'include-done'].forEach(function (id) { $(id).addEventListener('change', onSetupChange); });
+    $('list-btn').addEventListener('click', openList);
+    $('rail-close').addEventListener('click', function () { closeList(); focusMic(); });
     var searchTimer = null;
-    el('search').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderRail, 120); });
-    el('open-in-app').addEventListener('click', function () {
+    $('search').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderRail, 120); });
+    $('open-in-app').addEventListener('click', function () {
       var it = current();
       if (!it) return;
       var modes = fw.capabilities.openEntryModes || [];
@@ -1184,7 +1199,7 @@
       state.analysisAudio = audio(ana);
       state.vernText = vern.filter(function (w) { return !w.isAudio; });
       state.analysisText = ana.filter(function (w) { return !w.isAudio; });
-      applyVernFont(state.vernText[0]);
+      setVernFont(state.vernText[0]);
       if (r[1] && typeof r[1] === 'object') Object.assign(state.prefs, r[1], {ws: Object.assign({}, r[1].ws || {})});
       if (Array.isArray(r[2]) && r[2].length) { state.pending = r[2]; state.blocked = 'restored'; }
 
@@ -1196,13 +1211,13 @@
       if (!wsFor(state.prefs.what).length) state.prefs.what = state.vernAudio.length ? 'headword' : 'gloss';
 
       return loadAll(function (n, total) {
-        el('loading-text').textContent = 'Loading entries… ' + n.toLocaleString() + ' of ' + total.toLocaleString();
+        $('loading-text').textContent = 'Loading entries… ' + n.toLocaleString() + ' of ' + total.toLocaleString();
       }).then(function (res) {
         state.entries = res.entries;
         state.capped = res.capped;
         res.entries.forEach(function (e) { state.byId[e.id] = e; });
         state.pending = state.pending.filter(function (t) { return state.byId[t.entryId]; });
-        el('subtitle').textContent = state.project + ' · ' + res.total.toLocaleString() + ' entries' + (res.capped ? ' (first ' + CAP.toLocaleString() + ' loaded)' : '');
+        $('subtitle').textContent = state.project + ' · ' + res.total.toLocaleString() + ' entries' + (res.capped ? ' (first ' + CAP.toLocaleString() + ' loaded)' : '');
         buildQueue(fw.context && fw.context.entryId);
         show('loading', false);
         show('app', true);
@@ -1211,7 +1226,7 @@
       });
     }).catch(function (err) {
       show('loading', false);
-      el('error').textContent = "Couldn't load the project: " + (err && err.message ? err.message : String(err));
+      $('error').textContent = "Couldn't load the project: " + (err && err.message ? err.message : String(err));
       show('error', true);
     });
   });

@@ -91,7 +91,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -117,6 +117,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -194,10 +198,7 @@
   .link-btn:hover { text-decoration: underline; }
   .conv .link-btn { min-height: 32px; margin-left: 38px; }
   .full-btn { min-height: 32px; }
-  .more { text-align: center; margin: 18px 0 4px; }
   .note { font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 0; }
-  .big { font-size: 2.4rem; margin-bottom: 8px; }
-  .lead { font-size: 1.05rem; color: var(--text); margin-bottom: 4px; font-weight: 600; }
   @media (max-width: 600px) {
     .toolbar { margin: 0 -12px; padding: 8px 12px; }
     .thread { padding: 12px; }
@@ -217,8 +218,8 @@
   </div>
 
   <div id="empty" class="center-state" hidden>
-    <div class="big" aria-hidden="true">&#128172;</div>
-    <div class="lead" id="empty-lead">Comments aren&rsquo;t available for this project</div>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <div class="title" id="empty-lead">Comments aren&rsquo;t available for this project.</div>
     <div id="empty-text">This project doesn&rsquo;t support team comments, so there&rsquo;s nothing to show here. The demo project is one of these.</div>
   </div>
 
@@ -246,6 +247,10 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var F = window.fwlite;
   var PREFS_KEY = 'comments-feed-filters';
@@ -289,16 +294,12 @@
   }
   function isNotSupported(err) { return err && err.code === 'not-supported'; }
   function announce(msg) { $('live').textContent = msg; }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
 
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   // Change payloads may arrive camelCase or PascalCase.
   function prop(obj, key) {
     if (!obj || typeof obj !== 'object') return undefined;
@@ -672,8 +673,7 @@
       var left = rows.length - page.length;
       if (left > 0) {
         var more = el('div', { class: 'more' });
-        var btn = el('button', { type: 'button', class: 'btn' },
-          left > PAGE_SIZE ? 'Show ' + PAGE_SIZE + ' more (' + left + ' left)' : 'Show ' + left + ' more');
+        var btn = el('button', { type: 'button', class: 'btn' }, moreLabel(left, PAGE_SIZE));
         btn.addEventListener('click', function () {
           var from = state.shown;
           state.shown += PAGE_SIZE;
@@ -684,7 +684,7 @@
       }
       markOverflow(c);
       measureToolbar();
-      announce('Showing ' + page.length + ' of ' + plural(rows.length, 'thread', 'threads') + '.');
+      announce('Showing ' + page.length.toLocaleString() + ' of ' + plural(rows.length, 'thread', 'threads') + '.');
       if (focusIndex != null) {
         var heads = c.querySelectorAll('article h3');
         if (heads[focusIndex]) heads[focusIndex].focus();
@@ -805,7 +805,7 @@
     if (!n) conv.appendChild(el('li', { class: 'muted' }, 'All comments in this thread were deleted.'));
     card.appendChild(conv);
 
-    if (p.outcome && n > 1) card.appendChild(foldButton(t, 'Show conversation (' + n + ' comments)'));
+    if (p.outcome && n > 1) card.appendChild(foldButton(t, 'Show conversation (' + n.toLocaleString() + ' comments)'));
     else if (expanded && (t.resolved ? n > 1 : n > 3)) {
       card.appendChild(foldButton(t, t.resolved ? 'Hide conversation' : 'Hide comments'));
     }
@@ -882,20 +882,22 @@
 
   function emptyState() {
     var div = el('div', { class: 'center-state' });
-    div.appendChild(el('div', { class: 'big', 'aria-hidden': 'true' }, '💬'));
+    var t = document.createElement('template');
+    t.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    div.appendChild(t.content.firstChild);
     if (state.mode === 'entry') {
-      div.appendChild(el('div', { class: 'lead' }, 'No comments on this entry yet'));
-      div.appendChild(el('div', {}, 'Comments on this entry, its senses or its examples will show up here.'));
+      div.appendChild(el('div', { class: 'title' }, 'No comments on this entry yet.'));
+      div.appendChild(el('div', {}, 'Add one from the entry’s Comments panel, then reload.'));
     } else {
-      div.appendChild(el('div', { class: 'lead' }, 'No comments in this project yet'));
-      div.appendChild(el('div', {}, 'Comments are added from an entry’s Comments panel.'));
+      div.appendChild(el('div', { class: 'title' }, 'No comments in this project yet.'));
+      div.appendChild(el('div', {}, 'Add one from an entry’s Comments panel, then reload.'));
     }
     return div;
   }
 
   function filteredEmptyState() {
     var div = el('div', { class: 'center-state' });
-    div.appendChild(el('div', { class: 'lead' }, 'No threads match these filters'));
+    div.appendChild(el('div', { class: 'title' }, 'No threads match these filters.'));
     var b = el('button', { type: 'button', class: 'btn' }, 'Clear filters');
     b.addEventListener('click', function () {
       state.filters.open = false;
@@ -918,7 +920,7 @@
 
   function handleTopError(err) {
     if (isNotSupported(err)) {
-      showUnavailable('Comments aren’t available for this project', 'This project doesn’t support team comments, so there’s nothing to show here.');
+      showUnavailable('Comments aren’t available for this project.', 'This project doesn’t support team comments, so there’s nothing to show here.');
       return;
     }
     $('loading').hidden = true;
@@ -970,12 +972,12 @@
   function init() {
     applyTheme();
     if (!F.capabilities.comments) {
-      showUnavailable('Comments aren’t available for this project', 'This project doesn’t support team comments, so there’s nothing to show here. The demo project is one of these.');
+      showUnavailable('Comments aren’t available for this project.', 'This project doesn’t support team comments, so there’s nothing to show here. The demo project is one of these.');
       return;
     }
     var entryId = F.context && F.context.entryId;
     if (!entryId && !F.capabilities.history) {
-      showUnavailable('This project can’t list all its comments', 'The project-wide feed needs the project’s change history, which this project doesn’t have. Open the feed from an entry’s menu to see that entry’s comments.');
+      showUnavailable('This project can’t list all its comments.', 'The project-wide feed needs the project’s change history, which this project doesn’t have. Open the feed from an entry’s menu to see that entry’s comments.');
       return;
     }
     $('f-open').addEventListener('click', function () { toggleFilter('open'); });
@@ -1000,7 +1002,7 @@
       var ws = res[0] || {}, prefs = res[1];
       (ws.vernacular || []).concat(ws.analysis || []).forEach(function (w) { if (w.isAudio) state.audioIds.add(w.wsId); });
       var vern = (ws.vernacular || []).filter(function (w) { return !w.isAudio; });
-      applyVernFont(vern[0]);
+      setVernFont(vern[0]);
       state.vernIds = vern.map(function (w) { return w.wsId; });
       state.analysisIds = (ws.analysis || []).filter(function (w) { return !w.isAudio; }).map(function (w) { return w.wsId; });
       if (prefs && typeof prefs === 'object') {

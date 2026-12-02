@@ -91,7 +91,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -117,6 +117,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -203,8 +207,6 @@
   .rail-done { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--good); padding: 6px 0; }
   .rail-done svg { width: 30px; height: 30px; }
   .rail-done .lbl { color: var(--text); }
-  .center-state .big { font-size: 1.1rem; color: var(--text); margin-bottom: 6px; }
-  .center-state .emoji { font-size: 2.4rem; margin-bottom: 10px; }
   @media (max-width: 600px) {
     .stage-wrap { padding: 12px; }
     .stage-wrap .actions .btn { flex: 1 1 auto; }
@@ -224,9 +226,9 @@
   </div>
 
   <div id="empty" class="center-state" hidden>
-    <div class="emoji">&#128218;</div>
-    <div class="big">This project has no entries yet</div>
-    <div>Add some entries first, then come back to illustrate them.</div>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>
+    <div class="title">No entries yet.</div>
+    <div>Add some in FW Lite, then reload.</div>
   </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
@@ -308,6 +310,9 @@
 <script>
 (function () {
   'use strict';
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fw = window.fwlite;
   var PAGE_SIZE = 1000;
@@ -336,7 +341,7 @@
   var previewUrl = null;         // object URL for the on-stage preview image
   var sessionUrls = [];          // object URLs shown in the session gallery
 
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
   function writeOutcome(err) {
     var code = err && err.code;
     return !err ? 'saved' : code === 'preview' ? 'preview' : code === 'permission-denied' ? 'declined' : code === 'conflict' ? 'conflict' : 'error';
@@ -351,10 +356,6 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   var AFFIX_TYPES = ['Prefix', 'Suffix', 'Infix', 'Circumfix', 'Simulfix', 'Suprafix', 'Clitic', 'Enclitic', 'Proclitic',
     'BoundRoot', 'BoundStem', 'PrefixingInterfix', 'InfixingInterfix', 'SuffixingInterfix'];
   // Games and drills: skip affixes, clitics and senses glossed with grammatical tags like "PST" or "3SG.SBJ".
@@ -367,10 +368,10 @@
 
   function showError(message) {
     stopCamera();
-    el('loading').hidden = true;
-    el('app').hidden = true;
-    el('empty').hidden = true;
-    var box = el('error');
+    $('loading').hidden = true;
+    $('app').hidden = true;
+    $('empty').hidden = true;
+    var box = $('error');
     box.hidden = false;
     box.textContent = message;
   }
@@ -423,7 +424,7 @@
       var limit = Math.min(PAGE_SIZE, target - out.length);
       return fw.getEntries({limit: limit, offset: out.length}).then(function (page) {
         out = out.concat(page);
-        el('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries…';
+        $('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries…';
         if (!page.length || out.length >= target) return out;
         return loadNext();
       });
@@ -451,17 +452,17 @@
   function renderProgress() {
     var done = state.illustratedCount;
     var total = state.entries.length;
-    el('prog-done').textContent = done.toLocaleString();
-    el('prog-total').textContent = total.toLocaleString() + (state.capped ? '+' : '');
+    $('prog-done').textContent = done.toLocaleString();
+    $('prog-total').textContent = total.toLocaleString() + (state.capped ? '+' : '');
     var pct = total ? Math.round((done / total) * 100) : 0;
-    el('prog-bar').style.width = pct + '%';
-    el('prog-meter').setAttribute('aria-valuenow', String(pct));
+    $('prog-bar').style.width = pct + '%';
+    $('prog-meter').setAttribute('aria-valuenow', String(pct));
   }
 
   function renderWorklist() {
-    var box = el('worklist');
+    var box = $('worklist');
     box.innerHTML = '';
-    el('worklist-title').textContent = 'Needs a photo (' + state.worklist.length.toLocaleString() + ')';
+    $('worklist-title').textContent = 'Needs a photo (' + state.worklist.length.toLocaleString() + ')';
 
     if (!state.worklist.length) {
       var done = document.createElement('div');
@@ -515,7 +516,7 @@
   }
 
   function renderSearchResults(query) {
-    var box = el('results');
+    var box = $('results');
     box.innerHTML = '';
     var q = query.trim().toLocaleLowerCase();
     if (!q) return;
@@ -527,7 +528,7 @@
       var none = document.createElement('div');
       none.className = 'rail-empty';
       none.style.padding = '6px 10px';
-      none.textContent = 'No matching entries.';
+      none.textContent = 'No entries match “' + query.trim() + '”.';
       box.appendChild(none);
       return;
     }
@@ -538,7 +539,7 @@
 
   function refreshActiveHighlight() {
     renderWorklist();
-    renderSearchResults(el('search').value || '');
+    renderSearchResults($('search').value || '');
   }
 
   // --- Entry selection ---
@@ -549,8 +550,8 @@
     resetCapture();
     state.current = entry;
     state.senseIndex = 0;
-    el('target-empty').style.display = 'none';
-    var hw = el('target-hw');
+    $('target-empty').style.display = 'none';
+    var hw = $('target-hw');
     hw.textContent = fw.headword(entry) || '(no headword)';
     hw.style.display = '';
     renderSensePicker(entry);
@@ -560,12 +561,12 @@
 
   function renderSensePicker(entry) {
     var senses = entry.senses || [];
-    var field = el('sense-field');
-    var single = el('sense-single-wrap');
+    var field = $('sense-field');
+    var single = $('sense-single-wrap');
     if (senses.length <= 1) {
       field.style.display = 'none';
       single.style.display = '';
-      var text = el('sense-single');
+      var text = $('sense-single');
       if (senses.length === 1) {
         var g = glossForSense(senses[0]);
         text.textContent = g || 'Sense 1 (no gloss)';
@@ -581,7 +582,7 @@
     }
     single.style.display = 'none';
     field.style.display = '';
-    var sel = el('sense-select');
+    var sel = $('sense-select');
     sel.innerHTML = '';
     senses.forEach(function (sense, i) {
       var opt = document.createElement('option');
@@ -605,10 +606,10 @@
   var ICON_SKIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg>';
 
   function setStageVisuals() {
-    var video = el('video');
-    var preview = el('preview');
-    var placeholder = el('stage-placeholder');
-    var badge = el('stage-badge');
+    var video = $('video');
+    var preview = $('preview');
+    var placeholder = $('stage-placeholder');
+    var badge = $('stage-badge');
     video.style.display = state.phase === 'streaming' ? '' : 'none';
     preview.style.display = (state.phase === 'captured' || state.phase === 'saving') ? '' : 'none';
     placeholder.style.display = state.phase === 'idle' ? '' : 'none';
@@ -639,17 +640,17 @@
 
   function renderStage() {
     setStageVisuals();
-    var actions = el('actions');
+    var actions = $('actions');
     actions.innerHTML = '';
-    el('save-error').style.display = 'none';
+    $('save-error').style.display = 'none';
 
-    var captionField = el('caption-field');
+    var captionField = $('caption-field');
     captionField.style.display = (state.phase === 'captured') ? '' : 'none';
 
     if (!state.current) return;
 
     if (state.phase === 'idle') {
-      el('stage-hint').textContent = state.cameraBlocked
+      $('stage-hint').textContent = state.cameraBlocked
         ? 'Camera unavailable. Choose an image file instead.'
         : 'Take a photo with your camera, or choose an image file.';
       if (!state.cameraBlocked) {
@@ -691,7 +692,7 @@
       .then(function (s) {
         stream = s;
         state.cameraBlocked = false;
-        var video = el('video');
+        var video = $('video');
         video.srcObject = s;
         var play = video.play();
         if (play && play.catch) play.catch(function () {});
@@ -708,9 +709,9 @@
     stopCamera();
     state.cameraBlocked = true;
     state.phase = 'idle';
-    var note = el('cam-note');
+    var note = $('cam-note');
     note.style.display = '';
-    el('cam-note-text').textContent = kind === 'denied'
+    $('cam-note-text').textContent = kind === 'denied'
       ? 'Camera access was blocked. You can still choose an image file below.'
       : 'No camera was found. You can still choose an image file below.';
     renderStage();
@@ -721,7 +722,7 @@
       stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* ignore */ } });
       stream = null;
     }
-    var video = el('video');
+    var video = $('video');
     if (video) { try { video.pause(); } catch (e) { /* ignore */ } video.srcObject = null; }
   }
 
@@ -730,7 +731,7 @@
     var scale = Math.min(1, MAX_DIM / Math.max(srcW, srcH));
     var w = Math.max(1, Math.round(srcW * scale));
     var h = Math.max(1, Math.round(srcH * scale));
-    var canvas = el('canvas');
+    var canvas = $('canvas');
     canvas.width = w;
     canvas.height = h;
     var ctx = canvas.getContext('2d');
@@ -756,16 +757,16 @@
     clearPreviewUrl();
     state.capturedBlob = blob;
     previewUrl = URL.createObjectURL(blob);
-    el('preview').src = previewUrl;
+    $('preview').src = previewUrl;
     state.phase = 'captured';
     renderStage();
   }
 
   function capturePhoto() {
-    var video = el('video');
+    var video = $('video');
     var w = video.videoWidth, h = video.videoHeight;
     if (!w || !h) { fw.notify('The camera is not ready yet. Try again in a moment.'); return; }
-    var flash = el('flash');
+    var flash = $('flash');
     flash.classList.remove('fire');
     void flash.offsetWidth;
     flash.classList.add('fire');
@@ -847,12 +848,12 @@
     if (!state.current || !state.capturedBlob) return;
     var entry = state.current;
     var senseIndex = state.senseIndex;
-    var captionText = el('caption').value;
+    var captionText = $('caption').value;
     var blob = state.capturedBlob;
 
     state.phase = 'saving';
     renderStage();
-    el('save-error').style.display = 'none';
+    $('save-error').style.display = 'none';
 
     var hw = fw.headword(entry) || 'entry';
     var filename = 'photo-' + Date.now() + '.jpg';
@@ -891,7 +892,7 @@
       }
       state.phase = 'captured';
       renderStage();
-      var box = el('save-error');
+      var box = $('save-error');
       box.style.display = 'block';
       box.innerHTML = '';
       var strong = document.createElement('strong');
@@ -927,19 +928,19 @@
       selectEntry(next);
     } else {
       state.current = null;
-      el('target-hw').style.display = 'none';
-      el('target-empty').style.display = '';
-      el('target-empty').textContent = 'All entries are illustrated. Search to add more photos to any entry.';
-      el('sense-field').style.display = 'none';
-      el('sense-single-wrap').style.display = 'none';
+      $('target-hw').style.display = 'none';
+      $('target-empty').style.display = '';
+      $('target-empty').textContent = 'All entries are illustrated. Search to add more photos to any entry.';
+      $('sense-field').style.display = 'none';
+      $('sense-single-wrap').style.display = 'none';
       renderStage();
       refreshActiveHighlight();
     }
   }
 
   function addToSessionGallery(headword, mediaUri, captionText, fallbackBlob) {
-    el('session').style.display = '';
-    var thumbs = el('thumbs');
+    $('session').style.display = '';
+    var thumbs = $('thumbs');
     var fig = document.createElement('div');
     fig.className = 'thumb';
     var img = document.createElement('img');
@@ -953,7 +954,7 @@
     }
     thumbs.insertBefore(fig, thumbs.firstChild);
     state.session.push(headword);
-    el('session-count').textContent = String(state.session.length);
+    $('session-count').textContent = String(state.session.length);
 
     // Confirm the picture is retrievable through the app's media store; fall back to the local blob offline.
     fw.getMedia(mediaUri).then(function (media) {
@@ -977,7 +978,7 @@
 
   function clearPreviewUrl() {
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
-    el('preview').removeAttribute('src');
+    $('preview').removeAttribute('src');
   }
 
   function resetCapture() {
@@ -985,8 +986,8 @@
     clearPreviewUrl();
     state.capturedBlob = null;
     state.phase = 'idle';
-    el('caption').value = '';
-    el('save-error').style.display = 'none';
+    $('caption').value = '';
+    $('save-error').style.display = 'none';
   }
 
   function skipEntry() {
@@ -1009,11 +1010,11 @@
   // --- Events ---
 
   function wireEvents() {
-    el('sense-select').addEventListener('change', function () {
+    $('sense-select').addEventListener('change', function () {
       state.senseIndex = parseInt(this.value, 10) || 0;
     });
     var timer = null;
-    el('search').addEventListener('input', function () {
+    $('search').addEventListener('input', function () {
       var v = this.value;
       clearTimeout(timer);
       timer = setTimeout(function () { renderSearchResults(v); }, 120);
@@ -1026,7 +1027,7 @@
 
   function init(context) {
     applyTheme();
-    el('subtitle').textContent = 'Illustrate entries in ' + context.project.projectName + '. Take a photo and attach it to a sense.';
+    $('subtitle').textContent = 'Illustrate entries in ' + context.project.projectName + '. Take a photo and attach it to a sense.';
 
     Promise.all([
       fw.getWritingSystems(),
@@ -1039,12 +1040,12 @@
       state.analysisWs = wsIds(analysis);
       state.captionWs = state.analysisWs[0] || null;
 
-      applyVernFont((ws.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
+      setVernFont((ws.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
 
       state.totalEntries = total;
       if (total === 0) {
-        el('loading').hidden = true;
-        el('empty').hidden = false;
+        $('loading').hidden = true;
+        $('empty').hidden = false;
         return;
       }
       state.capped = total > ENTRY_CAP;
@@ -1053,8 +1054,8 @@
         state.entries = entries;
         indexEntries();
 
-        el('loading').hidden = true;
-        el('app').hidden = false;
+        $('loading').hidden = true;
+        $('app').hidden = false;
 
         renderProgress();
         renderWorklist();

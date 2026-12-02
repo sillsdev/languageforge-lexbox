@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -155,7 +159,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--vern-font); font-weight: 500; color: var(--text); }
   .chips .chip.new { background: var(--accent-soft); color: var(--accent); }
-  .chips .chip.more { color: var(--text-muted); }
+  .chips .chip.more-chip { color: var(--text-muted); }
 
   .entry-card { display: flex; flex-direction: column; gap: 10px; }
   .row-head select { width: 100%; min-height: 36px; padding: 4px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
@@ -194,7 +198,7 @@
   <div id="loading" class="center-state"><div class="spinner"></div><div id="loading-text">Loading domains and entries&hellip;</div></div>
   <div id="error" class="error-box" role="alert" hidden></div>
   <div id="empty" class="center-state" hidden>
-    <h2 id="empty-title"></h2>
+    <div class="title" id="empty-title"></div>
     <div id="empty-msg"></div>
   </div>
 
@@ -256,6 +260,21 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fwlite = window.fwlite;
   var STORAGE_KEY = 'rwc.state.v1';
@@ -297,10 +316,6 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   function showError(message) {
     $('loading').hidden = true;
     $('app').hidden = true;
@@ -317,13 +332,6 @@
   function domainName(domain) { return fwlite.firstValue(domain.name, state.analysisIds) || '(unnamed)'; }
   function domainLabel(domain) { return domain.code + ' ' + domainName(domain); }
   function currentDomain() { return state.domains[state.index]; }
-
-  // Names that occur more than once (e.g. "Sena" for both the orthography and IPA) get their wsId.
-  function wsLabels(list) {
-    var counts = {};
-    list.forEach(function (ws) { counts[ws.name] = (counts[ws.name] || 0) + 1; });
-    return list.map(function (ws) { return counts[ws.name] > 1 ? ws.name + ' (' + ws.wsId + ')' : ws.name; });
-  }
 
   // ---- persistence ----
   function scheduleSave() {
@@ -476,14 +484,14 @@
     var sessionWords = words.filter(function (w) { return w.session; });
     var ordered = sessionWords.concat(words.filter(function (w) { return !w.session; }));
     $('collected-head').textContent = words.length.toLocaleString() + ' already here' +
-      (sessionWords.length ? ' (' + sessionWords.length + ' added this session)' : '') + ', so no need to repeat them:';
+      (sessionWords.length ? ' (' + sessionWords.length.toLocaleString() + ' added this session)' : '') + ', so no need to repeat them:';
     var CAP = 60;
     ordered.slice(0, CAP).forEach(function (w) {
       var chip = el('span', w.session ? 'chip new' : 'chip', w.headword || w.gloss || '—');
       if (w.gloss) chip.title = w.gloss;
       chips.appendChild(chip);
     });
-    if (ordered.length > CAP) chips.appendChild(el('span', 'chip more', '+' + (ordered.length - CAP) + ' more'));
+    if (ordered.length > CAP) chips.appendChild(el('span', 'chip more-chip', '+' + (ordered.length - CAP).toLocaleString() + ' more'));
   }
 
   function renderProgress() {
@@ -573,7 +581,7 @@
       var list = state.collected[domain.code] || (state.collected[domain.code] = []);
       rows.forEach(function (r) { list.push({headword: r.word, gloss: r.gloss, session: true}); });
       delete state.drafts[domain.code];
-      fwlite.notify('Added ' + rows.length + (rows.length === 1 ? ' word' : ' words') + ' to ' + domainLabel(domain));
+      fwlite.notify('Added ' + plural(rows.length, 'word', 'words') + ' to ' + domainLabel(domain));
       goTo(state.index + 1, {skipCapture: true, focus: true});
     }).catch(function (err) {
       saveBtn.disabled = false;
@@ -600,7 +608,7 @@
       var d = state.domains[i];
       if (d.code.toLowerCase().indexOf(q) === 0 || domainName(d).toLowerCase().indexOf(q) !== -1) matches.push(i);
     }
-    if (!matches.length) box.appendChild(el('div', 'jump-empty', 'No matching domains.'));
+    if (!matches.length) box.appendChild(el('div', 'jump-empty', 'No domains match “' + query.trim() + '”.'));
     matches.forEach(function (index, n) {
       var d = state.domains[index];
       var item = el('button', 'jump-item' + (n === 0 ? ' active' : ''));
@@ -621,20 +629,12 @@
   }
 
   // ---- writing-system pickers ----
-  function fillWsSelect(select, list, value, prefix) {
-    var labels = wsLabels(list);
-    select.textContent = '';
-    list.forEach(function (ws, i) {
-      var opt = el('option', null, prefix + labels[i]);
-      opt.value = ws.wsId;
-      select.appendChild(opt);
-    });
-    select.value = value;
-  }
   // With one writing system the column head is plain text; with several it is a picker.
   function renderLangs() {
-    fillWsSelect($('word-ws'), state.vernWs, state.wordWs, 'Word in ');
-    fillWsSelect($('gloss-ws'), state.analysisWs, state.glossWs, 'Gloss in ');
+    fillWsSelect($('word-ws'), state.vernWs, state.wordWs);
+    fillWsSelect($('gloss-ws'), state.analysisWs, state.glossWs);
+    Array.from($('word-ws').options).forEach(function (o) { o.text = 'Word in ' + o.text; });
+    Array.from($('gloss-ws').options).forEach(function (o) { o.text = 'Gloss in ' + o.text; });
     $('word-ws').hidden = state.vernWs.length < 2;
     $('word-head').hidden = !$('word-ws').hidden;
     $('gloss-ws').hidden = state.analysisWs.length < 2;
@@ -646,7 +646,7 @@
     var anal = state.analysisWs.filter(function (w) { return w.wsId === state.glossWs; })[0];
     $('word-head').textContent = 'Word (' + vern.name + ')';
     $('gloss-head').textContent = 'Gloss (' + anal.name + ')';
-    applyVernFont(vern);
+    setVernFont(vern);
   }
 
   function wireControls() {
@@ -697,14 +697,14 @@
       state.domains.forEach(function (d) { state.byCode[d.code] = d; });
 
       if (!state.domains.length) {
-        showEmpty('No semantic domains', 'This project has no semantic domains, so there is no list to walk. Import the semantic-domain list into the project (for example in FieldWorks), then reopen this plugin.');
+        showEmpty('No semantic domains yet.', 'Import the semantic-domain list in FieldWorks, then reload.');
         return;
       }
       if (!state.vernWs.length || !state.analysisWs.length) {
         var parts = [];
         if (!state.vernWs.length) parts.push('a vernacular writing system to hold the words');
         if (!state.analysisWs.length) parts.push('an analysis writing system to hold the glosses');
-        showEmpty('Writing systems needed', 'Rapid Word Collection needs ' + parts.join(' and ') + '. Add it in the project settings, then reopen this plugin.');
+        showEmpty('Writing systems needed.', 'Rapid Word Collection needs ' + parts.join(' and ') + '. Add it in FieldWorks, then reload.');
         return;
       }
 

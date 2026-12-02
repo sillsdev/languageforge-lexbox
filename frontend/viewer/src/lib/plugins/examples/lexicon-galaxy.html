@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -262,7 +266,10 @@
 
 <div id="loading" class="state center-state"><div class="spinner"></div><div id="loading-text">Mapping the sky&hellip;</div></div>
 <div id="error" class="state" role="alert" hidden><div class="error-box"><p id="error-text" style="margin:0 0 10px"></p><button type="button" class="btn" id="retry">Try again</button></div></div>
-<div id="empty" class="state center-state" hidden>There are no entries yet, so the sky is empty. Add some words in FW Lite, then reload.</div>
+<div id="empty" class="state center-state" hidden>
+  <div class="title">No entries yet, so the sky is empty.</div>
+  <div>Add some in FW Lite, then reload.</div>
+</div>
 
 <main id="app" class="canvas" hidden>
   <canvas id="sky" tabindex="0" role="img"
@@ -296,8 +303,8 @@
 <script>
 (function () {
   'use strict';
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
   }
   var PAGE = 1000, CAP = 5000;
   async function loadAll(onProgress, cap) {
@@ -340,7 +347,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function fmt(n) { return n.toLocaleString(); }
-  function plural(n, one, many) { return fmt(n) + ' ' + (n === 1 ? one : many); }
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
   function fold(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function hashStr(s) {
     var h = 2166136261 >>> 0;
@@ -1105,7 +1112,7 @@
     var ul = $('results');
     ul.textContent = '';
     if (!resultList.length) {
-      ul.appendChild(el('li', 'none', 'No words match “' + $('search').value.trim() + '”'));
+      ul.appendChild(el('li', 'none', 'No words match “' + $('search').value.trim() + '”.'));
     }
     resultList.forEach(function (s, i) {
       var li = el('li');
@@ -1310,7 +1317,7 @@
       var results = await Promise.all([fwlite.getWritingSystems(), fwlite.getSemanticDomains()]);
       var wss = results[0];
       var vernText = (wss.vernacular || []).filter(function (w) { return !w.isAudio; });
-      applyVernFont(vernText[0]);
+      setVernFont(vernText[0]);
       if (vernText[0] && vernText[0].font) vernFamily = '"' + vernText[0].font.replace(/"/g, '') + '", ' + SYS;
       analysisWs = (wss.analysis || []).filter(function (w) { return !w.isAudio; }).map(function (w) { return w.wsId; });
 

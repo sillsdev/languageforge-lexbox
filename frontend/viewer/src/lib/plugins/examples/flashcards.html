@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -181,7 +185,7 @@
   @media (hover: hover) { .touch-hint { display: none; } }
 
   .summary-head { text-align: center; padding: 16px 0 8px; }
-  .big { font-size: 3rem; font-weight: 800; line-height: 1; color: var(--good); }
+  .big-num { font-size: 3rem; font-weight: 800; line-height: 1; color: var(--good); }
   .stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 20px; }
   .stats .chip { font-size: 0.85rem; padding: 4px 12px; }
   .work-list { list-style: none; margin: 0; padding: 0; }
@@ -206,7 +210,10 @@
     <p class="subtitle" id="subtitle">Learn the words in this dictionary, a few at a time.</p>
     <div id="loading" class="center-state"><div class="spinner"></div><div id="loading-text">Loading&hellip;</div></div>
     <div id="error" class="error-box" role="alert" hidden></div>
-    <div id="empty" class="center-state" hidden>There are no words with a meaning to study yet. Add some entries with a gloss, then reload.</div>
+    <div id="empty" class="center-state" hidden>
+      <div class="title">No words with a meaning yet.</div>
+      <div>Add a gloss to some entries, then reload.</div>
+    </div>
     <main id="app" hidden>
       <div class="deck-summary" id="deck-summary" aria-live="polite"></div>
       <div class="field">
@@ -268,7 +275,7 @@
   <div id="summary-view" class="view" hidden>
     <div class="summary-head">
       <h2 id="sum-title">Session done</h2>
-      <div class="big" id="sum-big"></div>
+      <div class="big-num" id="sum-big"></div>
       <div class="muted" id="sum-sub"></div>
     </div>
     <div class="stats" id="sum-stats"></div>
@@ -286,12 +293,23 @@
 <script>
 (function () {
   'use strict';
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
-  }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
   }
   var PAGE = 1000, CAP = 5000;
   async function loadAll(onProgress, cap) {
@@ -482,7 +500,7 @@
   function renderScope() {
     var opts = scopeOptions(), select = $('scope');
     select.textContent = '';
-    var allOpt = el('option', '', 'Whole dictionary (' + opts.all + ')');
+    var allOpt = el('option', '', 'Whole dictionary (' + opts.all.toLocaleString() + ')');
     allOpt.value = 'all';
     select.appendChild(allOpt);
     [['Semantic domain', opts.domains], ['Part of speech', opts.pos]].forEach(function (group) {
@@ -794,7 +812,7 @@
     var seen = sess.cleared + sess.missedOrder.filter(function (c) { return sess.queue.indexOf(c) >= 0; }).length;
     var pct = seen ? Math.round(sess.firstTry / seen * 100) : 0;
     $('sum-title').textContent = !seen ? 'Session ended' : sess.queue.length ? 'Good start' : pct >= 90 ? 'Excellent!' : pct >= 60 ? 'Nice work' : 'Good practice';
-    $('sum-big').textContent = seen ? sess.firstTry + ' / ' + seen : '';
+    $('sum-big').textContent = seen ? sess.firstTry.toLocaleString() + ' / ' + seen.toLocaleString() : '';
     $('sum-sub').textContent = seen ? 'right on the first try' : 'No cards answered.';
     var stats = $('sum-stats');
     stats.textContent = '';
@@ -916,7 +934,7 @@
       ]);
       var wss = results[0];
       var vern = wss.vernacular || [];
-      applyVernFont(vern.filter(function (w) { return !w.isAudio; })[0]);
+      setVernFont(vern.filter(function (w) { return !w.isAudio; })[0]);
       ws.vernText = vern.filter(function (w) { return !w.isAudio; }).map(function (w) { return w.wsId; });
       ws.audio = vern.filter(function (w) { return w.isAudio; }).map(function (w) { return w.wsId; });
       var analysis = (wss.analysis || []).filter(function (w) { return !w.isAudio; });
@@ -944,7 +962,7 @@
       }
 
       var langSelect = $('lang');
-      analysis.forEach(function (w) { var o = el('option', '', w.name || w.wsId); o.value = w.wsId; langSelect.appendChild(o); });
+      fillWsSelect(langSelect, analysis);
       show('lang-field', analysis.length > 1);
       show('loading', false);
       if (!ws.analysis.length || !entries.some(function (e) { return ws.analysis.some(function (l) { return buildCard(e, 'all', l); }); })) {

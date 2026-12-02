@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -288,6 +292,21 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fwlite = window.fwlite;
   var PROGRESS_KEY = 'wordlist-progress-v1';
@@ -346,7 +365,7 @@
     stats: {days: {}, bestSession: 0, lifetime: 0},
   };
 
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
   function errText(err) { return err && err.message ? err.message : String(err); }
   function writeOutcome(err) {
     var code = err && err.code;
@@ -357,21 +376,17 @@
     declined: 'Not saved, because the change wasn’t approved.',
     conflict: 'Not saved, because someone changed this entry at the same time. Try again.'
   };
-  function show(id, visible) { el(id).hidden = !visible; }
+  function show(id, visible) { $(id).hidden = !visible; }
 
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   function showError(message) {
     show('loading', false);
     show('app', false);
     show('error', true);
-    el('error').textContent = message;
+    $('error').textContent = message;
   }
 
   // Names that occur more than once (e.g. "Sena" for both the orthography and IPA) get their wsId.
@@ -406,7 +421,7 @@
           wsIds.forEach(function (wsId) { markCollected(sense.gloss && sense.gloss[wsId], headword); });
         });
       });
-      el('loading-text').textContent = 'Checked ' + Math.min(offset + PAGE, total).toLocaleString() + ' of ' + total.toLocaleString() + ' entries…';
+      $('loading-text').textContent = 'Checked ' + Math.min(offset + PAGE, total).toLocaleString() + ' of ' + total.toLocaleString() + ' entries…';
     }
   }
   function markCollected(text, headword) {
@@ -427,18 +442,12 @@
 
   // --- Setup -------------------------------------------------------------------
   function populateSetup() {
-    var select = el('analysis-select');
-    select.textContent = '';
-    state.analWs.forEach(function (ws) {
-      var option = document.createElement('option');
-      option.value = ws.wsId;
-      option.textContent = wsLabel(ws, state.analWs);
-      select.appendChild(option);
-    });
+    var select = $('analysis-select');
+    fillWsSelect(select, state.analWs);
     show('analysis-field', state.analWs.length > 1);
-    el('list-select').addEventListener('change', syncCustom);
+    $('list-select').addEventListener('change', syncCustom);
   }
-  function syncCustom() { show('custom-field', el('list-select').value === 'custom'); }
+  function syncCustom() { show('custom-field', $('list-select').value === 'custom'); }
 
   function listItemsFor(listId, customText) {
     if (listId === 'swadesh207') return SWADESH_207.slice();
@@ -451,9 +460,9 @@
 
   function buildVernacularFields() {
     var first = state.vernWs[0];
-    el('vern-input-0').dataset.ws = first.wsId;
-    el('vern-label-0').textContent = 'Word in ' + wsLabel(first, state.vernWs);
-    var host = el('more-ws-fields');
+    $('vern-input-0').dataset.ws = first.wsId;
+    $('vern-label-0').textContent = 'Word in ' + wsLabel(first, state.vernWs);
+    var host = $('more-ws-fields');
     host.textContent = '';
     state.vernWs.slice(1).forEach(function (ws, i) {
       var field = document.createElement('div');
@@ -481,22 +490,22 @@
 
   function startList(opts) {
     if (!opts || !opts.resume) {
-      var items = listItemsFor(el('list-select').value, el('custom-input').value);
+      var items = listItemsFor($('list-select').value, $('custom-input').value);
       if (!items.length) {
-        el('custom-input').focus();
+        $('custom-input').focus();
         fwlite.notify('That list is empty. Paste at least one meaning.');
         return;
       }
-      state.listId = el('list-select').value;
+      state.listId = $('list-select').value;
       state.items = items;
       state.statuses = items.map(function () { return 'pending'; });
       state.index = 0;
       state.trail = [];
-      state.analysisWs = el('analysis-select').value || state.analWs[0].wsId;
+      state.analysisWs = $('analysis-select').value || state.analWs[0].wsId;
     }
     var anal = state.analWs.filter(function (ws) { return ws.wsId === state.analysisWs; })[0] || state.analWs[0];
     state.analysisWs = anal.wsId;
-    el('gloss-label').textContent = 'Gloss in ' + wsLabel(anal, state.analWs);
+    $('gloss-label').textContent = 'Gloss in ' + wsLabel(anal, state.analWs);
 
     showView('flow-view');
     renderStats();
@@ -517,12 +526,12 @@
   function currentMeaning() { return state.items[state.index]; }
 
   function renderStats() {
-    el('stat-session').textContent = String(state.session);
-    el('stat-streak').textContent = String(computeStreak(state.stats.days));
+    $('stat-session').textContent = String(state.session);
+    $('stat-streak').textContent = String(computeStreak(state.stats.days));
   }
 
   function setFormNote(message, kind) {
-    var note = el('form-note');
+    var note = $('form-note');
     note.textContent = '';
     if (!message) return;
     var div = document.createElement('div');
@@ -533,8 +542,8 @@
   }
 
   function updateCollectedBadge() {
-    var key = el('gloss-input').value.trim().toLowerCase();
-    var badge = el('collected-badge');
+    var key = $('gloss-input').value.trim().toLowerCase();
+    var badge = $('collected-badge');
     if (!key || !state.collected.has(key)) { badge.hidden = true; return; }
     var headword = state.collected.get(key);
     badge.textContent = '✓ Already in the dictionary' + (headword ? ': ' : '');
@@ -549,21 +558,21 @@
 
   function renderItem() {
     var meaning = currentMeaning();
-    el('prompt-word').textContent = meaning == null ? '' : meaning;
-    el('position').textContent = 'Meaning ' + (state.index + 1) + ' of ' + total();
+    $('prompt-word').textContent = meaning == null ? '' : meaning;
+    $('position').textContent = 'Meaning ' + (state.index + 1) + ' of ' + total();
     var resolved = countStatus('done') + countStatus('skipped');
-    el('progress-fill').style.width = (total() ? (resolved / total() * 100) : 0) + '%';
-    el('progress').setAttribute('aria-valuenow', String(resolved));
-    el('progress').setAttribute('aria-valuemax', String(total()));
-    el('gloss-input').value = meaning || '';
+    $('progress-fill').style.width = (total() ? (resolved / total() * 100) : 0) + '%';
+    $('progress').setAttribute('aria-valuenow', String(resolved));
+    $('progress').setAttribute('aria-valuemax', String(total()));
+    $('gloss-input').value = meaning || '';
     vernInputs().forEach(function (input) { input.value = ''; });
     updateCollectedBadge();
-    el('prev-btn').disabled = state.index === 0 || state.busy;
-    el('vern-input-0').focus({preventScroll: true});
+    $('prev-btn').disabled = state.index === 0 || state.busy;
+    $('vern-input-0').focus({preventScroll: true});
   }
 
   function renderTrail() {
-    var list = el('trail-list');
+    var list = $('trail-list');
     list.textContent = '';
     show('trail', state.trail.length > 0);
     state.trail.forEach(function (entry, idx) {
@@ -583,13 +592,13 @@
 
   function setBusy(busy) {
     state.busy = busy;
-    el('add-btn').disabled = busy;
-    el('skip-btn').disabled = busy;
-    el('prev-btn').disabled = busy || state.index === 0;
+    $('add-btn').disabled = busy;
+    $('skip-btn').disabled = busy;
+    $('prev-btn').disabled = busy || state.index === 0;
   }
 
   function advance() {
-    var card = el('prompt-card');
+    var card = $('prompt-card');
     card.classList.add('leaving');
     setTimeout(function () {
       card.classList.remove('leaving');
@@ -616,12 +625,12 @@
   }
 
   function celebrate() {
-    var plus = el('plus-one');
+    var plus = $('plus-one');
     plus.classList.remove('fire');
     void plus.offsetWidth;
     plus.classList.add('fire');
     if (state.session % 5 === 0) {
-      var chip = el('session-chip');
+      var chip = $('session-chip');
       chip.classList.remove('combo');
       void chip.offsetWidth;
       chip.classList.add('combo');
@@ -648,17 +657,17 @@
     var meaning = currentMeaning();
     if (meaning == null) return;
 
-    var gloss = el('gloss-input').value.trim();
+    var gloss = $('gloss-input').value.trim();
     var words = vernInputs().map(function (input) { return {ws: input.dataset.ws, value: input.value.trim()}; });
     var primary = words.filter(function (w) { return w.value; })[0];
     if (!primary) {
       setFormNote('Type the word first.', 'warn');
-      el('vern-input-0').focus();
+      $('vern-input-0').focus();
       return;
     }
     if (!gloss) {
       setFormNote('Add a gloss (the meaning).', 'warn');
-      el('gloss-input').focus();
+      $('gloss-input').focus();
       return;
     }
 
@@ -694,11 +703,11 @@
     showView('done-view');
     var added = countStatus('done');
     var skipped = countStatus('skipped');
-    el('done-added').textContent = String(added);
-    el('done-skipped').textContent = String(skipped);
-    el('done-streak').textContent = String(computeStreak(state.stats.days));
-    el('done-message').textContent = added > 0
-      ? 'You recorded ' + added + (added === 1 ? ' word' : ' words') + ' from this list.'
+    $('done-added').textContent = String(added);
+    $('done-skipped').textContent = String(skipped);
+    $('done-streak').textContent = String(computeStreak(state.stats.days));
+    $('done-message').textContent = added > 0
+      ? 'You recorded ' + plural(added, 'word', 'words') + ' from this list.'
       : 'You reached the end of the list.';
     show('review-btn', skipped > 0);
     saveProgress();
@@ -717,22 +726,22 @@
 
   function backToSetup() {
     showView('setup-view');
-    el('list-select').value = state.listId;
+    $('list-select').value = state.listId;
     syncCustom();
   }
 
   function wireEvents() {
-    el('start-btn').addEventListener('click', function () { startList({resume: false}); });
-    el('startover-btn').addEventListener('click', backToSetup);
-    el('change-list-btn').addEventListener('click', backToSetup);
-    el('review-btn').addEventListener('click', reviewSkipped);
-    el('skip-btn').addEventListener('click', handleSkip);
-    el('prev-btn').addEventListener('click', goPrevious);
-    el('flow-form').addEventListener('submit', function (event) {
+    $('start-btn').addEventListener('click', function () { startList({resume: false}); });
+    $('startover-btn').addEventListener('click', backToSetup);
+    $('change-list-btn').addEventListener('click', backToSetup);
+    $('review-btn').addEventListener('click', reviewSkipped);
+    $('skip-btn').addEventListener('click', handleSkip);
+    $('prev-btn').addEventListener('click', goPrevious);
+    $('flow-form').addEventListener('submit', function (event) {
       event.preventDefault();
       handleAdd();
     });
-    el('gloss-input').addEventListener('input', updateCollectedBadge);
+    $('gloss-input').addEventListener('input', updateCollectedBadge);
   }
 
   function restoreProgress(saved) {
@@ -761,11 +770,11 @@
         showError('Wordlist needs a vernacular writing system (the language you are documenting) and an analysis writing system (for the meanings). Add the missing one in the project settings, then reopen this plugin.');
         return;
       }
-      applyVernFont(state.vernWs[0]);
+      setVernFont(state.vernWs[0]);
       wireEvents();
       populateSetup();
       buildVernacularFields();
-      el('loading-text').textContent = 'Checking what is already in the dictionary…';
+      $('loading-text').textContent = 'Checking what is already in the dictionary…';
       await loadCollected();
       show('loading', false);
       show('app', true);

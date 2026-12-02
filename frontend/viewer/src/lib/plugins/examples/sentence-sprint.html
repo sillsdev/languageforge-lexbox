@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -252,6 +256,21 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fwlite = window.fwlite;
   var STATS_KEY = 'sentence-sprint-stats-v1';
@@ -281,8 +300,8 @@
     stats: {days: {}, bestSession: 0, lifetime: 0},
   };
 
-  function el(id) { return document.getElementById(id); }
-  function show(id, visible) { el(id).hidden = !visible; }
+  function $(id) { return document.getElementById(id); }
+  function show(id, visible) { $(id).hidden = !visible; }
   function errText(err) { return err && err.message ? err.message : String(err); }
   function writeOutcome(err) {
     var code = err && err.code;
@@ -299,15 +318,11 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   function showError(message) {
     show('loading', false);
     show('app', false);
     show('error', true);
-    el('error').textContent = message;
+    $('error').textContent = message;
   }
 
   function uuid() {
@@ -414,18 +429,18 @@
     }).catch(function () { /* the count is decorative */ });
   }
   function renderRemaining() {
-    el('remaining').textContent = state.remaining == null ? ''
+    $('remaining').textContent = state.remaining == null ? ''
       : 'about ' + state.remaining.toLocaleString() + (state.remaining === 1 ? ' entry' : ' entries') + ' to go';
   }
 
   function renderStats() {
-    el('stat-streak').textContent = String(computeStreak(state.stats.days));
-    el('stat-session').textContent = String(state.session);
-    el('stat-lifetime').textContent = String(state.stats.lifetime);
+    $('stat-streak').textContent = String(computeStreak(state.stats.days));
+    $('stat-session').textContent = String(state.session);
+    $('stat-lifetime').textContent = String(state.stats.lifetime);
   }
 
   function setFormNote(message, kind) {
-    var note = el('form-note');
+    var note = $('form-note');
     note.textContent = '';
     if (!message) return;
     var div = document.createElement('div');
@@ -440,11 +455,11 @@
   function renderTarget() {
     var item = currentItem();
     if (!item) return;
-    el('headword').textContent = item.headword;
-    el('gloss').textContent = item.gloss;
-    el('pos').textContent = item.pos;
-    el('sense-tag').textContent = item.senseTotal > 1 ? 'Sense ' + item.senseNumber + ' of ' + item.senseTotal : 'Sense';
-    var chips = el('domain-chips');
+    $('headword').textContent = item.headword;
+    $('gloss').textContent = item.gloss;
+    $('pos').textContent = item.pos;
+    $('sense-tag').textContent = item.senseTotal > 1 ? 'Sense ' + item.senseNumber + ' of ' + item.senseTotal : 'Sense';
+    var chips = $('domain-chips');
     chips.textContent = '';
     item.domains.forEach(function (label) {
       var chip = document.createElement('span');
@@ -452,23 +467,23 @@
       chip.textContent = label;
       chips.appendChild(chip);
     });
-    el('sentence-input').value = '';
-    el('translation-input').value = '';
-    el('sentence-input').focus({preventScroll: true});
+    $('sentence-input').value = '';
+    $('translation-input').value = '';
+    $('sentence-input').focus({preventScroll: true});
   }
 
   function showDone() {
     showView('done-view');
-    el('done-session').textContent = String(state.session);
-    el('done-best').textContent = String(state.stats.bestSession);
-    el('done-streak').textContent = String(computeStreak(state.stats.days));
-    el('done-title').textContent = state.skipped ? 'End of the list' : 'All caught up';
+    $('done-session').textContent = String(state.session);
+    $('done-best').textContent = String(state.stats.bestSession);
+    $('done-streak').textContent = String(computeStreak(state.stats.days));
+    $('done-title').textContent = state.skipped ? 'End of the list' : 'All caught up';
     var scope = state.domainCode ? 'in this domain' : 'in this project';
     if (state.skipped) {
-      el('done-message').textContent = 'You skipped ' + state.skipped + (state.skipped === 1 ? ' sense' : ' senses') +
+      $('done-message').textContent = 'You skipped ' + plural(state.skipped, 'sense', 'senses') +
         '. Check again to go back to them.';
     } else {
-      el('done-message').textContent = state.session > 0
+      $('done-message').textContent = state.session > 0
         ? 'Every sense ' + scope + ' now has an example sentence. Well done.'
         : 'No senses ' + scope + ' are missing an example sentence.';
     }
@@ -480,7 +495,7 @@
       state.remaining--;
       renderRemaining();
     }
-    var card = el('target-card');
+    var card = $('target-card');
     card.classList.add('leaving');
     setTimeout(function () {
       card.classList.remove('leaving');
@@ -506,7 +521,7 @@
     fwlite.storage.set(STATS_KEY, state.stats).catch(function () { /* best-effort */ });
     renderStats();
     if (state.session % 5 === 0) {
-      var chip = el('session-chip');
+      var chip = $('session-chip');
       chip.classList.remove('combo');
       void chip.offsetWidth;
       chip.classList.add('combo');
@@ -515,18 +530,18 @@
 
   function setBusy(busy) {
     state.busy = busy;
-    el('submit-btn').disabled = busy;
-    el('skip-btn').disabled = busy;
+    $('submit-btn').disabled = busy;
+    $('skip-btn').disabled = busy;
   }
 
   async function handleSubmit() {
     var item = currentItem();
     if (!item || state.busy) return;
-    var sentence = el('sentence-input').value.trim();
-    var translation = el('translation-input').value.trim();
+    var sentence = $('sentence-input').value.trim();
+    var translation = $('translation-input').value.trim();
     if (!sentence) {
       setFormNote('Write a sentence first.', 'warn');
-      el('sentence-input').focus();
+      $('sentence-input').focus();
       return;
     }
     setBusy(true);
@@ -570,20 +585,10 @@
     }
   }
 
-  function fillWsSelect(select, systems) {
-    select.textContent = '';
-    systems.forEach(function (ws) {
-      var option = document.createElement('option');
-      option.value = ws.wsId;
-      option.textContent = wsLabel(ws, systems);
-      select.appendChild(option);
-    });
-  }
-
   function populateSetup() {
-    fillWsSelect(el('vern-select'), state.vernWs);
-    fillWsSelect(el('anal-select'), state.analWs);
-    var domainSelect = el('domain-select');
+    fillWsSelect($('vern-select'), state.vernWs);
+    fillWsSelect($('anal-select'), state.analWs);
+    var domainSelect = $('domain-select');
     domainSelect.textContent = '';
     var all = document.createElement('option');
     all.value = '';
@@ -601,12 +606,12 @@
 
   function applySavedSettings(saved) {
     if (!saved || typeof saved !== 'object') return;
-    if (wsById(state.vernWs, saved.sentenceWs)) el('vern-select').value = saved.sentenceWs;
-    if (wsById(state.analWs, saved.translationWs)) el('anal-select').value = saved.translationWs;
+    if (wsById(state.vernWs, saved.sentenceWs)) $('vern-select').value = saved.sentenceWs;
+    if (wsById(state.analWs, saved.translationWs)) $('anal-select').value = saved.translationWs;
     if (saved.domainCode && state.domains.some(function (d) { return d.code === saved.domainCode; })) {
-      el('domain-select').value = saved.domainCode;
+      $('domain-select').value = saved.domainCode;
     }
-    if (typeof saved.contentOnly === 'boolean') el('content-only').checked = saved.contentOnly;
+    if (typeof saved.contentOnly === 'boolean') $('content-only').checked = saved.contentOnly;
   }
 
   function showView(name) {
@@ -614,19 +619,19 @@
   }
 
   function startSprint() {
-    state.sentenceWs = el('vern-select').value;
-    state.translationWs = el('anal-select').value;
-    state.domainCode = el('domain-select').value;
-    state.contentOnly = el('content-only').checked;
+    state.sentenceWs = $('vern-select').value;
+    state.translationWs = $('anal-select').value;
+    state.domainCode = $('domain-select').value;
+    state.contentOnly = $('content-only').checked;
     fwlite.storage.set(SETTINGS_KEY, {
       sentenceWs: state.sentenceWs, translationWs: state.translationWs,
       domainCode: state.domainCode, contentOnly: state.contentOnly,
     }).catch(function () { /* best-effort */ });
 
     var vern = wsById(state.vernWs, state.sentenceWs);
-    applyVernFont(vern);
-    el('sentence-label').textContent = 'Example sentence in ' + wsLabel(vern, state.vernWs);
-    el('translation-label').textContent = 'Translation in ' + wsLabel(wsById(state.analWs, state.translationWs), state.analWs) + ' (optional)';
+    setVernFont(vern);
+    $('sentence-label').textContent = 'Example sentence in ' + wsLabel(vern, state.vernWs);
+    $('translation-label').textContent = 'Translation in ' + wsLabel(wsById(state.analWs, state.translationWs), state.analWs) + ' (optional)';
 
     state.queue = [];
     state.seen = {};
@@ -652,20 +657,20 @@
   }
 
   function wireEvents() {
-    el('start-btn').addEventListener('click', startSprint);
-    el('rescan-btn').addEventListener('click', startSprint);
-    el('settings-btn').addEventListener('click', function () { showView('setup-view'); });
-    el('sprint-form').addEventListener('submit', function (event) {
+    $('start-btn').addEventListener('click', startSprint);
+    $('rescan-btn').addEventListener('click', startSprint);
+    $('settings-btn').addEventListener('click', function () { showView('setup-view'); });
+    $('sprint-form').addEventListener('submit', function (event) {
       event.preventDefault();
       handleSubmit();
     });
-    el('skip-btn').addEventListener('click', function () {
+    $('skip-btn').addEventListener('click', function () {
       if (state.busy || !currentItem()) return;
       state.skipped++;
       setFormNote('');
       advance();
     });
-    el('sentence-input').addEventListener('keydown', function (event) {
+    $('sentence-input').addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
         handleSubmit();

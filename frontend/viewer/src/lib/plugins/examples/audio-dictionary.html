@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -149,7 +153,6 @@
   .search { width: 100%; max-width: 520px; margin-bottom: 12px; }
   .count-note { font-size: 0.85rem; color: var(--text-muted); margin: 0 2px 10px; }
   .hint { font-size: 0.85rem; color: var(--text-muted); }
-  .big-emoji { font-size: 2.4rem; margin-bottom: 12px; }
 
   .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
   .row {
@@ -164,7 +167,6 @@
   .row-prog { height: 4px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin-top: 6px; display: none; }
   .row.playing .row-prog { display: block; }
   .row-prog-fill { height: 100%; width: 0; background: var(--accent); }
-  .more-wrap { text-align: center; margin-top: 12px; }
 
   .play-btn, .big-play {
     flex: 0 0 auto; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-fg);
@@ -212,10 +214,9 @@
   </div>
 
   <div id="empty" class="center-state" hidden>
-    <div class="big-emoji">&#128266;</div>
-    <p><strong>This project has no audio writing system.</strong></p>
-    <p class="hint">Pronunciation recordings are stored in an audio writing system (one marked as audio-only).
-    Add one in the project's writing systems, record a pronunciation on an entry, then reload.</p>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+    <div class="title">No audio writing system yet.</div>
+    <div>Recordings are stored in an audio writing system. Add one in FieldWorks, record a pronunciation on an entry, then reload.</div>
   </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
@@ -258,20 +259,24 @@
       <input type="search" class="search" id="search" placeholder="Search headword or meaning&hellip;" autocomplete="off" aria-label="Search recordings">
       <p class="count-note" id="listen-count"></p>
       <div id="listen-list" class="rows"></div>
-      <div class="more-wrap" id="listen-more-wrap" hidden><button class="btn" id="listen-more" type="button"></button></div>
+      <div class="more" id="listen-more-wrap" hidden><button class="btn" id="listen-more" type="button"></button></div>
       <div id="listen-empty" class="center-state" hidden>
-        <div class="big-emoji">&#127908;</div>
-        <p><strong>No recordings yet.</strong></p>
-        <p class="hint">No entry has audio in this writing system. The <em>Missing</em> tab lists entries to record in the app.</p>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>
+        <div class="title">No recordings yet.</div>
+        <div>Record some in FW Lite, then reload.</div>
+        <button class="btn" id="listen-to-missing" type="button">See what&rsquo;s missing</button>
       </div>
-      <div id="listen-no-match" class="center-state" hidden>No entries match your search.</div>
+      <div id="listen-no-match" class="center-state" hidden>
+        <div class="title" id="listen-no-match-text"></div>
+        <button class="btn" id="listen-clear" type="button">Clear search</button>
+      </div>
     </section>
 
     <section id="view-practice" aria-labelledby="tab-practice" hidden>
       <div id="practice-empty" class="center-state" hidden>
-        <div class="big-emoji">&#127911;</div>
-        <p><strong>Nothing to practice yet.</strong></p>
-        <p class="hint">Once entries have recordings, listening practice appears here.</p>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+        <div class="title">No recordings to practice yet.</div>
+        <div>Record some in FW Lite, then reload.</div>
       </div>
       <div id="practice-card" class="practice-card card" hidden>
         <div class="practice-pos" id="practice-pos"></div>
@@ -298,11 +303,11 @@
       <p class="hint" style="margin:0 2px 12px;">This plugin can't record audio. <strong>Record in app</strong> opens the
       entry in the editor, where you can add a pronunciation.</p>
       <div id="missing-list" class="rows"></div>
-      <div class="more-wrap" id="missing-more-wrap" hidden><button class="btn" id="missing-more" type="button"></button></div>
+      <div class="more" id="missing-more-wrap" hidden><button class="btn" id="missing-more" type="button"></button></div>
       <div id="missing-empty" class="center-state" hidden>
-        <div class="big-emoji">&#127881;</div>
-        <p><strong>Every entry has a recording.</strong></p>
-        <p class="hint">Nothing is missing audio in this writing system.</p>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        <div class="title">Every entry has a recording.</div>
+        <div>Nothing is missing audio in this writing system.</div>
       </div>
     </section>
   </main>
@@ -313,6 +318,22 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fw = window.fwlite;
   var STORAGE_KEY = 'audio-dictionary-v1';
@@ -380,19 +401,16 @@
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
   function openEntry(id, mode) {
     return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
       fwlite.notify('Couldn’t open that entry. It may have been deleted.');
     });
   }
-  function show(id, on) { el(id).hidden = !on; }
+  function show(id, on) { $(id).hidden = !on; }
   function showError(message) {
     show('loading', false);
-    var box = el('error');
+    var box = $('error');
     box.hidden = false;
     box.textContent = message;
   }
@@ -454,7 +472,7 @@
   }
   function loadAllEntries() {
     return loadAll(function (loaded, target) {
-      el('scan-text').textContent = 'Loaded ' + loaded.toLocaleString() + ' of ' + target.toLocaleString() + ' entries';
+      $('scan-text').textContent = 'Loaded ' + loaded.toLocaleString() + ' of ' + target.toLocaleString() + ' entries';
     }).then(function (result) {
       state.capped = result.capped;
       return result.entries;
@@ -487,16 +505,16 @@
   function renderCoverage() {
     var cov = coverageFor(state.selectedWs);
     var pct = cov.total ? Math.round((cov.have / cov.total) * 100) : 0;
-    el('ring-pct').textContent = (cov.have && pct === 0 ? '<1' : pct) + '%';
-    el('ring-fill').setAttribute('stroke-dashoffset', String(RING_CIRC * (1 - (cov.have && pct === 0 ? 1 : pct) / 100)));
-    el('coverage-headline').textContent = cov.have.toLocaleString() + ' of ' + cov.total.toLocaleString() + ' entries have a recording';
+    $('ring-pct').textContent = (cov.have && pct === 0 ? '<1' : pct) + '%';
+    $('ring-fill').setAttribute('stroke-dashoffset', String(RING_CIRC * (1 - (cov.have && pct === 0 ? 1 : pct) / 100)));
+    $('coverage-headline').textContent = cov.have.toLocaleString() + ' of ' + cov.total.toLocaleString() + ' entries have a recording';
     var missing = cov.total - cov.have;
     var sub = cov.total ? (missing ? missing.toLocaleString() + ' still need one' : 'Every entry is recorded') : 'No entries in this project';
     if (state.capped) sub += ' · checked the first ' + CAP.toLocaleString() + ' entries';
-    el('coverage-sub').textContent = sub;
+    $('coverage-sub').textContent = sub;
 
     // Per-ws bars only when more than one audio ws.
-    var barsBox = el('ws-bars');
+    var barsBox = $('ws-bars');
     if (state.audioWsList.length > 1) {
       barsBox.hidden = false;
       barsBox.innerHTML = '';
@@ -510,7 +528,7 @@
         var nm = document.createElement('span');
         nm.textContent = w.name;
         var val = document.createElement('span');
-        val.textContent = c.have + '/' + c.total + ' (' + p + '%)';
+        val.textContent = c.have.toLocaleString() + '/' + c.total.toLocaleString() + ' (' + p + '%)';
         head.appendChild(nm); head.appendChild(val);
         var bar = document.createElement('div');
         bar.className = 'meter';
@@ -599,27 +617,31 @@
   }
 
   function renderListen() {
-    var q = el('search').value.trim().toLowerCase();
-    var list = el('listen-list');
+    var q = $('search').value.trim().toLowerCase();
+    var list = $('listen-list');
     list.innerHTML = '';
 
     show('listen-more-wrap', false);
     if (state.withAudio.length === 0) {
       show('listen-empty', true);
       show('listen-no-match', false);
-      el('listen-count').textContent = '';
-      el('search').hidden = true;
+      $('listen-count').textContent = '';
+      $('search').hidden = true;
       return;
     }
-    el('search').hidden = false;
+    $('search').hidden = false;
     show('listen-empty', false);
 
     var items = q ? state.withAudio.filter(function (it) { return it.search.indexOf(q) !== -1; }) : state.withAudio;
-    el('listen-count').textContent = q
-      ? items.length + ' of ' + state.withAudio.length + ' recordings match'
-      : state.withAudio.length + ' entr' + (state.withAudio.length === 1 ? 'y' : 'ies') + ' with a recording';
+    $('listen-count').textContent = q
+      ? items.length.toLocaleString() + ' of ' + state.withAudio.length.toLocaleString() + ' recordings match'
+      : plural(state.withAudio.length, 'entry', 'entries') + ' with a recording';
 
-    if (items.length === 0) { show('listen-no-match', true); return; }
+    if (items.length === 0) {
+      $('listen-no-match-text').textContent = 'No recordings match “' + $('search').value.trim() + '”.';
+      show('listen-no-match', true);
+      return;
+    }
     show('listen-no-match', false);
 
     var frag = document.createDocumentFragment();
@@ -631,21 +653,21 @@
   function setMore(kind, total, shown) {
     var left = total - shown;
     show(kind + '-more-wrap', left > 0);
-    if (left > 0) el(kind + '-more').textContent = 'Show ' + Math.min(left, ROWS_STEP) + ' more (' + left.toLocaleString() + ' left)';
+    if (left > 0) $(kind + '-more').textContent = moreLabel(left, ROWS_STEP);
   }
 
   function renderMissing() {
-    var list = el('missing-list');
+    var list = $('missing-list');
     list.innerHTML = '';
     show('missing-more-wrap', false);
     if (state.withoutAudio.length === 0) {
       show('missing-empty', true);
-      el('missing-count').textContent = '';
+      $('missing-count').textContent = '';
       return;
     }
     show('missing-empty', false);
-    el('missing-count').textContent =
-      state.withoutAudio.length + ' entr' + (state.withoutAudio.length === 1 ? 'y' : 'ies') + ' without a recording';
+    $('missing-count').textContent =
+      plural(state.withoutAudio.length, 'entry', 'entries') + ' without a recording';
 
     var canEdit = !fw.capabilities || !fw.capabilities.openEntryModes || fw.capabilities.openEntryModes.indexOf('edit') !== -1;
     var frag = document.createDocumentFragment();
@@ -680,7 +702,7 @@
 
   // ---- practice ----
   function setBigPlayIcon(kind) {
-    var b = el('big-play');
+    var b = $('big-play');
     if (!b) return;
     if (kind === 'loading') { b.innerHTML = ''; var s = document.createElement('span'); s.className = 'spin'; b.appendChild(s); }
     else if (kind === 'playing') { b.textContent = '⏸'; }
@@ -697,33 +719,33 @@
     show('practice-card', true);
     if (state.practiceIndex >= state.withAudio.length) state.practiceIndex = 0;
     var item = state.withAudio[state.practiceIndex];
-    el('practice-pos').textContent = 'Card ' + (state.practiceIndex + 1) + ' of ' + state.withAudio.length;
-    el('answer-head').textContent = item.headword;
-    el('answer-gloss').textContent = item.gloss || 'No meaning recorded';
-    el('practice-prog-fill').style.width = '0';
-    el('practice-fail').textContent = '';
+    $('practice-pos').textContent = 'Card ' + (state.practiceIndex + 1) + ' of ' + state.withAudio.length;
+    $('answer-head').textContent = item.headword;
+    $('answer-gloss').textContent = item.gloss || 'No meaning recorded';
+    $('practice-prog-fill').style.width = '0';
+    $('practice-fail').textContent = '';
     setReveal(state.practiceRevealed);
   }
 
   function setReveal(on) {
     state.practiceRevealed = on;
-    var box = el('practice-answer');
+    var box = $('practice-answer');
     box.classList.toggle('concealed', !on);
-    el('reveal-hint').style.display = on ? 'none' : 'block';
-    el('btn-reveal').textContent = on ? 'Hide' : 'Reveal';
+    $('reveal-hint').style.display = on ? 'none' : 'block';
+    $('btn-reveal').textContent = on ? 'Hide' : 'Reveal';
   }
 
   function practicePlay() {
     if (state.withAudio.length === 0) return;
     var item = state.withAudio[state.practiceIndex];
-    el('practice-fail').textContent = '';
+    $('practice-fail').textContent = '';
     setBigPlayIcon('loading');
-    playRef(item.entry.id, item.ref, el('practice-prog-fill')).then(function (ok) {
+    playRef(item.entry.id, item.ref, $('practice-prog-fill')).then(function (ok) {
       setBigPlayIcon(ok ? 'playing' : 'idle');
-      if (!ok) el('practice-fail').textContent = "Couldn't load the recording (offline?).";
+      if (!ok) $('practice-fail').textContent = "Couldn't load the recording (offline?).";
     }).catch(function () {
       setBigPlayIcon('idle');
-      el('practice-fail').textContent = "Couldn't play the recording.";
+      $('practice-fail').textContent = "Couldn't play the recording.";
     });
   }
 
@@ -743,7 +765,7 @@
     state.activeTab = tab;
     savePrefs();
     ['listen', 'practice', 'missing'].forEach(function (t) {
-      el('tab-' + t).setAttribute('aria-pressed', String(t === tab));
+      $('tab-' + t).setAttribute('aria-pressed', String(t === tab));
       show('view-' + t, t === tab);
     });
     if (tab === 'listen') renderListen();
@@ -764,7 +786,7 @@
   }
 
   function refresh() {
-    var btn = el('refresh-btn');
+    var btn = $('refresh-btn');
     btn.disabled = true;
     btn.textContent = 'Refreshing…';
     stopPlayback();
@@ -784,19 +806,21 @@
 
   // ---- init ----
   function wireEvents() {
-    el('tab-listen').addEventListener('click', function () { setTab('listen'); });
-    el('tab-practice').addEventListener('click', function () { setTab('practice'); if (state.withAudio.length) practicePlay(); });
-    el('tab-missing').addEventListener('click', function () { setTab('missing'); });
-    el('search').addEventListener('input', function () { state.listenShown = ROWS_STEP; renderListen(); });
-    el('listen-more').addEventListener('click', function () { state.listenShown += ROWS_STEP; renderListen(); });
-    el('missing-more').addEventListener('click', function () { state.missingShown += ROWS_STEP; renderMissing(); });
-    el('refresh-btn').addEventListener('click', refresh);
-    el('big-play').addEventListener('click', function () {
+    $('tab-listen').addEventListener('click', function () { setTab('listen'); });
+    $('tab-practice').addEventListener('click', function () { setTab('practice'); if (state.withAudio.length) practicePlay(); });
+    $('tab-missing').addEventListener('click', function () { setTab('missing'); });
+    $('search').addEventListener('input', function () { state.listenShown = ROWS_STEP; renderListen(); });
+    $('listen-clear').addEventListener('click', function () { $('search').value = ''; state.listenShown = ROWS_STEP; renderListen(); $('search').focus(); });
+    $('listen-to-missing').addEventListener('click', function () { setTab('missing'); });
+    $('listen-more').addEventListener('click', function () { state.listenShown += ROWS_STEP; renderListen(); });
+    $('missing-more').addEventListener('click', function () { state.missingShown += ROWS_STEP; renderMissing(); });
+    $('refresh-btn').addEventListener('click', refresh);
+    $('big-play').addEventListener('click', function () {
       if (pb.id && !audioEl.paused) { stopPlayback(); setBigPlayIcon('idle'); }
       else practicePlay();
     });
-    el('btn-reveal').addEventListener('click', function () { setReveal(!state.practiceRevealed); });
-    el('btn-next').addEventListener('click', practiceNext);
+    $('btn-reveal').addEventListener('click', function () { setReveal(!state.practiceRevealed); });
+    $('btn-next').addEventListener('click', practiceNext);
 
     document.addEventListener('keydown', function (event) {
       if (state.activeTab !== 'practice') return;
@@ -828,7 +852,7 @@
         state.audioWsList.push({ wsId: w.wsId, name: w.name || w.wsId, font: w.font || '' });
       });
 
-      applyVernFont((wsData.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
+      setVernFont((wsData.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
 
       if (state.audioWsList.length === 0) {
         show('loading', false);
@@ -845,20 +869,14 @@
         state.entries = entries;
 
         show('loading', false);
-        el('subtitle').textContent = 'Pronunciation recordings in ' + context.project.projectName;
+        $('subtitle').textContent = 'Pronunciation recordings in ' + context.project.projectName;
         show('app', true);
 
         // Writing-system selector (only when several audio ws).
         if (state.audioWsList.length > 1) {
           show('ws-select-wrap', true);
-          var sel = el('ws-select');
-          state.audioWsList.forEach(function (w) {
-            var opt = document.createElement('option');
-            opt.value = w.wsId;
-            opt.textContent = w.name;
-            if (w.wsId === state.selectedWs) opt.selected = true;
-            sel.appendChild(opt);
-          });
+          var sel = $('ws-select');
+          fillWsSelect(sel, state.audioWsList, state.selectedWs);
           sel.addEventListener('change', function () { onSelectWs(sel.value); });
         }
 

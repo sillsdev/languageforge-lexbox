@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -160,7 +164,6 @@
   .pager { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 16px; }
   .pager .btn { flex: 1 1 0; }
   .pager .top { flex: 0 0 auto; }
-  .more { width: 100%; margin-top: 12px; }
 
   /* Print: an offscreen, mm-sized copy is paginated by measuring, so guide words match the printed pages. */
   #print-root { position: absolute; left: -10000px; top: 0; width: 178mm; visibility: hidden; }
@@ -210,7 +213,10 @@
   <p class="subtitle" id="subtitle">Your entries as printable dictionary pages.</p>
   <div id="loading" class="center-state"><div class="spinner"></div><div id="loading-text">Loading&hellip;</div></div>
   <div id="error" class="error-box" role="alert" hidden></div>
-  <div id="empty" class="center-state" hidden>No entries yet. Add some in FW Lite, then reload.</div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title" id="empty-title">No entries yet.</div>
+    <div id="empty-text">Add some in FW Lite, then reload.</div>
+  </div>
   <main id="app" hidden>
     <div class="toolbar">
       <div class="field">
@@ -240,6 +246,18 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
   var fwlite = window.fwlite;
   var LETTER_PAGE = 200, SEARCH_CAP = 300;
   function applyTheme() {
@@ -265,8 +283,8 @@
     return {entries: entries, total: total, capped: total > cap};
   }
 
-  function el(id) { return document.getElementById(id); }
-  function make(tag, cls, text) {
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
@@ -338,7 +356,7 @@
     bar.textContent = '';
     bar.hidden = sections.length < 2;
     sections.forEach(function (sec) {
-      var b = make('button', null, sec.label);
+      var b = el('button', null, sec.label);
       b.type = 'button';
       b.setAttribute('aria-label', sec.label + ', ' + sec.items.length.toLocaleString());
       if (sec.key === currentKey) b.setAttribute('aria-current', 'true');
@@ -356,11 +374,11 @@
     root.textContent = '';
     var cur;
     function newSheet() {
-      var sheet = make('div', 'psheet');
-      var band = make('div', 'pband');
-      var g1 = make('span', 'gw'), g2 = make('span', 'gw');
-      band.appendChild(g1); band.appendChild(make('span', 'gt', title)); band.appendChild(g2);
-      var body = make('div', 'pbody');
+      var sheet = el('div', 'psheet');
+      var band = el('div', 'pband');
+      var g1 = el('span', 'gw'), g2 = el('span', 'gw');
+      band.appendChild(g1); band.appendChild(el('span', 'gt', title)); band.appendChild(g2);
+      var body = el('div', 'pbody');
       sheet.appendChild(band); sheet.appendChild(body);
       root.appendChild(sheet);
       cur = {body: body, g1: g1, g2: g2, first: '', last: ''};
@@ -369,7 +387,7 @@
     function overflowed() { return cur.body.scrollWidth > cur.body.clientWidth + 1 || cur.body.scrollHeight > cur.body.clientHeight + 1; }
     newSheet();
     items.forEach(function (item) {
-      var node = item.divider ? make('div', 'pdiv', item.divider) : item.node();
+      var node = item.divider ? el('div', 'pdiv', item.divider) : item.node();
       cur.body.appendChild(node);
       if (cur.body.childNodes.length > 1 && overflowed()) {
         cur.body.removeChild(node);
@@ -441,27 +459,27 @@
 
   function renderEntry(it) {
     var entry = it.entry;
-    var div = make('div', 'dict-entry');
-    div.appendChild(make('span', 'headword', it.hw));
-    if (it.homograph) div.appendChild(make('sup', 'homograph', String(it.homograph)));
+    var div = el('div', 'dict-entry');
+    div.appendChild(el('span', 'headword', it.hw));
+    if (it.homograph) div.appendChild(el('sup', 'homograph', String(it.homograph)));
     var senses = entry.senses || [];
-    if (!senses.length) { div.appendChild(make('span', 'no-sense', ' (no senses)')); return div; }
+    if (!senses.length) { div.appendChild(el('span', 'no-sense', ' (no senses)')); return div; }
     var labels = senses.map(posLabel);
     var shared = labels.every(function (l) { return l === labels[0]; });
-    if (shared && labels[0]) div.appendChild(make('span', 'pos', labels[0]));
+    if (shared && labels[0]) div.appendChild(el('span', 'pos', labels[0]));
     senses.forEach(function (sense, i) {
-      if (!shared && labels[i]) div.appendChild(make('span', 'pos', labels[i]));
-      if (senses.length > 1) div.appendChild(make('span', 'sense-num', (i + 1) + '.'));
+      if (!shared && labels[i]) div.appendChild(el('span', 'pos', labels[i]));
+      if (senses.length > 1) div.appendChild(el('span', 'sense-num', (i + 1) + '.'));
       else div.appendChild(document.createTextNode(' '));
       var meaning = meaningOf(sense);
-      div.appendChild(meaning ? document.createTextNode(meaning) : make('span', 'missing', '(no meaning in this language)'));
+      div.appendChild(meaning ? document.createTextNode(meaning) : el('span', 'missing', '(no meaning in this language)'));
       (sense.exampleSentences || []).forEach(function (ex) {
         var sentence = textIn(ex.sentence, [state.hwWs]);
         if (!sentence) return;
         div.appendChild(document.createTextNode(' '));
-        div.appendChild(make('span', 'example', sentence));
+        div.appendChild(el('span', 'example', sentence));
         var trans = (ex.translations || []).map(function (t) { return textIn(t.text, [state.glossWs]); }).filter(Boolean).join('; ');
-        if (trans) div.appendChild(make('span', 'example-trans', ' ‘' + trans + '’'));
+        if (trans) div.appendChild(el('span', 'example-trans', ' ‘' + trans + '’'));
       });
       if (i < senses.length - 1) div.appendChild(document.createTextNode(' '));
     });
@@ -469,24 +487,27 @@
   }
 
   function letterPage(sec, items, extra) {
-    var page = make('section', 'page');
-    var head = make('h2', 'letter-head', sec.label);
+    var page = el('section', 'page');
+    var head = el('h2', 'letter-head', sec.label);
     head.tabIndex = -1;
-    head.appendChild(make('span', 'n', items.length.toLocaleString() + (items.length === 1 ? ' entry' : ' entries') + (extra || '')));
+    head.appendChild(el('span', 'n', items.length.toLocaleString() + (items.length === 1 ? ' entry' : ' entries') + (extra || '')));
     page.appendChild(head);
-    var list = make('div', 'entries');
+    var list = el('div', 'entries');
     page.appendChild(list);
     return {page: page, head: head, list: list};
   }
 
   function render() {
-    var view = el('view');
+    var view = $('view');
     view.textContent = '';
     var q = state.query ? fold(state.hwWs, state.query.normalize('NFC')) : '';
-    renderLetterBar(el('letters'), state.sections, q ? null : state.letter, pickLetter);
+    renderLetterBar($('letters'), state.sections, q ? null : state.letter, pickLetter);
     if (!state.items.length) {
-      el('status').textContent = '';
-      view.appendChild(make('div', 'center-state', 'No entry has a headword in this writing system. Pick another one above.'));
+      $('status').textContent = '';
+      var none = el('div', 'center-state');
+      none.appendChild(el('div', 'title', 'No headwords in this writing system yet.'));
+      none.appendChild(el('div', null, 'Pick another one above.'));
+      view.appendChild(none);
       return;
     }
     if (q) return renderSearch(view, q);
@@ -495,15 +516,17 @@
     setStatus(sec.items.length);
     var p = letterPage(sec, sec.items);
     view.appendChild(p.page);
-    var more = make('button', 'btn more');
+    var moreRow = el('div', 'more');
+    var more = el('button', 'btn');
     more.type = 'button';
-    p.page.appendChild(more);
+    moreRow.appendChild(more);
+    p.page.appendChild(moreRow);
     var shown = 0;
     function showMore() {
       sec.items.slice(shown, shown + LETTER_PAGE).forEach(function (it) { p.list.appendChild(renderEntry(it)); });
       shown = Math.min(sec.items.length, shown + LETTER_PAGE);
-      more.hidden = shown >= sec.items.length;
-      more.textContent = 'Show more ' + sec.label + ' (' + (sec.items.length - shown).toLocaleString() + ' left)';
+      moreRow.hidden = shown >= sec.items.length;
+      more.textContent = moreLabel(sec.items.length - shown, LETTER_PAGE);
     }
     more.addEventListener('click', showMore);
     showMore();
@@ -516,14 +539,14 @@
       if (it.find.indexOf(q) >= 0) return true;
       return (it.entry.senses || []).some(function (s) { return fold(state.glossWs, meaningOf(s)).indexOf(q) >= 0; });
     });
-    var status = el('status');
+    var status = $('status');
     status.textContent = hits.length
-      ? (hits.length > SEARCH_CAP ? 'Showing the first ' + SEARCH_CAP + ' of ' + hits.length.toLocaleString() + ' matches. Type more to narrow it down. '
+      ? (hits.length > SEARCH_CAP ? 'Showing the first ' + SEARCH_CAP.toLocaleString() + ' of ' + hits.length.toLocaleString() + ' matches. Type more to narrow it down. '
         : hits.length.toLocaleString() + (hits.length === 1 ? ' match' : ' matches') + ' in all letters. ')
-      : 'No matches in any letter for “' + state.query + '”. ';
-    var clear = make('button', 'linkish', 'Clear search');
+      : 'No entries match “' + state.query + '”. ';
+    var clear = el('button', 'linkish', 'Clear search');
     clear.type = 'button';
-    clear.addEventListener('click', function () { el('search').value = ''; state.query = ''; render(); });
+    clear.addEventListener('click', function () { $('search').value = ''; state.query = ''; render(); });
     status.appendChild(clear);
     groupByLetter(hits.slice(0, SEARCH_CAP), state.alphabet, function (it) { return it.hw; }).forEach(function (sec) {
       var p = letterPage(sec, sec.items);
@@ -535,19 +558,19 @@
   function setStatus(n) {
     var parts = [state.items.length.toLocaleString() + ' entries with a headword'];
     if (state.capped) parts.push('first ' + CAP.toLocaleString() + ' of ' + state.total.toLocaleString() + ' loaded');
-    el('status').textContent = parts.join(' · ');
+    $('status').textContent = parts.join(' · ');
   }
 
   function pager(idx) {
-    var row = make('nav', 'pager');
+    var row = el('nav', 'pager');
     row.setAttribute('aria-label', 'Previous and next letter');
     var prev = state.sections[idx - 1], next = state.sections[idx + 1];
     if (prev) row.appendChild(navButton('‹ ' + prev.label, prev.key));
-    var top = make('button', 'btn ghost top', 'All letters ↑');
+    var top = el('button', 'btn ghost top', 'All letters ↑');
     top.type = 'button';
     top.addEventListener('click', function () {
-      var cur = el('letters').querySelector('[aria-current="true"]');
-      el('letters').scrollIntoView({block: 'start'});
+      var cur = $('letters').querySelector('[aria-current="true"]');
+      $('letters').scrollIntoView({block: 'start'});
       if (cur) cur.focus();
     });
     if (state.sections.length > 1) row.appendChild(top);
@@ -555,7 +578,7 @@
     return row;
   }
   function navButton(text, key) {
-    var b = make('button', 'btn', text);
+    var b = el('button', 'btn', text);
     b.type = 'button';
     b.addEventListener('click', function () { pickLetter(key); });
     return b;
@@ -563,7 +586,7 @@
 
   function pickLetter(key) {
     state.letter = key;
-    if (state.query) { state.query = ''; el('search').value = ''; }
+    if (state.query) { state.query = ''; $('search').value = ''; }
     persist();
     var head = render();
     if (head) { head.scrollIntoView({block: 'start'}); head.focus({preventScroll: true}); }
@@ -579,38 +602,27 @@
       items.push({divider: sec.label});
       sec.items.forEach(function (it) { items.push({guide: it.hw, node: function () { return renderEntry(it); }}); });
     });
-    return paginate(el('print-root'), items, state.projectName);
-  }
-
-  function fillWsSelect(select, list, chosen) {
-    select.textContent = '';
-    list.forEach(function (ws) {
-      var opt = make('option', null, ws.name || ws.wsId);
-      opt.value = ws.wsId;
-      select.appendChild(opt);
-    });
-    select.value = chosen;
-    select.disabled = list.length <= 1;
+    return paginate($('print-root'), items, state.projectName);
   }
 
   function wire() {
-    el('headword-ws').addEventListener('change', function () {
+    $('headword-ws').addEventListener('change', function () {
       state.hwWs = this.value;
       applyVernFont(state.vernacular.find(function (w) { return w.wsId === state.hwWs; }));
       persist(); rebuild();
     });
-    el('gloss-ws').addEventListener('change', function () { state.glossWs = this.value; persist(); render(); });
+    $('gloss-ws').addEventListener('change', function () { state.glossWs = this.value; persist(); render(); });
     var timer = null;
-    el('search').addEventListener('input', function () {
+    $('search').addEventListener('input', function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { state.query = el('search').value.trim(); render(); }, 150);
+      timer = setTimeout(function () { state.query = $('search').value.trim(); render(); }, 150);
     });
-    el('print-btn').addEventListener('click', function () {
+    $('print-btn').addEventListener('click', function () {
       buildPrint();
       try { window.print(); } catch (e) { fwlite.notify('Could not open the print dialog. Press Ctrl+P (Cmd+P on a Mac) instead.'); }
     });
-    window.addEventListener('beforeprint', function () { if (!el('print-root').childNodes.length) buildPrint(); });
-    window.addEventListener('afterprint', function () { el('print-root').textContent = ''; });
+    window.addEventListener('beforeprint', function () { if (!$('print-root').childNodes.length) buildPrint(); });
+    window.addEventListener('afterprint', function () { $('print-root').textContent = ''; });
   }
 
   fwlite.ready.then(async function (context) {
@@ -627,30 +639,33 @@
       state.glossWs = has(state.analysis, prefs.glossWs) ? prefs.glossWs : (state.analysis[0] || {}).wsId;
       state.letter = prefs.letter || null;
       if (!state.hwWs) {
-        el('loading').hidden = true;
-        el('empty').textContent = 'This project has no vernacular writing system with text. Add one in FieldWorks, then reload.';
-        el('empty').hidden = false;
+        $('loading').hidden = true;
+        $('empty-title').textContent = 'No vernacular writing system yet.';
+        $('empty-text').textContent = 'Add one in FieldWorks, then reload.';
+        $('empty').hidden = false;
         return;
       }
       applyVernFont(state.vernacular.find(function (w) { return w.wsId === state.hwWs; }));
       var loaded = await loadAll(function (n, of) {
-        el('loading-text').textContent = 'Loaded ' + n.toLocaleString() + ' of ' + of.toLocaleString() + ' entries…';
+        $('loading-text').textContent = 'Loaded ' + n.toLocaleString() + ' of ' + of.toLocaleString() + ' entries…';
       });
-      el('loading').hidden = true;
-      if (!loaded.entries.length) { el('empty').hidden = false; return; }
+      $('loading').hidden = true;
+      if (!loaded.entries.length) { $('empty').hidden = false; return; }
       state.entries = loaded.entries;
       state.capped = loaded.capped;
       state.total = loaded.total;
-      if (/Android/i.test(navigator.userAgent)) el('print-hint').textContent = 'Prints every letter. If nothing happens, print from FW Lite on a computer.';
-      fillWsSelect(el('headword-ws'), state.vernacular, state.hwWs);
-      fillWsSelect(el('gloss-ws'), state.analysis, state.glossWs);
+      if (/Android/i.test(navigator.userAgent)) $('print-hint').textContent = 'Prints every letter. If nothing happens, print from FW Lite on a computer.';
+      fillWsSelect($('headword-ws'), state.vernacular, state.hwWs);
+      fillWsSelect($('gloss-ws'), state.analysis, state.glossWs);
+      $('headword-ws').disabled = state.vernacular.length <= 1;
+      $('gloss-ws').disabled = state.analysis.length <= 1;
       wire();
-      el('app').hidden = false;
+      $('app').hidden = false;
       rebuild();
     } catch (err) {
-      el('loading').hidden = true;
-      el('error').textContent = 'Could not build the dictionary preview: ' + (err && err.message ? err.message : String(err));
-      el('error').hidden = false;
+      $('loading').hidden = true;
+      $('error').textContent = 'Could not build the dictionary preview: ' + (err && err.message ? err.message : String(err));
+      $('error').hidden = false;
     }
   });
 })();

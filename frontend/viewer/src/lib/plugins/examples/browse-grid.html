@@ -89,7 +89,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -115,6 +115,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -213,7 +217,10 @@
     <div id="loading-text">Loading entries&hellip;</div>
   </div>
 
-  <div id="empty" class="center-state" hidden>This project has no entries yet. Add some in FW Lite, then reload.</div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title">No entries yet.</div>
+    <div>Add some in FW Lite, then reload.</div>
+  </div>
 
   <div id="error" class="error-box" role="alert" hidden></div>
 
@@ -251,13 +258,20 @@
         <tbody id="body"></tbody>
       </table>
     </div>
-    <div id="no-results" class="center-state" hidden>No entries match your search or filters.</div>
+    <div id="no-results" class="center-state" hidden>
+      <div class="title" id="no-results-text"></div>
+      <button class="btn" id="clear-filters" type="button">Clear filters</button>
+    </div>
   </main>
 </div>
 
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var PAGE_SIZE = 1000;    // API max per call
   var ENTRY_CAP = 5000;    // most entries we load
@@ -292,20 +306,16 @@
     {key: 'note',     label: 'Note', type: 'bool', text: function (r) { return r.hasNote; }},
   ];
 
-  function el(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(id); }
 
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   function showError(message) {
-    el('loading').hidden = true;
-    el('app').hidden = true;
-    var box = el('error');
+    $('loading').hidden = true;
+    $('app').hidden = true;
+    var box = $('error');
     box.hidden = false;
     box.textContent = message;
   }
@@ -345,7 +355,7 @@
       var limit = Math.min(PAGE_SIZE, target - out.length);
       return fw.getEntries({limit: limit, offset: out.length}).then(function (page) {
         out = out.concat(page);
-        el('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() +
+        $('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() +
           ' of ' + target.toLocaleString() + ' entries…';
         if (!page.length || out.length >= target) return out;
         return loadNext();
@@ -444,7 +454,7 @@
 
   // ---- rendering --------------------------------------------------------
   function renderHead() {
-    var row = el('head-row');
+    var row = $('head-row');
     row.innerHTML = '';
     visibleColumns().forEach(function (col) {
       var th = document.createElement('th');
@@ -474,7 +484,7 @@
 
   function renderBody(list) {
     var cols = visibleColumns();
-    var body = el('body');
+    var body = $('body');
     body.innerHTML = '';
     var frag = document.createDocumentFragment();
     var limit = Math.min(list.length, state.shown);
@@ -521,7 +531,7 @@
       more.type = 'button';
       more.className = 'btn';
       var rest = list.length - limit;
-      more.textContent = 'Show ' + Math.min(RENDER_PAGE, rest) + ' more (' + rest.toLocaleString() + ' left)';
+      more.textContent = moreLabel(rest, RENDER_PAGE);
       more.addEventListener('click', function (e) {
         e.stopPropagation();
         state.shown += RENDER_PAGE;
@@ -547,14 +557,19 @@
 
     renderHead();
     var showNone = list.length === 0;
-    el('no-results').hidden = !showNone;
-    el('grid-wrap').hidden = showNone;
+    $('no-results').hidden = !showNone;
+    if (showNone) {
+      var q = state.filters.search.trim();
+      $('no-results-text').textContent = !q ? 'No entries match these filters.'
+        : 'No entries match “' + q + '”' + (state.filters.pos || state.filters.dom ? ' with these filters.' : '.');
+    }
+    $('grid-wrap').hidden = showNone;
     renderBody(list);
-    el('grid-wrap').scrollTop = 0;
+    $('grid-wrap').scrollTop = 0;
 
     var all = state.rows.length.toLocaleString();
     var filtered = state.filters.search.trim() || state.filters.pos || state.filters.dom;
-    el('count-note').textContent = filtered
+    $('count-note').textContent = filtered
       ? list.length.toLocaleString() + ' of ' + all + ' entries match'
       : all + ' entries. Tap a row to open it.';
   }
@@ -601,7 +616,7 @@
   }
 
   function buildColsPanel() {
-    var panel = el('cols-panel');
+    var panel = $('cols-panel');
     panel.innerHTML = '';
     COLUMNS.forEach(function (col) {
       var label = document.createElement('label');
@@ -626,20 +641,25 @@
 
   function wireEvents() {
     var searchTimer = null;
-    var search = el('search');
+    var search = $('search');
     search.value = state.filters.search;
     search.addEventListener('input', function () {
       state.filters.search = this.value;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function () { savePrefs(); render(); }, 130);
     });
-    el('pos-filter').addEventListener('change', function () {
+    $('pos-filter').addEventListener('change', function () {
       state.filters.pos = this.value; savePrefs(); render();
     });
-    el('dom-filter').addEventListener('change', function () {
+    $('dom-filter').addEventListener('change', function () {
       state.filters.dom = this.value; savePrefs(); render();
     });
-    el('export-btn').addEventListener('click', exportCsv);
+    $('export-btn').addEventListener('click', exportCsv);
+    $('clear-filters').addEventListener('click', function () {
+      state.filters.search = state.filters.pos = state.filters.dom = '';
+      search.value = $('pos-filter').value = $('dom-filter').value = '';
+      savePrefs(); render();
+    });
   }
 
   // ---- init -------------------------------------------------------------
@@ -667,15 +687,15 @@
       state.allIds = state.vernIds.concat(state.analysisIds);
       partsOfSpeech.forEach(function (p) { state.posLookup[p.id] = p; });
 
-      applyVernFont(vern[0]);
+      setVernFont(vern[0]);
 
       var locale = state.vernIds[0] || undefined;
       try { state.collator = new Intl.Collator(locale, {sensitivity: 'base', numeric: true, ignorePunctuation: true}); }
       catch (e) { state.collator = new Intl.Collator(undefined, {sensitivity: 'base', numeric: true, ignorePunctuation: true}); }
 
       if (total === 0) {
-        el('loading').hidden = true;
-        el('empty').hidden = false;
+        $('loading').hidden = true;
+        $('empty').hidden = false;
         return;
       }
       state.capped = total > ENTRY_CAP;
@@ -689,7 +709,7 @@
         var posOpts = partsOfSpeech.filter(function (p) { return usedPos[p.id]; }).map(function (p) {
           return {value: p.id, label: firstValue(p.name, state.analysisIds) || '(unnamed)'};
         }).sort(function (a, b) { return a.label.localeCompare(b.label); });
-        fillSelect(el('pos-filter'), posOpts, state.filters.pos);
+        fillSelect($('pos-filter'), posOpts, state.filters.pos);
 
         // Domain filter options (only those actually used), labelled "code name".
         var usedDom = {};
@@ -699,26 +719,26 @@
         var domOpts = Object.keys(usedDom).map(function (code) {
           return {value: code, label: code + ' ' + usedDom[code]};
         }).sort(function (a, b) { return a.value.localeCompare(b.value, undefined, {numeric: true}); });
-        fillSelect(el('dom-filter'), domOpts, state.filters.dom);
+        fillSelect($('dom-filter'), domOpts, state.filters.dom);
 
         // If a saved filter value no longer exists, drop it.
-        if (state.filters.pos && !usedPos[state.filters.pos]) { state.filters.pos = ''; el('pos-filter').value = ''; }
-        if (state.filters.dom && !usedDom[state.filters.dom]) { state.filters.dom = ''; el('dom-filter').value = ''; }
+        if (state.filters.pos && !usedPos[state.filters.pos]) { state.filters.pos = ''; $('pos-filter').value = ''; }
+        if (state.filters.dom && !usedDom[state.filters.dom]) { state.filters.dom = ''; $('dom-filter').value = ''; }
         if (!colByKey(state.sort.key)) state.sort.key = 'headword';
 
         buildColsPanel();
         wireEvents();
         render();
 
-        var cap = el('cap-note');
+        var cap = $('cap-note');
         if (state.capped) {
           cap.hidden = false;
           cap.textContent = 'Loaded the first ' + ENTRY_CAP.toLocaleString() + ' of ' + total.toLocaleString() + ' entries';
         }
 
-        el('subtitle').textContent = 'A sortable, filterable spreadsheet view of ' + state.projectName + '.';
-        el('loading').hidden = true;
-        el('app').hidden = false;
+        $('subtitle').textContent = 'A sortable, filterable spreadsheet view of ' + state.projectName + '.';
+        $('loading').hidden = true;
+        $('app').hidden = false;
       });
     }).catch(function (err) {
       showError('Could not load the browse grid: ' + (err && err.message ? err.message : String(err)));

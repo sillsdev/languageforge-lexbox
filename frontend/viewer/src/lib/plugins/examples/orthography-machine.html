@@ -90,7 +90,7 @@
   .meter.good > span { background: var(--good); }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
   .seg button {
-    flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
     background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
   .seg button:hover { color: var(--text); }
@@ -116,6 +116,10 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   .spinner {
     width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
     border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
@@ -170,7 +174,6 @@
   .change { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
   .change .to { color: var(--text-muted); }
   .chip.before { background: var(--surface); border: 1px solid var(--border); }
-  .more { margin-top: 10px; width: 100%; }
   .footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
   .footer .hint { flex-basis: 100%; font-size: 0.85rem; color: var(--text-muted); margin: 0; }
 
@@ -214,7 +217,10 @@
   <p class="subtitle">Change a spelling across the whole dictionary. Write find-and-replace rules, check every word they change, then approve the changes.</p>
   <div id="loading" class="center-state"><div class="spinner"></div><div id="loading-text">Loading&hellip;</div></div>
   <div id="error" class="error-box" role="alert" hidden></div>
-  <div id="empty" class="center-state" hidden>This project has no vernacular writing system with text yet. Add one in FieldWorks or FW Lite, then reload.</div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title">No vernacular writing system yet.</div>
+    <div>Add one in FieldWorks or FW Lite, then reload.</div>
+  </div>
   <main id="app" hidden>
     <div class="steps" aria-hidden="true">
       <div class="step" data-step="1"><span class="num">1</span> Rules</div>
@@ -261,9 +267,9 @@
             </div>
           </div>
           <div id="scan-cap" class="note warn" hidden></div>
-          <div id="no-affected" class="center-state" hidden>None of the words change with these rules. Go back and adjust them.</div>
+          <div id="no-affected" class="center-state" hidden><div class="title">No words change with these rules.</div><div>Go back and adjust them.</div></div>
           <div class="list" id="affected-list"></div>
-          <button class="btn more" id="show-more" hidden></button>
+          <div class="more" id="show-more-wrap" hidden><button class="btn" id="show-more"></button></div>
         </div>
         <div class="footer">
           <p class="hint" id="apply-hint"></p>
@@ -310,14 +316,25 @@
 <script>
 (function () {
   'use strict';
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function applyVernFont(ws) {
-    if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
-  }
-
   var PAGE = 1000, CAP = 5000, BATCH = 25, SHOW_STEP = 100, LIST_CAP = 50, STORAGE_KEY = 'ocm-run';
   var FIELDS = [{key: 'lexemeForm', label: 'Word'}, {key: 'citationForm', label: 'Citation form'}];
   var WORD_CHAR = /[\p{L}\p{N}\p{M}]/u;
@@ -502,16 +519,12 @@
   }
   function syncSetupUI() {
     $('ws-select').value = setup.ws;
-    applyVernFont(vernacular.filter(function (w) { return w.wsId === setup.ws; })[0]);
+    setVernFont(vernacular.filter(function (w) { return w.wsId === setup.ws; })[0]);
     renderRules();
   }
   function wireStep1() {
     var select = $('ws-select');
-    vernacular.forEach(function (w) {
-      var option = el('option', '', (w.name || w.wsId) + ' (' + w.wsId + ')');
-      option.value = w.wsId;
-      select.appendChild(option);
-    });
+    fillWsSelect(select, vernacular);
     setup.ws = vernacular[0].wsId;
     select.addEventListener('change', function () { setup.ws = select.value; syncSetupUI(); });
     $('add-rule').addEventListener('click', function () { setup.rules.push(newRule()); renderRules(); });
@@ -582,8 +595,8 @@
       list.appendChild(row);
     });
     var hidden = affected.length - shown;
-    show('show-more', hidden > 0);
-    $('show-more').textContent = 'Show ' + Math.min(hidden, SHOW_STEP) + ' more (' + hidden.toLocaleString() + ' not shown)';
+    show('show-more-wrap', hidden > 0);
+    $('show-more').textContent = moreLabel(hidden, SHOW_STEP);
     updateApplyButton();
   }
 
@@ -714,14 +727,14 @@
     $('batch-names').textContent = '';
     show('decline-note', run.state === 'declined' && run.declines > 0);
     if (run.state === 'running') {
-      $('run-title').textContent = 'Applying changes: ' + done + ' of ' + run.total;
+      $('run-title').textContent = 'Applying changes: ' + done.toLocaleString() + ' of ' + run.total.toLocaleString();
       $('run-status').textContent = 'Waiting for your approval in FW Lite. If you chose “Always allow”, this carries on by itself.';
       if (batch) $('batch-names').textContent = 'This batch: ' + batch.map(function (i) { return i.headword; }).join(', ');
       actions.appendChild(button('Pause after this batch', false, function () { run.state = 'pausing'; render(); }));
     } else if (run.state === 'pausing') {
       $('run-status').textContent = 'Pausing once FW Lite has an answer for this batch…';
     } else if (run.state === 'paused') {
-      $('run-title').textContent = 'Paused: ' + done + ' of ' + run.total;
+      $('run-title').textContent = 'Paused: ' + done.toLocaleString() + ' of ' + run.total.toLocaleString();
       $('run-status').textContent = plural(run.queue.length, 'entry is', 'entries are') + ' still waiting. Nothing more is sent until you continue.';
       actions.appendChild(button('Continue', true, continueRun));
       actions.appendChild(button('Stop here', false, finish));
@@ -755,7 +768,7 @@
     addList(lists, 'Skipped', run.skipped);
     addList(lists, 'Failed', run.failed);
     show('retry-declined', run.declined.length > 0);
-    $('retry-declined').textContent = 'Try the declined ones again (' + run.declined.length + ')';
+    $('retry-declined').textContent = 'Try the declined ones again (' + run.declined.length.toLocaleString() + ')';
     $('finish-title').focus();
   }
 
@@ -773,7 +786,7 @@
       list.appendChild(li);
     });
     group.appendChild(list);
-    if (rows.length > LIST_CAP) group.appendChild(el('p', 'muted', 'and ' + (rows.length - LIST_CAP) + ' more'));
+    if (rows.length > LIST_CAP) group.appendChild(el('p', 'muted', 'and ' + (rows.length - LIST_CAP).toLocaleString() + ' more'));
     host.appendChild(group);
   }
 
