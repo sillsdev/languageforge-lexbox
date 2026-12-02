@@ -93,11 +93,8 @@
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
     void entryLoader?.quietReset().then(async () => {
       const id = selectedEntryId;
-      const loader = entryLoader;
-      if (!id || !loader || !changedEntryIds.includes(id)) return;
-      const index = await loader.getOrLoadEntryIndex(id);
-      if (id !== selectedEntryId || loader !== entryLoader) return;
-      selectedIndex = index;
+      if (!id || !changedEntryIds.includes(id)) return;
+      if (!await refreshSelectedIndex(id)) return;
       // follow the selected entry if it "jumps"/reorders
       if (followSelected) await tryToScrollToEntry(id, 'nearest');
     });
@@ -106,7 +103,10 @@
   // Only a comment-filtered list can change on a comment event.
   projectEventBus.onCommentsChanged(() => {
     if (!gridifyFilter?.includes('Comment')) return;
-    void entryLoader?.quietReset();
+    // a comment can move the selected entry into or out of the results
+    void entryLoader?.quietReset().then(async () => {
+      if (selectedEntryId) await refreshSelectedIndex(selectedEntryId);
+    });
   });
 
   $effect(() => {
@@ -166,6 +166,14 @@
   }
 
   let selectedIndex = $state(-1);
+  async function refreshSelectedIndex(id: string): Promise<boolean> {
+    const loader = entryLoader;
+    if (!loader) return false;
+    const index = await loader.getOrLoadEntryIndex(id);
+    if (id !== selectedEntryId || loader !== entryLoader) return false;
+    selectedIndex = index;
+    return true;
+  }
   watch(() => [selectedEntryId, entryLoader, entryLoader?.generation, entryLoader?.loading] as const, ([id, loader, generation, loading], prev) => {
     if (!id || !loader || loading || generation === undefined || generation < 0) {
       selectedIndex = -1;
@@ -174,8 +182,8 @@
     const quietReset = prev && id === prev[0] && loader === prev[1] && !prev[3];
     if (quietReset) {
       // Another entry changing barely moves this one, so keep the old index (and "Show selected" steady)
-      // rather than spend a full-set getEntryIndex query on every change event. onEntriesChanged
-      // refreshes it when the selected entry itself changes.
+      // rather than spend a full-set getEntryIndex query on every change event. The event handlers
+      // refresh it when the selected entry itself may have moved.
       selectedIndex = loader.getCachedEntryIndex(id) ?? selectedIndex;
       return;
     }
