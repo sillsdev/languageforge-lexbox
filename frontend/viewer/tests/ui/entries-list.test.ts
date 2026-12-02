@@ -194,7 +194,9 @@ test.describe('EntriesList', () => {
       await projectPage.entriesList.selectFirstFullyVisibleEntry();
 
       // half a row: a sense-less row is barely taller than ESTIMATED_ITEM_HEIGHT, so a whole one could hide it
+      const scrollTop = await projectPage.entriesList.getScrollTop();
       await projectPage.entriesList.wheelScroll(ESTIMATED_ITEM_HEIGHT / 2);
+      expect(await projectPage.entriesList.getScrollTop()).toBeGreaterThan(scrollTop);
       await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
 
       await expectListFollowsSelectedEntryMove(new URL(projectPage.page.url()).searchParams.get('entryId') ?? '');
