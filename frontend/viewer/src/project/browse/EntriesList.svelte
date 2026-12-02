@@ -24,6 +24,8 @@
   import {useWritingSystemService} from '$project/data';
   import {pt} from '$lib/views/view-text';
   import {useFeatures} from '$lib/services/feature-service';
+  import {SelectedEntryFollower} from './selected-entry-follower.svelte';
+  import ShowSelectedButton from './ShowSelectedButton.svelte';
 
   let {
     search = '',
@@ -90,18 +92,16 @@
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the visible range once rather than patch rows per entry.
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
-    void entryLoader?.quietReset().then(() => {
-      // follow the selected entry if it "jumps"/reorders
-      if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) {
-        return tryToScrollToEntry(selectedEntryId);
-      }
-    });
+    if (!entryLoader) return;
+    const selectedChanged = !!selectedEntryId && changedEntryIds.includes(selectedEntryId);
+    void follower.afterQuietReset(entryLoader.quietReset(), selectedChanged);
   });
 
   // Only a comment-filtered list can change on a comment event.
   projectEventBus.onCommentsChanged(() => {
-    if (!gridifyFilter?.includes('Comment')) return;
-    void entryLoader?.quietReset();
+    if (!entryLoader || !gridifyFilter?.includes('Comment')) return;
+    // a comment can move the selected entry into or out of the results
+    void follower.afterQuietReset(entryLoader.quietReset(), true);
   });
 
   $effect(() => {
@@ -142,38 +142,23 @@
   }
 
   let vList = $state<VListHandle>();
-  watch(() => [vList, selectedEntryId, entryLoader?.loading], () => {
-    if (!vList || entryLoader?.loading !== false) return;
-    void scrollToSelectedOrTop();
+  let tableElem = $state<HTMLElement>();
+
+  const follower = new SelectedEntryFollower({
+    list: () => vList,
+    loader: () => entryLoader,
+    selectedEntryId: () => selectedEntryId,
+    searchKey: () => search.trim() ? `${search}|${matchDiacritics}` : '',
   });
 
-  async function scrollToSelectedOrTop() {
-    const currentId = selectedEntryId;
-    if (!vList) return;
-    const scrolled = currentId && await tryToScrollToEntry(currentId);
-    if (!scrolled && selectedEntryId === currentId) vList.scrollTo(0);
-  }
+  $effect(() => {
+    if (tableElem) return follower.listenForUserScrollInput(tableElem);
+  });
 
-  export async function tryToScrollToEntry(entryId: string): Promise<boolean> {
-    if (!entryLoader || !vList) return false;
+  const showSelectedDirection = $derived(loading.current ? undefined : follower.showSelectedDirection);
 
-    const index = await entryLoader.getOrLoadEntryIndex(entryId);
-    if (entryId !== selectedEntryId) return false;
-    if (index < 0) return false;
-    if (!vList) return false; // may have unmounted during the await
-
-    const visibleStart = vList.getScrollOffset();
-    const visibleSize = vList.getViewportSize();
-    const visibleEnd = visibleStart + visibleSize;
-    const itemStart = vList.getItemOffset(index);
-    const itemSize = vList.getItemSize(index);
-    const itemEnd = itemStart + itemSize;
-
-    if (itemStart < visibleStart || itemEnd > visibleEnd) {
-      //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
-      vList.scrollToIndex(index, { align: 'center' });
-    }
-    return true;
+  export function showSelected(): Promise<boolean> {
+    return follower.showSelected();
   }
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
@@ -222,7 +207,14 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full" role="table">
+{#if showSelectedDirection}
+  <ShowSelectedButton
+    direction={showSelectedDirection}
+    onShow={showSelected}
+    findSelectedRow={() => tableElem?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]')} />
+{/if}
+
+<div class="flex-1 h-full" role="table" bind:this={tableElem}>
   {#if entryLoader?.error}
     <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
       <Icon icon="i-mdi-alert-circle-outline" />
@@ -252,6 +244,9 @@
             data={rows}
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
             getKey={(row: ListRow) => row.key}
+            onscroll={() => follower.onLayoutChange()}
+            onresize={() => follower.onLayoutChange()}
+            onscrollend={() => follower.onScrollEnd()}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
           {#if row.create}
