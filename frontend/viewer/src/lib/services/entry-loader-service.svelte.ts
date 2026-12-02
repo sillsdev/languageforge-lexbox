@@ -22,6 +22,8 @@ interface QueryDeps {
 
 // Short because stale results stay visible until the new ones commit, so extra queries don't flicker.
 const FILTER_DEBOUNCE_MS = 150;
+// 1-2 character searches skip full-text search and can take half a second on large projects, so wait for the next keystroke.
+const SHORT_SEARCH_DEBOUNCE_MS = 400;
 const EVENT_DEBOUNCE_MS = 600;
 
 
@@ -53,7 +55,7 @@ export class EntryLoaderService {
   readonly #cache: EntryCache;
   readonly #viewport = new ViewportTracker();
 
-  #debouncedFilterReset = useDebounce(() => this.#executeReset(false), FILTER_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
+  #debouncedFilterReset = useDebounce(() => this.#executeReset(false), () => this.#filterDebounceMs()) as unknown as DebouncedVoidFn;
   #debouncedEventReset = useDebounce(() => this.#executeReset(true), EVENT_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
   #filterResetInFlight?: Promise<void>;
   #eventPendingAfterFilterReset = false;
@@ -249,6 +251,11 @@ export class EntryLoaderService {
     return search
       ? this.api.searchEntries(search, options)
       : this.api.getEntries(options);
+  }
+
+  #filterDebounceMs(): number {
+    const length = this.deps.search().trim().length;
+    return length > 0 && length < 3 ? SHORT_SEARCH_DEBOUNCE_MS : FILTER_DEBOUNCE_MS;
   }
 
   #buildFilterOptions(): IFilterQueryOptions {
