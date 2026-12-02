@@ -85,6 +85,14 @@ msgstr "(modifié)"
 msgid "(empty)"
 msgstr ""
 
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "(new picture)"
+msgstr ""
+
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "(new recording)"
+msgstr ""
+
 #. Activity-log line: placeholder shown in place of a newly created entry's name when it has no headword text yet.
 #: src/lib/activity/ChangeSummary.svelte
 #: src/lib/plugins/studio/StudioPreview.svelte
@@ -485,6 +493,10 @@ msgstr "Ajouter un nouveau mot"
 msgid "Add part of"
 msgstr "Ajouter une partie de"
 
+#: src/lib/plugins/PluginPhotoDialog.svelte
+msgid "Add picture"
+msgstr ""
+
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 msgid "Add Picture"
 msgstr "Ajouter une image"
@@ -872,6 +884,7 @@ msgid "Browse view failed"
 msgstr "La vue de la navigation a échoué"
 
 #: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/plugins/PluginPhotoDialog.svelte
 #: src/lib/plugins/PluginsView.svelte
 msgid "Camera"
 msgstr "Appareil photo"
@@ -890,6 +903,10 @@ msgstr ""
 
 #: src/lib/plugins/PluginConsentCard.svelte
 msgid "Can change your dictionary — it will ask you first"
+msgstr ""
+
+#: src/lib/plugins/PluginConsentCard.svelte
+msgid "Can record from your microphone while it's open, with a Recording badge showing"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/NewPluginAiPanel.svelte
@@ -917,6 +934,7 @@ msgstr ""
 #: src/lib/entry-editor/comments/CommentReplyInput.svelte
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 #: src/lib/entry-editor/object-editors/AddObjectDialog.svelte
+#: src/lib/plugins/PluginPhotoDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/views/custom/CustomViewForm.svelte
@@ -1004,6 +1022,10 @@ msgstr "Vérification des mises à jour..."
 
 #: src/project/sync/FolderPicker.svelte
 msgid "Choose a folder"
+msgstr ""
+
+#: src/lib/plugins/PluginPhotoDialog.svelte
+msgid "Choose file"
 msgstr ""
 
 #. Button label
@@ -2814,6 +2836,7 @@ msgid "Media Manager"
 msgstr "Gestionnaire de médias"
 
 #: src/lib/plugins/PluginsView.svelte
+#: src/lib/plugins/PluginsView.svelte
 msgid "Microphone"
 msgstr ""
 
@@ -3119,6 +3142,10 @@ msgid "No longer needs {0}"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "No longer records from the microphone"
+msgstr ""
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "No longer runs from an entry's menu"
 msgstr ""
 
@@ -3259,6 +3286,10 @@ msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now needs {0}, which not every project has"
+msgstr ""
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "Now records from the microphone"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
@@ -3849,8 +3880,20 @@ msgstr "Enregistrer Afficher comme"
 msgid "Record Word or Display as"
 msgstr "Enregistrer Mot ou Afficher comme"
 
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Recording"
+msgstr ""
+
 #: src/lib/components/audio/audio-provider.svelte
 msgid "Recording isn't available on this device."
+msgstr ""
+
+#: src/lib/plugins/PluginSandbox.svelte
+msgid "Recording started"
+msgstr ""
+
+#: src/lib/plugins/PluginSandbox.svelte
+msgid "Recording stopped at its time limit"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
@@ -4008,6 +4051,10 @@ msgstr "Répondre à…"
 #: src/lib/about/FeedbackDialog.svelte
 msgid "Report a technical problem"
 msgstr "Signaler un problème technique"
+
+#: src/lib/plugins/CaptureRequestHeading.svelte
+msgid "Requested by {0}"
+msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
 msgid "Require approval for edits"
@@ -4524,6 +4571,14 @@ msgstr ""
 msgid "stone"
 msgstr "pierre"
 
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Stop"
+msgstr ""
+
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Stop recording"
+msgstr ""
+
 #: src/project/sync/WifiSyncSection.svelte
 msgid "Stop sharing"
 msgstr ""
@@ -4715,6 +4770,10 @@ msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "The new version asks to change the dictionary"
+msgstr ""
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "The new version asks to record from the microphone"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
@@ -5087,7 +5146,7 @@ msgstr ""
 msgid "Type:"
 msgstr "Type :"
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "Unable to convert captured image from {0} to a jpeg"
 msgstr "Impossible de convertir l'image capturée de {0} en un jpeg"
 
@@ -5285,6 +5344,10 @@ msgstr ""
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
 msgid "Use the internet"
+msgstr ""
+
+#: src/lib/components/audio/AudioDialog.svelte
+msgid "Use this audio"
 msgstr ""
 
 #: src/project/sync/FolderPicker.svelte

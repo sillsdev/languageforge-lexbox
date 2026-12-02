@@ -4,9 +4,11 @@ import {
   PluginApiException,
   isPluginMessage,
   type HostCapabilities,
+  type HostEventMessage,
   type HostInitMessage,
   type HostResponseMessage,
   type PluginPermission,
+  type RecordingStopReason,
 } from './plugin-api-types';
 import type {PluginApiAdapter} from './plugin-api-adapter';
 
@@ -70,6 +72,10 @@ export class PluginHost {
     }
   };
 
+  recordingStopped(reason: RecordingStopReason): void {
+    this.#post({source: HOST_MESSAGE_SOURCE, v: 1, kind: 'event', event: 'recordingStopped', reason});
+  }
+
   async #handleRequest(id: number, method: string, args: unknown[]): Promise<void> {
     this.#inFlight++;
     // RPC boundary: failures belong to the calling plugin, not the app's global error handler.
@@ -98,7 +104,7 @@ export class PluginHost {
     });
   }
 
-  #post(message: HostInitMessage | HostResponseMessage): void {
+  #post(message: HostInitMessage | HostResponseMessage | HostEventMessage): void {
     // The sandboxed iframe has an opaque origin, so '*' is the only usable target origin;
     // confidentiality comes from posting directly to the plugin's contentWindow.
     this.#iframe?.contentWindow?.postMessage(message, '*');

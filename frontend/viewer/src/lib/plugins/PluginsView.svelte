@@ -266,6 +266,12 @@
                       {$t`Entry menu`}
                     </Badge>
                   {/if}
+                  {#if plugin.permissions.includes('microphone')}
+                    <Badge variant="secondary">
+                      <Icon icon="i-mdi-microphone" />
+                      {$t`Microphone`}
+                    </Badge>
+                  {/if}
                   {#if plugin.permissions.includes('internet')}
                     <Badge variant="destructive">
                       <Icon icon="i-mdi-web" />

@@ -15,9 +15,12 @@ export const HOST_MESSAGE_SOURCE = 'fwlite-plugin-host';
  * - `internet`: the network-blocking CSP is not injected (surfaced as a warning badge).
  * - `edit`: the plugin may request dictionary writes (each still user-approved). Without it, write
  *   methods reject immediately — a read-only plugin can never even show a write dialog.
+ * - `microphone`: the plugin may record without an app dialog (`startRecording`), behind an
+ *   app-owned recording badge. `recordAudio` and `capturePhoto` need no permission: the user acts
+ *   in app UI each time.
  */
-export type PluginPermission = 'internet' | 'edit';
-export const KNOWN_PLUGIN_PERMISSIONS: PluginPermission[] = ['internet', 'edit'];
+export type PluginPermission = 'internet' | 'edit' | 'microphone';
+export const KNOWN_PLUGIN_PERMISSIONS: PluginPermission[] = ['internet', 'edit', 'microphone'];
 
 /**
  * Contexts a plugin declares it can be launched from, via
@@ -78,6 +81,31 @@ export interface HostCapabilities {
   openEntryModes: OpenEntryMode[];
   comments: boolean;
   history: boolean;
+  recordAudio: boolean;
+  /** The device can record, so `startRecording` works for a plugin that declared `microphone`. */
+  microphone: boolean;
+  capturePhoto: boolean;
+}
+
+/** Why a headless recording ended without the plugin calling `stopRecording`. */
+export type RecordingStopReason = 'limit' | 'user' | 'hidden';
+
+export interface HostEventMessage {
+  source: typeof HOST_MESSAGE_SOURCE;
+  v: number;
+  kind: 'event';
+  event: 'recordingStopped';
+  reason: RecordingStopReason;
+}
+
+/**
+ * Audio or a picture the user captured for a plugin, held by the app and not yet saved. Its `id`
+ * stands in for a media reference in a write; the file is saved only once that write is approved.
+ */
+export interface PendingCapture {
+  id: string;
+  mimeType: string;
+  data: Blob;
 }
 
 export interface HostInitMessage {
@@ -104,6 +132,8 @@ export type PluginApiErrorCode =
   | 'not-supported'
   | 'conflict'
   | 'storage-full'
+  /** E.g. `startRecording` while a recording runs, or `stopRecording` with none. */
+  | 'invalid-state'
   /** The plugin is running in a preview (e.g. the plugin studio): the write was shown, not saved. */
   | 'preview'
   | 'internal';

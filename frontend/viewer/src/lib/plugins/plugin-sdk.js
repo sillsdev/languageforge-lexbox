@@ -11,6 +11,8 @@
   var nextId = 1;
   var context = null;
   var launchContext = {};
+  var recordingStoppedListeners = [];
+  var defaultCapabilities = {openEntryModes: [], comments: false, history: false, recordAudio: false, microphone: false, capturePhoto: false};
   var initResolve;
   var ready = new Promise(function (resolve) { initResolve = resolve; });
 
@@ -26,9 +28,17 @@
         project: data.project,
         theme: data.theme,
         permissions: data.permissions,
-        capabilities: data.capabilities || {openEntryModes: [], comments: false, history: false},
+        capabilities: data.capabilities || defaultCapabilities,
       };
       initResolve(context);
+      return;
+    }
+    if (data.kind === 'event') {
+      if (data.event === 'recordingStopped') {
+        recordingStoppedListeners.slice().forEach(function (listener) {
+          try { listener({reason: data.reason}); } catch (error) { setTimeout(function () { throw error; }); }
+        });
+      }
       return;
     }
     if (data.kind === 'response') {
@@ -64,10 +74,11 @@
     /** The permissions this plugin declared (e.g. 'edit', 'internet'), as granted by the host. */
     get permissions() { return (context && context.permissions) || []; },
     /**
-     * What this host supports, so you can feature-detect: {openEntryModes, comments, history}.
+     * What this host supports, so you can feature-detect:
+     * {openEntryModes, comments, history, recordAudio, microphone, capturePhoto}.
      * Hosts without comments/history reject those calls with code 'not-supported'.
      */
-    get capabilities() { return (context && context.capabilities) || {openEntryModes: [], comments: false, history: false}; },
+    get capabilities() { return (context && context.capabilities) || defaultCapabilities; },
     /** Launch context; `context.entryId` is set when the user opened this plugin from an entry, else absent. */
     get context() { return launchContext; },
 
@@ -94,7 +105,7 @@
      * without it these calls reject with code 'permission-denied' before the user is even asked.
      * updateEntry(before, after): 'before' must match the entry's CURRENT state — if someone
      * edited it since you fetched it, the call rejects with code 'conflict'; re-fetch and retry.
-     * While a plugin is being previewed, writes (and saveFile) are shown but not saved, and reject
+     * While a plugin is being previewed, writes are shown but not saved, and reject
      * with code 'preview'; tell the user nothing was saved (it is not a decline).
      */
     createEntry: function (entry) { return call('createEntry', [entry]); },
@@ -114,6 +125,34 @@
      */
     openEntry: function (entryId, options) { return call('openEntry', [entryId, options || {}]); },
     notify: function (message) { return call('notify', [message]); },
+
+    /**
+     * Capturing audio and pictures. The app records or takes the picture with its own UI and
+     * resolves to a PENDING capture {id, mimeType, data: Blob}; nothing is saved yet. Play or show
+     * `data` (URL.createObjectURL), and if the user keeps it, put `id` where a media reference goes
+     * in createEntry/updateEntry (an audio writing-system value, or a picture's mediaUri). The app
+     * saves the file only when that write is approved. Captures are dropped when the plugin closes.
+     * recordAudio({label}) / capturePhoto({label}) open an app dialog; resolve to null if closed.
+     */
+    recordAudio: function (options) { return call('recordAudio', [options || {}]); },
+    capturePhoto: function (options) { return call('capturePhoto', [options || {}]); },
+    /**
+     * Records with your own UI (needs <meta name="fwlite-plugin-permissions" content="microphone">).
+     * Resolves once recording has started; the app shows a Recording badge with a Stop button.
+     * Recording ends after options.maxSeconds (default and max 60), when the user presses Stop on
+     * the badge, or when the plugin is hidden; onRecordingStopped then fires and stopRecording()
+     * still resolves to the take. Starting while recording rejects with code 'invalid-state'.
+     */
+    startRecording: function (options) { return call('startRecording', [options || {}]); },
+    stopRecording: function () { return call('stopRecording', []); },
+    /** callback({reason: 'limit' | 'user' | 'hidden'}) when the app ends a recording. Returns an unsubscribe function. */
+    onRecordingStopped: function (callback) {
+      recordingStoppedListeners.push(callback);
+      return function () {
+        var index = recordingStoppedListeners.indexOf(callback);
+        if (index >= 0) recordingStoppedListeners.splice(index, 1);
+      };
+    },
 
     /**
      * Comments (read-only). subjectType is 'Entry' | 'Sense' | 'ExampleSentence'.

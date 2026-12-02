@@ -1,11 +1,13 @@
 import {ActivitySort, type IEntry, type IMiniLcmJsInvokable, type IPartOfSpeech, type IWritingSystem, MorphTypeKind, SortField, SubjectType} from '$lib/dotnet-types';
 import type {IQueryOptions} from '$lib/dotnet-types';
 import type {IUploadFileResponse} from '$lib/dotnet-types/generated-types/MiniLcm/Media/IUploadFileResponse';
+import {UploadFileResult} from '$lib/dotnet-types/generated-types/MiniLcm/Media/UploadFileResult';
 import type {IHistoryServiceJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IHistoryServiceJsInvokable';
 import {
   KNOWN_OPEN_ENTRY_MODES,
   type HostCapabilities,
   type OpenEntryMode,
+  type PendingCapture,
   PluginApiException,
   type PluginEntryFilter,
   type PluginEntryQuery,
@@ -13,6 +15,7 @@ import {
   type PluginPermission,
   type PluginWriteMode,
   type PluginWriteOperation,
+  type RecordingStopReason,
 } from './plugin-api-types';
 import type {PluginStorage} from './plugin-local-data';
 import {gt} from 'svelte-i18n-lingui';
@@ -25,6 +28,16 @@ export interface PluginHostCallbacks {
   confirmWrite(operation: PluginWriteOperation): Promise<boolean>;
   openEntry(entryId: string, mode: OpenEntryMode): void;
   notify(message: string): void;
+  /** Opens the app's audio dialog; resolves to what the user recorded or picked, or null if they close it. */
+  recordAudio(label: string | undefined): Promise<File | null>;
+  /** Opens the app's picture dialog; resolves to the chosen or photographed picture, or null if they close it. */
+  capturePhoto(label: string | undefined): Promise<File | null>;
+  /** Starts the app's recorder and its recording badge; rejects if the microphone can't be opened. */
+  startRecording(maxSeconds: number): Promise<void>;
+  stopRecording(): Promise<File>;
+  discardRecording(): void;
+  /** The app ended a recording the plugin started; it collects the result with `stopRecording`. */
+  recordingStopped(reason: RecordingStopReason): void;
 }
 
 /** Entries handed to plugins carry a computed, read-only `headword` for convenience. */
@@ -42,6 +55,18 @@ const MAX_SUMMARY_LINES = 1000;
 const MAX_BATCH_OPERATIONS = 200;
 const DEFAULT_ACTIVITY_TAKE = 50;
 const MAX_ACTIVITY_TAKE = 500;
+const MAX_RECORDING_SECONDS = 60;
+const MAX_CAPTURE_LABEL_LENGTH = 200;
+/** Can't be mistaken for a real media reference, so a write can't point at a file that was never saved. */
+const PENDING_CAPTURE_PREFIX = 'pending-capture:';
+
+type CaptureKind = 'audio' | 'picture';
+
+interface RecordingSession {
+  started: Promise<void>;
+  timer?: ReturnType<typeof setTimeout>;
+  result?: Promise<PendingCapture>;
+}
 
 /**
  * The complete plugin-facing API, v1. One method here = one method plugins can call (the SDK's
@@ -62,6 +87,11 @@ export interface PluginApiMethods {
   applyChanges(operations: unknown): Promise<PluginEntry[]>;
   openEntry(id: string, mode: OpenEntryMode): Promise<void>;
   notify(message: string): Promise<void>;
+  // Capture (held as pending until an approved write references it)
+  recordAudio(label: string | undefined): Promise<PendingCapture | null>;
+  capturePhoto(label: string | undefined): Promise<PendingCapture | null>;
+  startRecording(maxSeconds: number): Promise<void>;
+  stopRecording(): Promise<PendingCapture>;
   // Comments (read-only; requires the `comments` host feature)
   getCommentThreads(options: unknown): Promise<unknown>;
   getCommentThread(threadId: string): Promise<unknown>;
@@ -104,6 +134,10 @@ const argDecoders: ArgDecoders = {
   applyChanges: ([operations]) => [operations],
   openEntry: ([id, options]) => [asId(id), asOpenEntryMode(options)],
   notify: ([message]) => [asNonEmptyString(message, 'message')],
+  recordAudio: ([options]) => [asCaptureLabel(options)],
+  capturePhoto: ([options]) => [asCaptureLabel(options)],
+  startRecording: ([options]) => [asMaxSeconds(options)],
+  stopRecording: () => [],
   getCommentThreads: ([options]) => [options],
   getCommentThread: ([id]) => [asId(id)],
   getUserComments: ([id]) => [asId(id)],
@@ -129,7 +163,7 @@ export interface PluginApiConfig {
   /** Permissions the running plugin declared (parsed from its actual HTML). */
   permissions: PluginPermission[];
   /** Optional features this host/project supports. */
-  capabilities: Pick<HostCapabilities, 'comments' | 'history'>;
+  capabilities: Pick<HostCapabilities, 'comments' | 'history' | 'microphone'>;
   /** Defaults to `live`. See {@link PluginWriteMode}. */
   writeMode?: PluginWriteMode;
 }
@@ -147,6 +181,13 @@ export class PluginApiAdapter implements PluginApiMethods {
     private callbacks: PluginHostCallbacks,
     private historyService?: IHistoryServiceJsInvokable,
   ) {}
+
+  /** Captures by id, dropped with the plugin view. Saved only by an approved write that references them. */
+  #pendingCaptures = new Map<string, File>();
+  #captureUploads = new Map<string, Promise<string>>();
+  #recording?: RecordingSession;
+  #captureDialogOpen = false;
+  #disposed = false;
 
   /** Loaded once per plugin session; writing systems and morph tokens don't change mid-run. */
   #headwordDeps?: Promise<{vernacular: IWritingSystem[]; morphTokens: MorphTokens}>;
@@ -195,6 +236,10 @@ export class PluginApiAdapter implements PluginApiMethods {
    * had (offline, or not found), so plugins can degrade instead of crashing.
    */
   async getMedia(mediaUri: string): Promise<{data: ArrayBuffer; fileName?: string; mimeType?: string} | null> {
+    if (mediaUri.startsWith(PENDING_CAPTURE_PREFIX)) {
+      const capture = this.#pendingCapture(mediaUri);
+      return {data: await capture.arrayBuffer(), fileName: capture.name, mimeType: capture.type || undefined};
+    }
     const file = await this.api.getFileStream(mediaUri, true);
     if (!file.stream) return null;
     const data = await file.stream.arrayBuffer();
@@ -202,8 +247,8 @@ export class PluginApiAdapter implements PluginApiMethods {
   }
 
   /**
-   * Not in {@link PluginApiMethods}, so plugins can't reach it yet: storing a file is the one write
-   * with no approval step. Stays implemented for when that step exists (#2920).
+   * Not in {@link PluginApiMethods}: storing a file has no approval step of its own. Captures reach
+   * it only through an approved write that references them.
    */
   async saveFile(data: unknown, metadata: unknown): Promise<IUploadFileResponse> {
     this.#requireEditPermission();
@@ -272,6 +317,69 @@ export class PluginApiAdapter implements PluginApiMethods {
   notify(message: string): Promise<void> {
     this.callbacks.notify(message);
     return Promise.resolve();
+  }
+
+  async recordAudio(label: string | undefined): Promise<PendingCapture | null> {
+    const file = await this.#captureInDialog(() => this.callbacks.recordAudio(label));
+    return file ? this.#addPendingCapture(file, 'audio') : null;
+  }
+
+  async capturePhoto(label: string | undefined): Promise<PendingCapture | null> {
+    const file = await this.#captureInDialog(() => this.callbacks.capturePhoto(label));
+    return file ? this.#addPendingCapture(file, 'picture') : null;
+  }
+
+  async startRecording(maxSeconds: number): Promise<void> {
+    if (!this.config.permissions.includes('microphone')) {
+      throw new PluginApiException('permission-denied',
+        'This plugin has not declared the "microphone" permission, so it cannot record on its own. ' +
+        'Declare <meta name="fwlite-plugin-permissions" content="microphone">, or use recordAudio().');
+    }
+    if (!this.config.capabilities.microphone) throw new PluginApiException('not-supported', 'Recording is not available on this device');
+    if ((this.#recording && !this.#recording.result) || this.#captureDialogOpen) {
+      throw new PluginApiException('invalid-state', 'A recording is already running');
+    }
+    this.#dropUncollectedRecording();
+    const session: RecordingSession = {started: this.callbacks.startRecording(maxSeconds)};
+    this.#recording = session;
+    try {
+      await session.started;
+    } catch (error) {
+      if (this.#recording === session) this.#recording = undefined;
+      throw asMicrophoneError(error);
+    }
+    if (this.#recording !== session || session.result) return;
+    session.timer = setTimeout(() => this.#endRecordingQuietly(session, 'limit'), maxSeconds * 1000);
+  }
+
+  /** Resolves to the recording, including one the app already ended (see {@link stopActiveRecording}). */
+  async stopRecording(): Promise<PendingCapture> {
+    const session = this.#recording;
+    if (!session) throw new PluginApiException('invalid-state', 'No recording to stop');
+    try {
+      return await this.#endRecording(session);
+    } finally {
+      if (this.#recording === session) this.#recording = undefined;
+    }
+  }
+
+  /** The user pressed Stop on the app's badge, or the view was hidden. */
+  stopActiveRecording(reason: Exclude<RecordingStopReason, 'limit'>): void {
+    const session = this.#recording;
+    if (session && !session.result) this.#endRecordingQuietly(session, reason);
+  }
+
+  /** The plugin view closed: a running recording and every capture are thrown away unsaved. */
+  dispose(): void {
+    this.#disposed = true;
+    const session = this.#recording;
+    this.#recording = undefined;
+    if (session && !session.result) {
+      clearTimeout(session.timer);
+      this.callbacks.discardRecording();
+    }
+    this.#pendingCaptures.clear();
+    this.#captureUploads.clear();
   }
 
   getCommentThreads(input: unknown): Promise<unknown> {
@@ -348,6 +456,85 @@ export class PluginApiAdapter implements PluginApiMethods {
   storageRemove(key: string): Promise<void> {
     this.storage.remove(key);
     return Promise.resolve();
+  }
+
+  async #captureInDialog(open: () => Promise<File | null>): Promise<File | null> {
+    if (this.#captureDialogOpen || (this.#recording && !this.#recording.result)) {
+      throw new PluginApiException('invalid-state', 'Another capture is already in progress');
+    }
+    this.#captureDialogOpen = true;
+    try {
+      return await open();
+    } finally {
+      this.#captureDialogOpen = false;
+    }
+  }
+
+  #endRecording(session: RecordingSession, reason?: RecordingStopReason): Promise<PendingCapture> {
+    session.result ??= (async () => {
+      clearTimeout(session.timer);
+      await session.started;
+      if (reason) this.callbacks.recordingStopped(reason);
+      return this.#addPendingCapture(await this.callbacks.stopRecording(), 'audio');
+    })();
+    return session.result;
+  }
+
+  /** A failure reaches the plugin when it calls stopRecording, not the app's error handler. */
+  #endRecordingQuietly(session: RecordingSession, reason: RecordingStopReason): void {
+    this.#endRecording(session, reason).catch(() => undefined);
+  }
+
+  #dropUncollectedRecording(): void {
+    const uncollected = this.#recording?.result;
+    if (!uncollected) return;
+    this.#recording = undefined;
+    uncollected.then(capture => this.#pendingCaptures.delete(capture.id), () => undefined);
+  }
+
+  #addPendingCapture(file: File, kind: CaptureKind): PendingCapture {
+    if (this.#disposed) throw new PluginApiException('invalid-state', 'The plugin was closed');
+    const id = `${PENDING_CAPTURE_PREFIX}${kind}:${crypto.randomUUID()}`;
+    this.#pendingCaptures.set(id, file);
+    return {id, mimeType: file.type, data: file};
+  }
+
+  #pendingCapture(id: string): File {
+    const file = this.#pendingCaptures.get(id);
+    if (!file) {
+      throw new PluginApiException('invalid-args',
+        `Unknown or expired capture: ${id}. Captures are kept only while the plugin stays open.`);
+    }
+    return file;
+  }
+
+  /** Every capture id the value refers to; throws on one this plugin view doesn't hold. */
+  #referencedCaptures(value: unknown): string[] {
+    const ids = new Set<string>();
+    collectStrings(value, text => {
+      if (!text.startsWith(PENDING_CAPTURE_PREFIX)) return;
+      this.#pendingCapture(text);
+      ids.add(text);
+    });
+    return [...ids];
+  }
+
+  /** Saves each referenced capture (once, however many writes use it) and puts its media reference in its place. */
+  async #withSavedCaptures<T>(value: T, ids: string[]): Promise<T> {
+    if (ids.length === 0) return value;
+    const mediaUris = new Map(await Promise.all(ids.map(async id => [id, await this.#saveCapture(id)] as const)));
+    return replaceStrings(value, mediaUris);
+  }
+
+  #saveCapture(id: string): Promise<string> {
+    let upload = this.#captureUploads.get(id);
+    if (!upload) {
+      const file = this.#pendingCapture(id);
+      upload = this.saveFile(file, {filename: file.name, mimeType: file.type || 'application/octet-stream'}).then(mediaUriFromUpload);
+      this.#captureUploads.set(id, upload);
+      upload.catch(() => this.#captureUploads.delete(id));
+    }
+    return upload;
   }
 
   get #isPreview(): boolean {
@@ -428,12 +615,13 @@ export class PluginApiAdapter implements PluginApiMethods {
       throw new PluginApiException('invalid-args', 'createEntry requires an entry object');
     }
     const entry = normalizeNewEntry(stripHeadword(input as Partial<IEntry>));
+    const captures = this.#referencedCaptures(entry);
     const posNames = await partOfSpeechNames([entry]);
     return {
       operation: {kind: 'createEntry', entry, summary: describeEntry(resolvePartsOfSpeech(entry, posNames))},
       identifiedBy: entry,
       apply: async () => (await this.withHeadwords([
-        await this.api.createEntry(entry, {includeComplexFormsAndComponents: false, autoAddMainPublication: true}),
+        await this.api.createEntry(await this.#withSavedCaptures(entry, captures), {includeComplexFormsAndComponents: false, autoAddMainPublication: true}),
       ]))[0],
     };
   }
@@ -451,6 +639,7 @@ export class PluginApiAdapter implements PluginApiMethods {
     if (!before?.id || !after?.id || before.id !== after.id) {
       throw new PluginApiException('invalid-args', 'updateEntry requires before and after versions of the same entry');
     }
+    const captures = this.#referencedCaptures(after);
     const current = await this.api.getEntry(before.id);
     if (!current) {
       throw new PluginApiException('conflict', 'The entry no longer exists — it may have been deleted');
@@ -465,7 +654,7 @@ export class PluginApiAdapter implements PluginApiMethods {
     return {
       operation: {kind: 'updateEntry', before, after, summary},
       identifiedBy: current,
-      apply: async () => (await this.withHeadwords([await this.api.updateEntry(before, after)]))[0],
+      apply: async () => (await this.withHeadwords([await this.api.updateEntry(before, await this.#withSavedCaptures(after, captures))]))[0],
     };
   }
 }
@@ -520,6 +709,61 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 function guessMimeType(fileName: string | undefined): string | undefined {
   const extension = fileName?.split('.').pop()?.toLowerCase();
   return extension ? MIME_BY_EXTENSION[extension] : undefined;
+}
+
+function mediaUriFromUpload(response: IUploadFileResponse): string {
+  switch (response.result) {
+    case UploadFileResult.SavedLocally:
+    case UploadFileResult.SavedToLexbox:
+    case UploadFileResult.AlreadyExists:
+      if (response.mediaUri) return response.mediaUri;
+      throw new PluginApiException('internal', 'The file was saved but no media reference came back');
+    case UploadFileResult.TooBig:
+      throw new PluginApiException('invalid-args', 'The file is too big to save');
+    case UploadFileResult.NotSupported:
+      throw new PluginApiException('not-supported', 'Saving files is not supported here');
+    default:
+      throw new PluginApiException('internal', response.errorMessage ?? 'The file could not be saved');
+  }
+}
+
+function collectStrings(value: unknown, visit: (text: string) => void): void {
+  if (typeof value === 'string') visit(value);
+  else if (Array.isArray(value)) value.forEach(item => collectStrings(item, visit));
+  else if (typeof value === 'object' && value !== null) Object.values(value).forEach(item => collectStrings(item, visit));
+}
+
+function replaceStrings<T>(value: T, replacements: ReadonlyMap<string, string>): T {
+  if (typeof value === 'string') return (replacements.get(value) ?? value) as T;
+  if (Array.isArray(value)) return value.map((item: unknown) => replaceStrings(item, replacements)) as T;
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceStrings(item, replacements)])) as T;
+  }
+  return value;
+}
+
+function asMicrophoneError(error: unknown): unknown {
+  if (!(error instanceof DOMException)) return error;
+  if (error.name === 'NotAllowedError') return new PluginApiException('permission-denied', 'Microphone access was denied');
+  if (error.name === 'NotFoundError') return new PluginApiException('not-supported', 'No microphone was found');
+  return error;
+}
+
+function asCaptureLabel(options: unknown): string | undefined {
+  const label = readField(options, 'label');
+  if (label === undefined || label === null) return undefined;
+  if (typeof label !== 'string') throw new PluginApiException('invalid-args', 'label must be a string');
+  return label.trim().slice(0, MAX_CAPTURE_LABEL_LENGTH) || undefined;
+}
+
+/** Longer requests are capped at {@link MAX_RECORDING_SECONDS}. */
+function asMaxSeconds(options: unknown): number {
+  const maxSeconds = readField(options, 'maxSeconds');
+  if (maxSeconds === undefined || maxSeconds === null) return MAX_RECORDING_SECONDS;
+  if (typeof maxSeconds !== 'number' || !Number.isFinite(maxSeconds) || maxSeconds <= 0) {
+    throw new PluginApiException('invalid-args', 'maxSeconds must be a positive number');
+  }
+  return Math.min(maxSeconds, MAX_RECORDING_SECONDS);
 }
 
 function asOpenEntryMode(value: unknown): OpenEntryMode {
@@ -892,6 +1136,9 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
 function renderValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return gt`(empty)`;
+  if (typeof value === 'string' && value.startsWith(PENDING_CAPTURE_PREFIX)) {
+    return value.startsWith(`${PENDING_CAPTURE_PREFIX}audio:`) ? gt`(new recording)` : gt`(new picture)`;
+  }
   if (typeof value === 'string') return `"${value}"`;
   if (typeof value === 'object') {
     const label = referenceLabel(value);

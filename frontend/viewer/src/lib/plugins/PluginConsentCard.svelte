@@ -55,6 +55,12 @@
             {$t`Not allowed to use the internet`}
           {/if}
         </li>
+        {#if manifest?.permissions.includes('microphone')}
+          <li class="flex items-center gap-2">
+            <Icon icon="i-mdi-microphone" class="text-amber-500" />
+            {$t`Can record from your microphone while it's open, with a Recording badge showing`}
+          </li>
+        {/if}
         {#each missingRequirements as feature (feature)}
           <li class="flex items-center gap-2">
             <Icon icon="i-mdi-alert" class="text-amber-500" />
