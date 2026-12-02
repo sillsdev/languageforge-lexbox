@@ -91,11 +91,15 @@
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the visible range once rather than patch rows per entry.
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
-    void entryLoader?.quietReset().then(() => {
+    void entryLoader?.quietReset().then(async () => {
+      const id = selectedEntryId;
+      const loader = entryLoader;
+      if (!id || !loader || !changedEntryIds.includes(id)) return;
+      const index = await loader.getOrLoadEntryIndex(id);
+      if (id !== selectedEntryId || loader !== entryLoader) return;
+      selectedIndex = index;
       // follow the selected entry if it "jumps"/reorders
-      if (followSelected && selectedEntryId && changedEntryIds.includes(selectedEntryId)) {
-        return tryToScrollToEntry(selectedEntryId, 'nearest');
-      }
+      if (followSelected) await tryToScrollToEntry(id, 'nearest');
     });
   });
 
@@ -163,9 +167,19 @@
 
   let selectedIndex = $state(-1);
   watch(() => [selectedEntryId, entryLoader, entryLoader?.generation, entryLoader?.loading] as const, ([id, loader, generation, loading], prev) => {
-    // A quiet reset keeps the old index until the new one arrives, or "Show selected" would blink on every entry change.
-    if (id !== prev?.[0] || loader !== prev?.[1] || loading) selectedIndex = -1;
-    if (!id || !loader || loading || generation === undefined || generation < 0) return;
+    if (!id || !loader || loading || generation === undefined || generation < 0) {
+      selectedIndex = -1;
+      return;
+    }
+    const quietReset = prev && id === prev[0] && loader === prev[1] && !prev[3];
+    if (quietReset) {
+      // Another entry changing barely moves this one, so keep the old index (and "Show selected" steady)
+      // rather than spend a full-set getEntryIndex query on every change event. onEntriesChanged
+      // refreshes it when the selected entry itself changes.
+      selectedIndex = loader.getCachedEntryIndex(id) ?? selectedIndex;
+      return;
+    }
+    selectedIndex = -1;
     void loader.getOrLoadEntryIndex(id).then(index => {
       if (id === selectedEntryId && loader === entryLoader && generation === loader.generation) selectedIndex = index;
     });

@@ -93,6 +93,16 @@ describe('EntryLoaderService', () => {
       expect(api.getEntries).toHaveBeenCalledTimes(1);
     });
 
+    it('deduplicates concurrent index lookups for the same entry', async () => {
+      const entries = makeEntries(10);
+      const {api, service} = await createService(entries);
+
+      const indexes = await Promise.all([service.getOrLoadEntryIndex('e7'), service.getOrLoadEntryIndex('e7')]);
+
+      expect(indexes).toEqual([7, 7]);
+      expect(api.getEntryIndex).toHaveBeenCalledTimes(1);
+    });
+
     it('deduplicates concurrent requests for the same batch', async () => {
       const entries = makeEntries(10);
       const {api, service} = await createService(entries, entries.length);
