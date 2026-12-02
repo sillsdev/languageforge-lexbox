@@ -22,6 +22,7 @@
   import BadgeList from './badge-list.svelte';
   import ReadonlyField from './readonly-field.svelte';
   import OptionIndicator from '../ui/select/option-indicator.svelte';
+  import LoadMoreTrigger from '../ui/select/load-more-trigger.svelte';
   import {
     DONE_LABEL,
     LONG_LIST,
@@ -141,6 +142,7 @@
     () => open,
     () => {
       filterValue = '';
+      renderLimit = PAGE_SIZE;
       if (open) selectedGroupSnapshot = decorateAndSort([...guard.value]);
       else commitAnyChanges();
     },
@@ -248,8 +250,16 @@
 
   const pinnedCount = $derived(pinSelectedAtTop ? selectedGroupSnapshot.length : 0);
 
-  const RENDER_LIMIT = 100;
-  const renderedOptions = $derived(orderedOptions.slice(0, RENDER_LIMIT));
+  const PAGE_SIZE = 30;
+  let renderLimit = $state(PAGE_SIZE);
+  let highlighted = $state('');
+  watch(
+    () => filterValue,
+    () => {
+      renderLimit = PAGE_SIZE;
+    },
+  );
+  const renderedOptions = $derived(orderedOptions.slice(0, renderLimit));
   const showSelectedDivider = $derived(pinSelectedAtTop && pinnedCount > 0 && pinnedCount < renderedOptions.length);
 </script>
 
@@ -283,7 +293,13 @@
 {/snippet}
 
 {#snippet command()}
-  <Command shouldFilter={false} bind:ref={commandRef} class="outline-none" onkeydowncapture={onkeydown}>
+  <Command
+    shouldFilter={false}
+    bind:ref={commandRef}
+    bind:value={highlighted}
+    class="outline-none"
+    onkeydowncapture={onkeydown}
+  >
     {#if isLong}
       <CommandInput
         bind:ref={filterInput}
@@ -327,9 +343,12 @@
           {@render optionItem(value)}
         {/each}
         {#if renderedOptions.length < orderedOptions.length}
-          <div class="text-muted-foreground text-sm px-2 py-1.5">
-            {$t`Refine your filter to see more...`}
-          </div>
+          <LoadMoreTrigger
+            root={listRef}
+            rendered={renderLimit}
+            bind:highlighted
+            onLoadMore={() => (renderLimit += PAGE_SIZE)}
+          />
         {/if}
       </CommandGroup>
     </CommandList>

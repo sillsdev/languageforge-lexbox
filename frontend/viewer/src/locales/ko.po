@@ -3345,6 +3345,10 @@ msgstr "브라우저에서 열기"
 msgid "Open in FieldWorks"
 msgstr "FieldWorks에서 열기"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr ""
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -3847,8 +3851,6 @@ msgid "Reference"
 msgstr "참조"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "필터를 세분화하여 자세히 보기..."
@@ -5226,6 +5228,10 @@ msgstr ""
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "업데이트"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr ""
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
