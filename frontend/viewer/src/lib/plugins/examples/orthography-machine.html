@@ -73,6 +73,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -125,7 +128,7 @@
   .rule-opts { display: flex; gap: 4px 16px; flex-wrap: wrap; margin-top: 6px; }
   .checkline { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; font-size: 0.9rem; }
   .checkline input { width: 18px; height: 18px; }
-  .remove { width: 44px; padding: 0; font-size: 1.2rem; color: var(--text-muted); }
+  .remove { color: var(--text-muted); }
   .add-rule { border-style: dashed; color: var(--accent); }
   .field-name { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); margin-top: 6px; }
   .diff { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-family: var(--vern-font); font-size: 1rem; overflow-wrap: anywhere; }
@@ -436,7 +439,9 @@
       replace.setAttribute('aria-label', 'Rule ' + (idx + 1) + ': new spelling');
       replace.value = rule.replace;
       replace.addEventListener('input', function () { rule.replace = replace.value; });
-      var remove = el('button', 'btn ghost remove', '×');
+      var remove = el('button', 'btn ghost icon remove');
+      remove.type = 'button';
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
       remove.setAttribute('aria-label', 'Remove rule ' + (idx + 1));
       remove.addEventListener('click', function () {
         setup.rules.splice(idx, 1);

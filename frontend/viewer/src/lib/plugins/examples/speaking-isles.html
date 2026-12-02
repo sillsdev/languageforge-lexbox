@@ -73,6 +73,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -415,6 +418,10 @@
   /* On a phone the bottom-left is busy with the joystick, so Echo's narration moves up top. */
   body.touch #echo { top: 112px; bottom: auto; left: 10px; right: 54px; max-width: none; }
   body.touch #helpbtn { top: 108px; }
+  @media (pointer: coarse) {
+    #helpbtn, #card .listen { width: 44px; height: 44px; }
+    body.touch #echo { right: 64px; }
+  }
 
   /* Narrow phones: tighten the whole HUD so nothing overlaps at ~360–430px wide. */
   @media (max-width: 560px) {
@@ -486,7 +493,7 @@
   <div id="firsthint" class="panel hidden"></div>
   <div id="modebadge" class="panel hidden">⛏ BUILD MODE</div>
   <div id="hotbar" class="panel hidden"></div>
-  <button id="helpbtn" class="panel" title="How to play (Esc)">?</button>
+  <button id="helpbtn" class="panel" title="How to play (Esc)" aria-label="How to play">?</button>
 </div>
 
 <div id="echo" class="panel hidden">
@@ -502,7 +509,7 @@
   <div id="card" class="dialog panel">
     <div class="head">
       <span class="hw" id="card-hw"></span>
-      <button class="listen hidden" id="card-listen" title="Listen">▶</button>
+      <button class="listen hidden" id="card-listen" title="Listen" aria-label="Listen">▶</button>
     </div>
     <div class="gl" id="card-gloss"></div>
     <div class="def muted" id="card-def"></div>
@@ -586,9 +593,9 @@
 
 <div id="joy"><div class="nub" id="joy-nub"></div></div>
 <div id="tbtns">
-  <button id="tb-build">⛏</button>
-  <button id="tb-act">✦</button>
-  <button id="tb-jump">⤒</button>
+  <button id="tb-build" aria-label="Build mode">⛏</button>
+  <button id="tb-act" aria-label="Touch">✦</button>
+  <button id="tb-jump" aria-label="Jump">⤒</button>
 </div>
 </main>
 <script>

@@ -72,6 +72,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);

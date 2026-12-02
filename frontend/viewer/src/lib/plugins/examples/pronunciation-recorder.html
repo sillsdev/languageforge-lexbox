@@ -74,6 +74,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -135,7 +138,7 @@
   .last-take { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: var(--radius); background: var(--good-soft); min-height: 48px; }
   .last-take .what { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
   .last-take .what b { font-family: var(--vern-font); }
-  .last-take .btn { min-height: 40px; padding: 0 10px; }
+  .last-take .btn:not(.icon) { min-height: 40px; padding: 0 10px; }
 
   .item { text-align: center; padding: 22px 16px; }
   .item-kind { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
@@ -271,7 +274,7 @@
 
       <div id="last" class="last-take" hidden>
         <span class="what" id="last-text"></span>
-        <button type="button" class="btn ghost" id="last-play" aria-label="Play the last take">&#9654;</button>
+        <button type="button" class="btn ghost icon" id="last-play" aria-label="Play the last take"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l14-9z" fill="currentColor"/></svg></button>
         <button type="button" class="btn ghost" id="last-redo">Redo</button>
         <button type="button" class="btn ghost" id="last-undo">Undo</button>
       </div>

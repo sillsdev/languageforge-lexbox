@@ -72,6 +72,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -165,12 +168,8 @@
   .lb-cap { color: var(--text-muted); font-style: italic; font-size: 0.9rem; }
   .lb-actions { margin-top: 6px; }
   .btn svg { width: 16px; height: 16px; }
-  .lb-close {
-    position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: none;
-    background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; z-index: 1;
-  }
-  .lb-close:hover { background: rgba(0, 0, 0, 0.75); }
+  .btn.lb-close { position: absolute; top: 8px; right: 8px; z-index: 1; border-radius: 50%; border-color: transparent; background: rgba(0, 0, 0, 0.55); color: #fff; }
+  .btn.lb-close:hover { background: rgba(0, 0, 0, 0.75); }
   @media (max-width: 600px) {
     .controls { margin: 0 -12px 10px; padding: 8px 12px 10px; }
     .field select { min-width: 0; width: 100%; }
@@ -219,7 +218,7 @@
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Illustrated entry">
   <div class="lb-panel" id="lb-panel">
     <div class="lb-media" id="lb-media">
-      <button class="lb-close" id="lb-close" aria-label="Close" title="Close">&times;</button>
+      <button type="button" class="btn icon lb-close" id="lb-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="lb-body">
       <div class="lb-hw" id="lb-hw"></div>

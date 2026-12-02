@@ -371,6 +371,7 @@ ${responsiveGuidance}
 - **Theme & palette**: drive every color through the CSS custom properties in the skeleton (\`--bg\`, \`--surface\`, \`--surface-alt\`, \`--border\`, \`--text\`, \`--text-muted\`, \`--accent\`, \`--accent-soft\`, \`--accent-fg\`, \`--good\`, \`--warn\`, \`--bad\` (each with a \`-soft\` background variant), \`--radius\`, \`--font\`, \`--vern-font\`). Keep the skeleton's values: they match FW Lite's own look (its blue accent, neutral greys, 10px corners), so the plugin feels like part of the app. Dark values live under \`html[data-theme="dark"]\`; set \`data-theme\` from \`fwlite.theme\` after ready, falling back to \`prefers-color-scheme\`. Never hard-code raw colors on elements.
 - **Fonts**: use the system font stack (\`--font\`). Show vernacular text with \`font-family: var(--vern-font)\`, and set \`--vern-font\` from the default vernacular writing system's \`font\` when it has one.
 - **Layout**: fill the frame rather than leaving wide empty margins: lists and dashboards up to ~1100px wide (\`.wrap\`), wide tables and grids with no width cap (\`.wrap.full\`); one-card-at-a-time flows ~640px wide and full height, with the main action buttons at the bottom on phones; games and visualizations full-window. Touch targets at least 44px tall.
+- **Buttons**: use the skeleton's \`.btn\` (\`.primary\` for the main action, \`.ghost\` for quiet ones). For an icon-only button use \`<button class="btn ghost icon" aria-label="Close">\` around a 24×24 stroke SVG, e.g. \`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>\` (Lucide-style paths); \`.btn.icon\` sizes it (40px square, 44px on touch screens) and styles the strokes. Every icon-only button needs an \`aria-label\`. Don't use Unicode glyphs (✕ ‹ › ▶ ⋯) as icons: they render at different sizes and heights in different fonts.
 - Always render **loading**, **empty** and **error** states for async data. Make the empty state specific and say what the user can do about it ("No entries have a recording yet. Record some, then reload."), not just "nothing here".
 - Escape dictionary data before inserting it into the DOM (\`textContent\`, not \`innerHTML\`) — it can contain any characters.
 - **Games and drills** should skip affixes and clitics (\`entry.morphType\` such as \`Prefix\`/\`Suffix\`, or a headword starting or ending with \`-\`/\`=\`) and glosses that are grammatical tags (e.g. \`PST\`, \`3SG.SBJ\`), so players see real words.
@@ -406,6 +407,15 @@ ${skeletonPermissionsMeta}<title>My plugin</title>
   .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 24px; }
   .wrap.full { max-width: none; }
   @media (max-width: 600px) { .wrap { padding: 12px; } }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--surface-alt); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--surface-alt); }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   /* your styles — always reference the variables above */
 </style>
 </head>

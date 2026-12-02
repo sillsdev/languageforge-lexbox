@@ -73,6 +73,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -113,11 +116,10 @@
   .summary { margin: 10px 0 0; font-size: 0.9rem; color: var(--text-muted); }
   .summary b { color: var(--text); }
   .tip {
-    display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 6px 10px 14px;
+    display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 6px 6px 10px 14px;
     border-radius: var(--radius); background: var(--accent-soft); font-size: 0.9rem;
   }
-  .tip p { margin: 0; flex: 1; padding-top: 2px; }
-  .tip .btn { min-height: 36px; padding: 0 10px; }
+  .tip p { margin: 0; flex: 1; padding-top: 10px; }
   .day {
     position: sticky; top: var(--toolbar-h, 61px); z-index: 4; margin: 14px 0 8px; padding: 4px 2px;
     font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); background: var(--bg);
@@ -224,7 +226,7 @@
     <p class="summary" id="summary" aria-live="polite"></p>
     <div class="tip" id="tip" hidden>
       <p>When you&rsquo;ve gone through the list, tap <b>Mark all reviewed</b>. Next time, &ldquo;Since my last review&rdquo; shows only what changed after that. This is remembered on this device only.</p>
-      <button type="button" class="btn ghost" id="tip-close" aria-label="Dismiss tip">&#10005;</button>
+      <button type="button" class="btn ghost icon" id="tip-close" aria-label="Dismiss tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="live" class="sr" aria-live="polite"></div>
     <div id="feed"></div>

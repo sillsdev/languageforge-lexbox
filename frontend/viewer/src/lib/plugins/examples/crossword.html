@@ -73,6 +73,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -109,7 +112,7 @@
   .subtitle { margin-bottom: 10px; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
   .toolbar { flex-wrap: nowrap; }
-  .toolbar .btn { padding: 0 14px; }
+  .toolbar .btn:not(.icon) { padding: 0 14px; }
   .menu.menu-right { left: auto; right: 0; }
   .menu [aria-checked]::before { content: ""; display: inline-block; width: 1.4em; }
   .menu [aria-checked="true"]::before { content: "\2713"; }
@@ -148,7 +151,7 @@
   .status.good { color: var(--good); font-weight: 600; }
   .status.bad { color: var(--bad); }
   .cluebar { display: flex; align-items: stretch; gap: 6px; }
-  .cluebar .nav { flex: 0 0 44px; padding: 0; font-size: 1.3rem; }
+  .cluebar .btn.icon { align-self: center; }
   .clue-now {
     flex: 1; min-width: 0; min-height: 52px; padding: 6px 12px; text-align: left; border-radius: var(--radius);
     background: var(--accent-soft); color: var(--text); border: 0; font: inherit; cursor: pointer;
@@ -162,6 +165,7 @@
   }
   .key:active { background: var(--accent-soft); }
   .key.wide { grid-column: span 2; font: 600 1rem/1 var(--font); }
+  .key svg { display: block; width: 20px; height: 20px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .kbd-switch { margin-top: 8px; width: 100%; }
   @media (max-width: 600px) { .subtitle { display: none; } h1 { margin-bottom: 10px; } }
   @media (max-height: 640px) { .key { height: 38px; } .clue-now { min-height: 46px; } .dock { padding-top: 6px; } }
@@ -222,7 +226,7 @@
         </div>
       </div>
       <div class="menu-wrap">
-        <button class="btn" id="options-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Puzzle options">&#8943;</button>
+        <button class="btn ghost icon" id="options-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Puzzle options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
         <div class="menu menu-right" id="options-menu" role="menu" hidden>
           <button role="menuitemradio" data-size="S" aria-checked="false">Small puzzle</button>
           <button role="menuitemradio" data-size="M" aria-checked="true">Medium puzzle</button>
@@ -237,9 +241,9 @@
       <div class="dock" id="dock">
         <div id="status" class="status" aria-live="polite"></div>
         <div class="cluebar">
-          <button class="btn nav" id="prev-clue" aria-label="Previous clue">&lsaquo;</button>
+          <button class="btn ghost icon" id="prev-clue" aria-label="Previous clue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
           <button class="clue-now" id="clue-now" title="Tap to switch between across and down"><span class="where" id="clue-where"></span><span class="text" id="clue-text"></span></button>
-          <button class="btn nav" id="next-clue" aria-label="Next clue">&rsaquo;</button>
+          <button class="btn ghost icon" id="next-clue" aria-label="Next clue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
         <div id="keyboard" class="keyboard" aria-label="Letters"></div>
         <button class="btn kbd-switch" id="kbd-switch" hidden>Use the letter keys</button>
@@ -787,13 +791,15 @@
       key.dataset.letter = g;
       kb.appendChild(key);
     });
-    var del = el('button', 'key wide', '\u232B');
+    var del = el('button', 'key wide');
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m18 9-6 6m0-6 6 6"/></svg>';
     del.type = 'button';
     del.dataset.del = '1';
-    del.setAttribute('aria-label', 'Delete');
+    del.setAttribute('aria-label', 'Delete letter');
     kb.appendChild(del);
     if (!phone) return;
-    var system = el('button', 'key', '\u2328');
+    var system = el('button', 'key');
+    system.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>';
     system.type = 'button';
     system.dataset.system = '1';
     system.setAttribute('aria-label', 'Type with my phone\u2019s keyboard');

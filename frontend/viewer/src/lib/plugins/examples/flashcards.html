@@ -72,6 +72,9 @@
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
   .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -119,7 +122,6 @@
   .banner { background: var(--warn-soft); color: var(--text); border: 1px solid var(--warn); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; font-size: 0.9rem; }
 
   .topbar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-  .icon-btn { min-width: 44px; padding: 0 10px; font-size: 1.1rem; }
   .track { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
   .track > div { height: 100%; width: 0; background: var(--good); border-radius: 999px; transition: width 0.3s; }
   .count { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; }
@@ -225,11 +227,11 @@
   <div id="study-view" class="view" hidden>
     <div id="storage-warning" class="banner" hidden>This device can&rsquo;t save more progress. You can keep studying, but new results won&rsquo;t be remembered.</div>
     <div class="topbar">
-      <button type="button" class="btn ghost icon-btn" id="end" aria-label="End session" title="End session (Esc)">&#x2715;</button>
+      <button type="button" class="btn ghost icon" id="end" aria-label="End session" title="End session (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div class="track" aria-hidden="true"><div id="track-fill"></div></div>
       <span class="count" id="count"></span>
       <span class="chip bad" id="retry-chip" hidden></span>
-      <button type="button" class="btn ghost icon-btn" id="undo" aria-label="Undo last answer" title="Undo (Ctrl+Z)" hidden>&#x21B6;</button>
+      <button type="button" class="btn ghost icon" id="undo" aria-label="Undo last answer" title="Undo (Ctrl+Z)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     </div>
     <div class="card-area">
       <div class="card-slot" id="slot">
@@ -539,16 +541,23 @@
     return mediaCache[ref];
   }
 
-  function playButton(ref) {
-    var b = el('button', 'btn play', '▶ Listen');
+  function playButton(ref, iconLabel) {
+    var b = el('button', iconLabel ? 'btn ghost icon' : 'btn play', iconLabel ? null : '▶ Listen');
     b.type = 'button';
+    if (iconLabel) {
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l14-9z" fill="currentColor"/></svg>';
+      b.setAttribute('aria-label', iconLabel);
+    }
+    function fail(msg) {
+      if (iconLabel) { b.setAttribute('aria-label', msg); b.title = msg; } else b.textContent = msg;
+    }
     b.addEventListener('click', function (e) {
       e.stopPropagation();
       b.disabled = true;
       mediaUrl(ref).then(function (url) {
-        if (!url) { b.textContent = 'Recording unavailable'; return; }
+        if (!url) { fail('Recording unavailable'); return; }
         b.disabled = false;
-        new Audio(url).play().catch(function () { b.textContent = 'Can’t play recording'; });
+        new Audio(url).play().catch(function () { fail('Can’t play recording'); });
       });
     });
     return b;
@@ -780,7 +789,7 @@
       var li = el('li');
       li.appendChild(el('span', 'w', c.word));
       li.appendChild(el('span', 'm', c.meanings.join('; ')));
-      if (c.audio) { var p = playButton(c.audio); p.textContent = '▶'; p.setAttribute('aria-label', 'Listen to ' + c.word); p.className = 'btn ghost icon-btn'; li.appendChild(p); }
+      if (c.audio) li.appendChild(playButton(c.audio, 'Listen to ' + c.word));
       list.appendChild(li);
     });
     show('work-card', sess.missedOrder.length > 0);
