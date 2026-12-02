@@ -1,6 +1,6 @@
 <script lang="ts">
   import {type IEntry, type IPartOfSpeech, type IPublication, type ISemanticDomain} from '$lib/dotnet-types';
-  import {Debounced, watch} from 'runed';
+  import {watch} from 'runed';
   import EntryRow from './EntryRow.svelte';
   import Button from '$lib/components/ui/button/button.svelte';
   import ListItem from '$lib/components/ListItem.svelte';
@@ -18,9 +18,9 @@
   import {AppNotification} from '$lib/notifications/notifications';
   import {Icon} from '$lib/components/ui/icon';
   import {useProjectContext} from '$project/project-context.svelte';
-  import Delayed from '$lib/components/Delayed.svelte';
   import {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
   import {onDestroy, untrack} from 'svelte';
+  import type {Attachment} from 'svelte/attachments';
   import {useViewService} from '$lib/views/view-service.svelte';
   import {useWritingSystemService} from '$project/data';
   import {useFeatures} from '$lib/services/feature-service';
@@ -61,44 +61,50 @@
   const writingSystemService = useWritingSystemService();
   const features = useFeatures();
 
-  // The closures maybe need to be created OUTSIDE untrack so they maintain reactivity
-  const deps = {
-    search: () => search,
-    sort: () => sort,
-    gridifyFilter: () => gridifyFilter,
-    matchDiacritics: () => matchDiacritics,
-  };
+  let vList = $state<VListHandle>();
+  const BUFFER_PX = 450;
 
-  let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));
+  function renderedRows(): [first: number, last: number] {
+    if (!vList) return [0, 0];
+    const top = vList.getScrollOffset();
+    const bottom = top + vList.getViewportSize();
+    return [vList.findItemIndex(Math.max(0, top - BUFFER_PX)), vList.findItemIndex(bottom + BUFFER_PX)];
+  }
+
+  const loaderOptions = {
+    query: () => ({search, sort, gridifyFilter, matchDiacritics}),
+    renderedRows,
+  };
+  let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, loaderOptions)));
   watch(
     () => entryLoader,
     (_current, previous) => previous?.destroy()
   );
   onDestroy(() => entryLoader?.destroy());
 
-  const displayedEntryCount = $derived(entryLoader?.totalCount ?? 0);
+  // Everything shown comes from `results`, so the rows, the create row and the empty state always change together.
+  const results = $derived(entryLoader?.results);
+  const shownSearch = $derived(results?.query.search ?? '');
+  const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
+  const showCreateRow = $derived(canCreateFromSearch && !!results?.count);
+
+  // Before the first load there is no count, so a few rows stand in as skeletons.
+  const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
+  const rowCount = $derived((results?.count ?? skeletonRowCount) + (showCreateRow ? 1 : 0));
+  const rowIndexes = $derived(Array.from({length: rowCount}, (_, index) => index));
+
+  // A row without its entry loads it only after staying mounted a moment, so flinging past rows fetches nothing.
+  function loadIfRowStays(index: number): Attachment {
+    return () => {
+      // Reading `results` re-arms the timer when they are replaced: a load started for the old ones is lost.
+      if (!results) return;
+      const timer = setTimeout(() => void entryLoader?.loadRow(index), 250);
+      return () => clearTimeout(timer);
+    };
+  }
+
   $effect(() => {
-    entryCount = entryLoader?.totalCount ?? null;
-  });
-
-  // Debounce the loading state for smoother UI
-  const loading = new Debounced(() => entryLoader?.loading ?? true, 0);
-
-  // A change can move an entry in the sort order or in/out of the current filter,
-  // so we re-query the visible range once rather than patch rows per entry.
-  projectEventBus.onEntriesChanged(({changedEntryIds}) => {
-    void entryLoader?.quietReset().then(() => {
-      // follow the selected entry if it "jumps"/reorders
-      if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) {
-        return tryToScrollToEntry(selectedEntryId);
-      }
-    });
-  });
-
-  // Only a comment-filtered list can change on a comment event.
-  projectEventBus.onCommentsChanged(() => {
-    if (!gridifyFilter?.includes('Comment')) return;
-    void entryLoader?.quietReset();
+    entryCount = results?.count ?? null;
   });
 
   $effect(() => {
@@ -107,31 +113,24 @@
     }
   });
 
-  // The search the shown results belong to, so the create row and empty state swap in with them.
-  const shownSearch = $derived(entryLoader?.committedSearch ?? '');
-  const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
-
   // While a new query runs, the previous results stay on screen. A slow query gets a progress bar and dims them.
-  const replacingResults = $derived(!!entryLoader?.querying && entryLoader.totalCount !== undefined);
+  const replacingResults = $derived(!!entryLoader?.querying && !!results);
   const progressBar = useDelayedIndicator(() => replacingResults, {showDelay: 400, minVisible: 200});
   // The bar may outlast the query by its minimum time; the dimming ends as soon as results land.
   const dimResults = $derived(progressBar.visible && replacingResults);
 
-  const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
+  // A change can move an entry in the sort order or in/out of the current filter,
+  // so we re-query the rows on screen once rather than patch rows per entry.
+  let followSelectedOnRefresh = false;
+  projectEventBus.onEntriesChanged(({changedEntryIds}) => {
+    if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) followSelectedOnRefresh = true;
+    entryLoader?.refreshSoon();
+  });
 
-  type ListRow = {key: string, index: number, create?: boolean};
-  const rows: ListRow[] = $derived.by(() => {
-    // Before the first load there's no count, so show placeholder rows.
-    if (entryLoader?.totalCount === undefined) {
-      return Array.from({length: skeletonRowCount}, (_, i) => ({key: `skeleton-${i}`, index: i}));
-    }
-    // Keyed by generation so every row remounts on a reset and reads the new cache.
-    const generation = entryLoader.generation;
-    const entryRows: ListRow[] = Array.from({length: displayedEntryCount}, (_, i) => ({key: `${generation}-${i}`, index: i}));
-    if (canCreateFromSearch && displayedEntryCount > 0) {
-      entryRows.push({key: `${generation}-create`, index: displayedEntryCount, create: true});
-    }
-    return entryRows;
+  // Only a comment-filtered list can change on a comment event.
+  projectEventBus.onCommentsChanged(() => {
+    if (!gridifyFilter?.includes('Comment')) return;
+    entryLoader?.refreshSoon();
   });
 
   async function handleNewEntry(headword: string | undefined = undefined) {
@@ -146,11 +145,17 @@
     onSelectEntry(entry);
   }
 
-  let vList = $state<VListHandle>();
-  // After each load, and whenever the selection changes, bring the selected entry into view.
+  // After a search, filter or sort change lands, and whenever the selection changes, show the selected entry or the top.
   watch(() => [vList, selectedEntryId, entryLoader?.loading], () => {
     if (!vList || entryLoader?.loading !== false) return;
     void scrollToSelectedOrTop();
+  });
+
+  // After a data change the list stays where it is, unless the selected entry changed and may have moved.
+  watch(() => results, () => {
+    if (!followSelectedOnRefresh) return;
+    followSelectedOnRefresh = false;
+    if (selectedEntryId) void tryToScrollToEntry(selectedEntryId);
   });
 
   async function scrollToSelectedOrTop() {
@@ -192,7 +197,7 @@
       : -1;
     const nextIndex = indexOfSelected < 0 ? 0 : indexOfSelected + 1;
 
-    if (entryLoader.totalCount === undefined || nextIndex >= entryLoader.totalCount) {
+    if (!entryLoader.results || nextIndex >= entryLoader.results.count) {
       return undefined;
     }
 
@@ -217,11 +222,11 @@
 <FabContainer>
   <DevContent>
     <Button
-      icon={loading.current ? 'i-mdi-loading' : 'i-mdi-refresh'}
+      icon={entryLoader?.loading ? 'i-mdi-loading' : 'i-mdi-refresh'}
       variant="outline"
-      iconProps={{ class: cn(loading.current && 'animate-spin') }}
+      iconProps={{ class: cn(entryLoader?.loading && 'animate-spin') }}
       size="icon"
-      onclick={() => entryLoader?.reset()}
+      onclick={() => entryLoader?.refreshSoon()}
     />
   </DevContent>
   {#if !disableNewEntry}
@@ -229,7 +234,7 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading}>
+<div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error}>
   {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
       <div class="h-full w-2/5 bg-primary animate-indeterminate-bar"></div>
@@ -242,7 +247,7 @@
     </div>
   {:else}
     <div class={cn('h-full transition-opacity', dimResults && 'opacity-60')}>
-      {#if entryLoader?.totalCount === 0}
+      {#if results?.count === 0}
         <EntriesListEmptyState
           showDiacriticsHint={matchDiacritics && !!shownSearch}
           onIgnoreDiacritics={() => matchDiacritics = false}>
@@ -253,35 +258,24 @@
       {/if}
 
       <VList bind:this={vList}
-            data={rows}
+            data={rowIndexes}
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
-            getKey={(row: ListRow) => row.key}
-            bufferSize={450}>
-        {#snippet children(row: ListRow)}
-          {#if row.create}
+            bufferSize={BUFFER_PX}>
+        {#snippet children(index: number)}
+          {@const entry = results?.entries.get(index)}
+          {#if entry}
+            <EntryMenu {entry} contextMenu>
+              <EntryRow {entry}
+                        class="mb-2"
+                        selected={selectedEntryId === entry.id}
+                        onclick={() => onSelectEntry(entry)}
+                        sortWs={sort?.writingSystem}
+                        {previewDictionary}/>
+            </EntryMenu>
+          {:else if index === results?.count}
             {@render newEntryFromSearchRow()}
           {:else}
-            <Delayed
-              getCached={() => entryLoader?.getCachedEntryByIndex(row.index)}
-              load={() => entryLoader?.getOrLoadEntryByIndex(row.index)}
-              delay={250}
-            >
-              {#snippet children(state)}
-                {#if state.loading || !state.current}
-                  <EntryRow class="mb-2" skeleton={true}/>
-                {:else}
-                  {@const entry = state.current}
-                  <EntryMenu {entry} contextMenu>
-                    <EntryRow {entry}
-                              class="mb-2"
-                              selected={selectedEntryId === entry.id}
-                              onclick={() => onSelectEntry(entry)}
-                              sortWs={sort?.writingSystem}
-                              {previewDictionary}/>
-                  </EntryMenu>
-                {/if}
-              {/snippet}
-            </Delayed>
+            <EntryRow class="mb-2" skeleton={true} {@attach loadIfRowStays(index)}/>
           {/if}
         {/snippet}
       </VList>
