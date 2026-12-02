@@ -16,6 +16,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -37,7 +38,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -67,7 +69,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -148,7 +150,7 @@
     border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
   }
   .letters button:hover { background: var(--accent-soft); }
-  .letters button[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 800; }
+  .letters button[aria-current="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); font-weight: 800; }
   @media (pointer: coarse) { .letters button { min-width: 40px; height: 40px; } }
   @media (min-width: 768px) { .letters.sticky { position: sticky; top: 0; z-index: 5; } }
   .letter-head { font-size: 1.5rem; margin: 0 0 8px; scroll-margin-top: var(--letters-h, 0px); }
@@ -166,6 +168,7 @@
   .pband .gw { font-weight: 700; font-size: 11pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
   .pband .gt { font-size: 8pt; color: #555; }
   .pbody { columns: 2; column-gap: 7mm; column-rule: 0.5pt solid #bbb; column-fill: auto; height: 225mm; overflow: hidden; }
+  .pbody.grow { height: auto; overflow: visible; column-fill: balance; }
   .pdiv { break-inside: avoid; break-after: avoid; font-weight: 700; font-size: 13pt; border-bottom: 0.5pt solid #bbb; margin: 2mm 0 1.5mm; }
   .pdiv:first-child { margin-top: 0; }
   @page { margin: 18mm 16mm; }
@@ -394,6 +397,8 @@
         cur.body.appendChild(node);
       }
       if (!item.divider) { if (!cur.first) cur.first = item.guide; cur.last = item.guide; }
+      // Too long for a whole sheet: let this one grow rather than clip it.
+      if (overflowed()) { cur.body.classList.add('grow'); finish(); newSheet(); }
     });
     finish();
     return root.childNodes.length;
@@ -413,12 +418,12 @@
   }
 
   function rebuild() {
-    var ws = state.ws, records = {};
+    var ws = state.ws, records = Object.create(null);
     var stop = /^en\b/i.test(ws) ? EN_STOPWORDS : {};
     var vernCollator = makeCollator(state.vernacular.length ? state.vernacular[0].wsId : '');
     function add(surface, entry, pos) {
       var key = lowerIn(ws, surface);
-      var rec = records[key] || (records[key] = {key: key, find: fold(ws, surface), surfaces: {}, refs: {}, refList: []});
+      var rec = records[key] || (records[key] = {key: key, find: fold(ws, surface), surfaces: Object.create(null), refs: {}, refList: []});
       rec.surfaces[surface] = (rec.surfaces[surface] || 0) + 1;
       var ref = rec.refs[entry.id];
       if (!ref) {
@@ -432,7 +437,7 @@
       if (!phrase) return;
       add(phrase, entry, pos);
       var words = phrase.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
-      if (words.length > 1) words.forEach(function (w) { if (!stop[lowerIn(ws, w)]) add(w, entry, pos); });
+      if (words.length > 1) words.forEach(function (w) { if (!Object.hasOwn(stop, lowerIn(ws, w))) add(w, entry, pos); });
     }
     state.entries.forEach(function (entry) {
       if (!fwlite.headword(entry)) return;

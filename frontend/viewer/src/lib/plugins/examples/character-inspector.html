@@ -17,6 +17,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -38,7 +39,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -68,7 +70,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -560,7 +562,11 @@
     if (state.includeExamples && entry.senses) {
       entry.senses.forEach(function (sense) {
         (sense.exampleSentences || []).forEach(function (ex) {
-          var t = fwlite.asText(ex.sentence && ex.sentence[state.ws]);
+          var value = ex.sentence && ex.sentence[state.ws];
+          // A sentence can hold runs in other writing systems; only this one's characters belong here.
+          var t = value && Array.isArray(value.spans)
+            ? value.spans.filter(function (s) { return s.ws === state.ws; }).map(function (s) { return s.text || ''; }).join('')
+            : fwlite.asText(value);
           scanText(entry.id, headword, null, 'Example', false, t);
         });
       });
@@ -800,14 +806,14 @@
       cleanAll.className = 'btn primary';
       cleanAll.textContent = items.length <= BATCH ? 'Clean all ' + items.length : 'Clean next ' + BATCH + ' of ' + items.length.toLocaleString();
       var batchStatus = document.createElement('span');
-      batchStatus.className = 'item-status';
+      batchStatus.className = 'item-status ' + (state.batchResult || '');
+      if (state.batchResult) batchStatus.textContent = cleanStatus(state.batchResult);
+      state.batchResult = '';
       cleanAll.addEventListener('click', function () {
         cleanAll.disabled = true;
         cleanBatch(items.slice(0, BATCH)).then(function (result) {
-          if (result === 'done') { renderFlags(); return; }
-          cleanAll.disabled = false;
-          batchStatus.className = 'item-status ' + result;
-          batchStatus.textContent = cleanStatus(result);
+          if (result !== 'done') state.batchResult = result;
+          renderFlags();
         });
       });
       head.appendChild(cleanAll);
@@ -922,7 +928,6 @@
         clean.disabled = true; open.disabled = true;
         cleanOne(item).then(function (result) {
           if (result === 'done') {
-            state.issues.whitespace.delete(item.entryId);
             renderFlags(); // rebuilds counts + detail list (and closes the flag if now empty)
           } else {
             clean.disabled = false; open.disabled = false;
@@ -950,39 +955,55 @@
   }
 
   // Re-fetches each entry and cleans whitespace in the flagged fields. Resolves {before, after} or null when nothing changed.
-  function cleanedPair(item) {
+  // ws is the one the flagged rows were scanned in, captured before any await.
+  function cleanedPair(item, ws) {
     return fwlite.getEntry(item.entryId).then(function (entry) {
       if (!entry) return null;
       var after = JSON.parse(JSON.stringify(entry));
       var changed = false;
       item.fields.forEach(function (f) {
-        var cur = entry[f.key] && entry[f.key][state.ws];
+        var cur = entry[f.key] && entry[f.key][ws];
         if (!cur) return;
         var cl = cleanWhitespace(cur);
-        if (cl !== cur) { after[f.key][state.ws] = cl; changed = true; }
+        if (cl !== cur) { after[f.key][ws] = cl; changed = true; }
       });
       return changed ? {before: entry, after: after} : null;
     });
   }
 
+  // Drops cleaned rows from the issue list, unless a newer scan has replaced it meanwhile.
+  function markClean(items, token) {
+    if (token !== state.scanToken) return;
+    items.forEach(function (item) { state.issues.whitespace.delete(item.entryId); });
+  }
+
   // Resolves 'done' or a writeOutcome. Never throws.
   function cleanOne(item) {
-    return cleanedPair(item).then(function (pair) {
-      if (!pair) return 'done';
-      return fwlite.updateEntry(pair.before, pair.after).then(function () { return 'done'; }, writeOutcome);
+    var ws = state.ws, token = state.scanToken;
+    var finish = function () { markClean([item], token); return 'done'; };
+    return cleanedPair(item, ws).then(function (pair) {
+      if (!pair) return finish();
+      return fwlite.updateEntry(pair.before, pair.after).then(finish, writeOutcome);
     }, function () { return 'error'; });
   }
 
   // One confirmation for the whole batch instead of one per entry.
   function cleanBatch(items) {
-    return Promise.all(items.map(cleanedPair)).then(function (pairs) {
-      var ops = pairs.filter(Boolean).map(function (p) { return {type: 'updateEntry', before: p.before, after: p.after}; });
-      var finish = function () {
-        items.forEach(function (item) { state.issues.whitespace.delete(item.entryId); });
-        return 'done';
-      };
+    var ws = state.ws, token = state.scanToken;
+    function pairs() { return Promise.all(items.map(function (item) { return cleanedPair(item, ws); })); }
+    return pairs().then(function (prepared) {
+      var ops = prepared.filter(Boolean).map(function (p) { return {type: 'updateEntry', before: p.before, after: p.after}; });
+      var finish = function () { markClean(items, token); return 'done'; };
       if (!ops.length) return finish();
-      return fwlite.applyChanges(ops).then(finish, writeOutcome);
+      return fwlite.applyChanges(ops).then(finish, function (err) {
+        var outcome = writeOutcome(err);
+        if (outcome === 'declined' || outcome === 'preview') return outcome;
+        // The host saves one entry after another, so some may have been cleaned before the failure.
+        return pairs().then(function (left) {
+          markClean(items.filter(function (item, i) { return !left[i]; }), token);
+          return outcome;
+        }, function () { return outcome; });
+      });
     }, function () { return 'error'; });
   }
 

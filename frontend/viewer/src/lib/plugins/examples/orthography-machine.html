@@ -17,6 +17,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -38,7 +39,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -68,7 +70,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -384,17 +386,26 @@
     });
     return out;
   }
-  function isBoundary(text, pos) {
-    return pos < 0 || pos >= text.length || !WORD_CHAR.test(text[pos]);
+  function charBefore(text, pos) {
+    if (pos <= 0) return '';
+    var low = text.charCodeAt(pos - 1), high = pos >= 2 ? text.charCodeAt(pos - 2) : 0;
+    return low >= 0xDC00 && low <= 0xDFFF && high >= 0xD800 && high <= 0xDBFF ? text.slice(pos - 2, pos) : text[pos - 1];
   }
-  // Matches in the text's own normalization form, so "é" typed as one character still finds a decomposed "é".
+  function charAt(text, pos) {
+    return pos < text.length ? String.fromCodePoint(text.codePointAt(pos)) : '';
+  }
+  function isBoundary(ch) { return !ch || !WORD_CHAR.test(ch); }
+  // Each pass keeps the text's own normalization, so "é" typed as one character also finds a decomposed "é",
+  // even in a field that mixes both forms.
   function literalReplace(text, find, replace, wholeWord) {
-    var form = text === text.normalize('NFC') ? 'NFC' : 'NFD';
-    find = find.normalize(form);
-    replace = replace.normalize(form);
+    var composed = find.normalize('NFC'), decomposed = find.normalize('NFD');
+    var out = replaceForm(text, composed, replace.normalize('NFC'), wholeWord);
+    return decomposed === composed ? out : replaceForm(out, decomposed, replace.normalize('NFD'), wholeWord);
+  }
+  function replaceForm(text, find, replace, wholeWord) {
     var out = '', i = 0;
     while (i < text.length) {
-      if (text.substr(i, find.length) === find && (!wholeWord || (isBoundary(text, i - 1) && isBoundary(text, i + find.length)))) {
+      if (text.substr(i, find.length) === find && (!wholeWord || (isBoundary(charBefore(text, i)) && isBoundary(charAt(text, i + find.length))))) {
         out += replace;
         i += find.length;
       } else {
@@ -560,7 +571,8 @@
         offset += page.length;
         $('scan-text').textContent = 'Checked ' + offset.toLocaleString() + ' entries, found ' + plural(affected.length, 'word', 'words') + ' to change…';
         if (page.length < PAGE) break;
-        if (offset >= CAP) { capped = true; break; }
+        // Capping matches, not entries scanned, so a rerun after applying reaches the rest.
+        if (affected.length >= CAP) { capped = true; break; }
       }
       show('scan-loading', false);
       show('preview-body', true);
@@ -576,7 +588,7 @@
   function renderAffected() {
     $('affected-count').textContent = affected.length.toLocaleString();
     show('scan-cap', capped);
-    $('scan-cap').textContent = 'Only the first ' + CAP.toLocaleString() + ' entries were checked. Run it again afterwards to catch the rest.';
+    $('scan-cap').textContent = 'Stopped after finding ' + affected.length.toLocaleString() + ' entries to change. Run it again afterwards to catch the rest.';
     show('no-affected', !affected.length);
     show('select-row', affected.length > 1);
     var list = $('affected-list');
@@ -630,22 +642,30 @@
     continueRun();
   }
 
+  // Each item keeps the values it was sent with, so a resume or conflict retry after the host already
+  // saved them doesn't apply the rules a second time (a → aa would become aaaa).
+  function alreadySaved(item, entry) {
+    return !!item.sentVals && item.sentVals.every(function (c) { return entry[c.field] && entry[c.field][setup.ws] === c.newVal; });
+  }
   async function prepare(items, rules) {
-    var ops = [], sent = [], skipped = [];
+    var ops = [], sent = [], skipped = [], done = 0;
     for (var i = 0; i < items.length; i++) {
       var entry = await fwlite.getEntry(items[i].entryId);
       if (!entry) { skipped.push({item: items[i], why: 'The entry was deleted'}); continue; }
+      if (alreadySaved(items[i], entry)) { done++; continue; }
       var changes = changesFor(entry, rules);
       if (!changes.length) { skipped.push({item: items[i], why: 'Nothing left to change'}); continue; }
       var after = JSON.parse(JSON.stringify(entry));
       changes.forEach(function (c) { after[c.field][setup.ws] = c.newVal; });
       ops.push({type: 'updateEntry', before: entry, after: after});
+      items[i].sentVals = changes.map(function (c) { return {field: c.field, newVal: c.newVal}; });
       sent.push({item: items[i], newVals: changes});
     }
-    return {ops: ops, sent: sent, skipped: skipped};
+    return {ops: ops, sent: sent, skipped: skipped, done: done};
   }
 
   async function continueRun() {
+    show('resume', false);
     setup = run.setup;
     run.state = 'running';
     showStep(3);
@@ -679,6 +699,9 @@
     var prepared;
     try {
       prepared = await prepare(items, rules);
+      run.applied += prepared.done;
+      prepared.done = 0;
+      save();
       if (prepared.ops.length) await fwlite.applyChanges(prepared.ops);
     } catch (err) {
       var outcome = writeOutcome(err);
@@ -703,7 +726,9 @@
   }
 
   function skipDeclinedBatch() {
-    run.declined = run.declined.concat(run.queue.splice(0, run.lastBatch));
+    var items = run.queue.splice(0, run.lastBatch);
+    if (run.state === 'preview') run.previewed = (run.previewed || []).concat(items);
+    else run.declined = run.declined.concat(items);
     save();
   }
 
@@ -761,10 +786,12 @@
     $('f-skipped').textContent = run.skipped.length;
     $('f-failed').textContent = run.failed.length;
     $('finish-title').textContent = notSent ? 'Stopped' : 'All done';
-    $('finish-note').textContent = notSent ? plural(notSent, 'entry was', 'entries were') + ' not sent.' : '';
+    $('finish-note').textContent = (notSent ? plural(notSent, 'entry was', 'entries were') + ' not sent. ' : '') +
+      ((run.previewed || []).length ? WRITE_NOTE.preview : '');
     var lists = $('finish-lists');
     lists.innerHTML = '';
     addList(lists, 'Declined', run.declined.map(function (i) { return {item: i, why: ''}; }));
+    addList(lists, 'Preview only, not saved', (run.previewed || []).map(function (i) { return {item: i, why: ''}; }));
     addList(lists, 'Skipped', run.skipped);
     addList(lists, 'Failed', run.failed);
     show('retry-declined', run.declined.length > 0);

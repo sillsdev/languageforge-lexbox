@@ -18,6 +18,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -39,7 +40,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -69,7 +71,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -174,7 +176,7 @@
   .stage-wrap .actions { margin-top: 14px; }
   .btn svg { width: 16px; height: 16px; }
   .btn .spin { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.5); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
-  .btn.shutter { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.shutter { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .save-error { margin-top: 12px; }
   .save-error strong { display: block; margin-bottom: 2px; }
 

@@ -17,6 +17,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -38,7 +39,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -68,7 +70,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -423,7 +425,9 @@
   }
 
   function refreshRemaining() {
+    var token = state.countToken = (state.countToken || 0) + 1;
     fwlite.countEntries({filter: entryFilter()}).then(function (count) {
+      if (token !== state.countToken) return;
       state.remaining = count;
       renderRemaining();
     }).catch(function () { /* the count is decorative */ });
@@ -483,9 +487,10 @@
       $('done-message').textContent = 'You skipped ' + plural(state.skipped, 'sense', 'senses') +
         '. Check again to go back to them.';
     } else {
+      var where = scope + ' in ' + wsLabel(wsById(state.vernWs, state.sentenceWs), state.vernWs);
       $('done-message').textContent = state.session > 0
-        ? 'Every sense ' + scope + ' now has an example sentence. Well done.'
-        : 'No senses ' + scope + ' are missing an example sentence.';
+        ? 'No more senses ' + where + ' need an example sentence with these settings. Well done.'
+        : 'No senses ' + where + ' need an example sentence with these settings.';
     }
   }
 
@@ -495,19 +500,37 @@
       state.remaining--;
       renderRemaining();
     }
+    // Stays busy until the next sense is on screen, so a quick second Enter can't send this sentence to it.
+    setBusy(true);
     var card = $('target-card');
     card.classList.add('leaving');
     setTimeout(function () {
       card.classList.remove('leaving');
-      refillQueue().catch(function (err) {
-        setFormNote('Could not load more entries: ' + errText(err), 'warn');
-      }).then(function () {
-        if (!currentItem()) { showDone(); return; }
-        card.classList.add('entering');
-        renderTarget();
-        requestAnimationFrame(function () { card.classList.remove('entering'); });
-      });
+      showNext();
     }, 220);
+  }
+
+  function showNext() {
+    var card = $('target-card');
+    refillQueue().then(function () { return null; }, function (err) { return err; }).then(function (err) {
+      if (err) setFormNote('Could not load more entries: ' + errText(err), 'warn');
+      if (err && !currentItem()) {
+        var retry = document.createElement('button');
+        retry.className = 'btn';
+        retry.type = 'button';
+        retry.textContent = 'Try again';
+        retry.style.marginTop = '8px';
+        retry.style.display = 'flex';
+        retry.addEventListener('click', function () { setFormNote(''); showNext(); });
+        $('form-note').firstChild.appendChild(retry);
+        return;
+      }
+      if (!currentItem()) { setBusy(false); showDone(); return; }
+      card.classList.add('entering');
+      renderTarget();
+      setBusy(false);
+      requestAnimationFrame(function () { card.classList.remove('entering'); });
+    });
   }
 
   function richText(text, wsId) { return {spans: [{text: text, ws: wsId}]}; }

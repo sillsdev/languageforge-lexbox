@@ -1,4 +1,4 @@
-import {ActivitySort, type IEntry, type IMiniLcmJsInvokable, type IWritingSystem, MorphTypeKind, SortField, SubjectType} from '$lib/dotnet-types';
+import {ActivitySort, type IEntry, type IMiniLcmJsInvokable, type IPartOfSpeech, type IWritingSystem, MorphTypeKind, SortField, SubjectType} from '$lib/dotnet-types';
 import type {IQueryOptions} from '$lib/dotnet-types';
 import type {IUploadFileResponse} from '$lib/dotnet-types/generated-types/MiniLcm/Media/IUploadFileResponse';
 import type {IHistoryServiceJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IHistoryServiceJsInvokable';
@@ -244,8 +244,9 @@ export class PluginApiAdapter implements PluginApiMethods {
     }
     // Prepare (validate + summarize) everything up front so a bad op fails before anything is applied.
     const prepared: PreparedWrite[] = [];
+    const posNames = this.partOfSpeechLookup();
     for (const op of input) {
-      const p = await this.prepareOperation(op);
+      const p = await this.prepareOperation(op, posNames);
       if (p) prepared.push(p);
     }
     if (prepared.length === 0) return [];
@@ -396,32 +397,38 @@ export class PluginApiAdapter implements PluginApiMethods {
       });
   }
 
-  /** Fetched only when a summary needs them; the project's own names, never the plugin's. */
-  private async partOfSpeechNames(entries: IEntry[]): Promise<ReadonlyMap<string, string>> {
-    const mentionsPartOfSpeech = entries.some(entry => Array.isArray(entry.senses) &&
-      entry.senses.some(sense => sense?.partOfSpeechId || sense?.partOfSpeech));
-    if (!mentionsPartOfSpeech) return new Map();
-    const partsOfSpeech = await this.api.getPartsOfSpeech();
-    return new Map(partsOfSpeech.map(pos => [pos.id, firstText(pos.name) ?? pos.id]));
+  /**
+   * The project's own part-of-speech names, never the plugin's, fetched at most once per lookup and
+   * only when a summary needs them. Names must be unique: a change between two same-named parts of
+   * speech would otherwise summarize as no change and be dropped.
+   */
+  private partOfSpeechLookup(): PartOfSpeechLookup {
+    let names: Promise<ReadonlyMap<string, string>> | undefined;
+    return async entries => {
+      const mentionsPartOfSpeech = entries.some(entry => Array.isArray(entry.senses) &&
+        entry.senses.some(sense => sense?.partOfSpeechId || sense?.partOfSpeech));
+      if (!mentionsPartOfSpeech) return new Map();
+      return names ??= this.api.getPartsOfSpeech().then(uniquePartOfSpeechNames);
+    };
   }
 
-  private async prepareOperation(op: unknown): Promise<PreparedWrite | null> {
+  private async prepareOperation(op: unknown, posNames: PartOfSpeechLookup): Promise<PreparedWrite | null> {
     if (typeof op !== 'object' || op === null) throw new PluginApiException('invalid-args', 'Each operation must be an object');
     const type = (op as {type?: unknown}).type;
-    if (type === 'createEntry') return await this.prepareCreate((op as {entry?: unknown}).entry);
+    if (type === 'createEntry') return await this.prepareCreate((op as {entry?: unknown}).entry, posNames);
     if (type === 'updateEntry') {
       const {before, after} = op as {before?: unknown; after?: unknown};
-      return await this.prepareUpdate(before, after);
+      return await this.prepareUpdate(before, after, posNames);
     }
     throw new PluginApiException('invalid-args', `Unknown operation type: ${String(type)}`);
   }
 
-  private async prepareCreate(input: unknown): Promise<PreparedWrite> {
+  private async prepareCreate(input: unknown, partOfSpeechNames = this.partOfSpeechLookup()): Promise<PreparedWrite> {
     if (typeof input !== 'object' || input === null) {
       throw new PluginApiException('invalid-args', 'createEntry requires an entry object');
     }
     const entry = normalizeNewEntry(stripHeadword(input as Partial<IEntry>));
-    const posNames = await this.partOfSpeechNames([entry]);
+    const posNames = await partOfSpeechNames([entry]);
     return {
       operation: {kind: 'createEntry', entry, summary: describeEntry(resolvePartsOfSpeech(entry, posNames))},
       identifiedBy: entry,
@@ -437,7 +444,7 @@ export class PluginApiAdapter implements PluginApiMethods {
    * it shows is guaranteed to be the real effect. Without the check, a plugin could fabricate
    * `before` so the dialog shows "cat → dog" while the write actually clobbers something else.
    */
-  private async prepareUpdate(beforeInput: unknown, afterInput: unknown): Promise<PreparedWrite | null> {
+  private async prepareUpdate(beforeInput: unknown, afterInput: unknown, partOfSpeechNames = this.partOfSpeechLookup()): Promise<PreparedWrite | null> {
     // Drop the computed `headword` so it never reaches the real diff/apply — it's not a model field.
     const before = stripHeadword(beforeInput as IEntry);
     const after = stripHeadword(afterInput as IEntry);
@@ -452,7 +459,7 @@ export class PluginApiAdapter implements PluginApiMethods {
       throw new PluginApiException('conflict',
         'The entry changed since it was fetched — fetch it again, reapply your edit, and retry');
     }
-    const posNames = await this.partOfSpeechNames([current, after]);
+    const posNames = await partOfSpeechNames([current, after]);
     const summary = diffSummary(resolvePartsOfSpeech(current, posNames), resolvePartsOfSpeech(after, posNames));
     if (summary.length === 0) return null;
     return {
@@ -461,6 +468,15 @@ export class PluginApiAdapter implements PluginApiMethods {
       apply: async () => (await this.withHeadwords([await this.api.updateEntry(before, after)]))[0],
     };
   }
+}
+
+type PartOfSpeechLookup = (entries: IEntry[]) => Promise<ReadonlyMap<string, string>>;
+
+function uniquePartOfSpeechNames(partsOfSpeech: IPartOfSpeech[]): ReadonlyMap<string, string> {
+  const named = partsOfSpeech.map(pos => [pos.id, firstText(pos.name) ?? pos.id] as const);
+  const counts = new Map<string, number>();
+  for (const [, name] of named) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return new Map(named.map(([id, name]) => [id, (counts.get(name) ?? 0) > 1 ? `${name} (${id})` : name]));
 }
 
 interface PreparedWrite {

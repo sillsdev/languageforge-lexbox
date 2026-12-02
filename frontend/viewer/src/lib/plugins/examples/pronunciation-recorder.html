@@ -18,6 +18,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -39,7 +40,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -69,7 +71,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -177,7 +179,7 @@
   .recording .ring { animation: pulse 1.2s ease-out infinite; }
   @keyframes pulse { from { opacity: 0.45; transform: scale(0.85); } to { opacity: 0; transform: scale(1.15); } }
   .mic {
-    position: relative; width: 92px; height: 92px; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-fg);
+    position: relative; width: 92px; height: 92px; border-radius: 50%; border: none; background: var(--accent-fill); color: var(--accent-fg);
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow);
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
@@ -557,26 +559,26 @@
   function itemsFor(entry, kind, ws) {
     var hw = fw.headword(entry);
     var gloss = firstGloss(entry);
-    var base = {entryId: entry.id, kind: kind, word: isContentWord(entry, gloss), hw: hw, domain: domainCode(entry)};
+    var base = {entryId: entry.id, kind: kind, ws: ws, word: isContentWord(entry, gloss), hw: hw, domain: domainCode(entry)};
     var out = [];
     if (kind === 'headword') {
       if (!hw) return out;
       var sense0 = (entry.senses || [])[0];
       var sub = [gloss, posName(sense0)].filter(Boolean).join(' · ');
-      out.push(Object.assign({key: 'h:' + entry.id, prompt: hw, sub: sub, subVern: '',
+      out.push(Object.assign({key: ws + '|h:' + entry.id, prompt: hw, sub: sub, subVern: '',
         existing: audioRef(entry.lexemeForm && entry.lexemeForm[ws]) || audioRef(entry.citationForm && entry.citationForm[ws])}, base));
     }
     (entry.senses || []).forEach(function (sense) {
       if (kind === 'gloss') {
         var g = glossOf(sense);
         if (!g) return;
-        out.push(Object.assign({key: 'g:' + sense.id, senseId: sense.id, prompt: g, sub: '', subVern: hw,
+        out.push(Object.assign({key: ws + '|g:' + sense.id, senseId: sense.id, prompt: g, sub: '', subVern: hw,
           existing: audioRef(sense.gloss && sense.gloss[ws])}, base));
       } else if (kind === 'example') {
         (sense.exampleSentences || []).forEach(function (ex) {
           var text = fw.firstValue(pick(ex.sentence, state.vernText), textIds(state.vernText));
           if (!text) return;
-          out.push(Object.assign({key: 'x:' + ex.id, senseId: sense.id, exampleId: ex.id, prompt: text, sub: glossOf(sense), subVern: hw,
+          out.push(Object.assign({key: ws + '|x:' + ex.id, senseId: sense.id, exampleId: ex.id, prompt: text, sub: glossOf(sense), subVern: hw,
             existing: audioRef(ex.sentence && ex.sentence[ws])}, base));
         });
       }
@@ -657,22 +659,33 @@
     fw.storage.set(PENDING_KEY, keep).catch(function () {});
   }
 
+  function hasTarget(take) {
+    var entry = state.byId[take.entryId];
+    if (!entry || take.kind === 'headword') return !!entry;
+    var sense = (entry.senses || []).filter(function (s) { return s.id === take.senseId; })[0];
+    if (!sense || take.kind === 'gloss') return !!sense;
+    return (sense.exampleSentences || []).some(function (ex) { return ex.id === take.exampleId; });
+  }
+
   function save(manual) {
     if (state.saving || !state.pending.length) return Promise.resolve();
     if (state.blocked && !manual) return Promise.resolve();
     var takes = state.pending.slice();
-    state.saving = true;
+    state.saving = takes;
     renderStatus();
     var retried = false;
     function attempt() {
-      return fw.applyChanges(buildOps(takes)).then(function (results) {
+      // A conflict refetch can show that another editor deleted what a take was recorded for.
+      var live = takes.filter(hasTarget), gone = takes.length - live.length;
+      return fw.applyChanges(buildOps(live)).then(function (results) {
         (results || []).forEach(storeEntry);
-        takes.forEach(function (t) { state.savedKeys[t.key] = true; if (state.last && state.last.key === t.key) state.last.sent = true; });
-        state.pending = state.pending.filter(function (t) { return takes.indexOf(t) < 0; });
-        state.savedCount += takes.length;
-        state.blocked = '';
+        live.forEach(function (t) { state.savedKeys[t.key] = true; if (state.last && state.last.key === t.key) state.last.sent = true; });
+        state.pending = state.pending.filter(function (t) { return live.indexOf(t) < 0; });
+        state.savedCount += live.length;
+        state.blocked = gone ? 'error' : '';
+        state.blockedMessage = gone ? plural(gone, 'take was', 'takes were') + ' recorded for something that has since been deleted' : '';
         persistPending();
-        announce(plural(takes.length, 'take', 'takes') + ' saved');
+        announce(plural(live.length, 'take', 'takes') + ' saved' + (gone ? ', ' + gone + ' not saved' : ''));
       }, function (err) {
         var outcome = writeOutcome(err);
         if (outcome === 'conflict' && !retried) {
@@ -789,9 +802,8 @@
   }
 
   function addTake(it, res) {
-    var ws = currentWs();
     state.pending = state.pending.filter(function (t) { return t.key !== it.key; });
-    var take = {key: it.key, entryId: it.entryId, kind: it.kind, senseId: it.senseId, exampleId: it.exampleId, ws: ws.wsId,
+    var take = {key: it.key, entryId: it.entryId, kind: it.kind, senseId: it.senseId, exampleId: it.exampleId, ws: it.ws,
       mediaUri: res.mediaUri, label: it.prompt};
     state.pending.push(take);
     state.last = {key: it.key, label: it.prompt, mediaUri: res.mediaUri, blob: res.blob || null, sent: false};
@@ -832,8 +844,9 @@
     if (!state.last) return -1;
     return state.queue.findIndex(function (it) { return it.key === state.last.key; });
   }
+  function isSaving(key) { return !!state.saving && state.saving.some(function (t) { return t.key === key; }); }
   function undo() {
-    if (!state.last || state.last.sent) return;
+    if (!state.last || state.last.sent || isSaving(state.last.key)) return;
     var key = state.last.key, at = lastIndex();
     state.pending = state.pending.filter(function (t) { return t.key !== key; });
     state.last = null;
@@ -850,8 +863,9 @@
 
   // ---- Playback ----
   var player = $('player');
-  var playUrl = null;
+  var playUrl = null, playToken = 0;
   function stopPlayback() {
+    playToken++;
     player.pause();
     if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
   }
@@ -859,15 +873,17 @@
     var last = state.last;
     if (!last) return;
     stopPlayback();
+    var token = playToken;
     var blobP = last.blob ? Promise.resolve(last.blob) : fw.getMedia(last.mediaUri).then(function (m) {
       return m ? new Blob([m.data], {type: m.mimeType || ''}) : null;
     });
     blobP.then(function (blob) {
+      if (token !== playToken) return;
       if (!blob) { setError("Couldn't load that take."); return; }
       playUrl = URL.createObjectURL(blob);
       player.src = playUrl;
       player.play().catch(function () {});
-    }, function () { setError("Couldn't load that take."); });
+    }, function () { if (token === playToken) setError("Couldn't load that take."); });
   }
 
   // ---- Rendering ----
@@ -926,7 +942,7 @@
     else if (b === 'declined') $('banner-text').textContent = WRITE_NOTE.declined + ' Keep recording; nothing more is saved until you press Save.';
     else if (b === 'restored') $('banner-text').textContent = takes + ' from last time were not saved yet.';
     else if (b === 'error') $('banner-text').textContent = takes + ' not saved: ' + (state.blockedMessage || 'something went wrong') + '.';
-    $('banner-save').disabled = state.saving;
+    $('banner-save').disabled = !!state.saving;
 
     var last = state.last;
     show('last', !!last);
@@ -980,7 +996,8 @@
 
   function renderDone() {
     var total = state.queue.length;
-    var skippedKeys = Object.keys(state.skipped);
+    function unrecorded(it) { return !isDone(it) && !it.existing; }
+    var open = state.queue.filter(unrecorded).length;
     var actions = $('done-actions');
     actions.textContent = '';
     function btn(text, cls, fn) {
@@ -998,15 +1015,15 @@
       btn('Change what to record', 'primary', openSetup);
       return;
     }
-    $('done-title').textContent = skippedKeys.length ? 'You reached the end of the list.' : 'Done. Every item in this list is recorded.';
+    $('done-title').textContent = open ? 'You reached the end of the list.' : 'Done. Every item in this list is recorded.';
     $('done-text').textContent = (state.savedCount + state.pending.length).toLocaleString() + ' recorded this session' +
-      (skippedKeys.length ? ', ' + skippedKeys.length.toLocaleString() + ' skipped.' : '.');
-    if (skippedKeys.length) btn('Record the ' + skippedKeys.length.toLocaleString() + ' skipped', 'primary', function () {
-      var first = state.queue.findIndex(function (it) { return state.skipped[it.key]; });
+      (open ? ', ' + open.toLocaleString() + ' not recorded yet.' : '.');
+    if (open) btn('Record the ' + open.toLocaleString() + ' not recorded', 'primary', function () {
+      var first = state.queue.findIndex(unrecorded);
       state.skipped = {};
       goTo(first);
     });
-    if (state.pending.length) btn('Save ' + state.pending.length.toLocaleString() + ' waiting', skippedKeys.length ? '' : 'primary', function () { save(true); });
+    if (state.pending.length) btn('Save ' + state.pending.length.toLocaleString() + ' waiting', open ? '' : 'primary', function () { save(true); });
     btn('Record something else', '', openSetup);
   }
 
@@ -1025,7 +1042,7 @@
     else if (state.rec === 'dialog') hint = 'Recording in FW Lite…';
     else if (state.rec === 'idle' && mode !== 'none') hint = mode === 'dialog' ? 'Tap to record' : 'Hold to record, or tap to start and stop';
     $('hint').textContent = hint;
-    $('last-undo').disabled = state.rec !== 'idle';
+    $('last-undo').disabled = state.rec !== 'idle' || !!state.last && isSaving(state.last.key);
     $('last-redo').disabled = state.rec !== 'idle' || lastIndex() < 0;
   }
 
@@ -1201,7 +1218,12 @@
       state.analysisText = ana.filter(function (w) { return !w.isAudio; });
       setVernFont(state.vernText[0]);
       if (r[1] && typeof r[1] === 'object') Object.assign(state.prefs, r[1], {ws: Object.assign({}, r[1].ws || {})});
-      if (Array.isArray(r[2]) && r[2].length) { state.pending = r[2]; state.blocked = 'restored'; }
+      if (Array.isArray(r[2]) && r[2].length) {
+        // Takes saved before keys named their writing system.
+        r[2].forEach(function (t) { if (t.key.indexOf('|') < 0) t.key = t.ws + '|' + t.key; });
+        state.pending = r[2];
+        state.blocked = 'restored';
+      }
 
       if (!state.vernAudio.length && !state.analysisAudio.length) {
         show('loading', false);

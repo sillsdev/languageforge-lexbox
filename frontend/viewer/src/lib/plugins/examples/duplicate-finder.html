@@ -16,6 +16,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -37,7 +38,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -67,7 +69,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -322,7 +324,7 @@
     return textVal(entry.citationForm, state.vernWs) || textVal(entry.lexemeForm, state.vernWs);
   }
   function glossKeys(entry) {
-    var keys = {};
+    var keys = Object.create(null);
     (entry.senses || []).forEach(function (sense) {
       state.analysisIds.forEach(function (ws) {
         var g = textVal(sense.gloss, ws);
@@ -437,7 +439,7 @@
   }
 
   function computeExact(list) {
-    var groups = {};
+    var groups = Object.create(null);
     list.forEach(function (item) {
       (groups[item.ex] || (groups[item.ex] = [])).push(item);
     });
@@ -466,7 +468,7 @@
     var dsu = makeDSU(list.length);
 
     // Level 1: union headwords equal after accent/case folding.
-    var byFold = {};
+    var byFold = Object.create(null);
     list.forEach(function (item, idx) {
       var f = item.fold;
       if (byFold[f] === undefined) byFold[f] = idx;
@@ -475,7 +477,7 @@
 
     // Level 2: union headwords within edit distance 1, via a deletion-neighbour index.
     if (sensitivity === 'distance') {
-      var index = {};
+      var index = Object.create(null);
       function addKey(key, idx) { (index[key] || (index[key] = [])).push(idx); }
       list.forEach(function (item, idx) {
         addKey(item.fold, idx);
@@ -504,7 +506,7 @@
     }
 
     // Gather clusters; drop those that are purely exact duplicates (all same exact key).
-    var groups = {};
+    var groups = Object.create(null);
     list.forEach(function (item, idx) {
       var root = dsu.find(idx);
       (groups[root] || (groups[root] = [])).push(item);
@@ -531,9 +533,9 @@
 
   function computeGloss() {
     if (!state.analWs) return [];
-    var groups = {};   // glossKey -> {gloss, entries:[], ids:{}}
+    var groups = Object.create(null);   // glossKey -> {gloss, entries:[], ids:{}}
     state.entries.forEach(function (entry) {
-      var seen = {};
+      var seen = Object.create(null);
       (entry.senses || []).forEach(function (sense) {
         var g = textVal(sense.gloss, state.analWs);
         if (!g || TAG_GLOSS.test(g)) return;

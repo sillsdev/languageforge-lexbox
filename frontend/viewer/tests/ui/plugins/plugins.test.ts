@@ -374,6 +374,7 @@ for (const example of examplePlugins) {
     await expect(frame.locator('#error')).toBeAttached();
     await expect(frame.locator('#error')).toBeHidden();
     await expect(frame.locator('h1').first()).toHaveText(example.name);
+    await expect(frame.getByRole('heading', {name: example.name, exact: true, level: 1})).toBeVisible();
     await expect(frame.locator('#app:visible, #empty:visible').first()).toBeVisible();
 
     for (const width of [page.viewportSize()!.width, 390]) {

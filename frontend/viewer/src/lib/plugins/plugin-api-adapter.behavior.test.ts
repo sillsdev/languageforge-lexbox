@@ -273,6 +273,23 @@ describe('updateEntry summary of added, removed and referenced items', () => {
     const after = makeEntry({senses: [sense({partOfSpeechId: VERB_ID, partOfSpeech: {id: VERB_ID, name: {en: 'Noun'}}})]});
     expect(await summarize(current, after)).toEqual(['Sense 1 Part of speech: (empty) → "Verb"']);
   });
+
+  it('keeps a change between two same-named parts of speech', async () => {
+    const current = makeEntry({senses: [sense({partOfSpeechId: NOUN_ID})]});
+    const after = makeEntry({senses: [sense({partOfSpeechId: VERB_ID})]});
+    let confirmed: PluginWriteOperation | undefined;
+    const api = makeApi({
+      getEntry: vi.fn(() => Promise.resolve(current)),
+      getPartsOfSpeech: vi.fn(() => Promise.resolve([
+        {id: NOUN_ID, name: {en: 'Noun'}, predefined: true},
+        {id: VERB_ID, name: {en: 'Noun'}, predefined: false},
+      ])),
+    });
+    const adapter = makeAdapter({api, confirmWrite: op => ((confirmed = op), Promise.resolve(true))});
+    await adapter.handle('updateEntry', [current, after]);
+    expect(api.updateEntry).toHaveBeenCalledTimes(1);
+    expect(confirmed!.summary).toEqual([`Sense 1 Part of speech: "Noun (${NOUN_ID})" → "Noun (${VERB_ID})"`]);
+  });
 });
 
 describe('summary sanitization', () => {
@@ -305,6 +322,16 @@ describe('applyChanges', () => {
     expect(results).toHaveLength(2);
     expect(api.createEntry).toHaveBeenCalledTimes(1);
     expect(api.updateEntry).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetches the parts of speech once per batch', async () => {
+    const api = makeApi();
+    const adapter = makeAdapter({api});
+    await adapter.handle('applyChanges', [[
+      {type: 'createEntry', entry: {lexemeForm: {seh: 'a'}, senses: [{partOfSpeechId: NOUN_ID}]}},
+      {type: 'createEntry', entry: {lexemeForm: {seh: 'b'}, senses: [{partOfSpeechId: VERB_ID}]}},
+    ]]);
+    expect(api.getPartsOfSpeech).toHaveBeenCalledTimes(1);
   });
 
   it('heads each operation with its headword, taken from the stored entry for updates', async () => {

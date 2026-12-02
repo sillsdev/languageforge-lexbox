@@ -17,6 +17,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -38,7 +39,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -68,7 +70,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -424,7 +426,7 @@
   }
 
   function tryBuild(list, maxWords, maxRows, maxCols) {
-    var grid = {}, placed = [];
+    var grid = {}, placed = [], owned = {};
     var bounds = {r0: 0, r1: 0, c0: 0, c1: 0};
     function at(r, c) { return grid[cellKey(r, c)]; }
     function fits(len, r, c, dir) {
@@ -438,7 +440,8 @@
         var rr = dir === 'D' ? r + i : r, cc = dir === 'A' ? c + i : c;
         var existing = at(rr, cc);
         if (existing) {
-          if (existing !== word[i]) return null;
+          // A square may be shared by one across and one down word, never two in the same direction.
+          if (existing !== word[i] || owned[cellKey(rr, cc) + dir]) return null;
           crosses++;
         } else if (dir === 'A' ? (at(rr - 1, cc) || at(rr + 1, cc)) : (at(rr, cc - 1) || at(rr, cc + 1))) {
           return null;
@@ -451,19 +454,22 @@
       for (var i = 0; i < w.answer.length; i++) {
         var rr = dir === 'D' ? r + i : r, cc = dir === 'A' ? c + i : c;
         grid[cellKey(rr, cc)] = w.answer[i];
+        owned[cellKey(rr, cc) + dir] = true;
         bounds.r0 = Math.min(bounds.r0, rr); bounds.r1 = Math.max(bounds.r1, rr);
         bounds.c0 = Math.min(bounds.c0, cc); bounds.c1 = Math.max(bounds.c1, cc);
       }
       placed.push({word: w, answer: w.answer, r: r, c: c, dir: dir});
     }
 
-    if (list[0].answer.length > maxCols) return {placed: []};
-    put(list[0], 0, 0, 'A');
-    var used = {0: true};
+    var start = list.findIndex(function (w) { return w.answer.length <= maxCols; });
+    if (start < 0) return {placed: []};
+    put(list[start], 0, 0, 'A');
+    var used = {};
+    used[start] = true;
     var progress = true;
     while (progress && placed.length < maxWords) {
       progress = false;
-      for (var wi = 1; wi < list.length && placed.length < maxWords; wi++) {
+      for (var wi = 0; wi < list.length && placed.length < maxWords; wi++) {
         if (used[wi]) continue;
         var word = list[wi].answer, bestSpot = null;
         placed.forEach(function (p) {
@@ -771,7 +777,7 @@
     sink.addEventListener('keydown', function (ev) {
       var moves = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]};
       if (moves[ev.key]) { ev.preventDefault(); moveArrow(moves[ev.key][0], moves[ev.key][1]); }
-      else if (ev.key === 'Tab' || ev.key === 'Enter') { ev.preventDefault(); moveClue(ev.shiftKey ? -1 : 1); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); moveClue(ev.shiftKey ? -1 : 1); }
       else if (ev.key === 'Escape') closeMenus();
     });
 
@@ -912,6 +918,7 @@
     entries = {};
     revealed = {};
     solved = false;
+    lastEntered = null;
     $('board').classList.remove('solved');
     Object.keys(cells).forEach(function (k) { cells[k].node.classList.remove('wrong', 'revealed'); });
     setStatus('', '');

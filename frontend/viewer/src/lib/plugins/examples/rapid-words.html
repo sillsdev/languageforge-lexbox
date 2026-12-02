@@ -17,6 +17,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -38,7 +39,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -68,7 +70,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -344,11 +346,14 @@
       index: state.index, drafts: state.drafts, wordWs: state.wordWs, glossWs: state.glossWs,
     }).catch(function () { /* progress is best-effort */ });
   }
-  // Drafts saved before words had one writing system kept {vern: {wsId: value}, gloss}.
+  // Drafts saved before words had one writing system kept {vern: {wsId: value}, gloss}. Until its word is
+  // edited, such a row saves that whole map, so no writing system's value is lost.
   function normalizeDraft(d) {
     if (!d || typeof d !== 'object') return null;
-    var word = typeof d.word === 'string' ? d.word : (d.vern && Object.values(d.vern)[0]) || '';
-    return {word: word, gloss: d.gloss || ''};
+    if (typeof d.word === 'string') return d.vern ? {word: d.word, gloss: d.gloss || '', vern: d.vern} : {word: d.word, gloss: d.gloss || ''};
+    var vern = d.vern && typeof d.vern === 'object' ? d.vern : {};
+    var word = vern[state.wordWs] || Object.values(vern)[0] || '';
+    return Object.keys(vern).length > 1 ? {word: word, gloss: d.gloss || '', vern: vern} : {word: word, gloss: d.gloss || ''};
   }
 
   async function loadAllEntries() {
@@ -383,7 +388,9 @@
   // ---- rows ----
   function readRows() {
     return Array.prototype.map.call($('rows').querySelectorAll('.rwc-row'), function (row) {
-      return {word: row.querySelector('.word').value.trim(), gloss: row.querySelector('.gloss').value.trim()};
+      var r = {word: row.querySelector('.word').value.trim(), gloss: row.querySelector('.gloss').value.trim()};
+      if (row.vern && r.word === row.vernWord) r.vern = row.vern;
+      return r;
     });
   }
   function hasContent(r) { return !!(r.word || r.gloss); }
@@ -410,6 +417,7 @@
     gloss.autocomplete = 'off';
     gloss.setAttribute('aria-label', 'Gloss');
     gloss.value = draft ? draft.gloss : '';
+    if (draft && draft.vern) { row.vern = draft.vern; row.vernWord = draft.word; }
     var remove = el('button', 'btn ghost icon row-remove');
     remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
     remove.type = 'button';
@@ -549,11 +557,17 @@
 
   // ---- saving ----
   function buildEntry(domain, row) {
-    var lexemeForm = {};
-    lexemeForm[state.wordWs] = row.word;
+    var lexemeForm = row.vern ? Object.assign({}, row.vern) : {};
+    if (!row.vern) lexemeForm[state.wordWs] = row.word;
     var gloss = {};
     if (row.gloss) gloss[state.glossWs] = row.gloss;
     return {lexemeForm: lexemeForm, senses: [{gloss: gloss, semanticDomains: [domain]}]};
+  }
+
+  // Typing or moving on while the host saves would mix later rows into the submitted domain's result.
+  function setBusy(busy) {
+    $('walk').querySelectorAll('input, button, select').forEach(function (c) { c.disabled = busy; });
+    if (!busy) $('prev-btn').disabled = state.index === 0;
   }
 
   function saveAndNext() {
@@ -573,10 +587,10 @@
     }
     var ops = rows.map(function (r) { return {type: 'createEntry', entry: buildEntry(domain, r)}; });
 
-    saveBtn.disabled = true;
+    setBusy(true);
     setStatus('');
     fwlite.applyChanges(ops).then(function () {
-      saveBtn.disabled = false;
+      setBusy(false);
       state.sessionCount += rows.length;
       var list = state.collected[domain.code] || (state.collected[domain.code] = []);
       rows.forEach(function (r) { list.push({headword: r.word, gloss: r.gloss, session: true}); });
@@ -584,7 +598,7 @@
       fwlite.notify('Added ' + plural(rows.length, 'word', 'words') + ' to ' + domainLabel(domain));
       goTo(state.index + 1, {skipCapture: true, focus: true});
     }).catch(function (err) {
-      saveBtn.disabled = false;
+      setBusy(false);
       var outcome = writeOutcome(err);
       if (outcome === 'preview') {
         setStatus(WRITE_NOTE.preview, 'warn');
@@ -660,17 +674,30 @@
       if (e.ctrlKey || e.metaKey) saveAndNext();
       else focusNextInput(e.target);
     });
-    $('word-ws').addEventListener('change', function () { state.wordWs = this.value; updateHeads(); persist(); });
-    $('gloss-ws').addEventListener('change', function () { state.glossWs = this.value; updateHeads(); persist(); });
+    function changeWs(select, key, what) {
+      captureDrafts();
+      var typed = Object.keys(state.drafts).length;
+      var from = select.querySelector('option[value="' + CSS.escape(state[key]) + '"]');
+      if (typed && !window.confirm('Unsaved ' + what + ' you typed in ' + (from ? from.text.replace(/^\S+ in /, '') : state[key]) +
+        ' will be saved in ' + select.options[select.selectedIndex].text.replace(/^\S+ in /, '') + ' instead. Continue?')) {
+        select.value = state[key];
+        return;
+      }
+      state[key] = select.value;
+      updateHeads();
+      persist();
+    }
+    $('word-ws').addEventListener('change', function () { changeWs(this, 'wordWs', 'words'); });
+    $('gloss-ws').addEventListener('change', function () { changeWs(this, 'glossWs', 'glosses'); });
 
     var jump = $('jump-input');
     jump.addEventListener('input', function () { renderJumpResults(jump.value); });
     jump.addEventListener('blur', function () { setTimeout(closeJump, 150); });
     jump.addEventListener('keydown', function (e) {
       var items = Array.prototype.slice.call($('jump-results').querySelectorAll('.jump-item'));
-      var active = items.findIndex(function (i) { return i.classList.contains('active'); });
+      var active = $('jump-results').hidden ? -1 : items.findIndex(function (i) { return i.classList.contains('active'); });
       if (e.key === 'Escape') { jump.value = ''; closeJump(); }
-      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) {
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && active >= 0) {
         e.preventDefault();
         var next = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
         items.forEach(function (i, n) { i.classList.toggle('active', n === next); });

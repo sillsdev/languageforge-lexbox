@@ -17,6 +17,7 @@
     --accent: #005de1;
     --accent-soft: #e8f0fd;
     --accent-fg: #ffffff;
+    --accent-fill: #005de1;
     --good: #15803d;
     --good-soft: #e7f6ec;
     --warn: #b45309;
@@ -38,7 +39,8 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -68,7 +70,7 @@
     font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
   .btn:hover { background: var(--surface-alt); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.ghost { background: transparent; border-color: transparent; }
   .btn.ghost:hover { background: var(--surface-alt); }
@@ -354,7 +356,7 @@
     vernWs: [],
     analWs: [],
     analysisWs: '',
-    collected: new Map(),  // lowercased gloss -> a headword that already has it
+    collected: new Map(),  // collectedKey(ws, gloss) -> a headword that already has it
     listId: 'swadesh100',
     items: [],
     statuses: [],          // 'pending' | 'done' | 'skipped', parallel to items
@@ -418,14 +420,18 @@
       entries.forEach(function (entry) {
         var headword = fwlite.headword(entry);
         (entry.senses || []).forEach(function (sense) {
-          wsIds.forEach(function (wsId) { markCollected(sense.gloss && sense.gloss[wsId], headword); });
+          wsIds.forEach(function (wsId) { markCollected(wsId, sense.gloss && sense.gloss[wsId], headword); });
         });
       });
       $('loading-text').textContent = 'Checked ' + Math.min(offset + PAGE, total).toLocaleString() + ' of ' + total.toLocaleString() + ' entries…';
     }
   }
-  function markCollected(text, headword) {
-    var key = text && text.trim().toLowerCase();
+  function collectedKey(wsId, text) {
+    var t = text && text.trim().toLowerCase();
+    return t ? wsId + '|' + t : '';
+  }
+  function markCollected(wsId, text, headword) {
+    var key = collectedKey(wsId, text);
     if (key && !state.collected.has(key)) state.collected.set(key, headword || '');
   }
 
@@ -542,7 +548,7 @@
   }
 
   function updateCollectedBadge() {
-    var key = $('gloss-input').value.trim().toLowerCase();
+    var key = collectedKey(state.analysisWs, $('gloss-input').value);
     var badge = $('collected-badge');
     if (!key || !state.collected.has(key)) { badge.hidden = true; return; }
     var headword = state.collected.get(key);
@@ -595,6 +601,7 @@
     $('add-btn').disabled = busy;
     $('skip-btn').disabled = busy;
     $('prev-btn').disabled = busy || state.index === 0;
+    $('change-list-btn').disabled = busy;
   }
 
   function advance() {
@@ -602,12 +609,9 @@
     card.classList.add('leaving');
     setTimeout(function () {
       card.classList.remove('leaving');
-      var next = state.index + 1;
-      if (next >= total()) {
-        var pending = state.statuses.indexOf('pending');
-        if (pending === -1) { showDone(); return; }
-        next = pending;
-      }
+      var next = state.statuses.indexOf('pending', state.index + 1);
+      if (next === -1) next = state.statuses.indexOf('pending');
+      if (next === -1) { showDone(); return; }
       state.index = next;
       saveProgress();
       card.classList.add('entering');
@@ -644,7 +648,7 @@
     state.session++;
     if (state.session > state.stats.bestSession) state.stats.bestSession = state.session;
     saveStats();
-    markCollected(gloss, word);
+    markCollected(state.analysisWs, gloss, word);
     state.trail.unshift({meaning: meaning, word: word});
     if (state.trail.length > TRAIL_MAX) state.trail.pop();
     renderStats();
