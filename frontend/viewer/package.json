@@ -64,7 +64,7 @@
     "@vitest/browser": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/ui": "catalog:",
-    "bits-ui": "2.22.0",
+    "bits-ui": "2.16.4",
     "clsx": "^2.1.1",
     "eslint": "catalog:",
     "eslint-config-prettier": "^10.1.9",
