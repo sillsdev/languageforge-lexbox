@@ -173,7 +173,8 @@
     const currentId = selectedEntryId;
     if (!vList) return;
     const scrolled = currentId && await tryToScrollToEntry(currentId);
-    if (!scrolled && selectedEntryId === currentId) vList.scrollTo(0);
+    // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
+    if (!scrolled && selectedEntryId === currentId && vList.getScrollOffset() !== 0) vList.scrollTo(0);
   }
 
   export async function tryToScrollToEntry(entryId: string): Promise<boolean> {

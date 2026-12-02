@@ -28,6 +28,8 @@ test.describe('EntriesList', () => {
       // Flaky under WebKit: the virtualized list sometimes doesn't update the rendered rows after a
       // programmatic scroll in time. Tracked in #2678.
       test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      // Scrolling the initial skeletons is undone when the first load lands and scrolls to the top.
+      await projectPage.entriesList.waitForSkeletonsToResolve();
       const initialTexts = await projectPage.entriesList.getVisibleEntryTexts(5);
       expect(initialTexts.length).toBeGreaterThan(0);
 
@@ -46,6 +48,7 @@ test.describe('EntriesList', () => {
 
     test('large scroll jump loads new entries and preserves unloaded entries', async () => {
       await expect(projectPage.entriesList.entryRows.first()).toBeVisible();
+      await projectPage.entriesList.waitForSkeletonsToResolve();
 
       const scrollHeight = await projectPage.entriesList.getScrollHeight();
       expect(scrollHeight).toBeGreaterThan(500);
