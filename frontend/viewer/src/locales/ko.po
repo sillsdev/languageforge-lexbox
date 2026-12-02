@@ -8,7 +8,7 @@ msgstr ""
 "Language: ko\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-01 13:26\n"
+"PO-Revision-Date: 2026-12-02 14:25\n"
 "Last-Translator: \n"
 "Language-Team: Korean\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -444,6 +444,11 @@ msgstr "구성 요소 추가"
 msgid "Add entry"
 msgstr "항목 추가"
 
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being added
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Add entry “{0}”"
+msgstr "“{0} ” 항목을 추가합니다."
+
 #. Button to add example sentence
 #. Adds sentence/phrase showing how a word is used in context
 #. Each example can have translation and source reference
@@ -521,6 +526,11 @@ msgstr "단어 추가"
 #: src/project/dashboard/DashboardView.svelte
 msgid "Add your first entry to start building your dictionary."
 msgstr "사전 작성을 시작하려면 첫 번째 항목을 추가하세요."
+
+#. In a plugin's change preview, after a field path like "Sense 2 Example 1": this item is new
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "added"
+msgstr "추가됨"
 
 #. Badge or screen-reader marker in the activity change preview: this change created the item, or added the highlighted text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -932,6 +942,11 @@ msgstr "물어보지도 않고 무언가를 변경하다"
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "Change entry"
 msgstr "항목 변경"
+
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being changed
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Change entry “{0}”"
+msgstr "“{0} ” 항목을 변경하십시오."
 
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 msgid "Change it before adding"
@@ -3345,6 +3360,10 @@ msgstr "브라우저에서 열기"
 msgid "Open in FieldWorks"
 msgstr "FieldWorks에서 열기"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr "Google Play에서 열기"
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -3847,8 +3866,6 @@ msgid "Reference"
 msgstr "참조"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "필터를 세분화하여 자세히 보기..."
@@ -3903,6 +3920,11 @@ msgstr "오디오 제거"
 #: src/lib/plugins/studio/panels/DetailsPanel.svelte
 msgid "Remove from project"
 msgstr "프로젝트에서 제거"
+
+#. In a plugin's change preview, after a field path like "Sense 2": this item will be deleted
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "removed"
+msgstr "삭제됨"
 
 #. Badge or screen-reader marker in the activity change preview: this change removed the item (e.g. a component link between two entries), or the struck-through text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -5226,6 +5248,10 @@ msgstr "업데이트된 사진"
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "업데이트"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr "업데이트는 Google Play에서 제공됩니다."
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
