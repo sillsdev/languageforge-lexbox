@@ -1,9 +1,12 @@
 using AppAny.Quartz.EntityFrameworkCore.Migrations;
 using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
+using LexBoxApi.Auth;
 using LexBoxApi.Auth.Attributes;
 using LexBoxApi.Jobs;
 using LexData;
 using LexData.Configuration;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Quartz;
 using Quartz.Impl.AdoJobStore;
 
@@ -46,6 +49,8 @@ public static class ScheduledTasksKernel
                 .WithCronSchedule("0 0 2 ? * 1", builder => builder.WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
         });
         services.AddQuartzHostedService();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<CircuitHandler, DashboardCircuitExpiryHandler>();
         services.AddQuartzDashboard(options =>
         {
             // Also covers the Blazor circuit and hub, which RequireAuthorization on the mapping may not reach
