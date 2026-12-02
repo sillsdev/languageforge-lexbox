@@ -19,7 +19,7 @@ namespace LexData.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -95,6 +95,112 @@ namespace LexData.Migrations
                     b.ToTable("qrtz_cron_triggers", "quartz");
                 });
 
+            modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzExecutionHistory", b =>
+                {
+                    b.Property<string>("SchedulerName")
+                        .HasColumnType("text")
+                        .HasColumnName("sched_name");
+
+                    b.Property<string>("EntryId")
+                        .HasColumnType("text")
+                        .HasColumnName("entry_id");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
+
+                    b.Property<string>("ExecutionLog")
+                        .HasColumnType("text")
+                        .HasColumnName("execution_log");
+
+                    b.Property<string>("FireInstanceId")
+                        .HasColumnType("text")
+                        .HasColumnName("fire_instance_id");
+
+                    b.Property<long>("FiredTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fired_time");
+
+                    b.Property<string>("InstanceName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("instance_name");
+
+                    b.Property<string>("JobGroup")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("job_group");
+
+                    b.Property<string>("JobInput")
+                        .HasColumnType("text")
+                        .HasColumnName("job_input");
+
+                    b.Property<bool?>("JobInputTooLarge")
+                        .HasColumnType("bool")
+                        .HasColumnName("job_input_too_large");
+
+                    b.Property<string>("JobName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("job_name");
+
+                    b.Property<bool?>("Manual")
+                        .HasColumnType("bool")
+                        .HasColumnName("manual");
+
+                    b.Property<string>("Metrics")
+                        .HasColumnType("text")
+                        .HasColumnName("metrics");
+
+                    b.Property<int?>("Result")
+                        .HasColumnType("integer")
+                        .HasColumnName("result");
+
+                    b.Property<int>("RetryAttempt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("retry_attempt");
+
+                    b.Property<bool>("RetryScheduled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bool")
+                        .HasDefaultValue(false)
+                        .HasColumnName("retry_scheduled");
+
+                    b.Property<long>("RunTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("run_time");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("bool")
+                        .HasColumnName("succeeded");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("TriggerGroup")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("trigger_group");
+
+                    b.Property<string>("TriggerName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("trigger_name");
+
+                    b.HasKey("SchedulerName", "EntryId");
+
+                    b.HasIndex("SchedulerName", "FiredTime")
+                        .HasDatabaseName("idx_qrtz_eh_fired_time");
+
+                    b.HasIndex("SchedulerName", "InstanceName")
+                        .HasDatabaseName("idx_qrtz_eh_inst");
+
+                    b.ToTable("qrtz_execution_history", "quartz");
+                });
+
             modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzFiredTrigger", b =>
                 {
                     b.Property<string>("SchedulerName")
@@ -105,6 +211,10 @@ namespace LexData.Migrations
                         .HasColumnType("text")
                         .HasColumnName("entry_id");
 
+                    b.Property<string>("ExecutionGroup")
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("execution_group");
+
                     b.Property<long>("FiredTime")
                         .HasColumnType("bigint")
                         .HasColumnName("fired_time");
@@ -113,6 +223,10 @@ namespace LexData.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("instance_name");
+
+                    b.Property<long?>("InterruptRequestedTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("interrupt_requested_time");
 
                     b.Property<bool>("IsNonConcurrent")
                         .HasColumnType("bool")
@@ -129,6 +243,14 @@ namespace LexData.Migrations
                     b.Property<int>("Priority")
                         .HasColumnType("integer")
                         .HasColumnName("priority");
+
+                    b.Property<int?>("Progress")
+                        .HasColumnType("integer")
+                        .HasColumnName("progress");
+
+                    b.Property<string>("ProgressMessage")
+                        .HasColumnType("varchar(250)")
+                        .HasColumnName("progress_message");
 
                     b.Property<bool?>("RequestsRecovery")
                         .HasColumnType("bool")
@@ -155,26 +277,14 @@ namespace LexData.Migrations
 
                     b.HasKey("SchedulerName", "EntryId");
 
-                    b.HasIndex("InstanceName")
-                        .HasDatabaseName("idx_qrtz_ft_trig_inst_name");
+                    b.HasIndex("SchedulerName", "InstanceName", "RequestsRecovery")
+                        .HasDatabaseName("idx_qrtz_ft_inst_job_req_rcvry");
 
-                    b.HasIndex("JobGroup")
-                        .HasDatabaseName("idx_qrtz_ft_job_group");
-
-                    b.HasIndex("JobName")
-                        .HasDatabaseName("idx_qrtz_ft_job_name");
-
-                    b.HasIndex("RequestsRecovery")
-                        .HasDatabaseName("idx_qrtz_ft_job_req_recovery");
-
-                    b.HasIndex("TriggerGroup")
-                        .HasDatabaseName("idx_qrtz_ft_trig_group");
-
-                    b.HasIndex("TriggerName")
-                        .HasDatabaseName("idx_qrtz_ft_trig_name");
+                    b.HasIndex("SchedulerName", "JobName", "JobGroup")
+                        .HasDatabaseName("idx_qrtz_ft_j_g");
 
                     b.HasIndex("SchedulerName", "TriggerName", "TriggerGroup")
-                        .HasDatabaseName("idx_qrtz_ft_trig_nm_gp");
+                        .HasDatabaseName("idx_qrtz_ft_t_g");
 
                     b.ToTable("qrtz_fired_triggers", "quartz");
                 });
@@ -224,10 +334,88 @@ namespace LexData.Migrations
 
                     b.HasKey("SchedulerName", "JobName", "JobGroup");
 
-                    b.HasIndex("RequestsRecovery")
-                        .HasDatabaseName("idx_qrtz_j_req_recovery");
+                    b.HasIndex("SchedulerName", "JobGroup", "JobName")
+                        .HasDatabaseName("idx_qrtz_j_g_n");
 
                     b.ToTable("qrtz_job_details", "quartz");
+                });
+
+            modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzJobStatus", b =>
+                {
+                    b.Property<string>("SchedulerName")
+                        .HasColumnType("text")
+                        .HasColumnName("sched_name");
+
+                    b.Property<string>("JobGroup")
+                        .HasColumnType("text")
+                        .HasColumnName("job_group");
+
+                    b.Property<string>("JobName")
+                        .HasColumnType("text")
+                        .HasColumnName("job_name");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("consecutive_failures");
+
+                    b.Property<long>("FailureCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("failure_count");
+
+                    b.Property<long>("FirstFiredTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("first_fired_time");
+
+                    b.Property<string>("LastEntryId")
+                        .HasColumnType("text")
+                        .HasColumnName("last_entry_id");
+
+                    b.Property<string>("LastFailureMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("last_failure_message");
+
+                    b.Property<long?>("LastFailureTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_failure_time");
+
+                    b.Property<long>("LastFiredTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_fired_time");
+
+                    b.Property<string>("LastInstanceName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("last_instance_name");
+
+                    b.Property<int>("LastResult")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_result");
+
+                    b.Property<long>("LastRunTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_run_time");
+
+                    b.Property<long?>("LastSuccessTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_success_time");
+
+                    b.Property<string>("LastSummary")
+                        .HasColumnType("text")
+                        .HasColumnName("last_summary");
+
+                    b.Property<long>("RunCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("run_count");
+
+                    b.HasKey("SchedulerName", "JobGroup", "JobName");
+
+                    b.ToTable("qrtz_job_status", "quartz");
                 });
 
             modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzLock", b =>
@@ -245,6 +433,89 @@ namespace LexData.Migrations
                     b.ToTable("qrtz_locks", "quartz");
                 });
 
+            modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzMisfireHistory", b =>
+                {
+                    b.Property<string>("SchedulerName")
+                        .HasColumnType("text")
+                        .HasColumnName("sched_name");
+
+                    b.Property<string>("EntryId")
+                        .HasColumnType("text")
+                        .HasColumnName("entry_id");
+
+                    b.Property<string>("InstanceName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("instance_name");
+
+                    b.Property<string>("JobGroup")
+                        .HasColumnType("text")
+                        .HasColumnName("job_group");
+
+                    b.Property<string>("JobName")
+                        .HasColumnType("text")
+                        .HasColumnName("job_name");
+
+                    b.Property<long>("MisfireTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("misfire_time");
+
+                    b.Property<int?>("Reason")
+                        .HasColumnType("integer")
+                        .HasColumnName("reason");
+
+                    b.Property<long?>("ScheduledTime")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sched_time");
+
+                    b.Property<string>("TriggerGroup")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("trigger_group");
+
+                    b.Property<string>("TriggerName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("trigger_name");
+
+                    b.HasKey("SchedulerName", "EntryId");
+
+                    b.HasIndex("SchedulerName", "InstanceName")
+                        .HasDatabaseName("idx_qrtz_mh_inst");
+
+                    b.HasIndex("SchedulerName", "MisfireTime")
+                        .HasDatabaseName("idx_qrtz_mh_misfire_time");
+
+                    b.ToTable("qrtz_misfire_history", "quartz");
+                });
+
+            modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzPausedJobGroup", b =>
+                {
+                    b.Property<string>("SchedulerName")
+                        .HasColumnType("text")
+                        .HasColumnName("sched_name");
+
+                    b.Property<string>("JobGroup")
+                        .HasColumnType("text")
+                        .HasColumnName("job_group");
+
+                    b.Property<string>("PauseReason")
+                        .HasColumnType("varchar(250)")
+                        .HasColumnName("pause_reason");
+
+                    b.Property<long?>("PausedAt")
+                        .HasColumnType("bigint")
+                        .HasColumnName("paused_at");
+
+                    b.Property<string>("PausedBy")
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("paused_by");
+
+                    b.HasKey("SchedulerName", "JobGroup");
+
+                    b.ToTable("qrtz_paused_job_grps", "quartz");
+                });
+
             modelBuilder.Entity("AppAny.Quartz.EntityFrameworkCore.Migrations.QuartzPausedTriggerGroup", b =>
                 {
                     b.Property<string>("SchedulerName")
@@ -254,6 +525,18 @@ namespace LexData.Migrations
                     b.Property<string>("TriggerGroup")
                         .HasColumnType("text")
                         .HasColumnName("trigger_group");
+
+                    b.Property<string>("PauseReason")
+                        .HasColumnType("varchar(250)")
+                        .HasColumnName("pause_reason");
+
+                    b.Property<long?>("PausedAt")
+                        .HasColumnType("bigint")
+                        .HasColumnName("paused_at");
+
+                    b.Property<string>("PausedBy")
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("paused_by");
 
                     b.HasKey("SchedulerName", "TriggerGroup");
 
@@ -277,6 +560,10 @@ namespace LexData.Migrations
                     b.Property<long>("LastCheckInTime")
                         .HasColumnType("bigint")
                         .HasColumnName("last_checkin_time");
+
+                    b.Property<string>("QuartzVersion")
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("quartz_version");
 
                     b.HasKey("SchedulerName", "InstanceName");
 
@@ -399,6 +686,18 @@ namespace LexData.Migrations
                         .HasColumnType("text")
                         .HasColumnName("calendar_name");
 
+                    b.Property<int?>("ContinuationCondition")
+                        .HasColumnType("integer")
+                        .HasColumnName("continuation_condition");
+
+                    b.Property<string>("ContinuesTriggerGroup")
+                        .HasColumnType("text")
+                        .HasColumnName("continues_trigger_group");
+
+                    b.Property<string>("ContinuesTriggerName")
+                        .HasColumnType("text")
+                        .HasColumnName("continues_trigger_name");
+
                     b.Property<string>("Description")
                         .HasColumnType("text")
                         .HasColumnName("description");
@@ -406,6 +705,14 @@ namespace LexData.Migrations
                     b.Property<long?>("EndTime")
                         .HasColumnType("bigint")
                         .HasColumnName("end_time");
+
+                    b.Property<string>("ExecutionGroup")
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("execution_group");
+
+                    b.Property<bool?>("FixedDelay")
+                        .HasColumnType("boolean")
+                        .HasColumnName("fixed_delay");
 
                     b.Property<byte[]>("JobData")
                         .HasColumnType("bytea")
@@ -429,9 +736,39 @@ namespace LexData.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("misfire_orig_fire_time");
 
+                    b.Property<long?>("MisfireThreshold")
+                        .HasColumnType("bigint")
+                        .HasColumnName("misfire_threshold");
+
                     b.Property<long?>("NextFireTime")
                         .HasColumnType("bigint")
                         .HasColumnName("next_fire_time");
+
+                    b.Property<int?>("OverlapPolicy")
+                        .HasColumnType("integer")
+                        .HasColumnName("overlap_policy");
+
+                    b.Property<string>("PauseReason")
+                        .HasColumnType("varchar(250)")
+                        .HasColumnName("pause_reason");
+
+                    b.Property<long?>("PausedAt")
+                        .HasColumnType("bigint")
+                        .HasColumnName("paused_at");
+
+                    b.Property<string>("PausedBy")
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("paused_by");
+
+                    b.Property<string>("PreferredNode")
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("preferred_node");
+
+                    b.Property<bool>("PreferredNodeAuto")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("preferred_node_auto");
 
                     b.Property<long?>("PreviousFireTime")
                         .HasColumnType("bigint")
@@ -440,6 +777,14 @@ namespace LexData.Migrations
                     b.Property<int?>("Priority")
                         .HasColumnType("integer")
                         .HasColumnName("priority");
+
+                    b.Property<int?>("RetryAttempt")
+                        .HasColumnType("integer")
+                        .HasColumnName("retry_attempt");
+
+                    b.Property<string>("RetryPolicy")
+                        .HasColumnType("varchar(250)")
+                        .HasColumnName("retry_policy");
 
                     b.Property<long>("StartTime")
                         .HasColumnType("bigint")
@@ -457,16 +802,18 @@ namespace LexData.Migrations
 
                     b.HasKey("SchedulerName", "TriggerName", "TriggerGroup");
 
-                    b.HasIndex("NextFireTime")
-                        .HasDatabaseName("idx_qrtz_t_next_fire_time");
+                    b.HasIndex("SchedulerName", "CalendarName")
+                        .HasDatabaseName("idx_qrtz_t_c");
 
-                    b.HasIndex("TriggerState")
-                        .HasDatabaseName("idx_qrtz_t_state");
+                    b.HasIndex("SchedulerName", "JobName", "JobGroup")
+                        .HasDatabaseName("idx_qrtz_t_j");
 
-                    b.HasIndex("NextFireTime", "TriggerState")
+                    b.HasIndex("SchedulerName", "TriggerGroup", "TriggerName")
+                        .HasDatabaseName("idx_qrtz_t_g_n");
+
+                    b.HasIndex("SchedulerName", "TriggerState", "NextFireTime", "Priority", "MisfireInstruction")
+                        .IsDescending(false, false, false, true, false)
                         .HasDatabaseName("idx_qrtz_t_nft_st");
-
-                    b.HasIndex("SchedulerName", "JobName", "JobGroup");
 
                     b.ToTable("qrtz_triggers", "quartz");
                 });
