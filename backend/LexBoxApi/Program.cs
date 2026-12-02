@@ -159,6 +159,8 @@ app.UseRouting();
 app.UseResumableStatusHack();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAntiforgery();
+app.MapStaticAssets();
 app.MapSecurityTxt();
 app.MapNitroApp("/api/graphql/ui").WithOptions(new (){ServeMode = GraphQLToolServeMode.Embedded}).AllowAnonymous();
 app.MapGraphQLSchema("/api/graphql/schema.graphql").AllowAnonymous();

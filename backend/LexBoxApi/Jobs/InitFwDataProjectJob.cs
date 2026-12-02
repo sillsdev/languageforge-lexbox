@@ -25,7 +25,6 @@ public class InitFwDataProjectJob(
     ProjectService projectService,
     FwHeadlessClient fwHeadlessClient,
     IHgService hgService,
-    ISchedulerFactory schedulerFactory,
     IMemoryCache memoryCache,
     ILogger<InitFwDataProjectJob> logger) : LexJob
 {
@@ -41,7 +40,17 @@ public class InitFwDataProjectJob(
         TimeSpan? delay = null,
         CancellationToken cancellationToken = default)
     {
-        await QueueJob(schedulerFactory,
+        await Queue(await schedulerFactory.GetScheduler(cancellationToken), projectId, input, attempt, delay, cancellationToken);
+    }
+
+    private static async Task Queue(IScheduler scheduler,
+        Guid projectId,
+        InitFwDataProjectInput input,
+        int attempt = 1,
+        TimeSpan? delay = null,
+        CancellationToken cancellationToken = default)
+    {
+        await QueueJob(scheduler,
             Key,
             new JobDataMap
             {
@@ -129,7 +138,7 @@ public class InitFwDataProjectJob(
                 projectId, project.Code, attempt);
             return;
         }
-        await Queue(schedulerFactory, projectId, input, attempt + 1, RetryDelay);
+        await Queue(context.Scheduler, projectId, input, attempt + 1, RetryDelay);
     }
 
     /// <summary>

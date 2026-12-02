@@ -20,7 +20,7 @@ dotnet watch run --project LexBoxApi.csproj
 | `/api/swagger` | REST API Swagger UI |
 | `/api/healthz` | Health check |
 | `/api/alive` | Health check without the hg dependency (k8s probes) |
-| `/api/quartz` | Job scheduler UI (CrystalQuartz) |
+| `/api/quartz` | Job scheduler UI (Quartz.Dashboard, admin only) |
 | `/{project-code}` | Mercurial Send/Receive |
 | `/hg/{project-code}` | Mercurial Send/Receive (explicit) |
 | `/api/v03` | hg-resumable S/R |

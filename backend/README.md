@@ -19,5 +19,5 @@ The LexBox backend is a dotnet core api. With a proxy to route requests for hg a
 | `/api/alive` | Health check without the hg dependency (k8s probes)  |
 | `/api/swagger` | Swagger UI | |
 | `/api/graphql/ui` | GraphQL UI | [Banana Cake Pop](https://chillicream.com/docs/bananacakepop/v2/explore-the-ui) |
-| `/api/quartz`  | Quartz.NET UI (job scheduler)  | [CrystalQuartz](https://github.com/guryanovev/CrystalQuartz) |
+| `/api/quartz`  | Quartz.NET UI (job scheduler)  | [Quartz.Dashboard](https://www.quartz-scheduler.net/documentation/quartz-4.x/packages/dashboard.html) |
 | `/security.txt` or `/.well-known/security.txt`  | Vulnerability reporting info  | [Security.txt standard](https://securitytxt.org/) |
