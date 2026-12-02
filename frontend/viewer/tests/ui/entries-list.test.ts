@@ -200,6 +200,28 @@ test.describe('EntriesList', () => {
       await expectListFollowsSelectedEntryMove(new URL(projectPage.page.url()).searchParams.get('entryId') ?? '');
     });
 
+    test('shrinking the list keeps a followed entry in view', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      // the last fully visible row, so shrinking the window would hide it
+      const index = await projectPage.entriesList.vlist.evaluate((list) => {
+        const listRect = list.getBoundingClientRect();
+        const rows = [...list.querySelectorAll('[role="row"]')];
+        return rows.findLastIndex(row => {
+          const rect = row.getBoundingClientRect();
+          return rect.top >= listRect.top && rect.bottom <= listRect.bottom;
+        });
+      });
+      await projectPage.entriesList.selectEntryByIndex(index);
+
+      const size = page.viewportSize();
+      expect(size).toBeTruthy();
+      await page.setViewportSize({width: size?.width ?? 0, height: (size?.height ?? 0) - 300});
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+    });
+
     test('a search starts at the top even when the selected entry matches', async ({browserName}) => {
       test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
       await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
