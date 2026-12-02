@@ -16,9 +16,9 @@
   import {useFeatures} from '$lib/services/feature-service';
   import {mergeProps} from 'bits-ui';
 
-  let { onSelect } = $props<{
+  let { onSelect }: {
     onSelect: (project: IProjectModel) => void;
-  }>();
+  } = $props();
   const projectContext = useProjectContext();
   const features = useFeatures();
   const readonly = $derived(projectContext.featuresLoaded && !features.write);
