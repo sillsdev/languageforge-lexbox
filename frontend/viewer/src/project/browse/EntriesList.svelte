@@ -151,6 +151,8 @@
   // Set by user input that can scroll, consumed at scroll end, cleared by our own scrolls and by a selection
   // (the click that made it isn't a scroll), so virtua's programmatic and resize-driven scrolls never stop the following.
   let userScrollIntent = false;
+  // set by our own scrolls until their scroll ends; we only scroll when the offset will change
+  let ownScrollPending = false;
   let nearestSelectId: string | undefined;
   let lastSearchKey: string | undefined;
   function searchKey(): string {
@@ -199,7 +201,10 @@
     if (!vList) return;
     userScrollIntent = false;
     // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
-    if (vList.getScrollOffset() !== 0) vList.scrollTo(0);
+    if (vList.getScrollOffset() !== 0) {
+      ownScrollPending = true;
+      vList.scrollTo(0);
+    }
   }
 
   function rowPosition(index: number): 'above' | 'below' | 'visible' | undefined {
@@ -228,6 +233,7 @@
 
     if (itemStart < visibleStart || itemEnd > visibleEnd) {
       userScrollIntent = false;
+      ownScrollPending = true;
       //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
       vList.scrollToIndex(index, {align});
     }
@@ -256,20 +262,18 @@
     };
   });
 
-  // e.g. the pane or an on-screen keyboard shrinking the list must not hide an entry we're following
-  let lastViewportSize = 0;
+  // A shrinking pane or rows rewrapping after a width change must not hide an entry we're following.
+  // Rows also get measured mid-scroll, so leave scrolls (the user's or ours) alone.
   function onListResize() {
     listLayoutVersion++;
-    // also fires as rows get measured mid-scroll; only a smaller viewport should move the list
-    const viewportSize = vList?.getViewportSize() ?? 0;
-    const shrank = viewportSize < lastViewportSize;
-    lastViewportSize = viewportSize;
-    if (!shrank || !followSelected || !selectedEntryId || entryLoader?.loading !== false) return;
+    if (userScrollIntent || ownScrollPending) return;
+    if (!followSelected || !selectedEntryId || entryLoader?.loading !== false) return;
     const position = rowPosition(selectedIndex);
     if (position === 'above' || position === 'below') void tryToScrollToEntry(selectedEntryId, 'nearest');
   }
 
   function onScrollEnd() {
+    ownScrollPending = false;
     if (!userScrollIntent) return;
     userScrollIntent = false;
     const position = rowPosition(selectedIndex);
