@@ -75,6 +75,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -327,6 +329,11 @@
     return node;
   }
   function show(id, visible) { $(id).hidden = !visible; }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
   function today() { return Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000); }
   function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
   function shuffle(list) {
@@ -616,9 +623,10 @@
       if (card.audio) bb.appendChild(playButton(card.audio));
     }
     exampleBlock(bb, card);
-    var open = el('button', 'btn ghost open', 'Open in dictionary');
+    var open = el('button', 'btn ghost open', 'Open');
     open.type = 'button';
-    open.addEventListener('click', function (e) { e.stopPropagation(); fwlite.openEntry(card.id); });
+    open.setAttribute('aria-label', 'Open ' + card.word);
+    open.addEventListener('click', function (e) { e.stopPropagation(); openEntry(card.id); });
     bb.appendChild(open);
     front.appendChild(fb);
     front.appendChild(footer(w2m ? 'What does it mean?' : 'What is the word?', ' Tap to check.', ' Press Space to check.'));

@@ -76,6 +76,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -130,11 +132,6 @@
   .c-head { display: flex; gap: 10px; align-items: baseline; }
   .c-title { flex: 1; min-width: 0; }
   .c-title h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
-  .hw-btn {
-    border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left;
-    font-family: var(--vern-font); font-weight: 700; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px;
-  }
-  .hw-btn:hover { text-decoration-color: var(--accent); }
   .hw { font-family: var(--vern-font); }
   .c-title sub { font-size: 0.7em; color: var(--text-muted); font-family: var(--font); }
   .kind { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -822,9 +819,8 @@
     if (card.entry) {
       var hw = headwordOf(card);
       if (status !== 'deleted') {
-        var btn = el('button', { type: 'button', class: 'hw-btn', dir: 'auto' }, hw);
-        btn.setAttribute('aria-label', 'Open entry ' + hw);
-        btn.addEventListener('click', function () { openEntry(card, node); });
+        var btn = el('button', { type: 'button', class: 'link vern', dir: 'auto' }, hw);
+        btn.addEventListener('click', function () { openEntry(card.entry.id); });
         h3.appendChild(btn);
       } else {
         h3.appendChild(el('span', { class: 'hw', dir: 'auto' }, hw));
@@ -876,25 +872,20 @@
     }
     foot.appendChild(el('span', { class: 'spacer' }));
     if (card.entry && status !== 'deleted') {
-      var open = el('button', { type: 'button', class: 'btn ghost open' }, 'Open entry');
-      open.addEventListener('click', function () { openEntry(card, node); });
+      var open = el('button', { type: 'button', class: 'btn ghost open', 'aria-label': 'Open ' + headwordOf(card) }, 'Open');
+      open.addEventListener('click', function () { openEntry(card.entry.id); });
       foot.appendChild(open);
     }
     var rev = el('button', { type: 'button', class: 'btn rev-btn', 'aria-pressed': String(reviewed) }, reviewed ? '✓ Reviewed' : 'Mark reviewed');
     rev.addEventListener('click', function () { toggleReviewed(card); });
     foot.appendChild(rev);
     node.appendChild(foot);
-    var err = el('div', { class: 'card-err', role: 'alert' });
-    err.hidden = true;
-    node.appendChild(err);
     return node;
   }
 
-  function openEntry(card, node) {
-    F.openEntry(card.entry.id, { mode: 'view' }).catch(function () {
-      var err = node.querySelector('.card-err');
-      err.hidden = false;
-      err.textContent = 'Couldn’t open this entry. It may have been deleted.';
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
     });
   }
 

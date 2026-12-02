@@ -75,6 +75,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -370,6 +372,11 @@
     if (ws && ws.font) document.documentElement.style.setProperty('--vern-font', '"' + ws.font.replace(/"/g, '') + '", var(--font)');
   }
   function el(id) { return document.getElementById(id); }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
   function show(id, on) { el(id).hidden = !on; }
   function showError(message) {
     show('loading', false);
@@ -646,7 +653,7 @@
       btn.type = 'button';
       btn.textContent = 'Record in app';
       btn.addEventListener('click', function () {
-        fw.openEntry(item.entry.id, { mode: canEdit ? 'edit' : 'view' }).catch(function () {});
+        openEntry(item.entry.id, canEdit ? 'edit' : 'view');
       });
 
       row.appendChild(body);

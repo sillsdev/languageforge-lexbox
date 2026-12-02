@@ -77,6 +77,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -171,7 +173,6 @@
   .link-btn:hover { text-decoration: underline; }
   .conv .link-btn { min-height: 32px; margin-left: 38px; }
   .full-btn { min-height: 32px; }
-  .card-err { margin-top: 8px; font-size: 0.85rem; color: var(--bad); }
   .more { text-align: center; margin: 18px 0 4px; }
   .note { font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 0; }
   .big { font-size: 2.4rem; margin-bottom: 8px; }
@@ -261,6 +262,11 @@
   function $(id) { return document.getElementById(id); }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
   function errMsg(err) { return err && err.message ? err.message : String(err); }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
   function isNotSupported(err) { return err && err.code === 'not-supported'; }
   function announce(msg) { $('live').textContent = msg; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
@@ -684,15 +690,9 @@
     }
     head.appendChild(title);
     if (state.mode === 'project' && loc.entryId) {
-      var open = el('button', { type: 'button', class: 'btn ghost open-btn' }, 'Open entry');
-      open.setAttribute('aria-label', 'Open entry ' + (loc.headword || ''));
-      open.addEventListener('click', function () {
-        F.openEntry(loc.entryId, { mode: 'view' }).catch(function () {
-          var err = card.querySelector('.card-err');
-          err.hidden = false;
-          err.textContent = 'Couldn’t open this entry. It may have been deleted.';
-        });
-      });
+      var open = el('button', { type: 'button', class: 'btn ghost open-btn' }, 'Open');
+      open.setAttribute('aria-label', 'Open ' + (loc.headword || 'entry'));
+      open.addEventListener('click', function () { openEntry(loc.entryId); });
       head.appendChild(open);
     }
     card.appendChild(head);
@@ -704,9 +704,6 @@
     card.appendChild(meta);
 
     renderConversation(t, card);
-    var err = el('div', { class: 'card-err', role: 'alert' });
-    err.hidden = true;
-    card.appendChild(err);
     li.appendChild(card);
     return li;
   }

@@ -76,6 +76,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -258,6 +260,15 @@
 
   function $(id) { return document.getElementById(id); }
   function msg(err) { return err && err.message ? err.message : String(err); }
+  function writeOutcome(err) {
+    var code = err && err.code;
+    return !err ? 'saved' : code === 'preview' ? 'preview' : code === 'permission-denied' ? 'declined' : code === 'conflict' ? 'conflict' : 'error';
+  }
+  var WRITE_NOTE = {
+    preview: 'Preview only: nothing was saved. Add the plugin to the project to save for real.',
+    declined: 'Not saved, because the change wasn’t approved.',
+    conflict: 'Not saved, because someone changed this entry at the same time. Try again.'
+  };
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -547,11 +558,11 @@
       goTo(state.index + 1, {skipCapture: true, focus: true});
     }).catch(function (err) {
       saveBtn.disabled = false;
-      var code = err && err.code;
-      if (code === 'preview') {
-        setStatus('This is a preview, so nothing was saved. Once the plugin is added to the project, approving saves the words.', 'warn');
-      } else if (code === 'permission-denied') {
-        setStatus('Not saved, because the change wasn’t approved. Your words are still here; press Save & next to try again.', 'warn');
+      var outcome = writeOutcome(err);
+      if (outcome === 'preview') {
+        setStatus(WRITE_NOTE.preview, 'warn');
+      } else if (outcome === 'declined') {
+        setStatus(WRITE_NOTE.declined + ' Your words are still here; press Save & next to try again.', 'warn');
       } else {
         setStatus('Couldn’t save: ' + msg(err) + ' Your words are still here, so you can try again.', 'warn');
       }

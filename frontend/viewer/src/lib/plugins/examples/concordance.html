@@ -75,6 +75,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -131,8 +133,6 @@
   table.kwic tr:last-child td { border-bottom: none; }
   table.kwic tr:hover td { background: var(--surface-alt); }
   .col-head { white-space: nowrap; }
-  .col-head a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; border-radius: 4px; font-family: var(--vern-font); }
-  .col-head a:hover { text-decoration: underline; }
   .kwic-cell { white-space: pre; }
   table.kwic td.left { padding-right: 0; }
   table.kwic td.right { padding-left: 0; }
@@ -272,6 +272,11 @@
   };
 
   function el(id) { return document.getElementById(id); }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
   var fwlite = window.fwlite;
 
   function applyTheme() {
@@ -464,17 +469,13 @@
   function makeHeadCell(hit) {
     var td = document.createElement('td');
     td.className = 'col-head';
-    var a = document.createElement('a');
-    a.className = 'vern';
-    a.setAttribute('role', 'link');
-    a.tabIndex = 0;
-    a.textContent = hit.unit.headword;
+    var link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'link vern';
+    link.textContent = hit.unit.headword;
     var entryId = hit.unit.entryId;
-    a.addEventListener('click', function () { fwlite.openEntry(entryId); });
-    a.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fwlite.openEntry(entryId); }
-    });
-    td.appendChild(a);
+    link.addEventListener('click', function () { openEntry(entryId); });
+    td.appendChild(link);
     return td;
   }
 

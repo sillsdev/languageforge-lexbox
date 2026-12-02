@@ -75,6 +75,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -958,9 +960,10 @@
       back.addEventListener('click', function () { selected = null; showClusterCard(focus); requestRender(); });
       actions.appendChild(back);
     }
-    var open = el('button', 'btn primary', 'Open entry');
+    var open = el('button', 'btn primary', 'Open');
     open.type = 'button'; open.id = 'open-entry';
-    open.addEventListener('click', function () { openEntry(s); });
+    open.setAttribute('aria-label', 'Open ' + s.hw);
+    open.addEventListener('click', function () { openEntry(s.id); });
     actions.appendChild(open);
     body.appendChild(actions);
     openCard(title, body, 'star');
@@ -1043,8 +1046,10 @@
     if (show) { var cur = p.querySelector('.row-btn.current'); if (cur) cur.scrollIntoView({block: 'nearest'}); }
   }
 
-  function openEntry(s) {
-    fwlite.openEntry(s.id).catch(function (err) { fwlite.notify('Could not open the entry: ' + (err && err.message ? err.message : err)); });
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
   }
 
   function showTip(s) {
@@ -1194,7 +1199,7 @@
         case '+': case '=': zoomAt(W / 2, H / 2, 1.5, true); break;
         case '-': case '_': zoomAt(W / 2, H / 2, 1 / 1.5, true); break;
         case '0': clearFocus(false); fitAll(true); break;
-        case 'Enter': if (selected) openEntry(selected); else handled = false; break;
+        case 'Enter': if (selected) openEntry(selected.id); else handled = false; break;
         default: handled = false;
       }
       if (handled) { ev.preventDefault(); dismissHint(); requestRender(); }
@@ -1207,7 +1212,7 @@
     lastTap = isDouble ? null : {t: now, x: p.x, y: p.y};
     var star = starAt(p.x, p.y, type === 'mouse' ? 12 : 22);
     if (isDouble) {
-      if (star && type === 'mouse') { openEntry(star); return; }
+      if (star && type === 'mouse') { openEntry(star.id); return; }
       zoomAt(p.x, p.y, 2, true);
       return;
     }

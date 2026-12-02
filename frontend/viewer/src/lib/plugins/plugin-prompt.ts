@@ -105,7 +105,7 @@ export async function buildPluginPrompt(
 
   const writesRequirement = readOnly
     ? `6. **Read-only plugin.** Do not modify the dictionary: never call \`createEntry\`, \`updateEntry\`, or \`applyChanges\`, and do NOT declare the \`edit\` permission. Read, display, and analyze only.`
-    : `6. **Writes need the \`edit\` permission and are user-approved.** Add \`<meta name="fwlite-plugin-permissions" content="edit">\` in \`<head>\` (without it, write calls are rejected outright). Every \`createEntry\`/\`updateEntry\`/\`applyChanges\` call pops up a confirmation dialog in the app showing exactly what will change. If the user declines, the promise rejects with \`error.code === 'permission-denied'\` — handle that as a normal outcome (show "not saved"), never as a crash.`;
+    : `6. **Writes need the \`edit\` permission and are user-approved.** Add \`<meta name="fwlite-plugin-permissions" content="edit">\` in \`<head>\` (without it, write calls are rejected outright). Every \`createEntry\`/\`updateEntry\`/\`applyChanges\` call pops up a confirmation dialog in the app showing exactly what will change. If the user declines, the promise rejects with \`error.code === 'permission-denied'\`: a normal outcome, never a crash. Classify every write failure with the \`writeOutcome\` helper under "Writing" and show its message.`;
 
   const writingSection = readOnly ? '' : `### Writing (each call = one user confirmation dialog)
 
@@ -127,6 +127,25 @@ fwlite.applyChanges(operations): Promise<Entry[]>
 // operations: Array<{type:'createEntry', entry} | {type:'updateEntry', before, after}>
 // Resolves to the resulting entries, in order.
 \`\`\`
+
+Copy this helper verbatim and use it in every write's \`catch\`, so all plugins classify failures and word them the same way:
+
+\`\`\`js
+function writeOutcome(err) {
+  var code = err && err.code;
+  return !err ? 'saved' : code === 'preview' ? 'preview' : code === 'permission-denied' ? 'declined' : code === 'conflict' ? 'conflict' : 'error';
+}
+var WRITE_NOTE = {
+  preview: 'Preview only: nothing was saved. Add the plugin to the project to save for real.',
+  declined: 'Not saved, because the change wasn’t approved.',
+  conflict: 'Not saved, because someone changed this entry at the same time. Try again.'
+};
+\`\`\`
+
+- \`'preview'\`: the plugin is being tried out before it was added to the project. Every write is shown, then rejected. Show \`WRITE_NOTE.preview\`, not the declined message: the user didn't decline anything.
+- \`'declined'\`: show \`WRITE_NOTE.declined\`, keep whatever the user typed or picked so they can try again, and don't retry on your own. FW Lite stops a plugin after three declines in a row. In a batch flow, pause and let the user choose to retry, skip or stop.
+- \`'conflict'\` (updates only): re-fetch the entry and retry once yourself; if it fails again, show \`WRITE_NOTE.conflict\`.
+- \`'error'\`: say what went wrong (\`err.message\`) and keep the user's input.
 
 `;
 
@@ -311,6 +330,18 @@ fwlite.openEntry(entryId, {mode})  // mode: 'view' (default) | 'edit' | 'window'
 
 Prefer \`'view'\`/\`'edit'\` in a running game or tool so the player keeps their place.
 
+Open entries through this helper (copy it verbatim) so a failure is never silent:
+
+\`\`\`js
+function openEntry(id, mode) {
+  return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+    fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+  });
+}
+\`\`\`
+
+Make the way in look the same everywhere: where the headword is shown in a list or card, make it the link (\`<button class="link">headword</button>\` from the skeleton). Otherwise add a trailing \`<button class="btn ghost" aria-label="Open <headword>">Open</button>\`. Label it "Open", not "Open entry", "Open in dictionary" or "Open ↗".
+
 ### Launch context
 
 By default a plugin is launched on its own from the plugins list. If your plugin is meant to act on a
@@ -416,6 +447,8 @@ ${skeletonPermissionsMeta}<title>My plugin</title>
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   /* your styles — always reference the variables above */
 </style>
 </head>

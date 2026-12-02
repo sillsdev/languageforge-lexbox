@@ -77,6 +77,8 @@
   .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
   .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input, select, textarea {
     font: inherit; color: var(--text); background: var(--surface);
@@ -320,6 +322,15 @@
   var sessionUrls = [];          // object URLs shown in the session gallery
 
   function el(id) { return document.getElementById(id); }
+  function writeOutcome(err) {
+    var code = err && err.code;
+    return !err ? 'saved' : code === 'preview' ? 'preview' : code === 'permission-denied' ? 'declined' : code === 'conflict' ? 'conflict' : 'error';
+  }
+  var WRITE_NOTE = {
+    preview: 'Preview only: nothing was saved. Add the plugin to the project to save for real.',
+    declined: 'Not saved, because the change wasn’t approved.',
+    conflict: 'Not saved, because someone changed this entry at the same time. Try again.'
+  };
 
   function applyTheme() {
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -854,11 +865,12 @@
         onSaved(updated || after, res.mediaUri, (captionText || '').trim(), blob);
       });
     }).catch(function (err) {
-      if (err && (err.code === 'permission-denied' || err.code === 'preview')) {
-        // User declined the change dialog: keep the capture so they can retry.
+      var outcome = writeOutcome(err);
+      if (outcome === 'preview' || outcome === 'declined') {
+        // Keep the capture so they can retry.
         state.phase = 'captured';
         renderStage();
-        fw.notify('Not saved: the change was declined.');
+        fw.notify(WRITE_NOTE[outcome]);
         return;
       }
       state.phase = 'captured';
