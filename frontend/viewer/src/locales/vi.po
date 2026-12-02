@@ -8,7 +8,7 @@ msgstr ""
 "Language: vi\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-01 13:26\n"
+"PO-Revision-Date: 2026-12-02 14:25\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -444,6 +444,11 @@ msgstr "Thêm thành phần"
 msgid "Add entry"
 msgstr "Thêm mục"
 
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being added
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Add entry “{0}”"
+msgstr "Thêm mục “{0}”"
+
 #. Button to add example sentence
 #. Adds sentence/phrase showing how a word is used in context
 #. Each example can have translation and source reference
@@ -521,6 +526,11 @@ msgstr "Thêm Từ"
 #: src/project/dashboard/DashboardView.svelte
 msgid "Add your first entry to start building your dictionary."
 msgstr "Hãy thêm mục từ đầu tiên để bắt đầu xây dựng từ điển của bạn."
+
+#. In a plugin's change preview, after a field path like "Sense 2 Example 1": this item is new
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "added"
+msgstr "đã thêm"
 
 #. Badge or screen-reader marker in the activity change preview: this change created the item, or added the highlighted text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -932,6 +942,11 @@ msgstr "Thay đổi bất cứ điều gì mà không cần hỏi ý kiến"
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "Change entry"
 msgstr "Sửa mục nhập"
+
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being changed
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Change entry “{0}”"
+msgstr "Sửa mục “{0}”"
 
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 msgid "Change it before adding"
@@ -3345,6 +3360,10 @@ msgstr "Mở trong trình duyệt"
 msgid "Open in FieldWorks"
 msgstr "Mở trong FieldWorks"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr "Mở trên Google Play"
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -3847,8 +3866,6 @@ msgid "Reference"
 msgstr "Tham chiếu"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "Tinh chỉnh bộ lọc để xem thêm..."
@@ -3903,6 +3920,11 @@ msgstr "Xóa âm thanh"
 #: src/lib/plugins/studio/panels/DetailsPanel.svelte
 msgid "Remove from project"
 msgstr "Xóa khỏi dự án"
+
+#. In a plugin's change preview, after a field path like "Sense 2": this item will be deleted
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "removed"
+msgstr "đã xóa"
 
 #. Badge or screen-reader marker in the activity change preview: this change removed the item (e.g. a component link between two entries), or the struck-through text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -5226,6 +5248,10 @@ msgstr "Hình ảnh đã được cập nhật"
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "Cập nhật"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr "Các bản cập nhật được cung cấp từ Google Play."
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
