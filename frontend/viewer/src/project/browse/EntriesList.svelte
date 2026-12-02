@@ -118,9 +118,9 @@
   const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
 
   // Stale results stay visible while a new query runs; only flag the wait once it's noticeable,
-  // and then keep the flag up long enough that it doesn't blink.
+  // and then keep the bar up long enough that it doesn't blink. The dimming ends as soon as results land.
   const PENDING_SHOW_DELAY_MS = 400;
-  const PENDING_MIN_VISIBLE_MS = 300;
+  const PENDING_MIN_VISIBLE_MS = 200;
   const pending = $derived(!!entryLoader?.querying && entryLoader.totalCount !== undefined);
   let showPending = $state(false);
   let pendingShownAt = 0;
@@ -257,7 +257,7 @@
       <p>{$t`Failed to load entries`}</p>
     </div>
   {:else}
-    <div class={cn('h-full transition-opacity', showPending && 'opacity-60')}>
+    <div class={cn('h-full transition-opacity', showPending && pending && 'opacity-60')}>
       {#if entryLoader?.totalCount === 0}
         <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
           <div class="flex flex-col items-center gap-1 text-center">
