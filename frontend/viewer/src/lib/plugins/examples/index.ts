@@ -13,8 +13,8 @@ export type ExampleFunction =
 
 /**
  * A capability worth surfacing as a badge before the plugin's HTML is loaded.
- * `internet` and `entry-menu` mirror the HTML's `<meta>` declarations (kept honest by
- * index.test.ts); `microphone`/`camera` can't be derived from stored HTML, so they live only here.
+ * `internet`, `microphone` and `entry-menu` mirror the HTML's `<meta>` declarations (kept honest by
+ * index.test.ts); `camera` (a `capturePhoto` call) can't be derived from stored HTML, so it lives only here.
  */
 export type ExampleCapability = 'internet' | 'microphone' | 'camera' | 'entry-menu';
 
@@ -105,14 +105,12 @@ export const examplePlugins: ExamplePlugin[] = [
     loadHtml: async () => (await import('./picture-dictionary.html?raw')).default,
   },
 
-  // The sandbox can't use the microphone or camera (#2920); unlisted until it can.
   {
     key: 'pronunciation-recorder',
     name: 'Pronunciation Recorder',
     description: 'Record headwords, example sentences or glosses one after another: hold to record, it moves on by itself, and takes are saved in batches.',
     functions: ['record'],
     capabilities: ['microphone', 'entry-menu'],
-    listed: false,
     loadHtml: async () => (await import('./pronunciation-recorder.html?raw')).default,
   },
   {
@@ -121,7 +119,6 @@ export const examplePlugins: ExamplePlugin[] = [
     description: 'Photograph entries with your camera (or pick a file) and attach the picture to a sense.',
     functions: ['record'],
     capabilities: ['camera', 'entry-menu'],
-    listed: false,
     loadHtml: async () => (await import('./photo-capture.html?raw')).default,
   },
 

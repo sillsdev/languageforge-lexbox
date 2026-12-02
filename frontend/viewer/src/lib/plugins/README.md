@@ -52,7 +52,7 @@ flowchart LR
 ## Modules
 
 - **`plugin-manifest.ts`** parses what a plugin declares about itself in `<meta name="fwlite-plugin-*">`
-  tags: `permissions` (`internet`, `edit`), `contexts` (`entry`), `requires` (`comments`, `history`).
+  tags: `permissions` (`internet`, `edit`, `microphone`), `contexts` (`entry`), `requires` (`comments`, `history`).
   The manifest is extracted into the entity at save time (so lists and the entry menu never need the
   file) and re-parsed from the actual HTML wherever it matters for safety.
 - **`plugin-service.svelte.ts`** owns persistence: uploading the HTML as a content-hash-named media
@@ -110,7 +110,12 @@ projects. For `fwlite` (SDK + adapter):
 ## Security model (summary)
 
 1. Opaque-origin sandbox — no app/API/cookie access, only postMessage. This also means no
-   microphone or camera: Chromium refuses `getUserMedia` there (host-side API: #2920).
+   `getUserMedia`, so the app captures for the plugin: `recordAudio`/`capturePhoto` open app
+   dialogs, and `startRecording` (needs `microphone`) records behind an app-owned badge with a
+   Stop button, capped at 60 s and stopped when the view is hidden or closed. A capture comes back
+   pending (`{id, mimeType, data}`) and is saved only when an approved write uses its id where a
+   media reference goes; the adapter uploads it then and swaps in the real reference. Pending
+   captures die with the adapter (view closed or reloaded). `saveFile` stays hidden.
 2. Offline by default — CSP blocks network fetches and form submissions unless the plugin declares
    `internet` (surfaced as a badge in the UI and on the consent screen), and `frame-src` on the
    app page stops any plugin navigating its frame to another origin. This is a strong barrier, not
@@ -136,6 +141,8 @@ projects. For `fwlite` (SDK + adapter):
 - `sandbox.test.ts`: what a plugin must not be able to do (send data out, leave its frame, spoof
   app messages) and that the `internet` permission lifts the network block.
 - `export.test.ts`: files a plugin hands the user (blob: and data: downloads).
+- `capture.test.ts`: recording and photo capture against Chromium's fake microphone, and that
+  nothing is saved until an approved write uses the capture.
 - `plugins.test.ts`: everything not split out yet: consent, the postMessage bridge, write
   approval/trust, preview writes, the examples shelf and the studio flows (new, customized example,
   edit with a new permission, leave guard). It also runs every example in the studio preview.

@@ -153,25 +153,14 @@
     position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--surface-alt); border-radius: var(--radius);
     overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border);
   }
-  .stage video, .stage img { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  .stage img { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
   .stage .placeholder { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-muted); padding: 24px; text-align: center; }
   .stage .placeholder svg { width: 56px; height: 56px; opacity: 0.55; }
   .stage .placeholder .hint { font-size: 0.875rem; max-width: 320px; }
-  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-  .flash.fire { animation: flash 0.42s ease-out; }
-  @keyframes flash { 0% { opacity: 0; } 12% { opacity: 0.92; } 100% { opacity: 0; } }
   .stage-badge {
     position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.75rem; font-weight: 600;
     padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
   }
-  .stage-badge .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: pulse 1.2s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: 0.35; } }
-
-  .cam-note {
-    margin: 12px 0 0; font-size: 0.85rem; color: var(--text); background: var(--warn-soft); padding: 8px 12px;
-    border-radius: var(--radius); display: flex; gap: 8px; align-items: flex-start;
-  }
-  .cam-note svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 2px; color: var(--warn); }
   .caption-field { margin-top: 14px; }
   .stage-wrap .actions { margin-top: 14px; }
   .btn svg { width: 16px; height: 16px; }
@@ -257,17 +246,10 @@
         <div class="stage" id="stage">
           <div class="placeholder" id="stage-placeholder">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <div class="hint" id="stage-hint">Take a photo with your camera, or choose an image file.</div>
+            <div class="hint" id="stage-hint">Take a photo or choose an image file.</div>
           </div>
-          <video id="video" playsinline autoplay muted style="display:none;"></video>
           <img id="preview" alt="Captured photo preview" style="display:none;">
           <div class="stage-badge" id="stage-badge" style="display:none;"></div>
-          <div class="flash" id="flash"></div>
-        </div>
-
-        <div class="cam-note" id="cam-note" style="display:none;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
-          <span id="cam-note-text"></span>
         </div>
 
         <div class="field caption-field" id="caption-field" style="display:none;">
@@ -307,7 +289,6 @@
   </main>
 </div>
 
-<canvas id="canvas" class="sr-only" aria-hidden="true"></canvas>
 
 <script>
 (function () {
@@ -319,8 +300,6 @@
   var fw = window.fwlite;
   var PAGE_SIZE = 1000;
   var ENTRY_CAP = 5000;
-  var MAX_DIM = 1600;
-  var JPEG_QUALITY = 0.9;
 
   var state = {
     entries: [],                 // all loaded entries (kept fresh after each save)
@@ -333,13 +312,12 @@
     captionWs: null,             // default analysis ws used to store the caption
     current: null,               // selected entry
     senseIndex: 0,
-    phase: 'idle',               // idle | streaming | captured | saving
-    cameraBlocked: false,        // camera denied or no device -> file input only
-    capturedBlob: null,
+    phase: 'idle',               // idle | capturing | captured | saving
+    // From fwlite.capturePhoto(): {id, mimeType, data}. Not saved until a write that uses its id is approved.
+    capture: null,
     session: [],                 // [{headword, caption, url}] added this session
   };
 
-  var stream = null;             // active MediaStream
   var previewUrl = null;         // object URL for the on-stage preview image
   var sessionUrls = [];          // object URLs shown in the session gallery
 
@@ -369,7 +347,6 @@
   }
 
   function showError(message) {
-    stopCamera();
     $('loading').hidden = true;
     $('app').hidden = true;
     $('empty').hidden = true;
@@ -601,29 +578,19 @@
   // --- Capture stage ---
 
   var ICON_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
-  var ICON_UPLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>';
-  var ICON_SHUTTER = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5"/></svg>';
   var ICON_RETAKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
   var ICON_SAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>';
   var ICON_SKIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg>';
 
   function setStageVisuals() {
-    var video = $('video');
     var preview = $('preview');
     var placeholder = $('stage-placeholder');
     var badge = $('stage-badge');
-    video.style.display = state.phase === 'streaming' ? '' : 'none';
-    preview.style.display = (state.phase === 'captured' || state.phase === 'saving') ? '' : 'none';
-    placeholder.style.display = state.phase === 'idle' ? '' : 'none';
-    if (state.phase === 'streaming') {
-      badge.style.display = '';
-      badge.innerHTML = '<span class="rec-dot"></span>Live camera';
-    } else if (state.phase === 'captured' || state.phase === 'saving') {
-      badge.style.display = '';
-      badge.textContent = 'Preview';
-    } else {
-      badge.style.display = 'none';
-    }
+    var shown = state.phase === 'captured' || state.phase === 'saving';
+    preview.style.display = shown ? '' : 'none';
+    placeholder.style.display = shown ? 'none' : '';
+    badge.style.display = shown ? '' : 'none';
+    badge.textContent = 'Preview';
   }
 
   function makeBtn(cls, iconHtml, label, onClick) {
@@ -651,23 +618,15 @@
 
     if (!state.current) return;
 
-    if (state.phase === 'idle') {
-      $('stage-hint').textContent = state.cameraBlocked
-        ? 'Camera unavailable. Choose an image file instead.'
-        : 'Take a photo with your camera, or choose an image file.';
-      if (!state.cameraBlocked) {
-        actions.appendChild(makeBtn('shutter', ICON_CAMERA, 'Take photo', startCamera));
-      }
-      actions.appendChild(makeBtn(state.cameraBlocked ? 'shutter' : '', ICON_UPLOAD, 'Choose image', chooseImage));
+    if (state.phase === 'idle' || state.phase === 'capturing') {
+      $('stage-hint').textContent = 'Take a photo or choose an image file.';
+      var take = makeBtn('shutter', ICON_CAMERA, 'Add photo', capturePhoto);
+      take.disabled = state.phase === 'capturing';
+      actions.appendChild(take);
       actions.appendChild(makeBtn('ghost', ICON_SKIP, 'Skip', skipEntry));
-    } else if (state.phase === 'streaming') {
-      actions.appendChild(makeBtn('shutter', ICON_SHUTTER, 'Capture', capturePhoto));
-      actions.appendChild(makeBtn('ghost', null, 'Cancel', function () { stopCamera(); state.phase = 'idle'; renderStage(); }));
     } else if (state.phase === 'captured') {
-      var save = makeBtn('primary', ICON_SAVE, 'Save photo', savePhoto);
-      actions.appendChild(save);
-      if (!state.cameraBlocked) actions.appendChild(makeBtn('', ICON_RETAKE, 'Retake', startCamera));
-      actions.appendChild(makeBtn('', ICON_UPLOAD, 'Choose different', chooseImage));
+      actions.appendChild(makeBtn('primary', ICON_SAVE, 'Save photo', savePhoto));
+      actions.appendChild(makeBtn('', ICON_RETAKE, 'Retake', capturePhoto));
       actions.appendChild(makeBtn('ghost', null, 'Discard', function () { resetCapture(); renderStage(); }));
     } else if (state.phase === 'saving') {
       var saving = document.createElement('button');
@@ -682,158 +641,25 @@
     }
   }
 
-  function startCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      onCameraFail('no-device');
-      return;
-    }
-    // Reset any prior capture but keep the current entry selection.
-    clearPreviewUrl();
-    state.capturedBlob = null;
-    navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false})
-      .then(function (s) {
-        stream = s;
-        state.cameraBlocked = false;
-        var video = $('video');
-        video.srcObject = s;
-        var play = video.play();
-        if (play && play.catch) play.catch(function () {});
-        state.phase = 'streaming';
-        renderStage();
-      })
-      .catch(function (err) {
-        var kind = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') ? 'denied' : 'no-device';
-        onCameraFail(kind);
-      });
-  }
-
-  function onCameraFail(kind) {
-    stopCamera();
-    state.cameraBlocked = true;
-    state.phase = 'idle';
-    var note = $('cam-note');
-    note.style.display = '';
-    $('cam-note-text').textContent = kind === 'denied'
-      ? 'Camera access was blocked. You can still choose an image file below.'
-      : 'No camera was found. You can still choose an image file below.';
-    renderStage();
-  }
-
-  function stopCamera() {
-    if (stream) {
-      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* ignore */ } });
-      stream = null;
-    }
-    var video = $('video');
-    if (video) { try { video.pause(); } catch (e) { /* ignore */ } video.srcObject = null; }
-  }
-
-  // Draw a source (video/image/bitmap) to the canvas, downscaled to MAX_DIM, and return a JPEG blob.
-  function renderToBlob(source, srcW, srcH) {
-    var scale = Math.min(1, MAX_DIM / Math.max(srcW, srcH));
-    var w = Math.max(1, Math.round(srcW * scale));
-    var h = Math.max(1, Math.round(srcH * scale));
-    var canvas = $('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    var ctx = canvas.getContext('2d');
-    ctx.drawImage(source, 0, 0, w, h);
-    return new Promise(function (resolve, reject) {
-      if (canvas.toBlob) {
-        canvas.toBlob(function (blob) {
-          if (blob) resolve(blob); else reject(new Error('Could not encode the image.'));
-        }, 'image/jpeg', JPEG_QUALITY);
-      } else {
-        try {
-          var dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
-          var bin = atob(dataUrl.split(',')[1]);
-          var arr = new Uint8Array(bin.length);
-          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-          resolve(new Blob([arr], {type: 'image/jpeg'}));
-        } catch (e) { reject(e); }
-      }
-    });
-  }
-
-  function setCapturedBlob(blob) {
-    clearPreviewUrl();
-    state.capturedBlob = blob;
-    previewUrl = URL.createObjectURL(blob);
-    $('preview').src = previewUrl;
-    state.phase = 'captured';
-    renderStage();
-  }
-
+  // The app shows its own dialog (choose a file, or the camera on phones) and saves nothing yet.
   function capturePhoto() {
-    var video = $('video');
-    var w = video.videoWidth, h = video.videoHeight;
-    if (!w || !h) { fw.notify('The camera is not ready yet. Try again in a moment.'); return; }
-    var flash = $('flash');
-    flash.classList.remove('fire');
-    void flash.offsetWidth;
-    flash.classList.add('fire');
-    renderToBlob(video, w, h).then(function (blob) {
-      stopCamera();
-      setCapturedBlob(blob);
-    }).catch(function (err) {
-      stopCamera();
-      state.phase = 'idle';
+    var label = state.current ? fw.headword(state.current) : '';
+    var previous = state.phase;
+    state.phase = 'capturing';
+    renderStage();
+    fw.capturePhoto({label: label}).then(function (capture) {
+      if (!capture) { state.phase = previous === 'captured' ? 'captured' : 'idle'; renderStage(); return; }
+      clearPreviewUrl();
+      state.capture = capture;
+      previewUrl = URL.createObjectURL(capture.data);
+      $('preview').src = previewUrl;
+      state.phase = 'captured';
       renderStage();
-      fw.notify('Could not capture the photo: ' + (err && err.message ? err.message : 'unknown error'));
+    }, function (err) {
+      state.phase = previous === 'captured' ? 'captured' : 'idle';
+      renderStage();
+      fw.notify('Could not get a photo: ' + (err && err.message ? err.message : 'unknown error'));
     });
-  }
-
-  var fileInput = null;
-  function chooseImage() {
-    if (!fileInput) {
-      fileInput = document.createElement('input');
-      fileInput.type = 'file';
-      fileInput.accept = 'image/*';
-      fileInput.style.display = 'none';
-      fileInput.addEventListener('change', function () {
-        var file = this.files && this.files[0];
-        this.value = '';
-        if (file) loadImageFile(file);
-      });
-      document.body.appendChild(fileInput);
-    }
-    fileInput.click();
-  }
-
-  function loadImageFile(file) {
-    stopCamera();
-    var handleBitmap = function (bitmap) {
-      renderToBlob(bitmap, bitmap.width, bitmap.height).then(function (blob) {
-        if (bitmap.close) bitmap.close();
-        setCapturedBlob(blob);
-      }).catch(function () {
-        if (bitmap.close) bitmap.close();
-        fw.notify('Could not read that image file.');
-      });
-    };
-    if (typeof createImageBitmap === 'function') {
-      createImageBitmap(file, {imageOrientation: 'from-image'})
-        .then(handleBitmap)
-        .catch(function () { loadImageViaElement(file); });
-    } else {
-      loadImageViaElement(file);
-    }
-  }
-
-  function loadImageViaElement(file) {
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function () {
-      renderToBlob(img, img.naturalWidth, img.naturalHeight).then(function (blob) {
-        URL.revokeObjectURL(url);
-        setCapturedBlob(blob);
-      }).catch(function () {
-        URL.revokeObjectURL(url);
-        fw.notify('Could not read that image file.');
-      });
-    };
-    img.onerror = function () { URL.revokeObjectURL(url); fw.notify('Could not read that image file.'); };
-    img.src = url;
   }
 
   // --- Saving ---
@@ -847,42 +673,27 @@
   }
 
   function savePhoto() {
-    if (!state.current || !state.capturedBlob) return;
+    if (!state.current || !state.capture) return;
     var entry = state.current;
     var senseIndex = state.senseIndex;
     var captionText = $('caption').value;
-    var blob = state.capturedBlob;
+    var capture = state.capture;
 
     state.phase = 'saving';
     renderStage();
     $('save-error').style.display = 'none';
 
-    var hw = fw.headword(entry) || 'entry';
-    var filename = 'photo-' + Date.now() + '.jpg';
-
-    var save = typeof fw.saveFile === 'function'
-      ? fw.saveFile(blob, {filename: filename, mimeType: 'image/jpeg'})
-      : Promise.reject(new Error('Plugins can\'t save pictures yet. Add the picture from the entry in FW Lite instead.'));
-    save.then(function (res) {
-      if (!res || !res.mediaUri) {
-        var msg = (res && res.errorMessage) ? res.errorMessage
-          : (res && res.result ? 'The file could not be saved (' + res.result + ').' : 'The file could not be saved.');
-        throw {handled: true, message: msg};
-      }
-      var before = entry;
-      var after = deepCopy(entry);
-      if (!after.senses) after.senses = [];
-      if (!after.senses[senseIndex]) after.senses[senseIndex] = {gloss: {}, pictures: []};
-      var sense = after.senses[senseIndex];
-      if (!sense.pictures) sense.pictures = [];
-      sense.pictures.push({
-        id: (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('pic-' + Date.now() + '-' + Math.random().toString(16).slice(2)),
-        mediaUri: res.mediaUri,
-        caption: buildCaption(captionText),
-      });
-      return fw.updateEntry(before, after).then(function (updated) {
-        onSaved(updated || after, res.mediaUri, (captionText || '').trim(), blob);
-      });
+    var before = entry;
+    var after = deepCopy(entry);
+    if (!after.senses) after.senses = [];
+    if (!after.senses[senseIndex]) after.senses[senseIndex] = {gloss: {}, pictures: []};
+    var sense = after.senses[senseIndex];
+    if (!sense.pictures) sense.pictures = [];
+    var pictureId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('pic-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+    // The capture's id stands in for the file; the app saves it only if the user approves this change.
+    sense.pictures.push({id: pictureId, mediaUri: capture.id, caption: buildCaption(captionText)});
+    fw.updateEntry(before, after).then(function (updated) {
+      onSaved(updated, pictureId, (captionText || '').trim(), capture.data);
     }).catch(function (err) {
       var outcome = writeOutcome(err);
       if (outcome === 'preview' || outcome === 'declined') {
@@ -906,7 +717,12 @@
     });
   }
 
-  function onSaved(updatedEntry, mediaUri, captionText, blob) {
+  function onSaved(updatedEntry, pictureId, captionText, blob) {
+    // The saved entry holds the real media reference in place of the capture's id.
+    var mediaUri = null;
+    (updatedEntry.senses || []).forEach(function (s) {
+      (s.pictures || []).forEach(function (p) { if (p.id === pictureId) mediaUri = p.mediaUri; });
+    });
     // Keep local data fresh so the progress/worklist and any further edits use the latest entry.
     var prevHadPicture = entryHasPicture(state.byId[updatedEntry.id] || updatedEntry);
     state.byId[updatedEntry.id] = updatedEntry;
@@ -959,6 +775,7 @@
     $('session-count').textContent = String(state.session.length);
 
     // Confirm the picture is retrievable through the app's media store; fall back to the local blob offline.
+    if (!mediaUri) { useFallback(); return; }
     fw.getMedia(mediaUri).then(function (media) {
       if (media && media.data) {
         var url = URL.createObjectURL(new Blob([media.data], {type: media.mimeType || 'image/jpeg'}));
@@ -984,9 +801,8 @@
   }
 
   function resetCapture() {
-    stopCamera();
     clearPreviewUrl();
-    state.capturedBlob = null;
+    state.capture = null;
     state.phase = 'idle';
     $('caption').value = '';
     $('save-error').style.display = 'none';
@@ -1003,7 +819,6 @@
   }
 
   function cleanup() {
-    stopCamera();
     clearPreviewUrl();
     sessionUrls.forEach(function (url) { URL.revokeObjectURL(url); });
     sessionUrls = [];
