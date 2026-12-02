@@ -352,7 +352,7 @@
             audioRuned.currentTime = sliderValue = value;
           }}
           {onDraggingChange}
-          max={audioRuned?.duration}
+          max={Number.isFinite(audioRuned.duration) ? audioRuned.duration : 0}
           step={0.01}
         />
         <span class="break-keep text-nowrap flex flex-nowrap gap-1">
