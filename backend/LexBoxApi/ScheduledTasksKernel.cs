@@ -7,7 +7,6 @@ using LexBoxApi.Jobs;
 using LexData;
 using LexData.Configuration;
 using Quartz;
-using Quartz.AspNetCore;
 using Quartz.Impl.AdoJobStore;
 
 namespace LexBoxApi;
@@ -20,7 +19,11 @@ public static class ScheduledTasksKernel
         {
             q.UsePersistentStore(options =>
             {
-                options.UseProperties = true;
+                options.ConfigureStore(store =>
+                {
+                    store.StoreJobDataAsStrings = true;
+                    store.TablePrefix = "quartz." + AdoConstants.DefaultTablePrefix;
+                });
                 options.UseSystemTextJsonSerializer();
                 var connectionString = configuration.GetSection(nameof(DbConfig))
                     .GetValue<string>(nameof(DbConfig.LexBoxConnectionString));
@@ -28,24 +31,23 @@ public static class ScheduledTasksKernel
                 options.UsePostgres(dbOptions =>
                 {
                     dbOptions.ConnectionString = connectionString;
-                    dbOptions.TablePrefix = "quartz." + AdoConstants.DefaultTablePrefix;
                 });
             });
 
             //Setup jobs
-            q.AddJob<CleanupResetBackupJob>(CleanupResetBackupJob.Key);
-            q.AddJob<DeleteTempDirectoryJob>(DeleteTempDirectoryJob.Key, j => j.StoreDurably());
-            q.AddJob<UpdateProjectMetadataJob>(UpdateProjectMetadataJob.Key, j => j.StoreDurably());
-            q.AddJob<RetryEmailJob>(RetryEmailJob.Key, j => j.StoreDurably());
+            q.AddJob<CleanupResetBackupJob>(j => j.WithIdentity(CleanupResetBackupJob.Key));
+            q.AddJob<DeleteTempDirectoryJob>(j => j.WithIdentity(DeleteTempDirectoryJob.Key).StoreDurably());
+            q.AddJob<UpdateProjectMetadataJob>(j => j.WithIdentity(UpdateProjectMetadataJob.Key).StoreDurably());
+            q.AddJob<RetryEmailJob>(j => j.WithIdentity(RetryEmailJob.Key).StoreDurably());
             // RequestRecovery: rerun a creation that was interrupted by LexBox stopping, rather than leave the
             // project marked as being initialised forever. The job is written to be safe to rerun.
-            q.AddJob<InitFwDataProjectJob>(InitFwDataProjectJob.Key, j => j.StoreDurably().RequestRecovery());
+            q.AddJob<InitFwDataProjectJob>(j => j.WithIdentity(InitFwDataProjectJob.Key).StoreDurably().RequestRecovery());
             q.AddTrigger(opts => opts.ForJob(CleanupResetBackupJob.Key)
                 .WithIdentity("WeeklyCleanupTrigger")
                 //every sunday at 2am
-                .WithCronSchedule("0 0 2 ? * 1", builder => builder.WithMisfireHandlingInstructionFireAndProceed()));
+                .WithCronSchedule("0 0 2 ? * 1", builder => builder.WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
         });
-        services.AddQuartzServer();
+        services.AddQuartzHostedService();
     }
 
     public static IEndpointConventionBuilder MapQuartzUI(this IEndpointRouteBuilder endpoints, string path)

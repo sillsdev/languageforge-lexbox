@@ -92,18 +92,16 @@
     <PackageVersion Include="NReco.Logging.File" Version="1.4.0" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.5.0" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.5.0" />
-    <PackageVersion Include="OpenIddict.Quartz" Version="7.5.0" />
+    <PackageVersion Include="OpenIddict.Quartz" Version="7.10.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.20.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.15.1-beta.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.20.1" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Quartz" Version="1.15.1-beta.1" />
     <PackageVersion Include="Polly" Version="8.9.1" />
     <PackageVersion Include="Polly.Extensions" Version="8.9.1" />
-    <PackageVersion Include="Quartz.AspNetCore" Version="3.22.12" />
-    <PackageVersion Include="Quartz.Serialization.SystemTextJson" Version="3.22.12" />
+    <PackageVersion Include="Quartz" Version="4.7.3" />
     <PackageVersion Include="Refit" Version="10.2.0" />
     <PackageVersion Include="Refit.HttpClientFactory" Version="10.2.0" />
     <PackageVersion Include="Reinforced.Typings" Version="1.6.7" />
