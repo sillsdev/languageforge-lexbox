@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-01 13:26\n"
+"PO-Revision-Date: 2026-12-02 14:25\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -444,6 +444,11 @@ msgstr "Ajouter un composant"
 msgid "Add entry"
 msgstr "Ajouter une entrée"
 
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being added
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Add entry “{0}”"
+msgstr "Ajouter une entrée «{0}»"
+
 #. Button to add example sentence
 #. Adds sentence/phrase showing how a word is used in context
 #. Each example can have translation and source reference
@@ -521,6 +526,11 @@ msgstr "Ajouter un mot"
 #: src/project/dashboard/DashboardView.svelte
 msgid "Add your first entry to start building your dictionary."
 msgstr "Ajoutez votre première entrée pour commencer à construire votre dictionnaire."
+
+#. In a plugin's change preview, after a field path like "Sense 2 Example 1": this item is new
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "added"
+msgstr "Ajouté"
 
 #. Badge or screen-reader marker in the activity change preview: this change created the item, or added the highlighted text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -932,6 +942,11 @@ msgstr "Changer quoi que ce soit sans demander"
 #: src/lib/plugins/plugin-api-adapter.ts
 msgid "Change entry"
 msgstr "Modifier l'entrée"
+
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being changed
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Change entry “{0}”"
+msgstr "Changer l'entrée «{0}»"
 
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 msgid "Change it before adding"
@@ -3345,6 +3360,10 @@ msgstr "Ouvrir dans le navigateur"
 msgid "Open in FieldWorks"
 msgstr "Ouvrir dans FieldWorks"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr "Ouvrir dans Google Play"
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -3847,8 +3866,6 @@ msgid "Reference"
 msgstr "Référence"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "Affinez votre filtre pour voir plus..."
@@ -3903,6 +3920,11 @@ msgstr "Supprimer l'audio"
 #: src/lib/plugins/studio/panels/DetailsPanel.svelte
 msgid "Remove from project"
 msgstr "Retirer du projet"
+
+#. In a plugin's change preview, after a field path like "Sense 2": this item will be deleted
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "removed"
+msgstr "enlevé"
 
 #. Badge or screen-reader marker in the activity change preview: this change removed the item (e.g. a component link between two entries), or the struck-through text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -5226,6 +5248,10 @@ msgstr "Image mise à jour"
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "Mises à jour"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr "Les mises à jour viennent de Google Play."
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
