@@ -92,16 +92,16 @@
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the visible range once rather than patch rows per entry.
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
-    void entryLoader?.quietReset().then(async () => {
-      if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) await follower.selectedEntryChanged();
-    });
+    if (!entryLoader) return;
+    const selectedChanged = !!selectedEntryId && changedEntryIds.includes(selectedEntryId);
+    void follower.afterQuietReset(entryLoader.quietReset(), selectedChanged);
   });
 
   // Only a comment-filtered list can change on a comment event.
   projectEventBus.onCommentsChanged(() => {
-    if (!gridifyFilter?.includes('Comment')) return;
+    if (!entryLoader || !gridifyFilter?.includes('Comment')) return;
     // a comment can move the selected entry into or out of the results
-    void entryLoader?.quietReset().then(() => follower.refreshSelectedIndex());
+    void follower.afterQuietReset(entryLoader.quietReset(), true);
   });
 
   $effect(() => {
@@ -174,7 +174,6 @@
     }
 
     const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
-    follower.expectStepTo(nextEntry?.id);
     onSelectEntry(nextEntry);
     return nextEntry;
   }
@@ -245,8 +244,8 @@
             data={rows}
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
             getKey={(row: ListRow) => row.key}
-            onscroll={() => follower.onScroll()}
-            onresize={() => follower.onResize()}
+            onscroll={() => follower.onLayoutChange()}
+            onresize={() => follower.onLayoutChange()}
             onscrollend={() => follower.onScrollEnd()}
             bufferSize={450}>
         {#snippet children(row: ListRow)}

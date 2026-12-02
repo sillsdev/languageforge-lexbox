@@ -1,6 +1,4 @@
 import type {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
-import {ScrollOrigin} from './scroll-origin';
-import type {ScrollToIndexAlign} from 'virtua';
 import type {VListHandle} from 'virtua/svelte';
 import {watch} from 'runed';
 
@@ -17,6 +15,8 @@ interface FollowerDeps {
   searchKey: () => string;
 }
 
+const USER_SCROLL_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
 /**
  * Decides when the entries list scrolls to the selected entry.
  *
@@ -24,28 +24,32 @@ interface FollowerDeps {
  * leaves it off screen, the list stays put until the user picks an entry or presses "Show selected".
  * A new search always starts at the top.
  *
- * `following` is the state behind the rule. What sets it:
- * - a selection change or showSelected(): on, and the list scrolls to the entry
- * - a finished filter load (#afterLoad): stays on if it was on and the entry is still in the results.
- *   Otherwise, and after any new search, the list goes to the top and follows only if the entry is on the first screen
- * - the end of a user scroll (onScrollEnd): on if the selected row is visible, else off
+ * The design: nothing tracks who scrolled. Whether the entry is on screen is read right before a change
+ * could move it, and that decides what happens after the change:
+ * - a filter load: read when it starts (`#showAfterLoad`). When it ends, the list scrolls to the entry if it
+ *   was on screen and is still in the results, else to the top. A new search goes to the top either way
+ * - a data change (afterQuietReset): the list scrolls to the entry if it was on screen and has moved
+ * - a selection change or showSelected(): always scrolls to the entry
  *
- * While following, a layout change (onResize) or a change to the selected entry (selectedEntryChanged)
- * that pushes the row off screen scrolls it back.
+ * "Show selected" is offered whenever the entry is in the results but off screen.
  *
- * Only the user's scrolls may turn following off, which is what ScrollOrigin is for. Every automatic scroll
- * first awaits an index lookup, and backs off if the user gave input meanwhile.
+ * Every scroll to the entry goes through #scrollToSelected, which awaits the index lookup (#locate)
+ * and leaves the list alone if the user gave scroll input meanwhile.
  */
 export class SelectedEntryFollower {
   readonly #deps: FollowerDeps;
-  readonly #scrollOrigin = new ScrollOrigin();
 
-  #following = $state(true);
-  #selectedIndex = $state(-1);
+  /** undefined while not known, -1 when the entry isn't in the results */
+  #selectedIndex = $state<number>();
   // virtua's measurements aren't reactive, so scroll and resize bump this to re-read them
   #layoutVersion = $state(0);
-  #stepTargetId: string | undefined;
+  // until a scroll of ours ends, the offset we read is the one from before it
+  #ownScrollPending = $state(false);
+  #showAfterLoad = true;
   #lastSearchKey: string | undefined;
+  /** Bumped by a selection change and a load start, which make a pending lookup stale. */
+  #epoch = 0;
+  #userInputCount = 0;
 
   readonly #selectedPosition = $derived.by(() => {
     void this.#layoutVersion;
@@ -53,170 +57,162 @@ export class SelectedEntryFollower {
     return this.#rowPosition(this.#selectedIndex);
   });
 
-  /** Which way "Show selected" would scroll. Undefined while following or when the entry isn't in the results. */
+  /** Which way "Show selected" would scroll. Undefined when the entry is on screen or not in the results. */
   readonly showSelectedDirection = $derived(
-    !this.#following && this.#selectedPosition !== 'visible' ? this.#selectedPosition : undefined);
+    this.#ownScrollPending || this.#selectedPosition === 'visible' ? undefined : this.#selectedPosition);
 
   constructor(deps: FollowerDeps) {
     this.#deps = deps;
 
-    watch(
-      () => [deps.selectedEntryId(), deps.loader(), deps.loader()?.generation, deps.loader()?.loading] as const,
-      ([id, loader, generation, loading], prev) => {
-        if (!id || !loader || loading || generation === undefined || generation < 0) {
-          this.#selectedIndex = -1;
-          return;
-        }
-        const quietReset = prev && id === prev[0] && loader === prev[1] && !prev[3];
-        if (quietReset) {
-          // Another entry changing barely moves this one, so keep the old index (and "Show selected" steady)
-          // rather than spend a full-set getEntryIndex query on every change event.
-          // selectedEntryChanged and refreshSelectedIndex cover the cases where it may have moved.
-          this.#selectedIndex = loader.getCachedEntryIndex(id) ?? this.#selectedIndex;
-          return;
-        }
-        this.#selectedIndex = -1;
-        void loader.getOrLoadEntryIndex(id).then(index => {
-          if (id === deps.selectedEntryId() && loader === deps.loader() && generation === loader.generation) this.#selectedIndex = index;
-        });
-      });
-
-    watch(() => deps.selectedEntryId(), (id) => {
-      this.#following = true;
-      this.#scrollOrigin.discardUserIntent();
-      const align: ScrollToIndexAlign = id && id === this.#stepTargetId ? 'nearest' : 'center';
-      this.#stepTargetId = undefined;
-      if (!id || !deps.list() || deps.loader()?.loading !== false) return;
-      void this.#tryToScrollToEntry(id, align);
+    watch(() => deps.selectedEntryId(), () => {
+      this.#makeLookupsStale();
+      this.#showAfterLoad = true;
+      // while loading, the load end below scrolls to it
+      if (this.#ready) void this.#scrollToSelected();
     });
 
-    watch(() => [deps.list(), deps.loader()?.loading], () => {
-      if (!deps.list() || deps.loader()?.loading !== false) return;
-      const key = deps.searchKey();
-      const searchChanged = this.#lastSearchKey !== undefined && key !== this.#lastSearchKey;
-      this.#lastSearchKey = key;
-      void this.#afterLoad(!!key && searchChanged);
+    watch(() => [deps.list(), deps.loader(), deps.loader()?.loading], () => {
+      if (this.#ready) this.#loadEnded();
+      else this.#loadStarted();
     });
   }
 
   listenForUserScrollInput(elem: HTMLElement): () => void {
-    return this.#scrollOrigin.listenForUserInput(elem);
+    const onInput = () => this.#userInputCount++;
+    for (const event of USER_SCROLL_INPUT_EVENTS) elem.addEventListener(event, onInput, {passive: true});
+    return () => {
+      for (const event of USER_SCROLL_INPUT_EVENTS) elem.removeEventListener(event, onInput);
+    };
   }
 
-  /** Returns false when the selected entry isn't in the list. */
-  async showSelected(): Promise<boolean> {
-    this.#following = true;
-    const id = this.#deps.selectedEntryId();
-    if (!id) return false;
-    return this.#tryToScrollToEntry(id);
+  /** Returns false when there was nothing to scroll to. */
+  showSelected(): Promise<boolean> {
+    return this.#scrollToSelected();
   }
 
-  /** Selecting this entry next is a step from its neighbor, so the list scrolls just enough to show it instead of centering it. */
-  expectStepTo(entryId: string | undefined): void {
-    this.#stepTargetId = entryId;
-  }
-
-  /** Call after a quiet reset when the selected entry may have moved into or out of the results. */
-  async refreshSelectedIndex(): Promise<boolean> {
+  /**
+   * Call with every quiet reset of the loader. Looking the index up filters and sorts the whole entry set,
+   * so that only happens when the selected entry may have moved. After any other change the old index is close enough.
+   */
+  async afterQuietReset(reset: Promise<void>, selectedMayHaveMoved: boolean): Promise<void> {
+    const epoch = this.#epoch;
+    await reset;
     const id = this.#deps.selectedEntryId();
     const loader = this.#deps.loader();
-    if (!id || !loader) return false;
-    const index = await loader.getOrLoadEntryIndex(id);
-    if (id !== this.#deps.selectedEntryId() || loader !== this.#deps.loader()) return false;
-    this.#selectedIndex = index;
-    return true;
+    if (epoch !== this.#epoch || !id || !loader) return;
+    if (!selectedMayHaveMoved) {
+      this.#selectedIndex = loader.getCachedEntryIndex(id) ?? this.#selectedIndex;
+      return;
+    }
+    // #selectedIndex is still where the entry was before the change
+    const wasVisible = this.#rowPosition(this.#selectedIndex) === 'visible';
+    if (wasVisible) await this.#scrollToSelected();
+    else await this.#locate();
   }
 
-  /** Call after a quiet reset when the selected entry itself changed, so it may have moved in the sort order. */
-  async selectedEntryChanged(): Promise<void> {
-    const id = this.#deps.selectedEntryId();
-    if (!id || !await this.refreshSelectedIndex()) return;
-    if (this.#following) await this.#tryToScrollToEntry(id, 'nearest');
-  }
-
-  onScroll(): void {
+  onLayoutChange(): void {
     this.#layoutVersion++;
-  }
-
-  // A shrinking pane or rows rewrapping after a width change must not hide an entry we're following.
-  // Rows also get measured mid-scroll, so leave scrolls (the user's or ours) alone.
-  onResize(): void {
-    this.#layoutVersion++;
-    if (this.#scrollOrigin.scrollInProgress) return;
-    const id = this.#deps.selectedEntryId();
-    if (!this.#following || !id || this.#deps.loader()?.loading !== false) return;
-    const position = this.#rowPosition(this.#selectedIndex);
-    if (position === 'above' || position === 'below') void this.#tryToScrollToEntry(id, 'nearest');
   }
 
   onScrollEnd(): void {
-    if (!this.#scrollOrigin.scrollEnded()) return;
-    const position = this.#rowPosition(this.#selectedIndex);
-    if (position) this.#following = position === 'visible';
+    this.#ownScrollPending = false;
+    this.#layoutVersion++;
   }
 
-  async #afterLoad(newSearch: boolean): Promise<void> {
-    const id = this.#deps.selectedEntryId();
-    if (!newSearch && this.#following && id && await this.#tryToScrollToEntry(id)) return;
-    if (id !== this.#deps.selectedEntryId()) return;
+  get #ready(): boolean {
+    return !!this.#deps.list() && this.#deps.loader()?.loading === false;
+  }
+
+  #loadStarted(): void {
+    // with the index unknown or a scroll of ours under way there is nothing to read, so the last decision stands
+    if (this.#selectedIndex !== undefined && this.#deps.list() && !this.#ownScrollPending) {
+      this.#showAfterLoad = this.#rowPosition(this.#selectedIndex) === 'visible';
+    }
+    this.#makeLookupsStale();
+  }
+
+  #loadEnded(): void {
+    const key = this.#deps.searchKey();
+    const newSearch = !!key && this.#lastSearchKey !== undefined && key !== this.#lastSearchKey;
+    this.#lastSearchKey = key;
+    if (this.#showAfterLoad && !newSearch && this.#deps.selectedEntryId()) {
+      void this.#scrollToSelected(true);
+      return;
+    }
+    this.#showAfterLoad = false;
     this.#scrollToTop();
+    void this.#locate();
+  }
+
+  #makeLookupsStale(): void {
+    this.#epoch++;
+    this.#selectedIndex = undefined;
+  }
+
+  /** The only place the selected entry's index is looked up. Returns undefined when the answer is stale. */
+  async #locate(): Promise<number | undefined> {
+    const id = this.#deps.selectedEntryId();
     const loader = this.#deps.loader();
-    if (!id || !loader) return;
-    const inputCount = this.#scrollOrigin.userInputCount;
-    const index = await loader.getOrLoadEntryIndex(id);
-    const list = this.#deps.list();
-    // if the user scrolled meanwhile, onScrollEnd decides
-    if (id !== this.#deps.selectedEntryId() || !list || inputCount !== this.#scrollOrigin.userInputCount) return;
-    this.#following = index >= 0 && list.getItemOffset(index) < list.getViewportSize();
+    if (!id || !loader) return undefined;
+    const epoch = this.#epoch;
+    let index: number;
+    let generation: number;
+    do {
+      // a quiet reset during the lookup throws its answer away, so ask again
+      generation = loader.generation;
+      index = await loader.getOrLoadEntryIndex(id);
+      if (epoch !== this.#epoch) return undefined;
+    } while (generation !== loader.generation);
+    this.#selectedIndex = index;
+    return index;
+  }
+
+  /** Returns whether the entry is now on screen (or on its way there). */
+  async #scrollToSelected(orToTop = false): Promise<boolean> {
+    const inputCount = this.#userInputCount;
+    const index = await this.#locate();
+    // scroll input during the lookup means the user took over
+    if (index === undefined || inputCount !== this.#userInputCount) return false;
+    if (index < 0) {
+      if (orToTop) this.#scrollToTop();
+      return false;
+    }
+    this.#scrollToRow(index);
+    return true;
   }
 
   #scrollToTop(): void {
     const list = this.#deps.list();
-    if (!list) return;
-    this.#scrollOrigin.discardUserIntent();
     // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
-    if (list.getScrollOffset() !== 0) {
-      this.#scrollOrigin.ownScrollStarted();
-      list.scrollTo(0);
-    }
+    if (!list || list.getScrollOffset() === 0) return;
+    this.#ownScrollPending = true;
+    list.scrollTo(0);
   }
 
-  /** Returns false when the entry isn't in the list (or is no longer the selected one). */
-  async #tryToScrollToEntry(entryId: string, align: ScrollToIndexAlign = 'center'): Promise<boolean> {
-    const loader = this.#deps.loader();
-    if (!loader || !this.#deps.list()) return false;
-
-    const inputCount = this.#scrollOrigin.userInputCount;
-    const index = await loader.getOrLoadEntryIndex(entryId);
-    if (entryId !== this.#deps.selectedEntryId()) return false;
-    // the user took over during the lookup; true so callers don't fall back to scrolling to the top
-    if (inputCount !== this.#scrollOrigin.userInputCount) return true;
-    if (index < 0) return false;
+  #scrollToRow(index: number): void {
     const list = this.#deps.list();
-    if (!list) return false; // may have unmounted during the await
-
-    const visibleStart = list.getScrollOffset();
-    const visibleEnd = visibleStart + list.getViewportSize();
-    const itemStart = list.getItemOffset(index);
-    const itemEnd = itemStart + list.getItemSize(index);
-
-    if (itemStart < visibleStart || itemEnd > visibleEnd) {
-      this.#scrollOrigin.ownScrollStarted();
-      //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
-      list.scrollToIndex(index, {align});
-    }
-    return true;
+    if (!list) return;
+    const {top, bottom, viewTop, viewBottom} = this.#rowBounds(list, index);
+    if (top >= viewTop && bottom <= viewBottom) return;
+    // a row less than its own height away (e.g. the next entry) only needs a nudge; a far one gets context around it
+    const distance = Math.max(viewTop - bottom, top - viewBottom);
+    this.#ownScrollPending = true;
+    //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
+    list.scrollToIndex(index, {align: distance < bottom - top ? 'nearest' : 'center'});
   }
 
-  #rowPosition(index: number): RowPosition | undefined {
+  #rowPosition(index: number | undefined): RowPosition | undefined {
     const list = this.#deps.list();
-    if (!list || index < 0) return undefined;
-    const visibleStart = list.getScrollOffset();
-    const visibleEnd = visibleStart + list.getViewportSize();
-    const itemStart = list.getItemOffset(index);
-    const itemEnd = itemStart + list.getItemSize(index);
-    if (itemEnd <= visibleStart) return 'above';
-    if (itemStart >= visibleEnd) return 'below';
+    if (!list || index === undefined || index < 0) return undefined;
+    const {top, bottom, viewTop, viewBottom} = this.#rowBounds(list, index);
+    if (bottom <= viewTop) return 'above';
+    if (top >= viewBottom) return 'below';
     return 'visible';
+  }
+
+  #rowBounds(list: ListHandle, index: number) {
+    const viewTop = list.getScrollOffset();
+    const top = list.getItemOffset(index);
+    return {top, bottom: top + list.getItemSize(index), viewTop, viewBottom: viewTop + list.getViewportSize()};
   }
 }
