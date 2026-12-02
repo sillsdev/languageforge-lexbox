@@ -37,7 +37,7 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #09090b;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -136,6 +136,7 @@
   /* ---- Lexicon Galaxy ---- */
   body { background: #05060d; overflow: hidden; }
   #sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+  #sky:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   #sky.dragging { cursor: grabbing; }
   #sky.over-star { cursor: pointer; }
   .panel {
@@ -598,8 +599,9 @@
     tween = {start: performance.now(), from: {x: cam.x, y: cam.y, zoom: cam.zoom}, to: target};
     requestRender();
   }
-  function fitAll(animate) {
-    var t = camFor(mapBounds, 28);
+  // The first view frames the constellations; Show everything also takes in the uncharted words below them.
+  function fitAll(animate, bounds) {
+    var t = camFor(bounds || mapBounds, 28);
     if (animate) flyTo(t); else { cam.x = t.x; cam.y = t.y; cam.zoom = t.zoom; requestRender(); }
   }
   function zoomAt(px, py, factor, animate) {
@@ -1093,7 +1095,12 @@
   function runSearch() {
     var q = fold($('search').value.trim());
     var ul = $('results');
-    if (!q) { matches = null; matchSet = null; ul.hidden = true; $('search').setAttribute('aria-expanded', 'false'); requestRender(); return; }
+    if (!q) {
+      matches = null; matchSet = null; resultList = []; activeResult = -1;
+      ul.hidden = true; $('search').setAttribute('aria-expanded', 'false'); $('search').removeAttribute('aria-activedescendant');
+      requestRender();
+      return;
+    }
     var scored = [];
     stars.forEach(function (s) {
       var score = s.hwF.indexOf(q) === 0 ? 0 : s.glossF.indexOf(q) === 0 ? 1 : s.hwF.indexOf(q) > 0 ? 2 : s.glossF.indexOf(q) > 0 ? 3 : -1;
@@ -1225,7 +1232,7 @@
         case 'ArrowDown': cam.y += step; break;
         case '+': case '=': zoomAt(W / 2, H / 2, 1.5, true); break;
         case '-': case '_': zoomAt(W / 2, H / 2, 1 / 1.5, true); break;
-        case '0': clearFocus(false); fitAll(true); break;
+        case '0': clearFocus(false); fitAll(true, allBounds); break;
         case 'Enter': if (selected) openEntry(selected.id); else handled = false; break;
         default: handled = false;
       }
@@ -1263,7 +1270,12 @@
     var search = $('search');
     search.addEventListener('input', runSearch);
     search.addEventListener('focus', function () { if (search.value.trim()) runSearch(); });
-    search.addEventListener('blur', function () { setTimeout(function () { $('results').hidden = true; search.setAttribute('aria-expanded', 'false'); }, 150); });
+    search.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (document.activeElement === search) return;
+        $('results').hidden = true; search.setAttribute('aria-expanded', 'false');
+      }, 150);
+    });
     search.addEventListener('keydown', function (ev) {
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
         if (!resultList.length) return;
@@ -1291,7 +1303,7 @@
     $('crumb-next').addEventListener('click', function () { stepFocus(1); });
     $('zoom-in').addEventListener('click', function () { dismissHint(); zoomAt(W / 2, H / 2, 1.6, true); });
     $('zoom-out').addEventListener('click', function () { dismissHint(); zoomAt(W / 2, H / 2, 1 / 1.6, true); });
-    $('zoom-fit').addEventListener('click', function () { dismissHint(); selected = null; if (cardMode === 'star') closeCard(); clearFocus(false); fitAll(true); });
+    $('zoom-fit').addEventListener('click', function () { dismissHint(); selected = null; if (cardMode === 'star') closeCard(); clearFocus(false); fitAll(true, allBounds); });
     document.addEventListener('keydown', function (ev) {
       var typing = ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA');
       if (ev.key === 'Escape' && !typing) { if (goBack()) ev.preventDefault(); }

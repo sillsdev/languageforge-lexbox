@@ -37,7 +37,7 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #09090b;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -205,6 +205,7 @@
 </head>
 <body>
 <div class="wrap narrow">
+  <div id="storage-warning" class="banner" hidden>This device can&rsquo;t save more progress. You can keep studying, but new results won&rsquo;t be remembered.</div>
   <div id="setup-view" class="view">
     <h1>Flashcards</h1>
     <p class="subtitle" id="subtitle">Learn the words in this dictionary, a few at a time.</p>
@@ -245,7 +246,6 @@
   </div>
 
   <div id="study-view" class="view" hidden>
-    <div id="storage-warning" class="banner" hidden>This device can&rsquo;t save more progress. You can keep studying, but new results won&rsquo;t be remembered.</div>
     <div class="topbar">
       <button type="button" class="btn ghost icon" id="end" aria-label="End session" title="End session (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div class="meter good" id="track" role="progressbar" aria-label="Cards done"><span id="track-fill"></span></div>
@@ -283,7 +283,7 @@
       <h2>Words to work on</h2>
       <ul class="work-list" id="work-list"></ul>
     </section>
-    <p class="muted fine-print" id="sum-next" style="text-align:center;margin-top:16px"></p>
+    <p class="muted fine-print" style="text-align:center;margin-top:16px"><span id="sum-next"></span> <span id="sum-saved">Progress is saved on this device.</span></p>
     <div class="actions">
       <button type="button" class="btn" id="practice">Practice these again</button>
       <button type="button" class="btn primary" id="done">Done</button>
@@ -376,7 +376,7 @@
 
   function save(key, value) {
     return fwlite.storage.set(key, value).catch(function (err) {
-      if (err && err.code === 'storage-full') show('storage-warning', true);
+      if (err && err.code === 'storage-full') { show('storage-warning', true); show('sum-saved', false); }
     });
   }
   function saveSched() { return save('sched-' + settings.direction, sched[settings.direction]); }
@@ -834,7 +834,8 @@
     show('work-card', sess.missedOrder.length > 0);
     var tomorrow = Object.keys(s).filter(function (id) { return s[id][1] === now + 1; }).length;
     $('sum-next').textContent = sess.practice ? 'Practice round: your schedule didn’t change.'
-      : (tomorrow ? (tomorrow === 1 ? '1 card is' : tomorrow + ' cards are') + ' due tomorrow. ' : '') + 'Progress is saved on this device.';
+      : tomorrow ? (tomorrow === 1 ? '1 card is' : tomorrow + ' cards are') + ' due tomorrow.' : '';
+    show('sum-saved', !sess.practice && $('storage-warning').hidden);
     var practice = $('practice');
     practice.hidden = !sess.missedOrder.length;
     practice.textContent = sess.missedOrder.length === 1 ? 'Practice it again' : 'Practice these ' + sess.missedOrder.length;
@@ -873,6 +874,7 @@
     // Listening on the document, not the card, keeps the drag alive when the finger or mouse leaves the card.
     document.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
+      if (!session) { drag = null; return; }
       if (e.pointerType === 'mouse' && !e.buttons) { release(e); return; }
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.active) {
@@ -892,7 +894,7 @@
       suppressClick = true;
       setTimeout(function () { suppressClick = false; }, 0);
       var fast = Math.abs(d.dx) > 40 && Math.abs(d.dx) / Math.max(1, Date.now() - d.t) > 0.6;
-      if (session && session.flipped && (Math.abs(d.dx) > slot.offsetWidth * 0.3 || fast)) {
+      if (e.type !== 'pointercancel' && session && session.flipped && (Math.abs(d.dx) > slot.offsetWidth * 0.3 || fast)) {
         grade(d.dx > 0);
         return;
       }
@@ -906,11 +908,12 @@
     document.addEventListener('keydown', function (e) {
       if (!session || $('study-view').hidden) return;
       if (e.target.closest && e.target.closest('input, select, textarea')) return;
-      var onOtherButton = e.target.closest && e.target.closest('button') && !e.target.closest('#show, #again, #good');
+      var onButton = e.target.closest && e.target.closest('button');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') { e.preventDefault(); if (!session.busy) finish(); return; }
-      if ((e.key === ' ' || e.key === 'Enter') && !onOtherButton) {
+      if (e.key === ' ' || e.key === 'Enter') {
+        if (onButton) { if (e.repeat) e.preventDefault(); return; }
         e.preventDefault();
         if (e.repeat) return;
         if (!session.flipped) { if (!session.busy) setFlipped(true); } else grade(true);
@@ -931,6 +934,7 @@
       var results = await Promise.all([
         fwlite.getWritingSystems(), fwlite.getSemanticDomains(),
         fwlite.storage.get('settings'), fwlite.storage.get('sched-w2m'), fwlite.storage.get('sched-m2w'),
+        fwlite.storage.get('flashcards-progress-v1'),
       ]);
       var wss = results[0];
       var vern = wss.vernacular || [];
@@ -946,6 +950,14 @@
       if ([10, 20, 40].indexOf(settings.size) < 0) settings.size = 20;
       sched.w2m = results[3] && typeof results[3] === 'object' ? results[3] : {};
       sched.m2w = results[4] && typeof results[4] === 'object' ? results[4] : {};
+      // Progress saved by the earlier version of this plugin: {entryId: {level}}, word-to-meaning only.
+      var legacy = results[5];
+      if (!results[3] && legacy && typeof legacy === 'object') {
+        Object.keys(legacy).forEach(function (id) {
+          var level = legacy[id] && legacy[id].level;
+          if (level > 0) sched.w2m[id] = [Math.min(TOP_BOX, level), today()];
+        });
+      }
 
       var loaded = await loadAll(function (n, target) {
         $('loading-text').textContent = 'Loading words… ' + Math.round(n / target * 100) + '%';
@@ -954,10 +966,16 @@
       if (!loaded.capped) {
         var ids = {};
         entries.forEach(function (e) { ids[e.id] = true; });
+        var missing = Object.keys(Object.assign({}, sched.w2m, sched.m2w)).filter(function (id) { return !ids[id]; });
+        // Paging can skip an entry if another is deleted mid-scan, so only prune entries confirmed gone.
+        var gone = {};
+        await Promise.all(missing.map(function (id) {
+          return fwlite.getEntry(id).then(function (e) { if (!e) gone[id] = true; }, function () {});
+        }));
         ['w2m', 'm2w'].forEach(function (dir) {
-          var gone = Object.keys(sched[dir]).filter(function (id) { return !ids[id]; });
-          gone.forEach(function (id) { delete sched[dir][id]; });
-          if (gone.length) save('sched-' + dir, sched[dir]);
+          var drop = Object.keys(sched[dir]).filter(function (id) { return gone[id]; });
+          drop.forEach(function (id) { delete sched[dir][id]; });
+          if (drop.length) save('sched-' + dir, sched[dir]);
         });
       }
 

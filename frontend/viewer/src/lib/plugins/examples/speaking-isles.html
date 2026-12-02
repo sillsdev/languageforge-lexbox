@@ -38,7 +38,7 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #09090b;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -997,7 +997,7 @@ function buildRegions() {
     region.index = index;
     region.needsExample = region.entries.filter(senseNeedingExample);
     // Low enough that the first isle wakes within a minute or two: the early "wow".
-    region.target = region.entries.length ? clamp(Math.ceil(region.entries.length * 0.3), 2, 6) : 0;
+    region.target = Math.min(region.entries.length, clamp(Math.ceil(region.entries.length * 0.3), 2, 6));
   });
   Dict.regions = regions;
 }
@@ -1501,7 +1501,7 @@ var SPRITE_FS = [
   'varying vec4 vCol;',
   'void main() {',
   '  float d = length(vUv);',
-  '  float a = smoothstep(1.0, 0.1, d) * vCol.a;',
+  '  float a = (1.0 - smoothstep(0.1, 1.0, d)) * vCol.a;',
   '  gl_FragColor = vec4(vCol.rgb * a, a);',
   '}',
 ].join('\n');
@@ -2200,7 +2200,7 @@ var Input = (function () {
       }
     }
   }, {passive: true});
-  window.addEventListener('touchend', function (e) {
+  function endTouches(e) {
     for (var i = 0; i < e.changedTouches.length; i++) {
       var t = e.changedTouches[i];
       if (t.identifier === joyTouch) {
@@ -2209,11 +2209,13 @@ var Input = (function () {
       }
       if (t.identifier === lookTouch) {
         // Build mode on touch: tap places a block, a long press breaks one.
-        if (lookMoved < 10 && api.enabled && api.onClick) api.onClick(Date.now() - lookStart < 450);
+        if (e.type === 'touchend' && lookMoved < 10 && api.enabled && api.onClick) api.onClick(Date.now() - lookStart < 450);
         lookTouch = null; lookLast = null;
       }
     }
-  });
+  }
+  window.addEventListener('touchend', endTouches);
+  window.addEventListener('touchcancel', endTouches);
   canvas.addEventListener('touchstart', function (e) {
     document.body.classList.add('touch');
     if (!api.enabled) return;
@@ -2226,7 +2228,10 @@ var Input = (function () {
   function bindButton(id, down, up) {
     var el = $(id);
     el.addEventListener('touchstart', function (e) { e.preventDefault(); down(); }, {passive: false});
-    if (up) el.addEventListener('touchend', function (e) { e.preventDefault(); up(); }, {passive: false});
+    if (up) {
+      el.addEventListener('touchend', function (e) { e.preventDefault(); up(); }, {passive: false});
+      el.addEventListener('touchcancel', up);
+    }
   }
   bindButton('tb-jump', function () { jumpQueued = true; api.jumpHeld = true; Sound.poke(); }, function () { api.jumpHeld = false; });
   bindButton('tb-act', function () { if (api.onAction) api.onAction(); });
@@ -2265,6 +2270,7 @@ var Game = {
   slot: 0, buildMode: false, songUnlocked: false,
   story: {},
   saveDirty: false,
+  saveFailed: false,
   orbs: [],
   totalWords: 0,
 };
@@ -2273,7 +2279,8 @@ var Game = {
 function saveGame() {
   var data = {
     learned: Array.from(Game.learned),
-    restored: Object.keys(Restored).map(Number),
+    restored: Object.keys(Restored).map(function (i) { return regionKey(Dict.regions[i]); }),
+    beaconLit: World.beacon.lit,
     edits: Game.edits,
     lumens: Game.lumens, given: Game.given, placed: Game.placed,
     slot: Game.slot, songUnlocked: Game.songUnlocked,
@@ -2282,8 +2289,14 @@ function saveGame() {
     pos: {x: Player.x, y: Player.y, z: Player.z, yaw: Player.yaw, pitch: Player.pitch},
   };
   Game.saveDirty = false;
-  return fwlite.storage.set(SAVE_KEY, data).catch(function () { /* storage full: play on */ });
+  return fwlite.storage.set(SAVE_KEY, data).catch(function () {
+    Game.saveDirty = true;
+    if (!Game.saveFailed) toast('This device can’t save your journey right now. You can play on, but recent progress may be lost.');
+    Game.saveFailed = true;
+  });
 }
+// Region order follows entry counts, which change between visits, so saves name regions instead.
+function regionKey(region) { return region.topCode ? 'domain:' + region.topCode : region.name; }
 function markDirty() { Game.saveDirty = true; }
 
 function loadSave() {
@@ -2293,7 +2306,13 @@ function loadSave() {
 function applySave(data) {
   if (!data) return false;
   (data.learned || []).forEach(function (id) { if (Dict.byId.has(id)) Game.learned.add(id); });
-  (data.restored || []).forEach(function (i) { if (i >= 0 && i < Dict.regions.length) Restored[i] = true; });
+  (data.restored || []).forEach(function (key) {
+    Dict.regions.forEach(function (r, i) { if (regionKey(r) === key && r.target) Restored[i] = true; });
+  });
+  if (data.beaconLit) {
+    setBlock(World.beacon.x, World.beacon.y, World.beacon.z, B.BEACON);
+    World.beacon.lit = true;
+  }
   Game.edits = data.edits || {};
   Object.keys(Game.edits).forEach(function (key) {
     var p = key.split(',');
@@ -2688,15 +2707,18 @@ function startQuiz(orb) {
     $('quiz-q').innerHTML = 'What does <b>' + escapeHtml(fwlite.headword(entry)) + '</b> mean?';
     answers = shuffled(options.map(function (g) { return {label: g, ok: g === correct}; }));
   }
+  clearTimeout(quizTimer);
   answers.forEach(function (a) {
     var btn = document.createElement('button');
     btn.className = 'opt';
     btn.textContent = a.label;
     btn.addEventListener('click', function () {
       if (a.ok) {
+        optsEl.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
         btn.classList.add('yes');
         Sound.good();
-        setTimeout(function () {
+        quizTimer = setTimeout(function () {
+          quizTimer = null;
           hideOverlay('quiz-overlay');
           collectWord(orb);
         }, 420);
@@ -2714,6 +2736,8 @@ function startQuiz(orb) {
   });
   showOverlay('quiz-overlay');
 }
+
+var quizTimer = null;
 
 /* ---- contributions (real dictionary writes, user-approved by the app) ---- */
 var contribContext = null;
@@ -2734,14 +2758,14 @@ function openEchoStone(stone) {
     return;
   }
   Sound.open();
-  contribContext = {mode: 'sentence', entry: candidate, stone: stone, region: region};
+  contribContext = {mode: 'sentence', entry: candidate, senseId: sense.id, stone: stone, region: region};
   $('contrib-title').textContent = 'The Echo Stone listens';
   $('contrib-sub').innerHTML = 'The word <b>' + escapeHtml(fwlite.headword(candidate)) + '</b> (“' +
-    escapeHtml(entryGloss(candidate)) + '”) has no example sentence in the dictionary yet. Speak one, and it becomes part of the language’s record.';
+    escapeHtml(firstAnalysisText(sense.gloss) || firstAnalysisText(sense.definition)) + '”) has no example sentence in the dictionary yet. Speak one, and it becomes part of the language’s record.';
   $('contrib-body').innerHTML =
-    '<label>A sentence using “' + escapeHtml(fwlite.headword(candidate)) + '”' + (Dict.vernName ? ' (' + escapeHtml(Dict.vernName) + ')' : '') + '</label>' +
+    '<label for="contrib-sentence">A sentence using “' + escapeHtml(fwlite.headword(candidate)) + '”' + (Dict.vernName ? ' (' + escapeHtml(Dict.vernName) + ')' : '') + '</label>' +
     '<textarea class="text-field" id="contrib-sentence" rows="3"></textarea>' +
-    '<label>What it means (optional translation)</label>' +
+    '<label for="contrib-translation">What it means (optional translation)</label>' +
     '<input class="text-field" id="contrib-translation">';
   setContribNote('');
   $('contrib-save').textContent = 'Give the sentence';
@@ -2758,9 +2782,9 @@ function openWellspring(well) {
     escapeHtml(Dict.project ? Dict.project.projectName : 'the dictionary') + '</b>' +
     (region.domain ? ', in the domain <b>' + escapeHtml(domainName(region.domain)) + '</b>.' : '.');
   $('contrib-body').innerHTML =
-    '<label>The word' + (Dict.vernName ? ' (' + escapeHtml(Dict.vernName) + ')' : '') + '</label>' +
+    '<label for="contrib-word">The word' + (Dict.vernName ? ' (' + escapeHtml(Dict.vernName) + ')' : '') + '</label>' +
     '<input class="text-field" id="contrib-word" autocomplete="off">' +
-    '<label>Its meaning</label>' +
+    '<label for="contrib-gloss">Its meaning</label>' +
     '<input class="text-field" id="contrib-gloss" autocomplete="off">';
   setContribNote('');
   $('contrib-save').textContent = 'Add the word';
@@ -2807,12 +2831,8 @@ function submitContribution() {
       if (!fresh) throw new Error('The entry is gone');
       var before = JSON.parse(JSON.stringify(fresh));
       var after = JSON.parse(JSON.stringify(fresh));
-      var sense = null;
-      for (var i = 0; i < (after.senses || []).length; i++) {
-        if ((after.senses[i].exampleSentences || []).length === 0) { sense = after.senses[i]; break; }
-      }
-      if (!sense) sense = after.senses && after.senses[0];
-      if (!sense) throw new Error('The entry has no senses to speak into');
+      var sense = (after.senses || []).filter(function (s) { return s.id === context.senseId; })[0];
+      if (!sense || (sense.exampleSentences || []).length) throw new Error('this meaning changed since the stone opened. Close it and touch the stone again');
       var example = {id: uuid(), senseId: sense.id, sentence: {}, translations: []};
       example.sentence[Dict.vernWs] = richText(sentence, Dict.vernWs);
       if (translation) {
@@ -2963,6 +2983,10 @@ var STORY = {
     'You made it. I was starting to think the tide had swallowed every visitor.',
     'This is, or <b>was</b>, a speaking land. Every hill and harbor was named in the old words. Then the Hush came, the names faded to grey, and the words scattered into little lights.',
     'See them glinting out there? Walk to one and touch it. If you can hold its meaning, it will stay with you.',
+  ],
+  emptyReadOnly: [
+    'These isles are young. The dictionary has no words with a meaning yet, so there are no word-lights to gather.',
+    'Once someone who can edit the dictionary adds some words, come back and the isles will be waiting.',
   ],
   emptyIsles: [
     'These isles are young. The dictionary has almost no words yet.',
@@ -3503,6 +3527,8 @@ function wireTitle(hasSave) {
   $('btn-skip').onclick = function () { Sound.poke(); startGame(hasSave); };
 }
 
+function emptyStory() { return Dict.writeCapable ? STORY.emptyIsles : STORY.emptyReadOnly; }
+
 function startGame(hasSave) {
   $('title').classList.add('hidden');
   $('hud').classList.remove('hidden');
@@ -3515,11 +3541,11 @@ function startGame(hasSave) {
     respawn();
     showFirstHint();
     setTimeout(function () {
-      echoSay(Game.totalWords === 0 ? STORY.intro.slice(0, 2).concat(STORY.emptyIsles) : STORY.intro);
+      echoSay(Game.totalWords === 0 ? STORY.intro.slice(0, 2).concat(emptyStory()) : STORY.intro);
     }, 900);
   } else if (Game.totalWords === 0 && !Game.story.emptyNudge) {
     Game.story.emptyNudge = true;
-    setTimeout(function () { echoSay(STORY.emptyIsles); }, 900);
+    setTimeout(function () { echoSay(emptyStory()); }, 900);
   }
 }
 
@@ -3577,7 +3603,7 @@ $('card-open').addEventListener('click', function () {
   openEntry(cardOrb.entry.id);
 });
 $('card-listen').addEventListener('click', function () { if (cardOrb) playEntryAudio(cardOrb.entry); });
-$('quiz-flee').addEventListener('click', function () { hideOverlay('quiz-overlay'); });
+$('quiz-flee').addEventListener('click', function () { clearTimeout(quizTimer); quizTimer = null; hideOverlay('quiz-overlay'); });
 $('contrib-cancel').addEventListener('click', function () { hideOverlay('contrib-overlay'); });
 $('contrib-save').addEventListener('click', submitContribution);
 $('pause-close').addEventListener('click', function () { hideOverlay('pause-overlay'); });

@@ -38,7 +38,7 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #09090b;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -271,7 +271,7 @@
   var DIFFABLE = { Entry: true, Sense: true, ExampleSentence: true };
 
   var state = {
-    store: { marker: null, cards: {}, range: '', tipClosed: false },
+    store: { marker: null, cards: {}, range: '', tipClosed: false, legacy: null },
     range: '7',
     commits: [],
     cards: [],
@@ -361,11 +361,13 @@
     if (c.sync) return c.sync <= m.at || m.pending.indexOf(c.id) >= 0;
     return c.time <= m.at;
   }
+  // A card marked reviewed keeps the commit ids it had, so a late-synced older edit reopens it.
   function isReviewed(card) {
     var flag = state.store.cards[card.key];
-    if (flag === card.latestId) return true;
+    if (Array.isArray(flag) && card.commitIds.every(function (id) { return flag.indexOf(id) >= 0; })) return true;
     if (flag === '!' + card.latestId) return false;
-    return card.commitIds.every(function (id) { return covered(state.commitById[id]); });
+    var legacy = state.store.legacy;
+    return card.commitIds.every(function (id) { return covered(state.commitById[id]) || !!(legacy && legacy[id]); });
   }
   function save() {
     state.store.range = state.range;
@@ -558,7 +560,7 @@
     var k = entityId + '@' + e.first.commitId;
     if (state.diffs[k]) return;
     state.diffs[k] = { status: 'loading' };
-    queue.push({ k: k, e: e, card: card });
+    queue.push({ k: k, e: e, card: card, run: state.runId });
     pump();
   }
   function pump() {
@@ -567,12 +569,15 @@
       inFlight++;
       (function (job) {
         F.getChangeContext({ commitId: job.e.first.commitId, changeIndex: job.e.first.index }).then(function (ctx) {
-          state.diffs[job.k] = { status: 'done', before: prop(ctx, 'previousSnapshot') || null, now: prop(ctx, 'currentSnapshot') || null };
+          return { status: 'done', before: prop(ctx, 'previousSnapshot') || null, now: prop(ctx, 'currentSnapshot') || null };
         }, function (err) {
-          state.diffs[job.k] = { status: 'error', message: errMsg(err) };
-        }).then(function () {
+          return { status: 'error', message: errMsg(err) };
+        }).then(function (diff) {
           inFlight--;
-          rerenderCard(job.card);
+          if (job.run === state.runId) {
+            state.diffs[job.k] = diff;
+            rerenderCard(job.card);
+          }
           pump();
         });
       })(job);
@@ -611,6 +616,7 @@
       } else if (f === 'pictures') {
         var bc = Array.isArray(b) ? b.length : 0, ac = Array.isArray(a) ? a.length : 0;
         if (bc !== ac) rows.push({ label: 'Pictures', before: bc ? String(bc) : '', after: ac ? String(ac) : '' });
+        else if (JSON.stringify(b || []) !== JSON.stringify(a || [])) rows.push({ label: 'Pictures', note: 'Changed' });
       } else if (f === 'translations') {
         translationRows(b, a, rows);
       } else if (f === 'morphType') {
@@ -722,6 +728,7 @@
   }
   function rowNodes(row) {
     var dt = el('dt', {}, row.label), dd = el('dd', {});
+    if (row.note) { dd.appendChild(document.createTextNode(row.note)); return [dt, dd]; }
     if (row.added || row.removed) {
       dd.className = 'chips';
       row.added.forEach(function (t) { var n = el('ins', {}, '+ ' + t); n.prepend(el('span', { class: 'sr-only' }, 'added ')); dd.appendChild(n); });
@@ -915,15 +922,20 @@
     var old = document.querySelector('article[data-key="' + CSS.escape(card.key) + '"]');
     if (!old) return;
     var focusedRev = document.activeElement && old.contains(document.activeElement) && document.activeElement.classList.contains('rev-btn');
+    var log = old.querySelector('details.edits'), logOpen = log && log.open;
+    var focusedLog = log && document.activeElement === log.querySelector('summary');
     var fresh = renderCard(card);
     old.replaceWith(fresh);
     observe(fresh, card);
+    var freshLog = fresh.querySelector('details.edits');
+    if (freshLog && logOpen) freshLog.open = true;
     if (focusedRev) fresh.querySelector('.rev-btn').focus();
+    else if (freshLog && focusedLog) freshLog.querySelector('summary').focus();
   }
 
   function toggleReviewed(card) {
     var was = isReviewed(card);
-    state.store.cards[card.key] = was ? '!' + card.latestId : card.latestId;
+    state.store.cards[card.key] = was ? '!' + card.latestId : card.commitIds.slice();
     save();
     rerenderCard(card);
     renderSummary();
@@ -970,7 +982,7 @@
     clear(s);
     var n = state.cards.length;
     var left = state.cards.filter(function (c) { return !isReviewed(c); }).length;
-    $('mark-all').disabled = left === 0;
+    $('mark-all').disabled = left === 0 || state.capped;
     if (!n) return;
     if (state.range === 'since') s.appendChild(document.createTextNode('Since ' + shortStamp(state.store.marker.at) + ': '));
     s.appendChild(el('b', {}, plural(n, 'entry', 'entries') + ' changed'));
@@ -1005,12 +1017,12 @@
       var btn = el('button', { type: 'button', class: 'btn' }, moreLabel(state.cards.length - state.shown, CARDS_PER_PAGE));
       btn.addEventListener('click', function () { state.shown += CARDS_PER_PAGE; render(); });
       more.appendChild(btn);
-    } else if (state.cards.some(function (c) { return !isReviewed(c); })) {
+    } else if (!state.capped && state.cards.some(function (c) { return !isReviewed(c); })) {
       var all = el('button', { type: 'button', class: 'btn primary' }, 'Mark all reviewed');
       all.addEventListener('click', markAll);
       more.appendChild(all);
     }
-    if (state.capped) more.appendChild(el('p', { class: 'note' }, 'Only the newest ' + COMMIT_CAP.toLocaleString() + ' edits were loaded. Pick a shorter range to see everything in it.'));
+    if (state.capped) more.appendChild(el('p', { class: 'note' }, 'Only the newest ' + COMMIT_CAP.toLocaleString() + ' edits were loaded. Pick a shorter range to see everything in it and mark it all reviewed.'));
     feed.appendChild(more);
     measureToolbar();
   }
@@ -1041,8 +1053,9 @@
 
   // ---- actions ----
   function markAll() {
+    if (state.capped) return;
     var prev = { marker: state.store.marker, cards: state.store.cards, range: state.range, commits: state.commits, cards2: state.cards };
-    var pending = state.commits.filter(function (c) { return !c.sync; }).map(function (c) { return c.id; }).slice(0, 2000);
+    var pending = state.commits.filter(function (c) { return !c.sync; }).map(function (c) { return c.id; });
     var n = state.cards.filter(function (c) { return !isReviewed(c); }).length;
     // The load start, not "now": anything that arrives while reading stays unreviewed.
     state.store.marker = { at: state.loadStart, pending: pending };
@@ -1084,6 +1097,8 @@
   function reload() {
     hideSnack();
     state.diffs = {};
+    queue = [];
+    $('mark-all').disabled = true;
     var feed = $('feed');
     clear(feed);
     $('summary').textContent = '';
@@ -1100,6 +1115,7 @@
       state.shown = CARDS_PER_PAGE;
       render();
     }, function (err) {
+      if (run !== state.runId) return;
       clear(feed);
       var box = el('div', { class: 'center-state' });
       box.appendChild(el('div', { class: 'title' }, 'Couldn’t load changes.'));
@@ -1132,8 +1148,9 @@
     Promise.all([
       F.getWritingSystems().catch(function () { return { vernacular: [], analysis: [] }; }),
       F.storage.get(STORE_KEY).catch(function () { return null; }),
+      F.storage.get('change-review-state-v1').catch(function () { return null; }),
     ]).then(function (res) {
-      var ws = res[0] || {}, saved = res[1];
+      var ws = res[0] || {}, saved = res[1], old = res[2];
       (ws.vernacular || []).concat(ws.analysis || []).forEach(function (w) {
         if (w.isAudio) state.ws.audio.add(w.wsId);
         state.ws.abbr[w.wsId] = w.abbreviation || w.wsId;
@@ -1147,6 +1164,10 @@
         if (saved.cards && typeof saved.cards === 'object') state.store.cards = saved.cards;
         state.store.tipClosed = saved.tipClosed === true;
         state.range = saved.range;
+        if (saved.legacy && typeof saved.legacy === 'object') state.store.legacy = saved.legacy;
+      } else if (old && old.reviewed && typeof old.reviewed === 'object') {
+        // Per-commit marks saved by the earlier version of this plugin.
+        state.store.legacy = old.reviewed;
       }
       if (state.range === 'since' ? !state.store.marker : !RANGES[state.range]) state.range = state.store.marker ? 'since' : '7';
       return loadCommits();

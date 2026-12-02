@@ -39,7 +39,7 @@
     --text-muted: #a1a1aa;
     --accent: #3b82f6;
     --accent-soft: #172a4d;
-    --accent-fg: #ffffff;
+    --accent-fg: #09090b;
     --good: #4ade80;
     --good-soft: #13301f;
     --warn: #fbbf24;
@@ -275,7 +275,12 @@
     vernIds: [],
     audioIds: new Set(),
     runId: 0,
+    renderId: 0,
     loading: false,
+    // Set per load: unread status unknown, history scan capped, some thread requests failed.
+    unreadFailed: false,
+    capped: false,
+    partial: false,
   };
 
   function el(tag, attrs, text) {
@@ -421,7 +426,8 @@
         });
         skip += acts.length;
         if (onProgress) onProgress(Object.keys(threadCount).length);
-        if (acts.length < ACTIVITY_PAGE || skip >= ACTIVITY_CAP) return collect();
+        if (acts.length < ACTIVITY_PAGE) return collect();
+        if (skip >= ACTIVITY_CAP) { state.capped = true; return collect(); }
         return page(skip);
       });
     }
@@ -467,7 +473,7 @@
     var run = ++state.runId;
     var unreadIds;
     return Promise.all([
-      F.getUnreadComments({}).catch(function () { return []; }),
+      F.getUnreadComments({}).catch(function () { state.unreadFailed = true; return []; }),
       scanCommentActivity(function (n) { setLoadingText('Loading comments… ' + plural(n, 'thread', 'threads') + ' found'); }),
     ]).then(function (res) {
       var unread = Array.isArray(res[0]) ? res[0] : [];
@@ -490,18 +496,22 @@
           .then(function (threads) {
             return (Array.isArray(threads) ? threads : []).map(function (t) { return buildThread(t, t.comments, unreadIds, found[t.id]); });
           })
-          .catch(function () { return []; });
+          .catch(function () { return null; });
       });
       var byId = mapLimit(loose, 8, function (id) {
         return Promise.all([F.getCommentThread(id), F.getUserComments(id)]).then(function (r) {
           return r[0] ? [buildThread(r[0], r[1], unreadIds, found[id])] : [];
-        }).catch(function () { return []; });
+        }).catch(function () { return null; });
       });
       return Promise.all([bySubject, byId]);
     }).then(function (res) {
       if (run !== state.runId) return;
+      var lists = res[0].concat(res[1]);
+      var ok = lists.filter(Boolean);
+      if (lists.length && !ok.length) throw new Error('No comment threads could be loaded');
+      state.partial = ok.length < lists.length;
       var seen = {}, all = [];
-      res[0].concat(res[1]).forEach(function (list) {
+      ok.forEach(function (list) {
         list.forEach(function (t) { if (!seen[t.id]) { seen[t.id] = true; all.push(t); } });
       });
       state.threads = sortThreads(all);
@@ -527,11 +537,11 @@
       return mapLimit(subjects, 8, function (s, i) {
         var threads = F.getCommentThreads({ subjectType: s.type, subjectId: s.id, includeComments: true });
         // Only the entry itself decides whether comments work at all; the rest fail quietly.
-        if (i > 0) threads = threads.catch(function () { return []; });
+        if (i > 0) threads = threads.catch(function () { state.partial = true; return []; });
         return threads.then(function (list) {
           list = Array.isArray(list) ? list : [];
           if (!list.length) return [];
-          return F.getUnreadCommentsForSubject({ subjectType: s.type, subjectId: s.id }).catch(function () { return []; }).then(function (unread) {
+          return F.getUnreadCommentsForSubject({ subjectType: s.type, subjectId: s.id }).catch(function () { state.unreadFailed = true; return []; }).then(function (unread) {
             var ids = new Set((Array.isArray(unread) ? unread : []).map(function (c) { return c && c.id; }));
             return list.map(function (t) { return buildThread(t, t.comments, ids, { entry: { id: entry.id } }); });
           });
@@ -576,7 +586,8 @@
       if (t.entryId && !(t.entryId in state.entries) && ids.indexOf(t.entryId) < 0) ids.push(t.entryId);
     });
     return mapLimit(ids, 8, function (id) {
-      return F.getEntry(id).then(function (e) { state.entries[id] = e || null; }, function () { state.entries[id] = null; });
+      // A failed lookup stays uncached, so it isn't shown as a deleted entry and the next render retries it.
+      return F.getEntry(id).then(function (e) { state.entries[id] = e || null; }, function () {});
     });
   }
 
@@ -605,7 +616,7 @@
       headword: (entry && F.headword(entry)) || t.hintHeadword || '',
       homograph: entry ? entry.homographNumber : t.hintHomograph,
       where: null,
-      entryId: entry ? entry.id : null,
+      entryId: entry ? entry.id : t.entryId && !(t.entryId in state.entries) ? t.entryId : null,
     };
     if (t.subjectType === 'Sense') {
       var found = entry && findSense(entry, t.subjectId);
@@ -631,7 +642,7 @@
   function visibleThreads() {
     return state.threads.filter(function (t) {
       if (state.filters.open && t.resolved) return false;
-      if (state.filters.unread && !t.unread.size) return false;
+      if (state.filters.unread && !state.unreadFailed && !t.unread.size) return false;
       return true;
     });
   }
@@ -639,7 +650,7 @@
   function updateToolbar() {
     var unreadThreads = state.threads.filter(function (t) { return t.unread.size; }).length;
     $('f-unread').textContent = unreadThreads ? 'Unread · ' + unreadThreads : 'Unread';
-    $('f-unread').hidden = !unreadThreads && !state.filters.unread;
+    $('f-unread').hidden = state.unreadFailed || (!unreadThreads && !state.filters.unread);
     $('f-open').hidden = !state.threads.length;
     $('f-unread').setAttribute('aria-pressed', String(state.filters.unread));
     $('f-open').setAttribute('aria-pressed', String(state.filters.open));
@@ -648,13 +659,16 @@
   function render(focusIndex) {
     var rows = visibleThreads();
     var page = rows.slice(0, state.shown);
+    var id = ++state.renderId;
     return ensureEntries(page).then(function () {
+      if (id !== state.renderId) return;
       $('loading').hidden = true;
       $('error').hidden = true;
       $('app').hidden = false;
       updateToolbar();
       var c = $('content');
       clear(c);
+      loadNotes().forEach(function (text) { c.appendChild(el('p', { class: 'note' }, text)); });
       if (!state.threads.length) { c.appendChild(emptyState()); measureToolbar(); return; }
       if (!rows.length) { c.appendChild(filteredEmptyState()); measureToolbar(); return; }
 
@@ -690,6 +704,14 @@
         if (heads[focusIndex]) heads[focusIndex].focus();
       }
     });
+  }
+
+  function loadNotes() {
+    var notes = [];
+    if (state.partial) notes.push('Some comment threads couldn’t be loaded. Use Refresh to try again.');
+    if (state.unreadFailed) notes.push('Couldn’t check which comments are unread, so all threads are shown. Use Refresh to try again.');
+    if (state.capped) notes.push('Only the newest ' + ACTIVITY_CAP.toLocaleString() + ' comment changes were read, so some older threads may be missing.');
+    return notes;
   }
 
   function renderCard(t) {
@@ -945,6 +967,7 @@
     state.loading = true;
     $('refresh').disabled = true;
     $('error').hidden = true;
+    state.unreadFailed = state.capped = state.partial = false;
     var run = state.mode === 'entry' ? loadEntryFeed(state.entry ? state.entry.id : F.context.entryId) : loadProjectFeed();
     return run.catch(handleTopError).then(function () {
       state.loading = false;
@@ -954,6 +977,8 @@
 
   function reload() {
     state.shown = PAGE_SIZE;
+    state.entries = {};
+    state.renderId++;
     if (!$('app').hidden) {
       clear($('content'));
       var box = el('div', { class: 'center-state' });
