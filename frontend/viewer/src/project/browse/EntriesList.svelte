@@ -256,6 +256,19 @@
     };
   });
 
+  // e.g. the pane or an on-screen keyboard shrinking the list must not hide an entry we're following
+  let lastViewportSize = 0;
+  function onListResize() {
+    listLayoutVersion++;
+    // also fires as rows get measured mid-scroll; only a smaller viewport should move the list
+    const viewportSize = vList?.getViewportSize() ?? 0;
+    const shrank = viewportSize < lastViewportSize;
+    lastViewportSize = viewportSize;
+    if (!shrank || !followSelected || !selectedEntryId || entryLoader?.loading !== false) return;
+    const position = rowPosition(selectedIndex);
+    if (position === 'above' || position === 'below') void tryToScrollToEntry(selectedEntryId, 'nearest');
+  }
+
   function onScrollEnd() {
     if (!userScrollIntent) return;
     userScrollIntent = false;
@@ -376,7 +389,7 @@
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
             getKey={(row: ListRow) => row.key}
             onscroll={() => listLayoutVersion++}
-            onresize={() => listLayoutVersion++}
+            onresize={onListResize}
             onscrollend={onScrollEnd}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
