@@ -1,8 +1,6 @@
 using AppAny.Quartz.EntityFrameworkCore.Migrations;
 using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
-using CrystalQuartz.Application;
-using CrystalQuartz.Application.Startup;
-using CrystalQuartz.AspNetCore;
+using LexBoxApi.Auth.Attributes;
 using LexBoxApi.Jobs;
 using LexData;
 using LexData.Configuration;
@@ -48,20 +46,16 @@ public static class ScheduledTasksKernel
                 .WithCronSchedule("0 0 2 ? * 1", builder => builder.WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
         });
         services.AddQuartzHostedService();
+        services.AddQuartzDashboard(options =>
+        {
+            // Also covers the Blazor circuit and hub, which RequireAuthorization on the mapping may not reach
+            options.AuthorizationPolicy = AdminRequiredAttribute.PolicyName;
+            options.IsJobTypeAllowed = typeName => typeName.StartsWith(typeof(LexJob).Namespace + ".", StringComparison.Ordinal);
+        });
     }
 
     public static IEndpointConventionBuilder MapQuartzUI(this IEndpointRouteBuilder endpoints, string path)
     {
-        var options = new CrystalQuartzOptions().ToRuntimeOptions(SchedulerEngineProviders.SchedulerEngineResolvers,
-            ".NET Standard 2.1");
-        //using this instead of the default UseCrystalQuartz so that we can apply auth to it.
-        return endpoints.Map(path,
-            async context =>
-            {
-                await new CrystalQuartzPanelMiddleware(null,
-                    new SchedulerProvider(context.RequestServices.GetRequiredService<ISchedulerFactory>()),
-                    options
-                ).Invoke(context);
-            });
+        return endpoints.MapQuartzDashboard(path).RequireAuthorization(new AdminRequiredAttribute());
     }
 }
