@@ -68,10 +68,41 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
                 api.GetWritingSystems());
             StartupTiming.Mark("Project warmed up");
             logger.LogInformation("Warmed up project in {Elapsed} ms", stopwatch.ElapsedMilliseconds);
+
+            // Not part of _warmup: opening the project shouldn't wait for it.
+            _ = Task.Run(() => WarmUpSearch(project));
         }
         catch (Exception e)
         {
             logger.LogWarning(e, "Failed to warm up the startup project");
+        }
+    }
+
+    /// <summary>
+    /// Search queries have their own one-time setup, about a quarter second each, that otherwise lands on the user's first search.
+    /// A 3+ character term goes through full-text search; a shorter one through a plain filter.
+    /// </summary>
+    private async Task WarmUpSearch(CrdtProject project)
+    {
+        try
+        {
+            var stopwatch = Stopwatch.StartNew();
+            await using var scope = services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<CurrentProjectService>().SetupProjectContext(project);
+            using var api = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(scope.ServiceProvider, project);
+            var searchOrder = new SortOptions(SortField.SearchRelevance, SortOptions.DefaultWritingSystem);
+            foreach (var term in (string[])["qqqx", "qx"])
+            {
+                await Task.WhenAll(
+                    api.CountEntries(term, null),
+                    api.SearchEntries(term, new QueryOptions(searchOrder, Count: 50)),
+                    api.GetEntryIndex(Guid.Empty, term, new IndexQueryOptions(searchOrder)));
+            }
+            logger.LogInformation("Warmed up search in {Elapsed} ms", stopwatch.ElapsedMilliseconds);
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Failed to warm up search for the startup project");
         }
     }
 }

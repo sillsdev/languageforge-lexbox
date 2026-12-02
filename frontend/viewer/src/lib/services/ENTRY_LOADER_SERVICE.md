@@ -1,37 +1,44 @@
 # EntryLoaderService
 
-On-demand entry loading with batch caching for virtual scroll.
+Loads the entries list for the current search, filter and sort ("the query").
 
-## Reset Flow
+## The one idea
+
+The list shows `results`: the count for one query plus the entries loaded so far, by row index.
+A refresh builds a new `results` and swaps it in with one assignment. Nothing else changes what the list shows.
+
+So the previous results stay on screen until the new ones are ready, and anything derived from `results`
+(the rows, the "Add to dictionary" row, the empty state) changes in the same update.
+Work that finishes late writes into results that are no longer shown, so it needs no guard.
 
 ```mermaid
 flowchart TD
-    A[Filter change] --> B[scheduleFilterReset]
-    B --> |cancels pending event reset| C[debounce]
-    C --> D[executeReset quiet=false]
-    D --> E[Fetch count]
-    E --> F[Clear cache + update totalCount]
-    F --> G[If success, bump generation]
-
-    H[Entry update/delete] --> I{filterResetInFlight?}
-    I --> |yes| J[Set eventPendingAfterFilterReset]
-    I --> |no| K[scheduleEventReset]
-    K --> L[debounce 600ms]
-    L --> M[executeReset quiet=true]
-    M --> N[Fetch count + viewed batches]
-    N --> O[Clear cache + preload viewed batches]
-    O --> P[If success, bump generation]
-
-    G --> Q{eventPendingAfterFilterReset?}
-    Q --> |yes| K
-    Q --> |no| R[Done]
-    P --> R
+    A[Query changes] --> |"wait 150ms, or 400ms for a 1-2 character search"| R[refresh]
+    B[Data changes: refreshSoon] --> |wait 600ms| R
+    R --> Q{Query differs from results.query?}
+    Q --> |yes| T[Fetch count + first batch, querying = true]
+    Q --> |no| V[Fetch count + the rows on screen]
+    T --> N{Newest refresh?}
+    V --> N
+    N --> |yes| S[Swap in new results]
+    N --> |no| D[Drop]
+    E[A skeleton row stays mounted 250ms] --> L[loadRow: fetch its batch into results]
 ```
 
-## Key Behaviors
+## Pieces
 
-- **Filter reset** shows loading state and clears cache
-- **Event reset** is "quiet" - no loading flash, preloads viewed batches
-- Events during filter reset are queued and processed after
-- Filter reset cancels any pending event reset (will be superseded)
-- Generation counter invalidates stale async operations
+| Piece | What it is |
+|---|---|
+| `results` | What the list shows. `undefined` until the first load |
+| `loading` | Derived: `results` are not for the current query yet. Covers the debounce and the query |
+| `querying` | A query for a changed query is running. The list uses it for the delayed progress bar |
+| `error` | The last failed query or batch load. Cleared when a refresh succeeds |
+| `refreshSoon()` | The data may have changed: reload the rows on screen, quietly |
+| `loadRow(index)` | Load the batch holding a row, once. The list calls it for skeleton rows that stay on screen |
+
+## Rules
+
+- One timer schedules refreshes. A query change restarts it; a data change restarts it too, unless a query change is already waiting on it.
+- Refreshes can overlap. Only the newest one swaps its results in.
+- A data change that arrives while a query runs schedules another refresh, since that query may have missed it.
+- Lazy batches are fetched with `results.query`, not the live query, so they always match the rows around them.
