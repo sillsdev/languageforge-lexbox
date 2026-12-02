@@ -123,9 +123,8 @@ projects. For `fwlite` (SDK + adapter):
 5. Write previews are complete and honest: full recursive diffs against the entry's REAL current
    state (compare-and-swap), no silent truncation, bidi/control characters stripped.
 6. Only project managers can add/edit/delete plugins (enforced in `CrdtPluginApi`).
-7. Off on Android: the Blazor WebView bootstrap there forwards every window message to JSInterop
-   without checking its source, so a plugin frame could reach the app (#2917; see
-   `feature-service.ts`).
+7. Android needs MAUI 10.0.110 or later: older Blazor WebView bootstraps forward every window
+   message to JSInterop without checking its source, so a plugin frame could reach the app (#2917).
 
 ## Testing
 
