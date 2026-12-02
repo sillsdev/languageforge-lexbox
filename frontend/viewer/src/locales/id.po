@@ -3345,6 +3345,10 @@ msgstr "Buka di peramban"
 msgid "Open in FieldWorks"
 msgstr "Buka di FieldWorks"
 
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Open in Google Play"
+msgstr ""
+
 #. Menu option
 #: src/lib/activity/EntryActionsButton.svelte
 #: src/lib/entry-editor/EntryOrSenseItemList.svelte
@@ -3847,8 +3851,6 @@ msgid "Reference"
 msgstr "Referensi"
 
 #. Help text in dropdown
-#: src/lib/components/field-editors/multi-select.svelte
-#: src/lib/components/field-editors/select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Refine your filter to see more..."
 msgstr "Sempurnakan filter Anda untuk melihat lebih banyak..."
@@ -5226,6 +5228,10 @@ msgstr ""
 #: src/project/ProjectSidebar.svelte
 msgid "Updates"
 msgstr "Pembaruan"
+
+#: src/lib/updates/UpdateDialog.svelte
+msgid "Updates come from Google Play."
+msgstr ""
 
 #: src/lib/plugins/studio/panels/SourcePanel.svelte
 msgid "Upload file"
