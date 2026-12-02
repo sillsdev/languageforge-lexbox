@@ -144,32 +144,34 @@
 
   let vList = $state<VListHandle>();
 
-  // The list follows the selected entry until the user scrolls it out of view; after that it
-  // only moves on an explicit selection or "Show selected". A new search always starts at the top.
+  // While the selected entry is on screen the list keeps it there. Once a scroll, search or filter
+  // leaves it off screen, the list stays put until a new selection or "Show selected".
+  // A new search always starts at the top.
   let followSelected = $state(true);
-  // Set by user input that can scroll, consumed at scroll end, cleared by our own scrolls,
-  // so virtua's programmatic and resize-driven scrolls never stop the following.
+  // Set by user input that can scroll, consumed at scroll end, cleared by our own scrolls and by a selection
+  // (the click that made it isn't a scroll), so virtua's programmatic and resize-driven scrolls never stop the following.
   let userScrollIntent = false;
-  let nextSelectAlign: ScrollToIndexAlign = 'center';
+  let nearestSelectId: string | undefined;
   let lastSearchKey: string | undefined;
   function searchKey(): string {
     return search.trim() ? `${search}|${matchDiacritics}` : '';
   }
 
   let selectedIndex = $state(-1);
-  watch(() => [selectedEntryId, entryLoader?.generation], () => {
-    selectedIndex = -1;
-    const id = selectedEntryId;
-    if (!id || !entryLoader || entryLoader.generation < 0) return;
-    void entryLoader.getOrLoadEntryIndex(id).then(index => {
-      if (id === selectedEntryId) selectedIndex = index;
+  watch(() => [selectedEntryId, entryLoader, entryLoader?.generation, entryLoader?.loading] as const, ([id, loader, generation, loading], prev) => {
+    // A quiet reset keeps the old index until the new one arrives, or "Show selected" would blink on every entry change.
+    if (id !== prev?.[0] || loader !== prev?.[1] || loading) selectedIndex = -1;
+    if (!id || !loader || loading || generation === undefined || generation < 0) return;
+    void loader.getOrLoadEntryIndex(id).then(index => {
+      if (id === selectedEntryId && loader === entryLoader && generation === loader.generation) selectedIndex = index;
     });
   });
 
   watch(() => selectedEntryId, () => {
     followSelected = true;
-    const align = nextSelectAlign;
-    nextSelectAlign = 'center';
+    userScrollIntent = false;
+    const align: ScrollToIndexAlign = selectedEntryId && selectedEntryId === nearestSelectId ? 'nearest' : 'center';
+    nearestSelectId = undefined;
     if (!selectedEntryId || !vList || entryLoader?.loading !== false) return;
     void tryToScrollToEntry(selectedEntryId, align);
   });
@@ -179,23 +181,25 @@
     const key = searchKey();
     const searchChanged = lastSearchKey !== undefined && key !== lastSearchKey;
     lastSearchKey = key;
-    if (key && searchChanged) scrollToTop();
-    else if (followSelected) void scrollToSelectedOrTop();
-    else scrollToTop();
+    void scrollAfterLoad(!!key && searchChanged);
   });
+
+  async function scrollAfterLoad(toTop: boolean) {
+    const id = selectedEntryId;
+    if (!toTop && followSelected && id && await tryToScrollToEntry(id)) return;
+    if (id !== selectedEntryId) return;
+    scrollToTop();
+    if (!id || !entryLoader) return;
+    const index = await entryLoader.getOrLoadEntryIndex(id);
+    if (id !== selectedEntryId || !vList) return;
+    followSelected = index >= 0 && vList.getItemOffset(index) < vList.getViewportSize();
+  }
 
   function scrollToTop() {
     if (!vList) return;
     userScrollIntent = false;
     // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
     if (vList.getScrollOffset() !== 0) vList.scrollTo(0);
-  }
-
-  async function scrollToSelectedOrTop() {
-    const currentId = selectedEntryId;
-    if (!vList) return;
-    const scrolled = currentId && await tryToScrollToEntry(currentId);
-    if (!scrolled && selectedEntryId === currentId) scrollToTop();
   }
 
   function rowPosition(index: number): 'above' | 'below' | 'visible' | undefined {
@@ -236,7 +240,8 @@
     return tryToScrollToEntry(selectedEntryId);
   }
 
-  let scrollOffset = $state(0);
+  // virtua's measurements aren't reactive, so scroll and resize bump this to re-read them
+  let listLayoutVersion = $state(0);
   let tableElem = $state<HTMLElement>();
   $effect(() => {
     const elem = tableElem;
@@ -255,11 +260,11 @@
     if (!userScrollIntent) return;
     userScrollIntent = false;
     const position = rowPosition(selectedIndex);
-    if (position === 'above' || position === 'below') followSelected = false;
+    if (position) followSelected = position === 'visible';
   }
 
   const selectedPosition = $derived.by(() => {
-    void scrollOffset;
+    void listLayoutVersion;
     void displayedEntryCount;
     return rowPosition(selectedIndex);
   });
@@ -271,6 +276,8 @@
     // The row may first render as a skeleton until its batch loads, so wait for it.
     const deadline = performance.now() + 2000;
     function focusSelectedRow() {
+      // the user has put focus somewhere else meanwhile
+      if (document.activeElement && document.activeElement !== document.body) return;
       const row = tableElem?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]');
       if (row) row.focus({preventScroll: true});
       else if (performance.now() < deadline) requestAnimationFrame(focusSelectedRow);
@@ -292,7 +299,7 @@
 
     const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
     // stepping through entries shouldn't jump the list by half a screen each time
-    nextSelectAlign = 'nearest';
+    nearestSelectId = nextEntry?.id;
     onSelectEntry(nextEntry);
     return nextEntry;
   }
@@ -368,7 +375,8 @@
             data={rows}
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
             getKey={(row: ListRow) => row.key}
-            onscroll={(offset) => scrollOffset = offset}
+            onscroll={() => listLayoutVersion++}
+            onresize={() => listLayoutVersion++}
             onscrollend={onScrollEnd}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
