@@ -1,6 +1,6 @@
 /**
  * EntryLoaderService - On-demand entry loading with batch caching.
- * @see {@link ./ENTRY_LOADER_SERVICE.md} for reset flow diagram.
+ * @see {@link ./ENTRY_LOADER_SERVICE.md} for the reset flow and what each piece of state means.
  */
 
 import {SvelteMap, SvelteSet} from 'svelte/reactivity';
@@ -26,7 +26,6 @@ const FILTER_DEBOUNCE_MS = 150;
 const SHORT_SEARCH_DEBOUNCE_MS = 400;
 const EVENT_DEBOUNCE_MS = 600;
 
-
 // useDebounce's types don't account for awaiting async callbacks, so we specify
 // void (not Promise<void>) to get the correct runtime return type.
 type DebouncedVoidFn = ReturnType<typeof useDebounce<[], void>>;
@@ -39,17 +38,24 @@ export function ignoreDebounceCancelled(reason: unknown): void {
   throw reason;
 }
 
+function toError(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e));
+}
+
 export class EntryLoaderService {
   static readonly DEFAULT_GENERATION = 0;
 
+  /** Undefined until the first load commits. */
   totalCount = $state<number | undefined>();
-  /** True through the debounce too; see `querying` for when a query is actually running. */
-  loading = $state(true);
-  querying = $state(false);
-  error = $state<Error | undefined>();
   /** The search the committed results belong to; lags `deps.search` while a reset is pending. */
   committedSearch = $state('');
+  /** True from a filter change until its results commit, debounce included. Quiet resets don't set it. */
+  loading = $state(true);
+  /** True only while a filter reset's query is running, so the debounce is excluded. */
+  querying = $state(false);
+  error = $state<Error | undefined>();
 
+  // Bumped when a reset commits and on destroy. Async work started under an older generation is dropped.
   #generation = $state(-1);
   #latestReset = 0;
   readonly #cache: EntryCache;
@@ -98,32 +104,34 @@ export class EntryLoaderService {
     const cached = this.#cache.getByIndex(index);
     if (cached) return cached;
 
-    const gen = this.#generation;
+    const isCurrentGeneration = this.#generationCheck();
     await this.#loadBatch(this.#batchFor(index));
 
-    return gen === this.#generation ? this.#cache.getByIndex(index) : undefined;
+    return isCurrentGeneration() ? this.#cache.getByIndex(index) : undefined;
   }
 
   async getOrLoadEntryIndex(id: string): Promise<number> {
     const cached = this.#cache.getIndexById(id);
     if (cached !== undefined) return cached;
 
-    const gen = this.#generation;
+    const isCurrentGeneration = this.#generationCheck();
     const index = await this.api.getEntryIndex(
       id,
       this.deps.search() || undefined,
       this.#buildQueryOptions(0, 0)
     );
 
-    if (gen !== this.#generation) return -1;
+    if (!isCurrentGeneration()) return -1;
     this.#cache.setIndexForId(id, index);
     return index;
   }
 
+  /** Filter reset: the query changed, so load the count and the top of the list. */
   reset(): Promise<void> {
     return this.#scheduleFilterReset();
   }
 
+  /** Quiet reset: the data changed under the same query, so refresh what's in view without a loading state. */
   quietReset(): Promise<void> {
     if (this.#filterResetInFlight) {
       this.#eventPendingAfterFilterReset = true;
@@ -155,50 +163,41 @@ export class EntryLoaderService {
     return this.#debouncedEventReset().catch(ignoreDebounceCancelled);
   }
 
+  #generationCheck(): () => boolean {
+    const generation = this.#generation;
+    return () => generation === this.#generation;
+  }
+
   async #executeReset(isQuiet: boolean): Promise<void> {
-    const gen = this.#generation;
+    const isCurrentGeneration = this.#generationCheck();
     // debounced resets can overlap, so only the newest one may commit
     const resetId = ++this.#latestReset;
-    const isCurrent = () => gen === this.#generation && resetId === this.#latestReset;
+    const isCurrent = () => isCurrentGeneration() && resetId === this.#latestReset;
     // After a filter reset the list usually shows its top, so batch 0 is what will show.
     // Fetching it with the count lets the new results replace the old ones in one swap.
     const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [0];
     const search = this.deps.search();
-    let success = false;
     if (!isQuiet) this.querying = true;
 
-    try {
-      const [count, entries] = await Promise.all([
-        this.#fetchCount(),
-        this.#fetchBatchRange(batchesToPreload),
-      ]);
+    const result = await this.#fetchCountAndBatches(batchesToPreload).catch((e: unknown) => ({error: toError(e)}));
+    if (!isCurrent()) return;
 
-      if (!isCurrent()) return;
+    this.querying = false;
+    // a quiet reset may have superseded the initial load
+    if (!isQuiet || !this.#filterResetInFlight) this.loading = false;
 
-      this.#cache.clear();
-      this.#cache.storeBatches(batchesToPreload, entries);
-
-      this.totalCount = count;
-      this.committedSearch = search;
-      this.error = undefined;
-      success = true;
-    } catch (e) {
-      if (!isCurrent()) return;
-      this.error = e instanceof Error ? e : new Error(String(e));
-    } finally {
-      if (isCurrent()) {
-        this.querying = false;
-        // a quiet reset may have superseded the initial load
-        if (!isQuiet || !this.#filterResetInFlight) {
-          this.loading = false;
-        }
-        if (success) {
-          // We intentionally only communicate the reset to listeners once both:
-          // (1) the new count is in place and (2) there's no stale data left.
-          this.#generation++;
-        }
-      }
+    if ('error' in result) {
+      this.error = result.error;
+      return;
     }
+
+    // Everything below lands in one update, so the list swaps from the old results to the new ones once.
+    this.#cache.clear();
+    this.#cache.storeBatches(batchesToPreload, result.entries);
+    this.totalCount = result.count;
+    this.committedSearch = search;
+    this.error = undefined;
+    this.#generation++;
   }
 
   async #loadBatch(batch: number): Promise<void> {
@@ -210,23 +209,26 @@ export class EntryLoaderService {
       return;
     }
 
-    const gen = this.#generation;
+    const isCurrentGeneration = this.#generationCheck();
     const promise = this.#fetchBatch(batch);
     this.#cache.setPendingBatch(batch, promise);
 
     try {
       const entries = await promise;
-      if (gen !== this.#generation) return;
+      if (!isCurrentGeneration()) return;
       this.#cache.storeBatches([batch], entries);
     } catch (e) {
       // Surfacing this on the service triggers the top-level error UI + toast in EntriesList.
-      if (gen === this.#generation) {
-        this.error = e instanceof Error ? e : new Error(String(e));
-      }
+      if (isCurrentGeneration()) this.error = toError(e);
       throw e;
     } finally {
       this.#cache.clearPendingBatch(batch, promise);
     }
+  }
+
+  async #fetchCountAndBatches(batches: number[]): Promise<{count: number, entries: IEntry[]}> {
+    const [count, entries] = await Promise.all([this.#fetchCount(), this.#fetchBatchRange(batches)]);
+    return {count, entries};
   }
 
   #fetchCount(): Promise<number> {

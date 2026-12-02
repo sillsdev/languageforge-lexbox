@@ -1483,7 +1483,7 @@ msgid "Details"
 msgstr "Details"
 
 #. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Diacritics must match exactly."
 msgstr "Diacritics must match exactly."
 
@@ -2432,7 +2432,7 @@ msgid "If you add it"
 msgstr "If you add it"
 
 #. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Ignore diacritics"
 msgstr "Ignore diacritics"
 
@@ -3064,7 +3064,7 @@ msgstr "No Dictionaries found"
 #. Relevant view: Classic
 #. Lite view equivalent: "No words found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No entries found"
 msgstr "No entries found"
 
@@ -3173,7 +3173,7 @@ msgstr "No visible changes"
 #. Relevant view: Lite
 #. Classic view equivalent: "No entries found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No words found"
 msgstr "No words found"
 

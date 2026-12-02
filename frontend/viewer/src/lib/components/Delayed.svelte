@@ -38,68 +38,42 @@
 
   let {load, getCached, delay = 150, children}: Props<T> = $props();
 
+  const LOADING: DelayedState<T> = {loading: true, current: undefined, error: undefined};
+
+  function cachedState(): DelayedState<T> | undefined {
+    const cached = getCached?.();
+    return cached === undefined ? undefined : {loading: false, current: cached, error: undefined};
+  }
+
   // Read the cache up front so a cached item never renders its loading state for a frame.
-  const initialCached = untrack(() => getCached?.());
-  let state = $state<DelayedState<T>>(
-    initialCached !== undefined
-      ? {loading: false, current: initialCached, error: undefined}
-      : {loading: true, current: undefined, error: undefined},
-  );
+  let state = $state<DelayedState<T>>(untrack(cachedState) ?? LOADING);
+  // Bumped whenever a load is started or cancelled, so a stale load can't overwrite newer state.
+  let runId = 0;
 
   watch(
     () => [load, getCached],
     () => {
-      cancelLoading();
-      reset();
+      const cached = cachedState();
+      state = cached ?? LOADING;
+      if (cached) return;
 
-      // Check cache first
-      if (getCached) {
-        const cached = getCached();
-        if (cached !== undefined) {
-          state = {loading: false, current: cached, error: undefined};
-          return;
-        }
-      }
-
-      // Start delayed loading
-      startLoading();
-
-      return () => cancelLoading();
+      const currentRun = ++runId;
+      const timeoutId = setTimeout(() => void doLoad(currentRun), delay);
+      return () => {
+        clearTimeout(timeoutId);
+        runId++;
+      };
     },
   );
 
-  function reset() {
-    state = {loading: true, current: undefined, error: undefined};
-  }
-
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let runId = 0;
-
-  function startLoading() {
-    const currentRun = ++runId;
-    reset();
-    timeoutId = setTimeout(() => void doLoad(currentRun), delay);
-  }
-
   async function doLoad(currentRun: number) {
+    let loaded: DelayedState<T>;
     try {
-      const result = await load?.();
-      if (currentRun !== runId) {
-        return;
-      }
-      state = {loading: false, current: result, error: undefined};
+      loaded = {loading: false, current: await load?.(), error: undefined};
     } catch (error) {
-      if (currentRun !== runId) {
-        return;
-      }
-      state = {loading: false, current: undefined, error};
+      loaded = {loading: false, current: undefined, error};
     }
-  }
-
-  function cancelLoading() {
-    clearTimeout(timeoutId);
-    timeoutId = undefined;
-    runId += 1;
+    if (currentRun === runId) state = loaded;
   }
 </script>
 

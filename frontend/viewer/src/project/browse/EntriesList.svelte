@@ -4,6 +4,7 @@
   import EntryRow from './EntryRow.svelte';
   import Button from '$lib/components/ui/button/button.svelte';
   import ListItem from '$lib/components/ListItem.svelte';
+  import EntriesListEmptyState from './EntriesListEmptyState.svelte';
   import {cn} from '$lib/utils';
   import {t} from 'svelte-i18n-lingui';
   import DevContent from '$lib/layout/DevContent.svelte';
@@ -22,8 +23,8 @@
   import {onDestroy, untrack} from 'svelte';
   import {useViewService} from '$lib/views/view-service.svelte';
   import {useWritingSystemService} from '$project/data';
-  import {pt} from '$lib/views/view-text';
   import {useFeatures} from '$lib/services/feature-service';
+  import {useDelayedIndicator} from '$lib/utils/delayed-indicator.svelte';
 
   let {
     search = '',
@@ -69,23 +70,19 @@
   };
 
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));
-  const displayedEntryCount = $derived(entryLoader?.totalCount ?? 0);
-
-  // Destroy the previous entryLoader when a new one is created
   watch(
     () => entryLoader,
     (_current, previous) => previous?.destroy()
   );
-
   onDestroy(() => entryLoader?.destroy());
 
-  // Debounce the loading state for smoother UI
-  const loading = new Debounced(() => entryLoader?.loading ?? true, 0);
-
-  // Keep entryCount in sync
+  const displayedEntryCount = $derived(entryLoader?.totalCount ?? 0);
   $effect(() => {
     entryCount = entryLoader?.totalCount ?? null;
   });
+
+  // Debounce the loading state for smoother UI
+  const loading = new Debounced(() => entryLoader?.loading ?? true, 0);
 
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the visible range once rather than patch rows per entry.
@@ -110,42 +107,28 @@
     }
   });
 
-  // Generate a random number of skeleton rows
-  const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
-
   // The search the shown results belong to, so the create row and empty state swap in with them.
   const shownSearch = $derived(entryLoader?.committedSearch ?? '');
   const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
 
-  // Stale results stay visible while a new query runs; only flag the wait once it's noticeable,
-  // and then keep the bar up long enough that it doesn't blink. The dimming ends as soon as results land.
-  const PENDING_SHOW_DELAY_MS = 400;
-  const PENDING_MIN_VISIBLE_MS = 200;
-  const pending = $derived(!!entryLoader?.querying && entryLoader.totalCount !== undefined);
-  let showPending = $state(false);
-  let pendingShownAt = 0;
-  $effect(() => {
-    if (pending) {
-      if (untrack(() => showPending)) return;
-      const timer = setTimeout(() => {
-        showPending = true;
-        pendingShownAt = Date.now();
-      }, PENDING_SHOW_DELAY_MS);
-      return () => clearTimeout(timer);
-    }
-    const timer = setTimeout(() => showPending = false, Math.max(0, pendingShownAt + PENDING_MIN_VISIBLE_MS - Date.now()));
-    return () => clearTimeout(timer);
-  });
-  const showTerminalCreateRow = $derived(canCreateFromSearch && displayedEntryCount > 0);
+  // While a new query runs, the previous results stay on screen. A slow query gets a progress bar and dims them.
+  const replacingResults = $derived(!!entryLoader?.querying && entryLoader.totalCount !== undefined);
+  const progressBar = useDelayedIndicator(() => replacingResults, {showDelay: 400, minVisible: 200});
+  // The bar may outlast the query by its minimum time; the dimming ends as soon as results land.
+  const dimResults = $derived(progressBar.visible && replacingResults);
+
+  const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
 
   type ListRow = {key: string, index: number, create?: boolean};
   const rows: ListRow[] = $derived.by(() => {
+    // Before the first load there's no count, so show placeholder rows.
     if (entryLoader?.totalCount === undefined) {
       return Array.from({length: skeletonRowCount}, (_, i) => ({key: `skeleton-${i}`, index: i}));
     }
+    // Keyed by generation so every row remounts on a reset and reads the new cache.
     const generation = entryLoader.generation;
     const entryRows: ListRow[] = Array.from({length: displayedEntryCount}, (_, i) => ({key: `${generation}-${i}`, index: i}));
-    if (showTerminalCreateRow) {
+    if (canCreateFromSearch && displayedEntryCount > 0) {
       entryRows.push({key: `${generation}-create`, index: displayedEntryCount, create: true});
     }
     return entryRows;
@@ -164,6 +147,7 @@
   }
 
   let vList = $state<VListHandle>();
+  // After each load, and whenever the selection changes, bring the selected entry into view.
   watch(() => [vList, selectedEntryId, entryLoader?.loading], () => {
     if (!vList || entryLoader?.loading !== false) return;
     void scrollToSelectedOrTop();
@@ -177,6 +161,7 @@
     if (!scrolled && selectedEntryId === currentId && vList.getScrollOffset() !== 0) vList.scrollTo(0);
   }
 
+  /** Returns false when the entry isn't in the list or the selection moved on while looking it up. */
   export async function tryToScrollToEntry(entryId: string): Promise<boolean> {
     if (!entryLoader || !vList) return false;
 
@@ -185,18 +170,19 @@
     if (index < 0) return false;
     if (!vList) return false; // may have unmounted during the await
 
-    const visibleStart = vList.getScrollOffset();
-    const visibleSize = vList.getViewportSize();
-    const visibleEnd = visibleStart + visibleSize;
-    const itemStart = vList.getItemOffset(index);
-    const itemSize = vList.getItemSize(index);
-    const itemEnd = itemStart + itemSize;
-
-    if (itemStart < visibleStart || itemEnd > visibleEnd) {
+    if (!isRowFullyVisible(vList, index)) {
       //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
       vList.scrollToIndex(index, { align: 'center' });
     }
     return true;
+  }
+
+  function isRowFullyVisible(list: VListHandle, index: number): boolean {
+    const visibleStart = list.getScrollOffset();
+    const visibleEnd = visibleStart + list.getViewportSize();
+    const rowStart = list.getItemOffset(index);
+    const rowEnd = rowStart + list.getItemSize(index);
+    return rowStart >= visibleStart && rowEnd <= visibleEnd;
   }
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
@@ -206,7 +192,6 @@
       : -1;
     const nextIndex = indexOfSelected < 0 ? 0 : indexOfSelected + 1;
 
-    // Check count bounds
     if (entryLoader.totalCount === undefined || nextIndex >= entryLoader.totalCount) {
       return undefined;
     }
@@ -215,7 +200,6 @@
     onSelectEntry(nextEntry);
     return nextEntry;
   }
-
 </script>
 
 {#snippet newEntryFromSearchRow(className: string = '')}
@@ -246,7 +230,7 @@
 </FabContainer>
 
 <div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading}>
-  {#if showPending}
+  {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
       <div class="h-full w-2/5 bg-primary animate-indeterminate-bar"></div>
     </div>
@@ -257,23 +241,15 @@
       <p>{$t`Failed to load entries`}</p>
     </div>
   {:else}
-    <div class={cn('h-full transition-opacity', showPending && pending && 'opacity-60')}>
+    <div class={cn('h-full transition-opacity', dimResults && 'opacity-60')}>
       {#if entryLoader?.totalCount === 0}
-        <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
-          <div class="flex flex-col items-center gap-1 text-center">
-            <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
-            {#if matchDiacritics && shownSearch}
-              <p class="text-sm text-muted-foreground">
-                {$t`Diacritics must match exactly.`}
-                <button type="button" class="underline hover:text-foreground" onclick={() => matchDiacritics = false}>{$t`Ignore diacritics`}</button>
-              </p>
-            {/if}
-          </div>
-
+        <EntriesListEmptyState
+          showDiacriticsHint={matchDiacritics && !!shownSearch}
+          onIgnoreDiacritics={() => matchDiacritics = false}>
           {#if canCreateFromSearch}
             {@render newEntryFromSearchRow('max-w-md')}
           {/if}
-        </div>
+        </EntriesListEmptyState>
       {/if}
 
       <VList bind:this={vList}
