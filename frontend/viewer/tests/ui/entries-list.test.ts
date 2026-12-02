@@ -89,6 +89,15 @@ test.describe('EntriesList', () => {
       await projectPage.goto();
     });
 
+    async function expectListFollowsSelectedEntryMove(entryId: string): Promise<void> {
+      expect(entryId).toBeTruthy();
+      const index = await projectPage.api.getEntryIndex(entryId);
+      // sorts near the end, far from where the list is now
+      const {updatedHeadword} = await projectPage.api.updateEntryHeadwordPrepend(index, 'zzz');
+      await expect(projectPage.entriesList.selectedEntry).toContainText(updatedHeadword, {timeout: 5000});
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+    }
+
     test('reloading with entry selected scrolls to that entry', async ({page, browserName}) => {
       // Flaky under WebKit (virtualized scroll/selection timing). Tracked in #2678.
       test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
@@ -160,10 +169,22 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
       await expect(projectPage.entriesList.selectedEntry).toBeFocused();
 
-      // following again: a filter round trip comes back to the entry
-      await projectPage.entriesList.filterByText('a');
-      await projectPage.entriesList.clearFilter();
+    });
+
+    test('scrolling the selected entry back into view follows it again', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      await projectPage.entriesList.selectFirstFullyVisibleEntry();
+      const entryId = new URL(page.url()).searchParams.get('entryId') ?? '';
+
+      await projectPage.entriesList.wheelScroll(-50 * ESTIMATED_ITEM_HEIGHT);
+      await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
+      await projectPage.entriesList.wheelScroll(50 * ESTIMATED_ITEM_HEIGHT);
       await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+
+      await expectListFollowsSelectedEntryMove(entryId);
     });
 
     test('a small scroll that keeps the selected entry in view keeps following it', async ({browserName}) => {
@@ -172,13 +193,11 @@ test.describe('EntriesList', () => {
       await projectPage.entriesList.waitForSkeletonsToResolve();
       await projectPage.entriesList.selectFirstFullyVisibleEntry();
 
-      await projectPage.entriesList.wheelScroll(ESTIMATED_ITEM_HEIGHT);
+      // half a row: a sense-less row is barely taller than ESTIMATED_ITEM_HEIGHT, so a whole one could hide it
+      await projectPage.entriesList.wheelScroll(ESTIMATED_ITEM_HEIGHT / 2);
       await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
 
-      await projectPage.entriesList.filterByText('a');
-      await projectPage.entriesList.clearFilter();
-      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
-      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+      await expectListFollowsSelectedEntryMove(new URL(projectPage.page.url()).searchParams.get('entryId') ?? '');
     });
 
     test('a search starts at the top even when the selected entry matches', async ({browserName}) => {
@@ -189,9 +208,13 @@ test.describe('EntriesList', () => {
 
       await projectPage.entriesList.filterByText(selectedText.slice(0, 1));
       expect(await projectPage.entriesList.getScrollTop()).toBe(0);
-      // the entry is in the results, just further down
+      // the entry is in the results, just further down, so the list has stopped following it
       await expect(projectPage.entriesList.selectedEntry).not.toBeInViewport();
-      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+      await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
+
+      await projectPage.entriesList.clearFilter();
+      expect(await projectPage.entriesList.getScrollTop()).toBe(0);
+      await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
     });
 
     test('an edit to the selected entry does not pull the list back after scrolling away', async ({page, browserName}) => {
