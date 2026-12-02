@@ -4,8 +4,7 @@ import {SERVICE_NAME, TRACE_EXPORT_URL_PATTERN, traceUserAttributes} from '.';
 import {defaultResource, resourceFromAttributes} from '@opentelemetry/resources';
 
 import {APP_VERSION} from '$lib/util/version';
-// We explicitly reference the browser version so that we have proper types
-import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http/build/src/platform/browser';
+import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http';
 import {ZoneContextManager} from '@opentelemetry/context-zone';
 import {getWebAutoInstrumentations} from '@opentelemetry/auto-instrumentations-web';
 import {instrumentGlobalFetch} from '$lib/util/fetch-proxy';

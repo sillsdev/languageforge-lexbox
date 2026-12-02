@@ -25,11 +25,11 @@
   const miniLcmApi = useMiniLcmApi();
   const viewService = useViewService();
 
-  let { entry, contextMenu = false, children = undefined } = $props<{
+  let { entry, contextMenu = false, children = undefined }: {
     entry: IEntry;
     contextMenu?: boolean;
     children?: Snippet
-  }>();
+  } = $props();
 
   // Display only (the delete prompt): the subscript tells homographs apart
   const headword = $derived((entry && writingSystemService.viewBestHeadwordWithHomograph(entry, viewService.currentView)) || $t`Untitled`);

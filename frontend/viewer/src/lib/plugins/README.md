@@ -140,6 +140,12 @@ projects. For `fwlite` (SDK + adapter):
   approval/trust, preview writes, the examples shelf and the studio flows (new, customized example,
   edit with a new permission, leave guard). It also runs every example in the studio preview.
 
+Every example starts with the same pasted CSS block (tokens matching `plugin-prompt.ts`'s skeleton)
+and the same state markup the per-example test checks: `#loading` (hidden once loaded), `#error`
+(hidden), `#empty` or `#app` visible, an `<h1>` equal to its `index.ts` name, and no horizontal
+scrolling at phone width. Keep the examples and the prompt's skeleton in step: AI-written plugins copy
+their look.
+
 New tests go in the file for their aspect, or a new one (`studio`, `writes`, ...); move tests out of
 `plugins.test.ts` when you touch them. The demo project seeds two example plugins (see
 `examples/`), and `__PLAYWRIGHT_UTILS__.setProjectRole` turns its user into a non-manager.
