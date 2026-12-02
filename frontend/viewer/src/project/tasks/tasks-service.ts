@@ -1,6 +1,6 @@
 import {asString, useWritingSystemService, type WritingSystemService} from '$project/data';
 import {useProjectContext} from '$project/project-context.svelte';
-import {getEntityConfig, type FieldId} from '$lib/views/entity-config';
+import {getEntityConfig, type EntityType, type FieldId} from '$lib/views/entity-config';
 import {vt, type ViewText} from '$lib/views/view-text';
 import {gt, msg} from 'svelte-i18n-lingui';
 import type {IEntry, IExampleSentence, IMultiString, IRichMultiString, IRichString, ISense, IWritingSystem, WritingSystemType} from '$lib/dotnet-types';
@@ -59,10 +59,13 @@ export interface Task {
   isComplete: (subject: IEntry | ISense | IExampleSentence) => boolean;
 }
 
+export function taskEntity(task: Task): EntityType {
+  return task.subjectType === 'example-sentence' ? 'example' : task.subjectType;
+}
+
 export function taskLabel(task: Task): ViewText {
   if (task.fieldLabel) return task.fieldLabel;
-  const entity = task.subjectType === 'example-sentence' ? 'example' : task.subjectType;
-  return (getEntityConfig(entity) as Record<string, {label: ViewText}>)[task.subjectFields[0]].label;
+  return (getEntityConfig(taskEntity(task)) as Record<string, {label: ViewText}>)[task.subjectFields[0]].label;
 }
 
 export class TasksService {

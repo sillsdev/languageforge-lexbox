@@ -2,7 +2,7 @@
   import * as Editor from '$lib/components/editor';
   import type {EditorSubGridProps} from '$lib/components/editor/editor-sub-grid.svelte';
   import {MultiSelect, MultiWsInput, RichMultiWsInput, Select} from '$lib/components/field-editors';
-  import type {ISense} from '$lib/dotnet-types';
+  import type {IEntry, ISense} from '$lib/dotnet-types';
   import {initSubjectContext} from '$lib/entry-editor/object-editors/subject-context';
   import {cn} from '$lib/utils';
   import {objectTemplateAreas, useViewService} from '$lib/views/view-service.svelte';
@@ -13,10 +13,14 @@
   import {entityConfig, type SenseFieldId} from '../../views/entity-config';
   import {tvt} from '$lib/views/view-text';
   import PicturesEditor from '../field-editors/PicturesEditor.svelte';
+  import ComplexForms from '../field-editors/ComplexForms.svelte';
 
   interface Props extends Omit<EditorSubGridProps, 'onchange'> {
     sense: ISense;
+    /** The sense's complex forms are stored on its entry, so they're only shown when it's passed */
+    entry?: IEntry;
     readonly?: boolean;
+    modalMode?: boolean;
     onchange?: (sense: ISense, field: SenseFieldId) => void;
     partOfSpeechDescription?: Snippet;
     semanticDomainsDescription?: Snippet;
@@ -24,7 +28,9 @@
 
   const {
     sense = $bindable(),
+    entry = $bindable(),
     readonly = false,
+    modalMode = false,
     onchange,
     partOfSpeechDescription,
     semanticDomainsDescription,
@@ -99,6 +105,19 @@
       {@render semanticDomainsDescription?.()}
     </Editor.Field.Body>
   </Editor.Field.Root>
+
+  {#if entry && !modalMode}
+    <Editor.Field.Root fieldId="complexForms" class={cn(fields.complexForms?.show || 'hidden')}>
+      <Editor.Field.Title name={$tvt(entityConfig.sense.complexForms.label)} helpId={entityConfig.sense.complexForms.helpId} />
+      <Editor.Field.Body>
+        <ComplexForms onchange={() => onFieldChanged('complexForms')}
+                      bind:value={entry.complexForms}
+                      {readonly}
+                      {entry}
+                      {sense} />
+      </Editor.Field.Body>
+    </Editor.Field.Root>
+  {/if}
 
   <Editor.Field.Root fieldId="pictures" class={cn(fields.pictures?.show || 'hidden')}>
     <Editor.Field.Title name={$tvt(entityConfig.sense.pictures.label)} helpId={entityConfig.sense.pictures.helpId} />

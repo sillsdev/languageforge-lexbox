@@ -40,6 +40,7 @@
   interface Props {
     open?: boolean;
     title: string;
+    description?: string;
     disableEntry?: ((entry: IEntry) => false | { reason: string, disableSenses?: true }) | undefined;
     disableSense?: ((sense: ISense, entry: IEntry) => false | string) | undefined;
     mode?: 'entries-and-senses' | 'only-entries';
@@ -50,6 +51,7 @@
   let {
     open = $bindable(false),
     title,
+    description,
     disableEntry,
     disableSense,
     mode = 'entries-and-senses',
@@ -153,9 +155,12 @@
   <Dialog.Trigger child={trigger} />
   <Dialog.Content class="pb-0 @container sm:min-h-[min(calc(100%-16px),30rem)]" style="grid-template-rows: auto 1fr auto">
     <Dialog.Header>
-      <Dialog.Title class="mb-4">
+      <Dialog.Title class={cn(!description && 'mb-4')}>
         {title}
       </Dialog.Title>
+      {#if description}
+        <Dialog.Description class="mb-4">{description}</Dialog.Description>
+      {/if}
       <ComposableInput bind:value={search} placeholder={pt($t`Find entry...`, $t`Find word...`, viewService.currentView)} autofocus class="px-1">
         {#snippet before()}
           <Icon icon="i-mdi-book-search-outline"/>

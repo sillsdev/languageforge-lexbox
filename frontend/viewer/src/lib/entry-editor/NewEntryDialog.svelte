@@ -255,14 +255,18 @@
       headword lists widen the dialog instead of truncating -->
     <div class="min-w-0">
       <span class="sr-only" aria-live="polite">{morphTypeAnnouncement}</span>
-      <OverrideFields shownFields={[
-        'lexemeForm', 'citationForm',
-        ...(morphType.showPicker ? ['morphType'] as const : []),
-        'gloss', 'definition', 'partOfSpeechId',
-        /* only show semantic domains and publications if the "template" set it */
-        ...(entryTemplate?.publishIn?.length ? ['publishIn'] as const : []),
-        ...(senseTemplate?.semanticDomains?.length ? ['semanticDomains'] as const : [])
-        ]}>
+      <OverrideFields shownFields={{
+        entry: [
+          'lexemeForm', 'citationForm',
+          ...(morphType.showPicker ? ['morphType'] as const : []),
+          /* only show semantic domains and publications if the "template" set it */
+          ...(entryTemplate?.publishIn?.length ? ['publishIn'] as const : []),
+        ],
+        sense: [
+          'gloss', 'definition', 'partOfSpeechId',
+          ...(senseTemplate?.semanticDomains?.length ? ['semanticDomains'] as const : []),
+        ],
+        }}>
         <Editor.Root bind:this={editor}>
           <Editor.Grid>
             <EntryEditorPrimitive bind:entry autofocus modalMode newEntry {lexemeFormNotes}
