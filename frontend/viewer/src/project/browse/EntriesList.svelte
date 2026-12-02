@@ -151,6 +151,8 @@
   // Set by user input that can scroll, consumed at scroll end, cleared by our own scrolls and by a selection
   // (the click that made it isn't a scroll), so virtua's programmatic and resize-driven scrolls never stop the following.
   let userScrollIntent = false;
+  // Bumped by the same input; an automatic scroll that awaited a lookup backs off if the user acted meanwhile.
+  let userInputCount = 0;
   // set by our own scrolls until their scroll ends; we only scroll when the offset will change
   let ownScrollPending = false;
   let nearestSelectId: string | undefined;
@@ -192,8 +194,10 @@
     if (id !== selectedEntryId) return;
     scrollToTop();
     if (!id || !entryLoader) return;
+    const inputCount = userInputCount;
     const index = await entryLoader.getOrLoadEntryIndex(id);
-    if (id !== selectedEntryId || !vList) return;
+    // if the user scrolled meanwhile, onScrollEnd decides
+    if (id !== selectedEntryId || !vList || inputCount !== userInputCount) return;
     followSelected = index >= 0 && vList.getItemOffset(index) < vList.getViewportSize();
   }
 
@@ -221,8 +225,11 @@
   async function tryToScrollToEntry(entryId: string, align: ScrollToIndexAlign = 'center'): Promise<boolean> {
     if (!entryLoader || !vList) return false;
 
+    const inputCount = userInputCount;
     const index = await entryLoader.getOrLoadEntryIndex(entryId);
     if (entryId !== selectedEntryId) return false;
+    // the user took over during the lookup; true so callers don't fall back to scrolling to the top
+    if (inputCount !== userInputCount) return true;
     if (index < 0) return false;
     if (!vList) return false; // may have unmounted during the await
 
@@ -254,6 +261,7 @@
     if (!elem) return;
     function onUserScrollInput() {
       userScrollIntent = true;
+      userInputCount++;
     }
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
     for (const event of events) elem.addEventListener(event, onUserScrollInput, {passive: true});
