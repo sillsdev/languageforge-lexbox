@@ -4544,6 +4544,10 @@ msgstr "Start a conversation"
 msgid "Start a conversation…"
 msgstr "Start a conversation…"
 
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
+msgid "Start recording"
+msgstr "Start recording"
+
 #. Screen-reader-only hint on Tasks list rows that open a task straight away (instead of showing a language list).
 #: src/project/tasks/TaskList.svelte
 msgid "Starts the task"
@@ -4570,6 +4574,7 @@ msgstr "stone"
 msgid "Stop"
 msgstr "Stop"
 
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
 #: src/lib/plugins/PluginRecordingBadge.svelte
 msgid "Stop recording"
 msgstr "Stop recording"
@@ -4933,11 +4938,11 @@ msgstr "This is a preview, so nothing is saved. Once added, \"{0}\" would ask to
 msgid "This lets others see which changes you made."
 msgstr "This lets others see which changes you made."
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try reducing the resolution and uploading again."
 msgstr "This picture is too large to upload. Try reducing the resolution and uploading again."
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again."
 msgstr "This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again."
 

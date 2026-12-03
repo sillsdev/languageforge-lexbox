@@ -5,8 +5,8 @@
   import PictureImage from './PictureImage.svelte';
   import EditPictureDialog from './EditPictureDialog.svelte';
   import PictureViewerDialog from './PictureViewerDialog.svelte';
-  import {ACCEPTED_PICTURE_TYPES, isLosslessImage, uniqueUploadFilename} from './picture-formats';
-  import {convertPicture, downloadPictureFile} from './picture-actions';
+  import {ACCEPTED_PICTURE_TYPES, uniqueUploadFilename} from './picture-formats';
+  import {convertPicture, downloadPictureFile, tooBigPictureMessage} from './picture-actions';
   import {useImageService} from './image-service.svelte';
   import {t} from 'svelte-i18n-lingui';
   import {useMiniLcmApi} from '$lib/services/service-provider';
@@ -105,7 +105,7 @@
         // AlreadyExists is not an error here: multiple Picture objects might share one mediaUri
         break;
       case UploadFileResult.TooBig:
-        AppNotification.display(tooBigMessage(file), {type: 'error', timeout: 'long'});
+        AppNotification.display(tooBigPictureMessage(file), {type: 'error', timeout: 'long'});
         return null;
       case UploadFileResult.NotSupported:
         AppNotification.display($t`Uploading pictures is not supported here`, {type: 'error'});
@@ -191,13 +191,6 @@
     if (!result.success) {
       AppNotification.display(result.errorMessage ?? $t`Unable to download the picture`, {type: 'error'});
     }
-  }
-
-  // The server rejects files above its size limit; the advice differs by format.
-  function tooBigMessage(file: File): string {
-    return isLosslessImage(file)
-      ? $t`This picture is too large to upload. Try reducing the resolution and uploading again.`
-      : $t`This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again.`;
   }
 
   async function takePicture() {

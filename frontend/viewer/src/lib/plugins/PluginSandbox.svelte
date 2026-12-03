@@ -19,6 +19,7 @@
   import PluginWriteConfirmDialog, {type WriteConfirmResult} from './PluginWriteConfirmDialog.svelte';
   import AudioDialog from '$lib/components/audio/AudioDialog.svelte';
   import {recordingSupported} from '$lib/components/audio/recorder';
+  import {convertToFlac} from '$lib/components/audio/recording-file';
   import PluginRecorder from './PluginRecorder.svelte';
   import PluginPhotoDialog from './PluginPhotoDialog.svelte';
   import CaptureRequestHeading from './CaptureRequestHeading.svelte';
@@ -153,12 +154,15 @@
       audioDialogOpen = true;
     });
   }
-  function finishAudio(file: File | null) {
-    audioRequest?.resolve(file);
+  // Bound to its request: a dialog finishing late (e.g. a conversion after Cancel) mustn't answer a newer one.
+  function finishAudio(request: CaptureRequest | undefined, file: File | null) {
+    if (!request || request !== audioRequest) return;
     audioRequest = undefined;
+    audioDialogOpen = false;
+    request.resolve(file);
   }
   $effect(() => {
-    if (!audioDialogOpen && audioRequest) finishAudio(null);
+    if (!audioDialogOpen) finishAudio(audioRequest, null);
   });
 
   function capturePhoto(label: string | undefined): Promise<File | null> {
@@ -168,36 +172,53 @@
       photoDialogOpen = true;
     });
   }
-  function finishPhoto(file: File | null) {
-    photoRequest?.resolve(file);
+  function finishPhoto(request: CaptureRequest | undefined, file: File | null) {
+    if (!request || request !== photoRequest) return;
     photoRequest = undefined;
+    photoDialogOpen = false;
+    request.resolve(file);
   }
   $effect(() => {
-    if (!photoDialogOpen && photoRequest) finishPhoto(null);
+    if (!photoDialogOpen) finishPhoto(photoRequest, null);
   });
+
+  function cancelCaptureDialogs() {
+    finishAudio(audioRequest, null);
+    finishPhoto(photoRequest, null);
+  }
 
   let recorderMounted = $state(false);
   let recorder = $state<PluginRecorder>();
+  // A plugin may start its next take while the last one is still being handed over, so each stop
+  // only unmounts the recorder if no take has started since, and a start waits for the hand-over.
+  let take = 0;
+  let handingOver: Promise<unknown> = Promise.resolve();
   async function startRecording(maxSeconds: number): Promise<void> {
+    const thisTake = ++take;
+    await handingOver;
     recorderMounted = true;
     await tick();
     try {
       await recorder!.start();
     } catch (error) {
-      recorderMounted = false;
+      if (thisTake === take) recorderMounted = false;
       throw error;
     }
     recording = {startedAt: Date.now(), maxSeconds, stop: () => plugin.adapter.stopActiveRecording('user')};
   }
   async function stopRecording(): Promise<File> {
+    const thisTake = take;
     recording = undefined;
+    const recorded = recorder!.stop();
+    handingOver = recorded.catch(() => undefined);
     try {
-      return await recorder!.stop();
+      return await convertToFlac(await recorded);
     } finally {
-      recorderMounted = false;
+      if (thisTake === take) recorderMounted = false;
     }
   }
   function discardRecording() {
+    take++;
     recording = undefined;
     recorderMounted = false;
   }
@@ -257,12 +278,16 @@
 
   // Captures and a running recording belong to one run of the plugin: closing, reloading or
   // stopping it throws them away unsaved.
+  function endRun(adapter: PluginApiAdapter) {
+    adapter.dispose();
+    untrack(cancelCaptureDialogs);
+  }
   $effect(() => {
     const adapter = plugin.adapter;
-    return () => adapter.dispose();
+    return () => endRun(adapter);
   });
   $effect(() => {
-    if (stopped) plugin.adapter.dispose();
+    if (stopped) endRun(plugin.adapter);
   });
   $effect(() => on(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') plugin.adapter.stopActiveRecording('hidden');
@@ -344,12 +369,14 @@
 <EditEntryDialog bind:open={entryDialogOpen} entryId={entryDialogId} mode={entryDialogMode} />
 
 {#if audioRequest}
-  <AudioDialog bind:open={audioDialogOpen} onKeep={finishAudio}>
-    <CaptureRequestHeading {pluginName} label={audioRequest.label} />
+  {@const request = audioRequest}
+  <AudioDialog bind:open={audioDialogOpen} onKeep={(file) => finishAudio(request, file)}>
+    <CaptureRequestHeading {pluginName} label={request.label} />
   </AudioDialog>
 {/if}
 {#if photoRequest}
-  <PluginPhotoDialog bind:open={photoDialogOpen} {pluginName} label={photoRequest.label} onPicked={finishPhoto} />
+  {@const request = photoRequest}
+  <PluginPhotoDialog bind:open={photoDialogOpen} {pluginName} label={request.label} onPicked={(file) => finishPhoto(request, file)} />
 {/if}
 {#if recorderMounted}
   <PluginRecorder bind:this={recorder} />

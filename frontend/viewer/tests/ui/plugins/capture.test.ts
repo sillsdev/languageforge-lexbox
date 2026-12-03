@@ -38,12 +38,14 @@ const captureHtml = pluginHtml(PLUGIN, {
 <button id="start">Start</button>
 <button id="start-short">Start short</button>
 <button id="stop">Stop</button>
+<button id="next-take">Next take</button>
 <button id="attach-audio">Attach audio</button>
 <button id="attach-photo">Attach photo</button>
-<div id="status">idle</div>
-<div id="caps"></div>
-<div id="events"></div>
-<div id="entry"></div>
+<div id="status" data-testid="status">idle</div>
+<div id="caps" data-testid="caps"></div>
+<div id="events" data-testid="events"></div>
+<div id="last-take" data-testid="last-take"></div>
+<div id="entry" data-testid="entry"></div>
 <script>
   var capture = null;
   function show(text) { document.getElementById('status').textContent = text; }
@@ -64,6 +66,11 @@ const captureHtml = pluginHtml(PLUGIN, {
     on('start', function () { return fwlite.startRecording().then(function () { show('recording'); }); });
     on('start-short', function () { return fwlite.startRecording({maxSeconds: 2}).then(function () { show('recording'); }); });
     on('stop', function () { return fwlite.stopRecording().then(got); });
+    // Like a Skip button: start the next take without waiting for the last one.
+    on('next-take', function () {
+      fwlite.stopRecording().then(function (take) { document.getElementById('last-take').textContent = String(take.data.size); }, fail);
+      return fwlite.startRecording().then(function () { show('recording'); });
+    });
     async function attach(edit, readRef) {
       var before = await fwlite.getEntry(entry.id);
       var after = JSON.parse(JSON.stringify(before));
@@ -92,7 +99,7 @@ async function runCapturePlugin(page: Page): Promise<FrameLocator> {
   // Adding it from the studio already counts as consent on this device.
   await card.getByRole('button', {name: 'Run'}).click();
   const frame = page.frameLocator(`iframe[title="${PLUGIN}"]`);
-  await expect(frame.locator('#entry')).not.toBeEmpty({timeout: 15000});
+  await expect(frame.getByTestId('entry')).not.toBeEmpty({timeout: 15000});
   // Adding the plugin saved its own HTML file; only count what the captures save.
   await page.evaluate(() => (window as unknown as {saveFileCalls: number}).saveFileCalls = 0);
   return frame;
@@ -115,33 +122,32 @@ async function storedEntry(page: Page, entryId: string) {
 
 test('recordAudio records in the app dialog and saves only once the attach is approved', async ({page}) => {
   const frame = await runCapturePlugin(page);
-  await expect(frame.locator('#caps')).toHaveText('true,true,true');
-  const entryId = await frame.locator('#entry').textContent();
+  await expect(frame.getByTestId('caps')).toHaveText('true,true,true');
+  const entryId = await frame.getByTestId('entry').textContent();
 
   await frame.getByRole('button', {name: 'Dialog', exact: true}).click();
   const dialog = page.getByRole('dialog', {name: 'Add audio'});
   await expect(dialog.getByTestId('capture-label')).toHaveText('nyumba');
   await expect(dialog.getByText(`Requested by ${PLUGIN}`)).toBeVisible();
 
-  const mic = dialog.getByRole('button').filter({has: page.locator('.i-mdi-microphone')});
-  await mic.click();
-  const stop = dialog.getByRole('button').filter({has: page.locator('.i-mdi-stop')});
+  await dialog.getByRole('button', {name: 'Start recording'}).click();
+  const stop = dialog.getByRole('button', {name: 'Stop recording'});
   await expect(stop).toBeVisible();
   await page.waitForTimeout(1500);
   await stop.click();
   await dialog.getByRole('button', {name: 'Use this audio'}).click({timeout: 30000});
   await expect(dialog).toBeHidden();
 
-  await expect(frame.locator('#status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/);
+  await expect(frame.getByTestId('status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/);
   expect(await saveFileCalls(page)).toBe(0);
   expect((await storedEntry(page, entryId!))?.lexemeForm[AUDIO_WS]).toBeFalsy();
 
   await frame.getByRole('button', {name: 'Attach audio'}).click();
   await approveWrite(page, `(${AUDIO_WS}): (empty) → (new recording)`);
 
-  await expect(frame.locator('#status')).toHaveText(/^attached:demo-upload\/[^:]+:[1-9]\d*$/);
+  await expect(frame.getByTestId('status')).toHaveText(/^attached:demo-upload\/[^:]+:[1-9]\d*$/);
   expect(await saveFileCalls(page)).toBe(1);
-  const savedRef = (await frame.locator('#status').textContent())!.split(':')[1];
+  const savedRef = (await frame.getByTestId('status').textContent())!.split(':')[1];
   expect((await storedEntry(page, entryId!))?.lexemeForm[AUDIO_WS]).toBe(savedRef);
 });
 
@@ -152,51 +158,69 @@ test('closing the recordAudio dialog resolves to null and saves nothing', async 
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(frame.locator('#status')).toHaveText('cancelled');
+  await expect(frame.getByTestId('status')).toHaveText('cancelled');
   expect(await saveFileCalls(page)).toBe(0);
 });
 
 test('headless recording shows a badge whose Stop hands the take to the plugin; a declined attach saves nothing', async ({page}) => {
   const frame = await runCapturePlugin(page);
-  const entryId = await frame.locator('#entry').textContent();
+  const entryId = await frame.getByTestId('entry').textContent();
   const badge = page.getByTestId('plugin-recording');
   await expect(badge).toBeHidden();
 
   await frame.getByRole('button', {name: 'Start', exact: true}).click();
-  await expect(frame.locator('#status')).toHaveText('recording');
+  await expect(frame.getByTestId('status')).toHaveText('recording');
   await expect(badge).toBeVisible();
   await expect(badge).toContainText('Recording');
   await frame.getByRole('button', {name: 'Start', exact: true}).click();
-  await expect(frame.locator('#status')).toHaveText(/^error:invalid-state:/);
+  await expect(frame.getByTestId('status')).toHaveText(/^error:invalid-state:/);
 
   await page.waitForTimeout(1200);
   await badge.getByRole('button', {name: 'Stop recording'}).click();
   await expect(badge).toBeHidden();
-  await expect(frame.locator('#events')).toHaveText('user;');
+  await expect(frame.getByTestId('events')).toHaveText('user;');
   await frame.getByRole('button', {name: 'Stop', exact: true}).click();
-  await expect(frame.locator('#status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/, {timeout: 30000});
+  await expect(frame.getByTestId('status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/, {timeout: 30000});
 
   await frame.getByRole('button', {name: 'Attach audio'}).click();
   await page.getByRole('alertdialog').getByRole('button', {name: 'Don\'t allow'}).click();
-  await expect(frame.locator('#status')).toHaveText(/^error:permission-denied:/);
+  await expect(frame.getByTestId('status')).toHaveText(/^error:permission-denied:/);
   expect(await saveFileCalls(page)).toBe(0);
   expect((await storedEntry(page, entryId!))?.lexemeForm[AUDIO_WS]).toBeFalsy();
 
   // The take is still pending, so a second try can attach it.
   await frame.getByRole('button', {name: 'Attach audio'}).click();
   await approveWrite(page, '(new recording)');
-  await expect(frame.locator('#status')).toHaveText(/^attached:demo-upload\/[^:]+:[1-9]\d*$/);
+  await expect(frame.getByTestId('status')).toHaveText(/^attached:demo-upload\/[^:]+:[1-9]\d*$/);
   expect(await saveFileCalls(page)).toBe(1);
+});
+
+test('starting the next take while the last one is still being stopped keeps recording the next one', async ({page}) => {
+  const frame = await runCapturePlugin(page);
+  const badge = page.getByTestId('plugin-recording');
+  await frame.getByRole('button', {name: 'Start', exact: true}).click();
+  await expect(frame.getByTestId('status')).toHaveText('recording');
+  await page.waitForTimeout(1000);
+
+  await frame.getByRole('button', {name: 'Next take'}).click();
+  await expect(frame.getByTestId('last-take')).toHaveText(/^[1-9]\d*$/, {timeout: 30000});
+  await expect(frame.getByTestId('status')).toHaveText('recording');
+  await expect(badge).toBeVisible();
+
+  await page.waitForTimeout(1000);
+  await badge.getByRole('button', {name: 'Stop recording'}).click();
+  await frame.getByRole('button', {name: 'Stop', exact: true}).click();
+  await expect(frame.getByTestId('status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/, {timeout: 30000});
 });
 
 test('a headless recording stops itself at its time limit', async ({page}) => {
   const frame = await runCapturePlugin(page);
   await frame.getByRole('button', {name: 'Start short'}).click();
   await expect(page.getByTestId('plugin-recording')).toBeVisible();
-  await expect(frame.locator('#events')).toHaveText('limit;', {timeout: 10000});
+  await expect(frame.getByTestId('events')).toHaveText('limit;', {timeout: 10000});
   await expect(page.getByTestId('plugin-recording')).toBeHidden();
   await frame.getByRole('button', {name: 'Stop', exact: true}).click();
-  await expect(frame.locator('#status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/, {timeout: 30000});
+  await expect(frame.getByTestId('status')).toHaveText(/^captured:audio:audio\/flac:[1-9]\d*$/, {timeout: 30000});
 });
 
 test('leaving the plugin while recording stops the recording and saves nothing', async ({page}) => {
@@ -218,13 +242,13 @@ test('hiding the app stops a headless recording', async ({page}) => {
     Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect(frame.locator('#events')).toHaveText('hidden;');
+  await expect(frame.getByTestId('events')).toHaveText('hidden;');
   await expect(page.getByTestId('plugin-recording')).toBeHidden();
 });
 
 test('capturePhoto takes a picked file, and the picture is saved only with the approved write', async ({page}) => {
   const frame = await runCapturePlugin(page);
-  const entryId = await frame.locator('#entry').textContent();
+  const entryId = await frame.getByTestId('entry').textContent();
 
   await frame.getByRole('button', {name: 'Photo', exact: true}).click();
   const dialog = page.getByRole('dialog', {name: 'Add picture'});
@@ -235,13 +259,38 @@ test('capturePhoto takes a picked file, and the picture is saved only with the a
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await (await chooser).setFiles({name: 'photo.png', mimeType: 'image/png', buffer: png});
   await expect(dialog).toBeHidden();
-  await expect(frame.locator('#status')).toHaveText(`captured:picture:image/png:${png.length}`);
+  await expect(frame.getByTestId('status')).toHaveText(`captured:picture:image/png:${png.length}`);
   expect(await saveFileCalls(page)).toBe(0);
 
   await frame.getByRole('button', {name: 'Attach photo'}).click();
   await approveWrite(page, '(new picture)');
-  await expect(frame.locator('#status')).toHaveText(/^attached:demo-upload\/[^:]+:[1-9]\d*$/);
+  await expect(frame.getByTestId('status')).toHaveText(/^attached:demo-upload\/[^:]+:[1-9]\d*$/);
   expect(await saveFileCalls(page)).toBe(1);
   const pictures = (await storedEntry(page, entryId!))!.senses[0].pictures;
   expect(pictures.at(-1)!.mediaUri).toMatch(/^demo-upload\//);
+});
+
+test('capturePhoto turns away a picture too big to save, before the plugin gets it', async ({page}) => {
+  const frame = await runCapturePlugin(page);
+  await frame.getByRole('button', {name: 'Photo', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'Add picture'});
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', {name: 'Choose file'}).click();
+  await (await chooser).setFiles({name: 'huge.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(10 * 1024 * 1024 + 1)});
+  await expect(dialog.getByRole('alert')).toContainText('too large to upload');
+  await expect(frame.getByTestId('status')).toHaveText('idle');
+
+  await dialog.getByRole('button', {name: 'Cancel'}).click();
+  await expect(frame.getByTestId('status')).toHaveText('cancelled');
+});
+
+test('Back closes a capture dialog and stays in the plugin', async ({page}) => {
+  const frame = await runCapturePlugin(page);
+  await frame.getByRole('button', {name: 'Photo', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'Add picture'});
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(frame.getByTestId('status')).toHaveText('cancelled');
+  await expect(page.locator(`iframe[title="${PLUGIN}"]`)).toBeVisible();
 });

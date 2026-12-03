@@ -4549,6 +4549,10 @@ msgstr "Mulakan perbualan"
 msgid "Start a conversation…"
 msgstr "Mulakan perbualan…"
 
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
+msgid "Start recording"
+msgstr ""
+
 #. Screen-reader-only hint on Tasks list rows that open a task straight away (instead of showing a language list).
 #: src/project/tasks/TaskList.svelte
 msgid "Starts the task"
@@ -4575,6 +4579,7 @@ msgstr "batu"
 msgid "Stop"
 msgstr ""
 
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
 #: src/lib/plugins/PluginRecordingBadge.svelte
 msgid "Stop recording"
 msgstr ""
@@ -4938,11 +4943,11 @@ msgstr ""
 msgid "This lets others see which changes you made."
 msgstr ""
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try reducing the resolution and uploading again."
 msgstr "Gambar ini terlalu besar untuk dimuat naik. Cuba kurangkan resolusinya dan muat naik semula."
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again."
 msgstr "Gambar ini terlalu besar untuk dimuat naik. Cuba simpannya pada kualiti JPEG yang lebih rendah dan muat naik semula."
 

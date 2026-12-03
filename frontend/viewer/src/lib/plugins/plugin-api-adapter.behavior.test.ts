@@ -47,12 +47,16 @@ function makeApi(overrides: Partial<Record<string, unknown>> = {}) {
 }
 type MockApi = ReturnType<typeof makeApi>;
 
+const DIALOG_TAKE = new File(['take'], 'recording-1.flac', {type: 'audio/flac'});
+const PHOTO = new File(['jpeg'], 'photo.jpg', {type: 'image/jpeg'});
+const HEADLESS_TAKE = new File(['take'], 'recording-2.flac', {type: 'audio/flac'});
+
 function makeCaptureCallbacks() {
   return {
-    recordAudio: vi.fn((_label: string | undefined) => Promise.resolve<File | null>(new File(['take'], 'recording-1.flac', {type: 'audio/flac'}))),
-    capturePhoto: vi.fn((_label: string | undefined) => Promise.resolve<File | null>(new File(['jpeg'], 'photo.jpg', {type: 'image/jpeg'}))),
+    recordAudio: vi.fn((_label: string | undefined) => Promise.resolve<File | null>(DIALOG_TAKE)),
+    capturePhoto: vi.fn((_label: string | undefined) => Promise.resolve<File | null>(PHOTO)),
     startRecording: vi.fn((_maxSeconds: number) => Promise.resolve()),
-    stopRecording: vi.fn(() => Promise.resolve(new File(['take'], 'recording-2.flac', {type: 'audio/flac'}))),
+    stopRecording: vi.fn(() => Promise.resolve(HEADLESS_TAKE)),
     discardRecording: vi.fn(),
     recordingStopped: vi.fn(),
   };
@@ -577,14 +581,66 @@ describe('startRecording and stopRecording', () => {
     expect(capture.stopRecording).toHaveBeenCalledTimes(1);
   });
 
-  it('the app can end a recording (badge Stop, view hidden); the plugin may then start a new one', async () => {
+  it('the app can end a recording from the badge; the plugin may then start a new one', async () => {
     const capture = makeCaptureCallbacks();
     const adapter = makeAdapter({permissions: ['microphone'], capture});
     await adapter.handle('startRecording', [{}]);
-    adapter.stopActiveRecording('hidden');
-    await vi.waitFor(() => expect(capture.recordingStopped).toHaveBeenCalledWith('hidden'));
+    adapter.stopActiveRecording('user');
+    await vi.waitFor(() => expect(capture.recordingStopped).toHaveBeenCalledWith('user'));
     await expect(adapter.handle('startRecording', [{}])).resolves.toBeUndefined();
     expect(capture.startRecording).toHaveBeenCalledTimes(2);
+  });
+
+  it('a hidden view stops the recording and can\'t start another until it is visible again', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get');
+    try {
+      const capture = makeCaptureCallbacks();
+      const adapter = makeAdapter({permissions: ['microphone'], capture});
+      await adapter.handle('startRecording', [{}]);
+      hidden.mockReturnValue(true);
+      adapter.stopActiveRecording('hidden');
+      await vi.waitFor(() => expect(capture.recordingStopped).toHaveBeenCalledWith('hidden'));
+      await expect(async () => await adapter.handle('startRecording', [{}])).rejects.toMatchObject({code: 'invalid-state'});
+      expect(capture.startRecording).toHaveBeenCalledTimes(1);
+
+      hidden.mockReturnValue(false);
+      await expect(adapter.handle('startRecording', [{}])).resolves.toBeUndefined();
+      expect(capture.startRecording).toHaveBeenCalledTimes(2);
+    } finally {
+      hidden.mockRestore();
+    }
+  });
+
+  it('starts the next take only after the app was told to stop the last one, and keeps the last take', async () => {
+    const capture = makeCaptureCallbacks();
+    const calls: string[] = [];
+    let finishFirstStart!: () => void;
+    capture.startRecording
+      .mockImplementationOnce(() => new Promise<void>(resolve => finishFirstStart = () => {
+        calls.push('start');
+        resolve();
+      }))
+      .mockImplementation(() => {
+        calls.push('start');
+        return Promise.resolve();
+      });
+    capture.stopRecording.mockImplementation(() => {
+      calls.push('stop');
+      return Promise.resolve(HEADLESS_TAKE);
+    });
+    const adapter = makeAdapter({permissions: ['microphone', 'edit'], capture});
+
+    const firstStart = adapter.handle('startRecording', [{}]);
+    await vi.waitFor(() => expect(capture.startRecording).toHaveBeenCalledTimes(1));
+    const firstTake = adapter.handle('stopRecording', []) as Promise<PendingCapture>;
+    const secondStart = adapter.handle('startRecording', [{}]);
+    finishFirstStart();
+    await firstStart;
+    await secondStart;
+
+    expect(calls).toEqual(['start', 'stop', 'start']);
+    const take = await firstTake;
+    await expect(adapter.handle('getMedia', [take.id])).resolves.toMatchObject({mimeType: 'audio/flac'});
   });
 
   it('closing the view discards a running recording, stops the timer and forgets captures', async () => {
@@ -623,8 +679,8 @@ describe('writes that attach a pending capture', () => {
 
     expect(confirmed?.summary.join('\n')).toContain(`Word (${AUDIO_WS}): (empty) → (new recording)`);
     expect(api.saveFile).toHaveBeenCalledTimes(1);
-    expect(api.saveFile).toHaveBeenCalledWith(audio.data, {filename: 'recording-1.flac', mimeType: 'audio/flac', extraFields: {}});
-    expect(api.updateEntry.mock.calls[0][1].lexemeForm[AUDIO_WS]).toBe('saved/recording-1.flac');
+    expect(api.saveFile).toHaveBeenCalledWith(audio.data, {filename: DIALOG_TAKE.name, mimeType: DIALOG_TAKE.type, extraFields: {}});
+    expect(api.updateEntry.mock.calls[0][1].lexemeForm[AUDIO_WS]).toBe(`saved/${DIALOG_TAKE.name}`);
   });
 
   it('replaces a capture used as a picture in a created entry', async () => {
@@ -632,7 +688,7 @@ describe('writes that attach a pending capture', () => {
     const adapter = makeAdapter({api});
     const photo = await adapter.handle('capturePhoto', [{}]) as PendingCapture;
     await adapter.handle('createEntry', [{lexemeForm: {seh: 'x'}, senses: [{pictures: [{mediaUri: photo.id, caption: {}}]}]}]);
-    expect(api.createEntry.mock.calls[0][0].senses[0].pictures[0].mediaUri).toBe('saved/photo.jpg');
+    expect(api.createEntry.mock.calls[0][0].senses[0].pictures[0].mediaUri).toBe(`saved/${PHOTO.name}`);
   });
 
   it('saves nothing when the write is declined', async () => {
@@ -657,7 +713,7 @@ describe('writes that attach a pending capture', () => {
       {type: 'createEntry', entry: {lexemeForm: {seh: 'b', [AUDIO_WS]: audio.id}}},
     ]]);
     expect(api.saveFile).toHaveBeenCalledTimes(1);
-    expect(api.createEntry.mock.calls.map(([entry]) => entry.lexemeForm[AUDIO_WS])).toEqual(['saved/recording-1.flac', 'saved/recording-1.flac']);
+    expect(api.createEntry.mock.calls.map(([entry]) => entry.lexemeForm[AUDIO_WS])).toEqual([`saved/${DIALOG_TAKE.name}`, `saved/${DIALOG_TAKE.name}`]);
   });
 
   it('rejects an unknown capture id before asking the user', async () => {

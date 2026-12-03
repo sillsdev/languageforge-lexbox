@@ -66,6 +66,10 @@ interface RecordingSession {
   started: Promise<void>;
   timer?: ReturnType<typeof setTimeout>;
   result?: Promise<PendingCapture>;
+  /** Settles once the app has been told to stop, so the next take can't start before it. */
+  released?: Promise<void>;
+  /** A stopRecording call will hand the result to the plugin. */
+  collected?: boolean;
 }
 
 /**
@@ -339,8 +343,16 @@ export class PluginApiAdapter implements PluginApiMethods {
     if ((this.#recording && !this.#recording.result) || this.#captureDialogOpen) {
       throw new PluginApiException('invalid-state', 'A recording is already running');
     }
+    this.#requireVisible();
+    const previous = this.#recording;
     this.#dropUncollectedRecording();
-    const session: RecordingSession = {started: this.callbacks.startRecording(maxSeconds)};
+    const session: RecordingSession = {
+      started: (previous?.released ?? Promise.resolve()).then(() => {
+        if (this.#disposed) throw new PluginApiException('invalid-state', 'The plugin was closed');
+        this.#requireVisible();
+        return this.callbacks.startRecording(maxSeconds);
+      }),
+    };
     this.#recording = session;
     try {
       await session.started;
@@ -349,13 +361,14 @@ export class PluginApiAdapter implements PluginApiMethods {
       throw asMicrophoneError(error);
     }
     if (this.#recording !== session || session.result) return;
-    session.timer = setTimeout(() => this.#endRecordingQuietly(session, 'limit'), maxSeconds * 1000);
+    session.timer = setTimeout(() => this.#endRecordingForApp(session, 'limit'), maxSeconds * 1000);
   }
 
   /** Resolves to the recording, including one the app already ended (see {@link stopActiveRecording}). */
   async stopRecording(): Promise<PendingCapture> {
     const session = this.#recording;
     if (!session) throw new PluginApiException('invalid-state', 'No recording to stop');
+    session.collected = true;
     try {
       return await this.#endRecording(session);
     } finally {
@@ -366,7 +379,7 @@ export class PluginApiAdapter implements PluginApiMethods {
   /** The user pressed Stop on the app's badge, or the view was hidden. */
   stopActiveRecording(reason: Exclude<RecordingStopReason, 'limit'>): void {
     const session = this.#recording;
-    if (session && !session.result) this.#endRecordingQuietly(session, reason);
+    if (session && !session.result) this.#endRecordingForApp(session, reason);
   }
 
   /** The plugin view closed: a running recording and every capture are thrown away unsaved. */
@@ -471,25 +484,41 @@ export class PluginApiAdapter implements PluginApiMethods {
   }
 
   #endRecording(session: RecordingSession, reason?: RecordingStopReason): Promise<PendingCapture> {
-    session.result ??= (async () => {
+    if (session.result) return session.result;
+    let release!: () => void;
+    session.released = new Promise(resolve => release = resolve);
+    session.result = (async () => {
       clearTimeout(session.timer);
-      await session.started;
-      if (reason) this.callbacks.recordingStopped(reason);
-      return this.#addPendingCapture(await this.callbacks.stopRecording(), 'audio');
+      let stopped: Promise<File>;
+      try {
+        await session.started;
+        if (reason) this.callbacks.recordingStopped(reason);
+        stopped = this.callbacks.stopRecording();
+      } finally {
+        release();
+      }
+      return this.#addPendingCapture(await stopped, 'audio');
     })();
     return session.result;
   }
 
-  /** A failure reaches the plugin when it calls stopRecording, not the app's error handler. */
-  #endRecordingQuietly(session: RecordingSession, reason: RecordingStopReason): void {
-    this.#endRecording(session, reason).catch(() => undefined);
+  /** A failure also reaches the app's error handler unless the plugin is already waiting for it. */
+  #endRecordingForApp(session: RecordingSession, reason: RecordingStopReason): void {
+    void this.#endRecording(session, reason).catch((error: unknown) => {
+      if (!session.collected && !this.#disposed) throw error;
+    });
+  }
+
+  /** Hiding the view stops a recording (see stopActiveRecording), so a hidden plugin can't start another. */
+  #requireVisible(): void {
+    if (document.hidden) throw new PluginApiException('invalid-state', 'Recording needs the plugin to be visible');
   }
 
   #dropUncollectedRecording(): void {
-    const uncollected = this.#recording?.result;
-    if (!uncollected) return;
+    const session = this.#recording;
+    if (!session?.result) return;
     this.#recording = undefined;
-    uncollected.then(capture => this.#pendingCaptures.delete(capture.id), () => undefined);
+    if (!session.collected) session.result.then(capture => this.#pendingCaptures.delete(capture.id), () => undefined);
   }
 
   #addPendingCapture(file: File, kind: CaptureKind): PendingCapture {

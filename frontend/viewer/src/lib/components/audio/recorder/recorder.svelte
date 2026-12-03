@@ -161,7 +161,10 @@
     wavesurfer.on('destroy', () => current.stopMic());
     // A recording cut off by reset() still ends afterwards; nobody is waiting for it.
     recorder.on('record-end', (blob) => {
-      if (recorder === current) onRecordingEnd(blob);
+      if (recorder !== current) return;
+      // Also reached when the recording ends without onStopRecording, e.g. the mic is unplugged.
+      recording = false;
+      onRecordingEnd(blob);
     });
     recorder.on('record-progress', (time) => (duration = time));
   }

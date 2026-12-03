@@ -4,13 +4,16 @@
   import * as Dialog from '$lib/components/ui/dialog';
   import {usePlatformFeaturesService} from '$lib/services/platform-features-service';
   import {ACCEPTED_PICTURE_TYPES, uniqueUploadFilename} from '$lib/entry-editor/field-editors/picture-formats';
-  import {convertPicture} from '$lib/entry-editor/field-editors/picture-actions';
+  import {convertPicture, MAX_PICTURE_BYTES, tooBigPictureMessage} from '$lib/entry-editor/field-editors/picture-actions';
+  import {useBackHandler} from '$lib/utils/back-handler.svelte';
+  import {watch} from 'runed';
   import CaptureRequestHeading from './CaptureRequestHeading.svelte';
 
   interface Props {
     open: boolean;
     pluginName: string;
     label?: string;
+    /** Expected to close the dialog. */
     onPicked: (picture: File) => void;
   }
 
@@ -19,13 +22,24 @@
   const platformFeatures = usePlatformFeaturesService();
   let fileInput = $state<HTMLInputElement>();
   let busy = $state(false);
+  let error = $state<string>();
+
+  useBackHandler({addToStack: () => open, onBack: () => (open = false), key: 'plugin-photo-dialog'});
+  watch(() => open, () => {
+    error = undefined;
+  });
 
   async function use(picture: File) {
     busy = true;
+    error = undefined;
     try {
       const converted = await convertPicture(picture);
+      // Caught here, while the user can still pick another, rather than after they approve the write.
+      if (converted.size > MAX_PICTURE_BYTES) {
+        error = tooBigPictureMessage(converted);
+        return;
+      }
       onPicked(new File([converted], uniqueUploadFilename(converted.name), {type: converted.type}));
-      open = false;
     } finally {
       busy = false;
     }
@@ -61,6 +75,9 @@
         </Button>
       {/if}
     </div>
+    {#if error}
+      <p class="text-sm text-destructive" role="alert">{error}</p>
+    {/if}
     <Dialog.DialogFooter>
       <Button variant="secondary" onclick={() => (open = false)}>{$t`Cancel`}</Button>
     </Dialog.DialogFooter>

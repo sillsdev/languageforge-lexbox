@@ -2,7 +2,7 @@ import type {IMiniLcmJsInvokable} from '$lib/dotnet-types/generated-types/FwLite
 import {saveFile} from '$lib/utils/save-file';
 import {AppNotification} from '$lib/notifications/notifications';
 import {gt} from 'svelte-i18n-lingui';
-import {isSupportedImageType} from './picture-formats';
+import {isLosslessImage, isSupportedImageType} from './picture-formats';
 
 export type DownloadPictureResult = {success: true} | {success: false; errorMessage?: string};
 
@@ -36,4 +36,13 @@ export async function convertPicture(file: File): Promise<File> {
     AppNotification.display(gt`Unable to convert captured image from ${file.type || file.name || 'unknown'} to a jpeg`, {type: 'error'});
     throw err;
   }
+}
+
+/** Matches the backend's MediaFile.MaxFileSize. */
+export const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
+
+export function tooBigPictureMessage(file: File): string {
+  return isLosslessImage(file)
+    ? gt`This picture is too large to upload. Try reducing the resolution and uploading again.`
+    : gt`This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again.`;
 }
