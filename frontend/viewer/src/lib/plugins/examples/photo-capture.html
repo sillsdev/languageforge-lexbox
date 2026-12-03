@@ -683,16 +683,23 @@
     renderStage();
     $('save-error').style.display = 'none';
 
-    var before = entry;
-    var after = deepCopy(entry);
-    if (!after.senses) after.senses = [];
-    if (!after.senses[senseIndex]) after.senses[senseIndex] = {gloss: {}, pictures: []};
-    var sense = after.senses[senseIndex];
-    if (!sense.pictures) sense.pictures = [];
+    var senseId = entry.senses && entry.senses[senseIndex] ? entry.senses[senseIndex].id : null;
     var pictureId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('pic-' + Date.now() + '-' + Math.random().toString(16).slice(2));
-    // The capture's id stands in for the file; the app saves it only if the user approves this change.
-    sense.pictures.push({id: pictureId, mediaUri: capture.id, caption: buildCaption(captionText)});
-    fw.updateEntry(before, after).then(function (updated) {
+    // Edit the entry as it is now, not as it was when it was shown, so a change made meanwhile isn't
+    // overwritten or reported as a conflict.
+    fw.getEntry(entry.id).then(function (before) {
+      if (!before) throw new Error('This entry was deleted.');
+      var after = deepCopy(before);
+      if (!after.senses) after.senses = [];
+      var index = senseId ? after.senses.findIndex(function (s) { return s.id === senseId; }) : senseIndex;
+      if (index < 0) throw new Error('That sense was deleted.');
+      if (!after.senses[index]) after.senses[index] = {gloss: {}, pictures: []};
+      var sense = after.senses[index];
+      if (!sense.pictures) sense.pictures = [];
+      // The capture's id stands in for the file; the app saves it only if the user approves this change.
+      sense.pictures.push({id: pictureId, mediaUri: capture.id, caption: buildCaption(captionText)});
+      return fw.updateEntry(before, after);
+    }).then(function (updated) {
       onSaved(updated, pictureId, (captionText || '').trim(), capture.data);
     }).catch(function (err) {
       var outcome = writeOutcome(err);

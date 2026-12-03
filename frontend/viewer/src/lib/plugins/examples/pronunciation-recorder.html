@@ -447,8 +447,9 @@
     stop: function () {
       return fw.stopRecording().then(takeOf);
     },
+    // Resolves once the app has let go of the take, so the next one can start cleanly.
     cancel: function () {
-      fw.stopRecording().catch(function () {});
+      return fw.stopRecording().then(function () {}, function () {});
     },
     // Dialog flavor: one call per take; resolves to null when the user closes the dialog.
     recordInDialog: function (label) {
@@ -477,6 +478,7 @@
     rec: 'idle',      // 'idle' | 'starting' | 'recording' | 'stopping' | 'dialog'
     pressAt: 0,
     holdMode: false,
+    stopWhenStarted: false, // the take was ended (released, or stopped by the app) before it finished starting
   };
 
   function wsFor(kind) { return kind === 'gloss' ? state.analysisAudio : state.vernAudio; }
@@ -713,6 +715,7 @@
     }
     state.pressAt = Date.now();
     state.holdMode = false;
+    state.stopWhenStarted = false;
     state.rec = 'starting';
     renderMic();
     recorder.start().then(function () {
@@ -722,8 +725,9 @@
       startTimer();
       renderMic();
       announce('Recording');
-      if (state.releasedEarly === 'hold') { state.releasedEarly = null; stopTake(); }
+      if (state.stopWhenStarted) stopTake();
     }, function (err) {
+      if (state.rec !== 'starting') return;
       state.rec = 'idle';
       setError(recordError(err));
       renderMic();
@@ -733,7 +737,7 @@
   function releaseMic() {
     var held = Date.now() - state.pressAt >= HOLD_MS;
     if (state.rec === 'recording' && held && !state.holdMode) stopTake();
-    else if (state.rec === 'starting' && held) state.releasedEarly = 'hold';
+    else if (state.rec === 'starting' && held) state.stopWhenStarted = true;
   }
 
   function stopTake() {
@@ -755,11 +759,14 @@
 
   function cancelTake() {
     if (state.rec !== 'recording' && state.rec !== 'starting') return;
-    recorder.cancel();
-    state.rec = 'idle';
+    state.rec = 'stopping';
     stopTimer();
     announce('Recording cancelled');
     renderMic();
+    recorder.cancel().then(function () {
+      state.rec = 'idle';
+      renderMic();
+    });
   }
 
   function recordError(err) {
@@ -1159,7 +1166,10 @@
     });
     window.addEventListener('pagehide', function () { cancelTake(); stopPlayback(); });
     // The app ends a take at its time limit, from its Stop button, or when the plugin is hidden.
-    fw.onRecordingStopped(function () { stopTake(); });
+    fw.onRecordingStopped(function () {
+      if (state.rec === 'starting') state.stopWhenStarted = true;
+      else stopTake();
+    });
   }
 
   // A press shorter than HOLD_MS leaves recording running until the next press (tap mode).
