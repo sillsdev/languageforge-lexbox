@@ -11,6 +11,7 @@
   import {createPluginDocUrl} from '../plugin-srcdoc';
   import PluginSandbox from '../PluginSandbox.svelte';
   import PluginConsentCard from '../PluginConsentCard.svelte';
+  import PluginRecordingBadge, {type ActiveRecording} from '../PluginRecordingBadge.svelte';
   import {useStudio} from './plugin-studio.svelte';
 
   interface Props {
@@ -24,6 +25,7 @@
 
   let reloadToken = $state(0);
   let phoneWidth = $state(false);
+  let recording = $state<ActiveRecording>();
 
   let docUrl = $state<string>();
   $effect(() => {
@@ -70,6 +72,9 @@
   {/if}
   <span>{$t`Your real dictionary. Changes it tries are shown, not saved.`}</span>
   <div class="grow"></div>
+  {#if recording}
+    <PluginRecordingBadge {recording} />
+  {/if}
   {#if needsEntry}
     <EntryOrSensePicker title={$t`Preview with entry`} mode="only-entries" pick={(selection) => previewEntry = selection.entry}>
       {#snippet trigger({props})}
@@ -114,6 +119,7 @@
           writeMode="preview"
           entryId={needsEntry ? previewEntry?.id : undefined}
           {reloadToken}
+          bind:recording
         />
       {/key}
     {:else if needsEntry}

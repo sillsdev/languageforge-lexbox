@@ -210,9 +210,12 @@ export class PluginStudio {
 
   #downloadRemovalPrompt(permission: PluginPermission, html = this.draft.html): Promise<void> {
     // Addressed to the AI, so English like the rest of the prompt.
-    const consequence = permission === 'internet'
-      ? 'The plugin must work fully offline.'
-      : 'The plugin must only read the dictionary, never change it.';
+    const consequences: Record<PluginPermission, string> = {
+      internet: 'The plugin must work fully offline.',
+      edit: 'The plugin must only read the dictionary, never change it.',
+      microphone: 'The plugin must not call startRecording/stopRecording; use fwlite.recordAudio() instead.',
+    };
+    const consequence = consequences[permission];
     return this.downloadChangePrompt(`Remove the \`${permission}\` permission from the \`fwlite-plugin-permissions\` meta tag and everything that needs it. ${consequence} Keep everything else as it is.`, html);
   }
 

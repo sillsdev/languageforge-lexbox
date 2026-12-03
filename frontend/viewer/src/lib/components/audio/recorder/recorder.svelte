@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import {Context} from 'runed';
 
-  type RecorderRootStateProps = {
+  export type RecorderRootStateProps = {
     onStartRecording: () => Promise<void>;
     onStopRecording: () => void;
     recording: boolean;
@@ -30,6 +30,8 @@
   type Props = {
     container: string | HTMLElement | undefined;
     children?: Snippet;
+    /** For a parent that drives the recorder itself instead of through a Trigger. */
+    controls?: RecorderRootStateProps;
     recording?: boolean;
     duration?: number;
     onRecordingStart?: () => void;
@@ -45,9 +47,10 @@
     onRecordingStop,
     onRecordingComplete,
     children,
+    controls = $bindable(),
   }: Props = $props();
 
-  useRecorderRoot({
+  controls = useRecorderRoot({
     onStartRecording: async () => {
       if (!recorder) throw new Error('Plugin not initialized');
       if (recorder.isRecording()) throw new Error('Plugin already recording');
@@ -100,6 +103,7 @@
 
   function reset() {
     duration = 0;
+    recorder?.stopMic();
     recorder?.destroy();
     recorder = undefined;
     wavesurfer?.destroy();
@@ -151,7 +155,17 @@
       }),
     );
 
-    recorder.on('record-end', (blob) => onRecordingEnd(blob));
+    const current = recorder;
+    // RecordPlugin.destroy() closes an open mic's AudioContext twice, and the second close rejects.
+    // stopMic() first closes it once; useWaveSurfer destroys wavesurfer (and so this plugin) on unmount.
+    wavesurfer.on('destroy', () => current.stopMic());
+    // A recording cut off by reset() still ends afterwards; nobody is waiting for it.
+    recorder.on('record-end', (blob) => {
+      if (recorder !== current) return;
+      // Also reached when the recording ends without onStopRecording, e.g. the mic is unplugged.
+      recording = false;
+      onRecordingEnd(blob);
+    });
     recorder.on('record-progress', (time) => (duration = time));
   }
 </script>

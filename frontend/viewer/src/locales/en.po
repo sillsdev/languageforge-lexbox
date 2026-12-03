@@ -80,6 +80,14 @@ msgstr "(edited)"
 msgid "(empty)"
 msgstr "(empty)"
 
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "(new picture)"
+msgstr "(new picture)"
+
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "(new recording)"
+msgstr "(new recording)"
+
 #. Activity-log line: placeholder shown in place of a newly created entry's name when it has no headword text yet.
 #: src/lib/activity/ChangeSummary.svelte
 #: src/lib/plugins/studio/StudioPreview.svelte
@@ -480,6 +488,10 @@ msgstr "Add new word"
 msgid "Add part of"
 msgstr "Add part of"
 
+#: src/lib/plugins/PluginPhotoDialog.svelte
+msgid "Add picture"
+msgstr "Add picture"
+
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 msgid "Add Picture"
 msgstr "Add Picture"
@@ -867,6 +879,7 @@ msgid "Browse view failed"
 msgstr "Browse view failed"
 
 #: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/plugins/PluginPhotoDialog.svelte
 #: src/lib/plugins/PluginsView.svelte
 msgid "Camera"
 msgstr "Camera"
@@ -886,6 +899,10 @@ msgstr "Can change the dictionary, and asks before each change"
 #: src/lib/plugins/PluginConsentCard.svelte
 msgid "Can change your dictionary — it will ask you first"
 msgstr "Can change your dictionary — it will ask you first"
+
+#: src/lib/plugins/PluginConsentCard.svelte
+msgid "Can record from your microphone while it's open, with a Recording badge showing"
+msgstr "Can record from your microphone while it's open, with a Recording badge showing"
 
 #: src/lib/plugins/studio/panels/NewPluginAiPanel.svelte
 msgid "Can use the internet"
@@ -912,6 +929,7 @@ msgstr "Can't reach the other device. Check that you're on its Wi-Fi network. Re
 #: src/lib/entry-editor/comments/CommentReplyInput.svelte
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 #: src/lib/entry-editor/object-editors/AddObjectDialog.svelte
+#: src/lib/plugins/PluginPhotoDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/views/custom/CustomViewForm.svelte
@@ -1000,6 +1018,10 @@ msgstr "Checking for updates..."
 #: src/project/sync/FolderPicker.svelte
 msgid "Choose a folder"
 msgstr "Choose a folder"
+
+#: src/lib/plugins/PluginPhotoDialog.svelte
+msgid "Choose file"
+msgstr "Choose file"
 
 #. Button label
 #: src/lib/components/ThemePicker.svelte
@@ -2809,6 +2831,7 @@ msgid "Media Manager"
 msgstr "Media Manager"
 
 #: src/lib/plugins/PluginsView.svelte
+#: src/lib/plugins/PluginsView.svelte
 msgid "Microphone"
 msgstr "Microphone"
 
@@ -3114,6 +3137,10 @@ msgid "No longer needs {0}"
 msgstr "No longer needs {0}"
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "No longer records from the microphone"
+msgstr "No longer records from the microphone"
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "No longer runs from an entry's menu"
 msgstr "No longer runs from an entry's menu"
 
@@ -3255,6 +3282,10 @@ msgstr "Now can change the dictionary"
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now needs {0}, which not every project has"
 msgstr "Now needs {0}, which not every project has"
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "Now records from the microphone"
+msgstr "Now records from the microphone"
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now runs from an entry's menu"
@@ -3844,9 +3875,21 @@ msgstr "Record Display as"
 msgid "Record Word or Display as"
 msgstr "Record Word or Display as"
 
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Recording"
+msgstr "Recording"
+
 #: src/lib/components/audio/audio-provider.svelte
 msgid "Recording isn't available on this device."
 msgstr "Recording isn't available on this device."
+
+#: src/lib/plugins/PluginSandbox.svelte
+msgid "Recording started"
+msgstr "Recording started"
+
+#: src/lib/plugins/PluginSandbox.svelte
+msgid "Recording stopped at its time limit"
+msgstr "Recording stopped at its time limit"
 
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
 msgid "Records from the microphone"
@@ -4003,6 +4046,10 @@ msgstr "Reply…"
 #: src/lib/about/FeedbackDialog.svelte
 msgid "Report a technical problem"
 msgstr "Report a technical problem"
+
+#: src/lib/plugins/CaptureRequestHeading.svelte
+msgid "Requested by {0}"
+msgstr "Requested by {0}"
 
 #: src/lib/plugins/PluginsView.svelte
 msgid "Require approval for edits"
@@ -4497,6 +4544,10 @@ msgstr "Start a conversation"
 msgid "Start a conversation…"
 msgstr "Start a conversation…"
 
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
+msgid "Start recording"
+msgstr "Start recording"
+
 #. Screen-reader-only hint on Tasks list rows that open a task straight away (instead of showing a language list).
 #: src/project/tasks/TaskList.svelte
 msgid "Starts the task"
@@ -4518,6 +4569,15 @@ msgstr "Still opening the project..."
 #: src/lib/components/ThemePicker.svelte
 msgid "stone"
 msgstr "stone"
+
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Stop"
+msgstr "Stop"
+
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Stop recording"
+msgstr "Stop recording"
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "Stop sharing"
@@ -4713,6 +4773,10 @@ msgid "The new version asks to change the dictionary"
 msgstr "The new version asks to change the dictionary"
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "The new version asks to record from the microphone"
+msgstr "The new version asks to record from the microphone"
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "The new version asks to use the internet"
 msgstr "The new version asks to use the internet"
 
@@ -4874,11 +4938,11 @@ msgstr "This is a preview, so nothing is saved. Once added, \"{0}\" would ask to
 msgid "This lets others see which changes you made."
 msgstr "This lets others see which changes you made."
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try reducing the resolution and uploading again."
 msgstr "This picture is too large to upload. Try reducing the resolution and uploading again."
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again."
 msgstr "This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again."
 
@@ -5082,7 +5146,7 @@ msgstr "Type an Example sentence"
 msgid "Type:"
 msgstr "Type:"
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "Unable to convert captured image from {0} to a jpeg"
 msgstr "Unable to convert captured image from {0} to a jpeg"
 
@@ -5281,6 +5345,10 @@ msgstr "USB Drive / Folder"
 #: src/lib/plugins/PluginsView.svelte
 msgid "Use the internet"
 msgstr "Use the internet"
+
+#: src/lib/components/audio/AudioDialog.svelte
+msgid "Use this audio"
+msgstr "Use this audio"
 
 #: src/project/sync/FolderPicker.svelte
 msgid "Use this folder"

@@ -27,10 +27,9 @@
         : $t`Reads the dictionary, never changes it`,
       manifest.permissions.includes('internet') ? $t`Uses the internet` : $t`No internet`,
     ];
+    if (manifest.permissions.includes('microphone')) lines.push(capabilityLabels.microphone);
     if (manifest.contexts.includes('entry')) lines.push(capabilityLabels['entry-menu']);
-    for (const capability of example.capabilities ?? []) {
-      if (capability === 'microphone' || capability === 'camera') lines.push(capabilityLabels[capability]);
-    }
+    if (example.capabilities?.includes('camera')) lines.push(capabilityLabels.camera);
     return lines;
   });
 </script>

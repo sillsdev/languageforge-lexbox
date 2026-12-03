@@ -1,6 +1,7 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {PluginApiAdapter, type PluginHostCallbacks} from './plugin-api-adapter';
-import {PluginApiException, type PluginWriteOperation} from './plugin-api-types';
+import {PluginApiException, type PendingCapture, type PluginPermission, type PluginWriteOperation} from './plugin-api-types';
+import {UploadFileResult} from '$lib/dotnet-types/generated-types/MiniLcm/Media/UploadFileResult';
 import {createMemoryStorageBackend, PluginStorage} from './plugin-local-data';
 import type {IEntry, IMiniLcmJsInvokable} from '$lib/dotnet-types';
 
@@ -39,27 +40,51 @@ function makeApi(overrides: Partial<Record<string, unknown>> = {}) {
     getEntry: vi.fn(() => Promise.resolve<IEntry | null>(makeEntry())),
     createEntry: vi.fn((entry: IEntry) => Promise.resolve(entry)),
     updateEntry: vi.fn((_before: IEntry, after: IEntry) => Promise.resolve(after)),
+    saveFile: vi.fn((_file: Blob, metadata: {filename: string}) =>
+      Promise.resolve({result: UploadFileResult.SavedLocally, mediaUri: `saved/${metadata.filename}`})),
     ...overrides,
   };
 }
 type MockApi = ReturnType<typeof makeApi>;
 
+const DIALOG_TAKE = new File(['take'], 'recording-1.flac', {type: 'audio/flac'});
+const PHOTO = new File(['jpeg'], 'photo.jpg', {type: 'image/jpeg'});
+const HEADLESS_TAKE = new File(['take'], 'recording-2.flac', {type: 'audio/flac'});
+
+function makeCaptureCallbacks() {
+  return {
+    recordAudio: vi.fn((_label: string | undefined) => Promise.resolve<File | null>(DIALOG_TAKE)),
+    capturePhoto: vi.fn((_label: string | undefined) => Promise.resolve<File | null>(PHOTO)),
+    startRecording: vi.fn((_maxSeconds: number) => Promise.resolve()),
+    stopRecording: vi.fn(() => Promise.resolve(HEADLESS_TAKE)),
+    discardRecording: vi.fn(),
+    recordingStopped: vi.fn(),
+  };
+}
+type CaptureCallbacks = ReturnType<typeof makeCaptureCallbacks>;
+
 function makeAdapter(options: {
   api?: MockApi;
-  permissions?: ('edit' | 'internet')[];
-  capabilities?: {comments: boolean; history: boolean};
+  permissions?: PluginPermission[];
+  capabilities?: {comments: boolean; history: boolean; microphone?: boolean};
   confirmWrite?: (operation: PluginWriteOperation) => Promise<boolean>;
   writeMode?: 'live' | 'preview';
   storage?: PluginStorage;
+  capture?: CaptureCallbacks;
 } = {}) {
   const confirmWrite = options.confirmWrite ?? (() => Promise.resolve(true));
-  const callbacks: PluginHostCallbacks = {confirmWrite, openEntry: vi.fn(), notify: vi.fn()};
+  const callbacks: PluginHostCallbacks = {
+    confirmWrite,
+    openEntry: vi.fn(),
+    notify: vi.fn(),
+    ...(options.capture ?? makeCaptureCallbacks()),
+  };
   return new PluginApiAdapter(
     (options.api ?? makeApi()) as unknown as IMiniLcmJsInvokable,
     options.storage ?? new PluginStorage('test-project', 'test-plugin'),
     {
       permissions: options.permissions ?? ['edit'],
-      capabilities: options.capabilities ?? {comments: true, history: true},
+      capabilities: {microphone: true, ...(options.capabilities ?? {comments: true, history: true})},
       writeMode: options.writeMode,
     },
     callbacks,
@@ -417,5 +442,294 @@ describe('PluginApiException plumbing', () => {
     const error = new PluginApiException('conflict', 'boom');
     expect(error).toBeInstanceOf(Error);
     expect(error.code).toBe('conflict');
+  });
+});
+
+const AUDIO_WS = 'seh-Zxxx-x-audio';
+
+describe('capture args', () => {
+  it('rejects a non-string label and a bad maxSeconds', async () => {
+    const adapter = makeAdapter({permissions: ['microphone']});
+    await expect(async () => await adapter.handle('recordAudio', [{label: 42}])).rejects.toMatchObject({code: 'invalid-args'});
+    await expect(async () => await adapter.handle('capturePhoto', ['label'])).rejects.toMatchObject({code: 'invalid-args'});
+    await expect(async () => await adapter.handle('startRecording', [{maxSeconds: 0}])).rejects.toMatchObject({code: 'invalid-args'});
+    await expect(async () => await adapter.handle('startRecording', [{maxSeconds: '5'}])).rejects.toMatchObject({code: 'invalid-args'});
+  });
+
+  it('passes the label to the dialog, trimmed and capped', async () => {
+    const capture = makeCaptureCallbacks();
+    const adapter = makeAdapter({capture});
+    await adapter.handle('recordAudio', [{label: `  ${'a'.repeat(300)}  `}]);
+    await adapter.handle('capturePhoto', [{}]);
+    expect(capture.recordAudio).toHaveBeenCalledWith('a'.repeat(200));
+    expect(capture.capturePhoto).toHaveBeenCalledWith(undefined);
+  });
+
+  it('caps maxSeconds at 60 and defaults to it', async () => {
+    const capture = makeCaptureCallbacks();
+    const adapter = makeAdapter({permissions: ['microphone'], capture});
+    await adapter.handle('startRecording', [{maxSeconds: 600}]);
+    await adapter.handle('stopRecording', []);
+    await adapter.handle('startRecording', [{}]);
+    await adapter.handle('stopRecording', []);
+    await adapter.handle('startRecording', [{maxSeconds: 5}]);
+    expect(capture.startRecording.mock.calls).toEqual([[60], [60], [5]]);
+  });
+});
+
+describe('recordAudio and capturePhoto', () => {
+  it('resolve to a pending capture with the bytes and save nothing', async () => {
+    const api = makeApi();
+    const adapter = makeAdapter({api, permissions: []});
+    const audio = await adapter.handle('recordAudio', [{}]) as PendingCapture;
+    const photo = await adapter.handle('capturePhoto', [{}]) as PendingCapture;
+
+    expect(audio.id).toMatch(/^pending-capture:audio:/);
+    expect(audio.mimeType).toBe('audio/flac');
+    expect(await audio.data.text()).toBe('take');
+    expect(photo.id).toMatch(/^pending-capture:picture:/);
+    expect(photo.mimeType).toBe('image/jpeg');
+    expect(api.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('resolves to null when the user closes the dialog', async () => {
+    const capture = makeCaptureCallbacks();
+    capture.recordAudio.mockResolvedValue(null);
+    capture.capturePhoto.mockResolvedValue(null);
+    const api = makeApi();
+    const adapter = makeAdapter({api, capture});
+    expect(await adapter.handle('recordAudio', [{}])).toBeNull();
+    expect(await adapter.handle('capturePhoto', [{}])).toBeNull();
+    expect(api.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('allows one capture dialog at a time', async () => {
+    const capture = makeCaptureCallbacks();
+    capture.recordAudio.mockReturnValue(new Promise(() => {}));
+    const adapter = makeAdapter({capture});
+    void adapter.handle('recordAudio', [{}]);
+    await expect(async () => await adapter.handle('capturePhoto', [{}])).rejects.toMatchObject({code: 'invalid-state'});
+  });
+
+  it('getMedia returns a pending capture\'s bytes without fetching', async () => {
+    const getFileStream = vi.fn();
+    const adapter = makeAdapter({api: makeApi({getFileStream})});
+    const audio = await adapter.handle('recordAudio', [{}]) as PendingCapture;
+    const media = await adapter.handle('getMedia', [audio.id]) as {data: ArrayBuffer; mimeType?: string};
+    expect(new TextDecoder().decode(media.data)).toBe('take');
+    expect(media.mimeType).toBe('audio/flac');
+    expect(getFileStream).not.toHaveBeenCalled();
+  });
+});
+
+describe('startRecording and stopRecording', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('needs the microphone permission', async () => {
+    const capture = makeCaptureCallbacks();
+    const adapter = makeAdapter({permissions: ['edit'], capture});
+    await expect(async () => await adapter.handle('startRecording', [{}])).rejects.toMatchObject({code: 'permission-denied'});
+    expect(capture.startRecording).not.toHaveBeenCalled();
+  });
+
+  it('is not supported where the device cannot record', async () => {
+    const adapter = makeAdapter({permissions: ['microphone'], capabilities: {comments: true, history: true, microphone: false}});
+    await expect(async () => await adapter.handle('startRecording', [{}])).rejects.toMatchObject({code: 'not-supported'});
+  });
+
+  it('rejects a second start while recording, and a stop with nothing recording', async () => {
+    const capture = makeCaptureCallbacks();
+    const adapter = makeAdapter({permissions: ['microphone'], capture});
+    await expect(async () => await adapter.handle('stopRecording', [])).rejects.toMatchObject({code: 'invalid-state'});
+    await adapter.handle('startRecording', [{}]);
+    await expect(async () => await adapter.handle('startRecording', [{}])).rejects.toMatchObject({code: 'invalid-state'});
+    await expect(async () => await adapter.handle('recordAudio', [{}])).rejects.toMatchObject({code: 'invalid-state'});
+    expect(capture.startRecording).toHaveBeenCalledTimes(1);
+  });
+
+  it('stop resolves to a pending capture and saves nothing', async () => {
+    const api = makeApi();
+    const adapter = makeAdapter({api, permissions: ['microphone']});
+    await adapter.handle('startRecording', [{}]);
+    const take = await adapter.handle('stopRecording', []) as PendingCapture;
+    expect(take.id).toMatch(/^pending-capture:audio:/);
+    expect(api.saveFile).not.toHaveBeenCalled();
+    await expect(async () => await adapter.handle('stopRecording', [])).rejects.toMatchObject({code: 'invalid-state'});
+  });
+
+  it('a denied microphone rejects with permission-denied and allows another try', async () => {
+    const capture = makeCaptureCallbacks();
+    capture.startRecording.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+    const adapter = makeAdapter({permissions: ['microphone'], capture});
+    await expect(async () => await adapter.handle('startRecording', [{}])).rejects.toMatchObject({code: 'permission-denied'});
+    await expect(adapter.handle('startRecording', [{}])).resolves.toBeUndefined();
+  });
+
+  it('ends at the time limit, tells the plugin, and stopRecording still returns the take', async () => {
+    vi.useFakeTimers();
+    const capture = makeCaptureCallbacks();
+    const adapter = makeAdapter({permissions: ['microphone'], capture});
+    await adapter.handle('startRecording', [{maxSeconds: 5}]);
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(capture.stopRecording).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(capture.recordingStopped).toHaveBeenCalledWith('limit');
+    expect(capture.stopRecording).toHaveBeenCalledTimes(1);
+
+    const take = await adapter.handle('stopRecording', []) as PendingCapture;
+    expect(take.id).toMatch(/^pending-capture:audio:/);
+    expect(capture.stopRecording).toHaveBeenCalledTimes(1);
+  });
+
+  it('the app can end a recording from the badge; the plugin may then start a new one', async () => {
+    const capture = makeCaptureCallbacks();
+    const adapter = makeAdapter({permissions: ['microphone'], capture});
+    await adapter.handle('startRecording', [{}]);
+    adapter.stopActiveRecording('user');
+    await vi.waitFor(() => expect(capture.recordingStopped).toHaveBeenCalledWith('user'));
+    await expect(adapter.handle('startRecording', [{}])).resolves.toBeUndefined();
+    expect(capture.startRecording).toHaveBeenCalledTimes(2);
+  });
+
+  it('a hidden view stops the recording and can\'t start another until it is visible again', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get');
+    try {
+      const capture = makeCaptureCallbacks();
+      const adapter = makeAdapter({permissions: ['microphone'], capture});
+      await adapter.handle('startRecording', [{}]);
+      hidden.mockReturnValue(true);
+      adapter.stopActiveRecording('hidden');
+      await vi.waitFor(() => expect(capture.recordingStopped).toHaveBeenCalledWith('hidden'));
+      await expect(async () => await adapter.handle('startRecording', [{}])).rejects.toMatchObject({code: 'invalid-state'});
+      expect(capture.startRecording).toHaveBeenCalledTimes(1);
+
+      hidden.mockReturnValue(false);
+      await expect(adapter.handle('startRecording', [{}])).resolves.toBeUndefined();
+      expect(capture.startRecording).toHaveBeenCalledTimes(2);
+    } finally {
+      hidden.mockRestore();
+    }
+  });
+
+  it('starts the next take only after the app was told to stop the last one, and keeps the last take', async () => {
+    const capture = makeCaptureCallbacks();
+    const calls: string[] = [];
+    let finishFirstStart!: () => void;
+    capture.startRecording
+      .mockImplementationOnce(() => new Promise<void>(resolve => finishFirstStart = () => {
+        calls.push('start');
+        resolve();
+      }))
+      .mockImplementation(() => {
+        calls.push('start');
+        return Promise.resolve();
+      });
+    capture.stopRecording.mockImplementation(() => {
+      calls.push('stop');
+      return Promise.resolve(HEADLESS_TAKE);
+    });
+    const adapter = makeAdapter({permissions: ['microphone', 'edit'], capture});
+
+    const firstStart = adapter.handle('startRecording', [{}]);
+    await vi.waitFor(() => expect(capture.startRecording).toHaveBeenCalledTimes(1));
+    const firstTake = adapter.handle('stopRecording', []) as Promise<PendingCapture>;
+    const secondStart = adapter.handle('startRecording', [{}]);
+    finishFirstStart();
+    await firstStart;
+    await secondStart;
+
+    expect(calls).toEqual(['start', 'stop', 'start']);
+    const take = await firstTake;
+    await expect(adapter.handle('getMedia', [take.id])).resolves.toMatchObject({mimeType: 'audio/flac'});
+  });
+
+  it('closing the view discards a running recording, stops the timer and forgets captures', async () => {
+    vi.useFakeTimers();
+    const capture = makeCaptureCallbacks();
+    const api = makeApi();
+    const adapter = makeAdapter({api, permissions: ['microphone', 'edit'], capture});
+    const audio = await adapter.handle('recordAudio', [{}]) as PendingCapture;
+    await adapter.handle('startRecording', [{}]);
+    adapter.dispose();
+    expect(capture.discardRecording).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(capture.stopRecording).not.toHaveBeenCalled();
+    await expect(async () => await adapter.handle('createEntry', [{lexemeForm: {[AUDIO_WS]: audio.id}}]))
+      .rejects.toThrow(/expired/);
+    expect(api.saveFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('writes that attach a pending capture', () => {
+  async function adapterWithCapture(options: Parameters<typeof makeAdapter>[0] = {}) {
+    const api = options.api ?? makeApi();
+    const adapter = makeAdapter({...options, api});
+    const audio = await adapter.handle('recordAudio', [{}]) as PendingCapture;
+    return {api, adapter, audio};
+  }
+
+  it('saves the capture once the write is approved and stores its media reference', async () => {
+    let confirmed: PluginWriteOperation | undefined;
+    const {api, adapter, audio} = await adapterWithCapture({confirmWrite: op => {
+      confirmed = op;
+      expect(api.saveFile).not.toHaveBeenCalled();
+      return Promise.resolve(true);
+    }});
+    await adapter.handle('updateEntry', [makeEntry(), makeEntry({lexemeForm: {seh: 'nyumba', [AUDIO_WS]: audio.id}})]);
+
+    expect(confirmed?.summary.join('\n')).toContain(`Word (${AUDIO_WS}): (empty) → (new recording)`);
+    expect(api.saveFile).toHaveBeenCalledTimes(1);
+    expect(api.saveFile).toHaveBeenCalledWith(audio.data, {filename: DIALOG_TAKE.name, mimeType: DIALOG_TAKE.type, extraFields: {}});
+    expect(api.updateEntry.mock.calls[0][1].lexemeForm[AUDIO_WS]).toBe(`saved/${DIALOG_TAKE.name}`);
+  });
+
+  it('replaces a capture used as a picture in a created entry', async () => {
+    const api = makeApi();
+    const adapter = makeAdapter({api});
+    const photo = await adapter.handle('capturePhoto', [{}]) as PendingCapture;
+    await adapter.handle('createEntry', [{lexemeForm: {seh: 'x'}, senses: [{pictures: [{mediaUri: photo.id, caption: {}}]}]}]);
+    expect(api.createEntry.mock.calls[0][0].senses[0].pictures[0].mediaUri).toBe(`saved/${PHOTO.name}`);
+  });
+
+  it('saves nothing when the write is declined', async () => {
+    const {api, adapter, audio} = await adapterWithCapture({confirmWrite: () => Promise.resolve(false)});
+    await expect(async () => await adapter.handle('updateEntry', [makeEntry(), makeEntry({lexemeForm: {[AUDIO_WS]: audio.id}})]))
+      .rejects.toMatchObject({code: 'permission-denied'});
+    expect(api.saveFile).not.toHaveBeenCalled();
+    expect(api.updateEntry).not.toHaveBeenCalled();
+  });
+
+  it('saves nothing in preview', async () => {
+    const {api, adapter, audio} = await adapterWithCapture({writeMode: 'preview'});
+    await expect(async () => await adapter.handle('updateEntry', [makeEntry(), makeEntry({lexemeForm: {[AUDIO_WS]: audio.id}})]))
+      .rejects.toMatchObject({code: 'preview'});
+    expect(api.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('saves a capture once when a batch uses it twice', async () => {
+    const {api, adapter, audio} = await adapterWithCapture();
+    await adapter.handle('applyChanges', [[
+      {type: 'createEntry', entry: {lexemeForm: {seh: 'a', [AUDIO_WS]: audio.id}}},
+      {type: 'createEntry', entry: {lexemeForm: {seh: 'b', [AUDIO_WS]: audio.id}}},
+    ]]);
+    expect(api.saveFile).toHaveBeenCalledTimes(1);
+    expect(api.createEntry.mock.calls.map(([entry]) => entry.lexemeForm[AUDIO_WS])).toEqual([`saved/${DIALOG_TAKE.name}`, `saved/${DIALOG_TAKE.name}`]);
+  });
+
+  it('rejects an unknown capture id before asking the user', async () => {
+    const confirmWrite = vi.fn(() => Promise.resolve(true));
+    const api = makeApi();
+    const adapter = makeAdapter({api, confirmWrite});
+    await expect(async () => await adapter.handle('createEntry', [{lexemeForm: {[AUDIO_WS]: 'pending-capture:audio:made-up'}}]))
+      .rejects.toMatchObject({code: 'invalid-args'});
+    expect(confirmWrite).not.toHaveBeenCalled();
+    expect(api.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('reports a file the server refuses, and the write does not run', async () => {
+    const {api, adapter, audio} = await adapterWithCapture({api: makeApi({saveFile: vi.fn(() => Promise.resolve({result: UploadFileResult.TooBig}))})});
+    await expect(async () => await adapter.handle('createEntry', [{lexemeForm: {[AUDIO_WS]: audio.id}}]))
+      .rejects.toMatchObject({code: 'invalid-args', message: 'The file is too big to save'});
+    expect(api.createEntry).not.toHaveBeenCalled();
   });
 });

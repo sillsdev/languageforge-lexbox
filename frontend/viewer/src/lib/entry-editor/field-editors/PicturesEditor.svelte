@@ -5,8 +5,8 @@
   import PictureImage from './PictureImage.svelte';
   import EditPictureDialog from './EditPictureDialog.svelte';
   import PictureViewerDialog from './PictureViewerDialog.svelte';
-  import {ACCEPTED_PICTURE_TYPES, isLosslessImage, isSupportedImageType, uniqueUploadFilename} from './picture-formats';
-  import {downloadPictureFile} from './picture-actions';
+  import {ACCEPTED_PICTURE_TYPES, uniqueUploadFilename} from './picture-formats';
+  import {convertPicture, downloadPictureFile, tooBigPictureMessage} from './picture-actions';
   import {useImageService} from './image-service.svelte';
   import {t} from 'svelte-i18n-lingui';
   import {useMiniLcmApi} from '$lib/services/service-provider';
@@ -105,7 +105,7 @@
         // AlreadyExists is not an error here: multiple Picture objects might share one mediaUri
         break;
       case UploadFileResult.TooBig:
-        AppNotification.display(tooBigMessage(file), {type: 'error', timeout: 'long'});
+        AppNotification.display(tooBigPictureMessage(file), {type: 'error', timeout: 'long'});
         return null;
       case UploadFileResult.NotSupported:
         AppNotification.display($t`Uploading pictures is not supported here`, {type: 'error'});
@@ -193,13 +193,6 @@
     }
   }
 
-  // The server rejects files above its size limit; the advice differs by format.
-  function tooBigMessage(file: File): string {
-    return isLosslessImage(file)
-      ? $t`This picture is too large to upload. Try reducing the resolution and uploading again.`
-      : $t`This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again.`;
-  }
-
   async function takePicture() {
     busyAction = 'add';
     try {
@@ -218,29 +211,6 @@
       openCreate(file);
     } finally {
       busyAction = null;
-    }
-  }
-
-  async function convertPicture(file: File): Promise<File> {
-    if (isSupportedImageType(file)) {
-      return file;
-    }
-    console.debug('Captured image is not a supported type, converting to JPG...', file);
-    try {
-      const bitmap = await createImageBitmap(file);
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Unable to get canvas context');
-      ctx.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      const blob = await canvas.convertToBlob({type: 'image/jpeg', quality: 0.9});
-      const newFile = new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), {type: 'image/jpeg'});
-      console.debug('Converted captured image to JPG:', newFile);
-      return newFile;
-    } catch (err) {
-      console.error('Error converting captured image to JPG:', err);
-      AppNotification.display($t`Unable to convert captured image from ${file.type || file.name || 'unknown'} to a jpeg`, {type: 'error'});
-      throw err;
     }
   }
 </script>

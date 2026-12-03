@@ -25,13 +25,19 @@
   let duration = $state<number | null>(null);
   const mb = $derived(!finalAudio ? '0' : (finalAudio.size / 1024 / 1024).toFixed(2));
   const formattedDuration = $derived(duration ? formatDigitalDuration({seconds: duration}) : 'unknown');
-  let ffmpegApi: FFmpegApi | undefined;
+  // A promise, so a create that resolves after destroy is still released.
+  let ffmpegApi: Promise<FFmpegApi> | undefined;
+  function api(): Promise<FFmpegApi> {
+    return (ffmpegApi ??= FFmpegApi.create().catch((error: unknown) => {
+      ffmpegApi = undefined;
+      throw error;
+    }));
+  }
 
   let ffmpegFile = resource(
     () => audio,
     async (audio, _, {signal}) => {
-      ffmpegApi ??= await FFmpegApi.create();
-      return await ffmpegApi.toFFmpegFile(audio, AbortSignal.any([signal, abortController.signal]));
+      return await (await api()).toFFmpegFile(audio, AbortSignal.any([signal, abortController.signal]));
     },
   );
 
@@ -39,8 +45,7 @@
     () => [ffmpegFile.current],
     async ([file], _, {signal}) => {
       if (!file) return;
-      ffmpegApi ??= await FFmpegApi.create();
-      return await ffmpegApi.convertToFlac(file, AbortSignal.any([signal, abortController.signal]));
+      return await (await api()).convertToFlac(file, AbortSignal.any([signal, abortController.signal]));
     },
   );
 
@@ -48,8 +53,7 @@
     () => [flacFile.current],
     async ([file], _, {signal}) => {
       if (!file) return;
-      ffmpegApi ??= await FFmpegApi.create();
-      return await ffmpegApi.readFile(file, AbortSignal.any([signal, abortController.signal]));
+      return await (await api()).readFile(file, AbortSignal.any([signal, abortController.signal]));
     },
   );
 
@@ -70,7 +74,11 @@
   const abortController = new AbortController();
   onDestroy(() => {
     abortController.abort();
-    ffmpegApi?.terminate();
+    // A failed create already reached the resource that asked for it.
+    void ffmpegApi?.then(
+      (a) => a.terminate(),
+      () => {},
+    );
   });
 
   async function downloadAudio() {
