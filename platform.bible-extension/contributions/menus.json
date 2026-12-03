@@ -32,7 +32,6 @@
             "id": "lexicon.editorSubmenu",
             "label": "%lexicon_menu_lexicon%",
             "localizeNotes": "Scripture Editor top menu > Tools > Lexicon ▸ (opens the flyout of lexicon actions)",
-            "iconNameBefore": "square-dashed-text",
             "group": "lexicon.editor",
             "order": 1,
             "hiddenInterfaceModes": ["simple"]
