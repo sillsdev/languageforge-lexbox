@@ -10,6 +10,7 @@ export interface IPartOfSpeech extends IObjectWithId
 {
 	id: string;
 	name: IMultiString;
+	abbreviation: IMultiString;
 	deletedAt?: string;
 	predefined: boolean;
 }
