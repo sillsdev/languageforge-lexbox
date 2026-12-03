@@ -691,7 +691,8 @@
       if (!before) throw new Error('This entry was deleted.');
       var after = deepCopy(before);
       if (!after.senses) after.senses = [];
-      var index = senseId ? after.senses.findIndex(function (s) { return s.id === senseId; }) : senseIndex;
+      // No sense was shown, so the user was told saving creates one, even if one was added meanwhile.
+      var index = senseId ? after.senses.findIndex(function (s) { return s.id === senseId; }) : after.senses.length;
       if (index < 0) throw new Error('That sense was deleted.');
       if (!after.senses[index]) after.senses[index] = {gloss: {}, pictures: []};
       var sense = after.senses[index];
