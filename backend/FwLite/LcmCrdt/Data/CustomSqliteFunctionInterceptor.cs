@@ -14,6 +14,10 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
     public const string ContainsFunction = "contains";
     public const string StartsWithFunction = "startsWith";
     public const string HeadwordMatchRankFunction = "headwordMatchRank";
+    public const string ToLowerCurrentCultureFunction = "toLowerCurrentCulture";
+    public const string ContainsOrdinalFunction = "containsOrdinal";
+    public const string StartsWithCurrentCultureFunction = "startsWithCurrentCulture";
+    public const string EndsWithCurrentCultureFunction = "endsWithCurrentCulture";
 
     public void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -76,6 +80,18 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
                 str is null || value is null
                     ? StringExtensions.NoHeadwordMatch
                     : WithChars(str, value, matchDiacritics, StringExtensions.HeadwordMatchRank));
+
+        sqliteConnection.CreateFunction(ToLowerCurrentCultureFunction,
+            (string? str) => str is null ? null : SqlHelpers.ToLowerCurrentCulture(str));
+
+        sqliteConnection.CreateFunction(ContainsOrdinalFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.ContainsOrdinal(str, value));
+
+        sqliteConnection.CreateFunction(StartsWithCurrentCultureFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.StartsWithCurrentCulture(str, value));
+
+        sqliteConnection.CreateFunction(EndsWithCurrentCultureFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.EndsWithCurrentCulture(str, value));
     }
 
     private delegate T CharsFunc<out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, bool matchDiacritics);

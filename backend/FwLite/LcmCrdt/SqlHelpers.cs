@@ -51,6 +51,21 @@ public static class SqlHelpers
     public static int HeadwordMatchRank(string? s, string? search, bool matchDiacritics) =>
         s is null || search is null ? StringExtensions.NoHeadwordMatch : StringExtensions.HeadwordMatchRank(s, search, matchDiacritics);
 
+    // Stand-ins for the string methods Gridify emits (see Filtering.WhereGridifyFilter).
+    // SQLite's lower() and LIKE fold case only for ASCII, so these run the .NET methods,
+    // keeping the comparison each one defaults to.
+    [Sql.Expression(CustomSqliteFunctionInterceptor.ToLowerCurrentCultureFunction + "({0})")]
+    public static string ToLowerCurrentCulture(string s) => s.ToLower(CultureInfo.CurrentCulture);
+
+    [Sql.Expression(CustomSqliteFunctionInterceptor.ContainsOrdinalFunction + "({0}, {1})")]
+    public static bool ContainsOrdinal(string s, string value) => s.Contains(value, StringComparison.Ordinal);
+
+    [Sql.Expression(CustomSqliteFunctionInterceptor.StartsWithCurrentCultureFunction + "({0}, {1})")]
+    public static bool StartsWithCurrentCulture(string s, string value) => s.StartsWith(value, StringComparison.CurrentCulture);
+
+    [Sql.Expression(CustomSqliteFunctionInterceptor.EndsWithCurrentCultureFunction + "({0}, {1})")]
+    public static bool EndsWithCurrentCulture(string s, string value) => s.EndsWith(value, StringComparison.CurrentCulture);
+
     [Sql.Expression("({0} || {1} || {2})", PreferServerSide = true)]
     public static string ConcatTokens(string leading, string value, string trailing) => leading + value + trailing;
 }
