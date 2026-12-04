@@ -65,7 +65,10 @@ declare module 'lexicon' {
     readonly writingSystem?: string;
     /** Defaults to `'contains'`. */
     readonly match?: EntryQueryMatch;
-    /** Defaults to false, ignoring case. */
+    /**
+     * Defaults to false, ignoring case. In Harmony lexicons, ignoring case folds only ASCII
+     * letters, and partial matches ignore ASCII case even when this is true.
+     */
     readonly matchCase?: boolean;
   }
 
