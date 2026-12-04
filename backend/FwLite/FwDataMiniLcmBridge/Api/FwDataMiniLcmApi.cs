@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MiniLcm;
 using MiniLcm.Exceptions;
+using MiniLcm.Filtering;
 using MiniLcm.Media;
 using MiniLcm.Models;
 using MiniLcm.SyncHelpers;
@@ -988,7 +989,7 @@ public class FwDataMiniLcmApi(
         if (!string.IsNullOrEmpty(options.Filter?.GridifyFilter))
         {
             var query = new GridifyQuery() { Filter = options.Filter.GridifyFilter };
-            var filter = query.GetFilteringExpression(config.Value.Mapper).Compile();
+            var filter = GridifyIgnoreCase.Rewrite(query.GetFilteringExpression(config.Value.Mapper), typeof(GridifyIgnoreCase)).Compile();
             entries = entries.Where(filter);
         }
 

@@ -528,6 +528,10 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             ("^man", null),
             ("$ngo", "Mango"),
             ("$NGO", null),
+            // Final sigma: "Σ" lowercases to "σ", never "ς"
+            ("=*Σ/i", "φως"),
+            ("$Σ/i", "φως"),
+            ("=ΦΩΣ/i", "φως"),
         ];
         var data = new TheoryData<string, string, string?>();
         foreach (var field in fields)
@@ -544,7 +548,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(CaseFilterData))]
     public async Task CanFilterCaseSensitiveUnlessIgnoreCase(string field, string opAndValue, string? expected)
     {
-        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango" })
+        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως" })
         {
             await Api.CreateEntry(new Entry()
             {

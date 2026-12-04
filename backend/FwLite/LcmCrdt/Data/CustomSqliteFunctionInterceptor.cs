@@ -5,6 +5,7 @@ using System.Text;
 using LinqToDB.Interceptors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using MiniLcm.Filtering;
 using StringExtensions = MiniLcm.Culture.StringExtensions;
 
 namespace LcmCrdt.Data;
@@ -18,6 +19,10 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
     public const string ContainsOrdinalFunction = "containsOrdinal";
     public const string StartsWithCurrentCultureFunction = "startsWithCurrentCulture";
     public const string EndsWithCurrentCultureFunction = "endsWithCurrentCulture";
+    public const string EqualsIgnoreCaseFunction = "equalsIgnoreCase";
+    public const string ContainsIgnoreCaseFunction = "containsIgnoreCase";
+    public const string StartsWithIgnoreCaseFunction = "startsWithIgnoreCase";
+    public const string EndsWithIgnoreCaseFunction = "endsWithIgnoreCase";
 
     public void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -92,6 +97,18 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
 
         sqliteConnection.CreateFunction(EndsWithCurrentCultureFunction,
             (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.EndsWithCurrentCulture(str, value));
+
+        sqliteConnection.CreateFunction(EqualsIgnoreCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.EqualsIgnoreCase(str, value));
+
+        sqliteConnection.CreateFunction(ContainsIgnoreCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.ContainsIgnoreCase(str, value));
+
+        sqliteConnection.CreateFunction(StartsWithIgnoreCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.StartsWithIgnoreCase(str, value));
+
+        sqliteConnection.CreateFunction(EndsWithIgnoreCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.EndsWithIgnoreCase(str, value));
     }
 
     private delegate T CharsFunc<out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, bool matchDiacritics);

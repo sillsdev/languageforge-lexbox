@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using Gridify;
+using MiniLcm.Filtering;
 
 namespace LcmCrdt.Data;
 
@@ -27,12 +28,13 @@ public static class Filtering
 
     /// <summary>
     /// Applies a Gridify filter with the string semantics FwData gets from running it in .NET:
-    /// case-sensitive unless the value ends in /i, which folds case for any script.
+    /// case-sensitive unless the value ends in /i, which ignores case for any script.
     /// </summary>
     public static IQueryable<Entry> WhereGridifyFilter(this IQueryable<Entry> query, string filter, IGridifyMapper<Entry> mapper)
     {
         if (string.IsNullOrWhiteSpace(filter)) return query;
-        var predicate = new GridifyQuery { Filter = filter }.GetFilteringExpression(mapper);
+        var predicate = GridifyIgnoreCase.Rewrite(
+            new GridifyQuery { Filter = filter }.GetFilteringExpression(mapper), typeof(SqlHelpers));
         return query.Where((Expression<Func<Entry, bool>>)new StringMethodRewriter().Visit(predicate));
     }
 

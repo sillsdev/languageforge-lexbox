@@ -4,6 +4,7 @@ using LcmCrdt.Data;
 using LinqToDB;
 using LinqToDB.DataProvider.SQLite;
 using MiniLcm.Culture;
+using MiniLcm.Filtering;
 
 namespace LcmCrdt;
 
@@ -65,6 +66,19 @@ public static class SqlHelpers
 
     [Sql.Expression(CustomSqliteFunctionInterceptor.EndsWithCurrentCultureFunction + "({0}, {1})")]
     public static bool EndsWithCurrentCulture(string s, string value) => s.EndsWith(value, StringComparison.CurrentCulture);
+
+    // Targets for GridifyIgnoreCase.Rewrite.
+    [Sql.Expression(CustomSqliteFunctionInterceptor.EqualsIgnoreCaseFunction + "({0}, {1})")]
+    public static bool EqualsIgnoreCase(string s, string value) => GridifyIgnoreCase.EqualsIgnoreCase(s, value);
+
+    [Sql.Expression(CustomSqliteFunctionInterceptor.ContainsIgnoreCaseFunction + "({0}, {1})")]
+    public static bool ContainsIgnoreCase(string s, string value) => GridifyIgnoreCase.ContainsIgnoreCase(s, value);
+
+    [Sql.Expression(CustomSqliteFunctionInterceptor.StartsWithIgnoreCaseFunction + "({0}, {1})")]
+    public static bool StartsWithIgnoreCase(string s, string value) => GridifyIgnoreCase.StartsWithIgnoreCase(s, value);
+
+    [Sql.Expression(CustomSqliteFunctionInterceptor.EndsWithIgnoreCaseFunction + "({0}, {1})")]
+    public static bool EndsWithIgnoreCase(string s, string value) => GridifyIgnoreCase.EndsWithIgnoreCase(s, value);
 
     [Sql.Expression("({0} || {1} || {2})", PreferServerSide = true)]
     public static string ConcatTokens(string leading, string value, string trailing) => leading + value + trailing;
