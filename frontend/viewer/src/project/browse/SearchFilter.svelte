@@ -106,15 +106,17 @@
 
     if (selectedField && fieldFilterValue && selectedWs?.length > 0) {
       let op: string;
+      // Partial matches ignore case, like the search box; equality stays exact.
+      let ignoreCase = true;
       switch (filterOp) {
         case 'starts-with': op = '^'; break;
         case 'contains': op = '=*'; break;
         case 'ends-with': op = '$'; break;
-        case 'equals': op = '='; break;
-        case 'not-equals': op = '!='; break;
+        case 'equals': op = '='; ignoreCase = false; break;
+        case 'not-equals': op = '!='; ignoreCase = false; break;
       }
       let fieldFilter = [];
-      let escapedValue = escapeGridifyValue(fieldFilterValue);
+      let escapedValue = escapeGridifyValue(fieldFilterValue) + (ignoreCase ? '/i' : '');
       for (let ws of selectedWs) {
         fieldFilter.push(`${selectedField.id}[${ws}]${op}${escapedValue}`);
       }
