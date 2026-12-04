@@ -98,10 +98,14 @@ const gridifyMatchOperators: Record<EntryQueryMatch, GridifyConditionalOperator>
   endsWith: GridifyConditionalOperator.EndsWith,
 };
 
-/** Escapes what Gridify would read as syntax in a filter value, including a trailing `/i`. */
+/**
+ * Escapes what Gridify would read as syntax in a filter value: `( ) , | \`, any `/i`, and the first
+ * character. Gridify reads a leading `*`, `^`, `=`, or the like as part of the operator, and drops
+ * leading whitespace. A backslash makes any character literal.
+ */
 function escapeGridifyValue(value: string): string {
-  const escaped = value.replace(/[(),|\\]/g, '\\$&');
-  return escaped.endsWith('/i') ? `${escaped.slice(0, -2)}\\/i` : escaped;
+  const escaped = value.replace(/[(),|\\]|\/i/g, '\\$&');
+  return escaped === '' || escaped.startsWith('\\') ? escaped : `\\${escaped}`;
 }
 
 /** Writing system ids by kind, without audio ones, whose values are media references, not text. */
