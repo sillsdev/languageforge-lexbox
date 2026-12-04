@@ -540,6 +540,12 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             ("^cafe/i", null),
             ("=*cafe/i", null),
             ("^CAFÉ/i", "café"),
+            ("^cafe", null),
+            ("=*cafe", null),
+            ("^caf", "café"),
+            // Only case is ignored, not variants like the IPA aspiration mark
+            ("=*pʰ/i", null),
+            ("=PHA/i", "pha"),
         ];
         var data = new TheoryData<string, string, string?>();
         foreach (var field in fields)
@@ -556,7 +562,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(CaseFilterData))]
     public async Task CanFilterCaseSensitiveUnlessIgnoreCase(string field, string opAndValue, string? expected)
     {
-        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café" })
+        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha" })
         {
             await Api.CreateEntry(new Entry()
             {

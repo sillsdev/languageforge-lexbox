@@ -989,7 +989,7 @@ public class FwDataMiniLcmApi(
         if (!string.IsNullOrEmpty(options.Filter?.GridifyFilter))
         {
             var query = new GridifyQuery() { Filter = options.Filter.GridifyFilter };
-            var filter = GridifyIgnoreCase.Rewrite(query.GetFilteringExpression(config.Value.Mapper), typeof(GridifyIgnoreCase)).Compile();
+            var filter = GridifyStringMatch.Rewrite(query.GetFilteringExpression(config.Value.Mapper), typeof(GridifyStringMatch)).Compile();
             entries = entries.Where(filter);
         }
 

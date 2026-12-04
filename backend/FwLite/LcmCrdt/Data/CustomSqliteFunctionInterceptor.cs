@@ -16,13 +16,13 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
     public const string StartsWithFunction = "startsWith";
     public const string HeadwordMatchRankFunction = "headwordMatchRank";
     public const string ToLowerCurrentCultureFunction = "toLowerCurrentCulture";
-    public const string ContainsOrdinalFunction = "containsOrdinal";
-    public const string StartsWithCurrentCultureFunction = "startsWithCurrentCulture";
-    public const string EndsWithCurrentCultureFunction = "endsWithCurrentCulture";
     public const string EqualsIgnoreCaseFunction = "equalsIgnoreCase";
     public const string ContainsIgnoreCaseFunction = "containsIgnoreCase";
     public const string StartsWithIgnoreCaseFunction = "startsWithIgnoreCase";
     public const string EndsWithIgnoreCaseFunction = "endsWithIgnoreCase";
+    public const string ContainsMatchCaseFunction = "containsMatchCase";
+    public const string StartsWithMatchCaseFunction = "startsWithMatchCase";
+    public const string EndsWithMatchCaseFunction = "endsWithMatchCase";
 
     public void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -89,26 +89,26 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
         sqliteConnection.CreateFunction(ToLowerCurrentCultureFunction,
             (string? str) => str is null ? null : SqlHelpers.ToLowerCurrentCulture(str));
 
-        sqliteConnection.CreateFunction(ContainsOrdinalFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.ContainsOrdinal(str, value));
-
-        sqliteConnection.CreateFunction(StartsWithCurrentCultureFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.StartsWithCurrentCulture(str, value));
-
-        sqliteConnection.CreateFunction(EndsWithCurrentCultureFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)SqlHelpers.EndsWithCurrentCulture(str, value));
-
         sqliteConnection.CreateFunction(EqualsIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.EqualsIgnoreCase(str, value));
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.EqualsIgnoreCase(str, value));
 
         sqliteConnection.CreateFunction(ContainsIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.ContainsIgnoreCase(str, value));
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.ContainsIgnoreCase(str, value));
 
         sqliteConnection.CreateFunction(StartsWithIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.StartsWithIgnoreCase(str, value));
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.StartsWithIgnoreCase(str, value));
 
         sqliteConnection.CreateFunction(EndsWithIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyIgnoreCase.EndsWithIgnoreCase(str, value));
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.EndsWithIgnoreCase(str, value));
+
+        sqliteConnection.CreateFunction(ContainsMatchCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.ContainsMatchCase(str, value));
+
+        sqliteConnection.CreateFunction(StartsWithMatchCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.StartsWithMatchCase(str, value));
+
+        sqliteConnection.CreateFunction(EndsWithMatchCaseFunction,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.EndsWithMatchCase(str, value));
     }
 
     private delegate T CharsFunc<out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, bool matchDiacritics);

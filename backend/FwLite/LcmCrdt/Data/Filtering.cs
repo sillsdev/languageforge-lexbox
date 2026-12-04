@@ -27,36 +27,30 @@ public static class Filtering
     }
 
     /// <summary>
-    /// Applies a Gridify filter with the string semantics FwData gets from running it in .NET:
-    /// case-sensitive unless the value ends in /i, which ignores case for any script.
+    /// Applies a Gridify filter with the string matching FwData uses (see <see cref="GridifyStringMatch"/>),
+    /// run in SQLite through custom functions.
     /// </summary>
     public static IQueryable<Entry> WhereGridifyFilter(this IQueryable<Entry> query, string filter, IGridifyMapper<Entry> mapper)
     {
         if (string.IsNullOrWhiteSpace(filter)) return query;
-        var predicate = GridifyIgnoreCase.Rewrite(
+        var predicate = GridifyStringMatch.Rewrite(
             new GridifyQuery { Filter = filter }.GetFilteringExpression(mapper), typeof(SqlHelpers));
-        return query.Where((Expression<Func<Entry, bool>>)new StringMethodRewriter().Visit(predicate));
+        return query.Where((Expression<Func<Entry, bool>>)new ToLowerRewriter().Visit(predicate));
     }
 
-    private class StringMethodRewriter : ExpressionVisitor
+    /// <summary>
+    /// Runs any ToLower that <see cref="GridifyStringMatch"/> leaves, such as for a /i value compared
+    /// with &lt;, in .NET, since SQLite's lower() folds only ASCII.
+    /// </summary>
+    private class ToLowerRewriter : ExpressionVisitor
     {
-        private static readonly Dictionary<MethodInfo, MethodInfo> Replacements = new()
-        {
-            [typeof(string).GetMethod(nameof(string.ToLower), [])!] =
-                typeof(SqlHelpers).GetMethod(nameof(SqlHelpers.ToLowerCurrentCulture))!,
-            [typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!] =
-                typeof(SqlHelpers).GetMethod(nameof(SqlHelpers.ContainsOrdinal))!,
-            [typeof(string).GetMethod(nameof(string.StartsWith), [typeof(string)])!] =
-                typeof(SqlHelpers).GetMethod(nameof(SqlHelpers.StartsWithCurrentCulture))!,
-            [typeof(string).GetMethod(nameof(string.EndsWith), [typeof(string)])!] =
-                typeof(SqlHelpers).GetMethod(nameof(SqlHelpers.EndsWithCurrentCulture))!,
-        };
+        private static readonly MethodInfo ToLower = typeof(string).GetMethod(nameof(string.ToLower), [])!;
 
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {
             var visited = (MethodCallExpression)base.VisitMethodCall(node);
-            return visited.Object is not null && Replacements.TryGetValue(visited.Method, out var replacement)
-                ? Expression.Call(replacement, [visited.Object, .. visited.Arguments])
+            return visited.Method == ToLower
+                ? Expression.Call(typeof(SqlHelpers).GetMethod(nameof(SqlHelpers.ToLowerCurrentCulture))!, visited.Object!)
                 : visited;
         }
     }
