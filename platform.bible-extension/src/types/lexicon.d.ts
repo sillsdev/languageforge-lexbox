@@ -42,11 +42,41 @@ declare module 'lexicon' {
     error?: string;
   }
 
+  /** Entry fields an `IEntryFieldFilter` can search. */
+  export type EntryQueryField = 'lexemeForm' | 'citationForm' | 'gloss' | 'definition';
+
+  /** How an `IEntryFieldFilter`'s text must match a field's value. */
+  export type EntryQueryMatch = 'contains' | 'exact' | 'startsWith' | 'endsWith';
+
+  /**
+   * Matches entries by the text of chosen fields. An entry matches if any of the fields matches in
+   * any of the writing systems searched. A blank `text` or empty `fields` means no filter.
+   *
+   * Values are compared as stored, so unlike `surfaceForm` this does not ignore diacritics or
+   * morph-type markers.
+   */
+  export interface IEntryFieldFilter {
+    readonly text: string;
+    readonly fields: readonly EntryQueryField[];
+    /**
+     * Defaults to every non-audio writing system of the field's kind: vernacular for forms,
+     * analysis for gloss and definition.
+     */
+    readonly writingSystem?: string;
+    /** Defaults to `'contains'`. */
+    readonly match?: EntryQueryMatch;
+    /** Defaults to false, ignoring case. */
+    readonly matchCase?: boolean;
+  }
+
+  /** Narrows entries. An entry must match every criterion given. */
   export interface IEntryQuery {
+    /** Matches headwords, forms, and glosses in any writing system, ignoring case and diacritics. */
     readonly surfaceForm?: string;
-    readonly exactMatch?: boolean;
+    /** Ignored. */
     readonly partOfSpeech?: string;
     readonly semanticDomain?: string;
+    readonly fieldFilter?: IEntryFieldFilter;
   }
 
   /**
@@ -61,7 +91,7 @@ declare module 'lexicon' {
    */
   export interface IEntryService {
     /**
-     * @param query - Ignored unless it narrows by surface form or semantic domain.
+     * @param query - Ignored unless it narrows by surface form, semantic domain, or field filter.
      * @returns Matching entries, or `undefined` when the query narrows by nothing or the lexicon is
      *   missing. Empty when the lexicon holds no match.
      */
