@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -5,22 +6,26 @@ namespace MiniLcm.Filtering;
 
 /// <summary>
 /// Gridify reads a trailing /i as <c>field.ToLower()</c> compared with the lowercased value.
-/// Lowercasing misses case pairs that don't round-trip, such as final sigma: "Σ" lowercases to "σ",
-/// never "ς". So comparisons on a lowercased field are rewritten to ignore case directly.
+/// Lowercasing misses case pairs that don't round-trip: "Σ" lowercases to "σ", never "ς", and "ẞ" to
+/// "ß". So comparisons on a lowercased field are rewritten to a case-insensitive collation, the one
+/// search uses when it matches diacritics. Unlike an ordinal comparison, it keeps an accent in
+/// decomposed text from being split off, so "cafe" doesn't match "café".
 /// </summary>
 public static class GridifyIgnoreCase
 {
+    private static readonly CompareInfo Collation = CultureInfo.InvariantCulture.CompareInfo;
+
     public static bool EqualsIgnoreCase(string? s, string? value) =>
-        string.Equals(s, value, StringComparison.OrdinalIgnoreCase);
+        s is not null && value is not null && Collation.Compare(s, value, CompareOptions.IgnoreCase) == 0;
 
     public static bool ContainsIgnoreCase(string? s, string? value) =>
-        s is not null && value is not null && s.Contains(value, StringComparison.OrdinalIgnoreCase);
+        s is not null && value is not null && Collation.IndexOf(s, value, CompareOptions.IgnoreCase) >= 0;
 
     public static bool StartsWithIgnoreCase(string? s, string? value) =>
-        s is not null && value is not null && s.StartsWith(value, StringComparison.OrdinalIgnoreCase);
+        s is not null && value is not null && Collation.IsPrefix(s, value, CompareOptions.IgnoreCase);
 
     public static bool EndsWithIgnoreCase(string? s, string? value) =>
-        s is not null && value is not null && s.EndsWith(value, StringComparison.OrdinalIgnoreCase);
+        s is not null && value is not null && Collation.IsSuffix(s, value, CompareOptions.IgnoreCase);
 
     /// <param name="helpers">
     /// A type with static methods named like this class's, such as this class, or one whose methods

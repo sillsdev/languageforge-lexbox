@@ -532,6 +532,14 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             ("=*Σ/i", "φως"),
             ("$Σ/i", "φως"),
             ("=ΦΩΣ/i", "φως"),
+            // Capital sharp S: "ẞ" lowercases to "ß"
+            ("=*STRAẞE/i", "STRAẞE"),
+            ("=straße/i", "STRAẞE"),
+            ("=*strasse/i", null),
+            // An accent in decomposed text is part of its letter
+            ("^cafe/i", null),
+            ("=*cafe/i", null),
+            ("^CAFÉ/i", "café"),
         ];
         var data = new TheoryData<string, string, string?>();
         foreach (var field in fields)
@@ -548,7 +556,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(CaseFilterData))]
     public async Task CanFilterCaseSensitiveUnlessIgnoreCase(string field, string opAndValue, string? expected)
     {
-        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως" })
+        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café" })
         {
             await Api.CreateEntry(new Entry()
             {
