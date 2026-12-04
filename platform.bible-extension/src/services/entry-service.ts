@@ -1,5 +1,12 @@
 import { logger } from '@papi/backend';
-import type { IEntry, IEntryQuery, IEntryService, ISense, PartialEntry } from 'lexicon';
+import type {
+  IEntry,
+  IEntryQuery,
+  IEntryService,
+  ISense,
+  IWritingSystems,
+  PartialEntry,
+} from 'lexicon';
 import { FwLiteApi } from '../utils/fw-lite-api';
 import { HttpStatusError } from '../utils/http-status-error';
 
@@ -57,6 +64,11 @@ export class EntryService implements IEntryService {
   async getSense(lexiconCode: string, id: string): Promise<ISense | undefined> {
     if (!lexiconCode || !id) return;
     return readingLexicon(() => this.fwLiteApi.getSense(id, lexiconCode));
+  }
+
+  async getWritingSystems(lexiconCode: string): Promise<IWritingSystems | undefined> {
+    if (!lexiconCode) return;
+    return readingLexicon(() => this.fwLiteApi.getWritingSystems(lexiconCode));
   }
 
   async addEntry(lexiconCode: string, entry: PartialEntry): Promise<IEntry | undefined> {

@@ -190,6 +190,7 @@ useEffect(() => {
 - Call any method defined in [entry-service.ts](src/services/entry-service.ts)
   - To use `lexiconService.addEntry`, also import types `IEntry` and `PartialEntry` from `'lexicon'`.
   - To use `lexiconService.getEntries`, also import types `IEntryQuery` and `PartialEntry` from `'lexicon'`.
+  - To use `lexiconService.getWritingSystems`, also import type `IWritingSystems` from `'lexicon'`.
 
 ## Sync template updates into this extension
 
