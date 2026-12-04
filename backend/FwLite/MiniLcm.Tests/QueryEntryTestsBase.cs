@@ -510,6 +510,77 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(Apple, Banana);
     }
 
+    public static TheoryData<string, string, string?> CaseFilterData()
+    {
+        string[] fields = ["LexemeForm[en]", "CitationForm[en]", "Senses.Gloss[en]", "Senses.Definition[en]", "Note[en]"];
+        (string opAndValue, string? expected)[] cases =
+        [
+            ("=школа/i", "Школа"),
+            ("=*школ/i", "Школа"),
+            ("=łódź/i", "ŁÓDŹ"),
+            ("=*łód/i", "ŁÓDŹ"),
+            ("=lodz/i", null),
+            ("=*lod/i", null),
+            ("=*ANGO/i", "Mango"),
+            ("=*ango", "Mango"),
+            ("=*ANGO", null),
+            ("^Man", "Mango"),
+            ("^man", null),
+            ("$ngo", "Mango"),
+            ("$NGO", null),
+            // Final sigma: "Σ" lowercases to "σ", never "ς"
+            ("=*Σ/i", "φως"),
+            ("$Σ/i", "φως"),
+            ("=ΦΩΣ/i", "φως"),
+            // Capital sharp S: "ẞ" lowercases to "ß"
+            ("=*STRAẞE/i", "STRAẞE"),
+            ("=straße/i", "STRAẞE"),
+            ("=*strasse/i", null),
+            // An accent in decomposed text is part of its letter
+            ("^cafe/i", null),
+            ("=*cafe/i", null),
+            ("^CAFÉ/i", "café"),
+            ("^cafe", null),
+            ("=*cafe", null),
+            ("^caf", "café"),
+            // Only case is ignored, not variants like the IPA aspiration mark
+            ("=*pʰ/i", null),
+            ("=PHA/i", "pha"),
+            // A combining iota subscript stays a mark, not a separate iota
+            ("^α/i", null),
+            ("=αι/i", null),
+            ("=ᾼ/i", "ᾳ"),
+        ];
+        var data = new TheoryData<string, string, string?>();
+        foreach (var field in fields)
+        {
+            foreach (var (opAndValue, expected) in cases)
+            {
+                data.Add(field, opAndValue, expected);
+            }
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(CaseFilterData))]
+    public async Task CanFilterCaseSensitiveUnlessIgnoreCase(string field, string opAndValue, string? expected)
+    {
+        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ" })
+        {
+            await Api.CreateEntry(new Entry()
+            {
+                LexemeForm = { { "en", word } },
+                CitationForm = { { "en", word } },
+                Note = { { "en", new RichString(word) } },
+                Senses = [new() { Gloss = { { "en", word } }, Definition = { { "en", new RichString(word) } } }]
+            });
+        }
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = field + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : [expected.Normalize(NormalizationForm.FormD)]);
+    }
+
     [Fact]
     public async Task CanFilterExampleSentenceText()
     {

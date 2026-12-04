@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Data;
-using Gridify;
 using LcmCrdt.Changes.Entries;
 using LcmCrdt.FullTextSearch;
 using LcmCrdt.Utils;
@@ -207,7 +206,7 @@ public class MiniLcmRepository(
         if (options.Filter?.GridifyFilter != null)
         {
             // Do this BEFORE doing the FTS, which returns an expression that confuses the gridify query
-            queryable = queryable.ApplyFiltering(options.Filter.GridifyFilter, config.Value.Mapper);
+            queryable = queryable.WhereGridifyFilter(options.Filter.GridifyFilter, config.Value.Mapper);
         }
 
         bool sortingHandled = false;
