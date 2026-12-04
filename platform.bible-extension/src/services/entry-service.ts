@@ -36,16 +36,20 @@ export class EntryService implements IEntryService {
 
   async getEntries(lexiconCode: string, query: IEntryQuery): Promise<IEntry[] | undefined> {
     const { semanticDomain, surfaceForm } = query;
-    if (!semanticDomain && !surfaceForm) {
+    const fieldFilter =
+      query.fieldFilter?.text.trim() && query.fieldFilter.fields.length
+        ? query.fieldFilter
+        : undefined;
+    if (!semanticDomain && !surfaceForm && !fieldFilter) {
       logger.debug('No query!');
       return;
     }
     if (!lexiconCode) return;
     logger.info(
-      `Fetching entries for '${surfaceForm}' (semantic domain '${semanticDomain}') in '${lexiconCode}'`,
+      `Fetching entries for '${surfaceForm}' (semantic domain '${semanticDomain}', field filter ${JSON.stringify(fieldFilter)}) in '${lexiconCode}'`,
     );
     return readingLexicon(() =>
-      this.fwLiteApi.getEntries(surfaceForm, semanticDomain, lexiconCode),
+      this.fwLiteApi.getEntries({ fieldFilter, semanticDomain, surfaceForm }, lexiconCode),
     );
   }
 
