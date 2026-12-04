@@ -89,27 +89,19 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
         sqliteConnection.CreateFunction(ToLowerCurrentCultureFunction,
             (string? str) => str is null ? null : SqlHelpers.ToLowerCurrentCulture(str));
 
-        sqliteConnection.CreateFunction(EqualsIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.EqualsIgnoreCase(str, value));
-
-        sqliteConnection.CreateFunction(ContainsIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.ContainsIgnoreCase(str, value));
-
-        sqliteConnection.CreateFunction(StartsWithIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.StartsWithIgnoreCase(str, value));
-
-        sqliteConnection.CreateFunction(EndsWithIgnoreCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.EndsWithIgnoreCase(str, value));
-
-        sqliteConnection.CreateFunction(ContainsMatchCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.ContainsMatchCase(str, value));
-
-        sqliteConnection.CreateFunction(StartsWithMatchCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.StartsWithMatchCase(str, value));
-
-        sqliteConnection.CreateFunction(EndsWithMatchCaseFunction,
-            (string? str, string? value) => str is null || value is null ? null : (bool?)GridifyStringMatch.EndsWithMatchCase(str, value));
+        CreateStringPredicate(sqliteConnection, EqualsIgnoreCaseFunction, GridifyStringMatch.EqualsIgnoreCase);
+        CreateStringPredicate(sqliteConnection, ContainsIgnoreCaseFunction, GridifyStringMatch.ContainsIgnoreCase);
+        CreateStringPredicate(sqliteConnection, StartsWithIgnoreCaseFunction, GridifyStringMatch.StartsWithIgnoreCase);
+        CreateStringPredicate(sqliteConnection, EndsWithIgnoreCaseFunction, GridifyStringMatch.EndsWithIgnoreCase);
+        CreateStringPredicate(sqliteConnection, ContainsMatchCaseFunction, GridifyStringMatch.ContainsMatchCase);
+        CreateStringPredicate(sqliteConnection, StartsWithMatchCaseFunction, GridifyStringMatch.StartsWithMatchCase);
+        CreateStringPredicate(sqliteConnection, EndsWithMatchCaseFunction, GridifyStringMatch.EndsWithMatchCase);
     }
+
+    // SQL NULL in gives NULL out, like LIKE, so a negated filter still excludes a missing value.
+    private static void CreateStringPredicate(SqliteConnection connection, string name, Func<string, string, bool> predicate) =>
+        connection.CreateFunction(name,
+            (string? str, string? value) => str is null || value is null ? null : (bool?)predicate(str, value));
 
     private delegate T CharsFunc<out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, bool matchDiacritics);
 

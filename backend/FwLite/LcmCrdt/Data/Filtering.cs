@@ -33,8 +33,7 @@ public static class Filtering
     public static IQueryable<Entry> WhereGridifyFilter(this IQueryable<Entry> query, string filter, IGridifyMapper<Entry> mapper)
     {
         if (string.IsNullOrWhiteSpace(filter)) return query;
-        var predicate = GridifyStringMatch.Rewrite(
-            new GridifyQuery { Filter = filter }.GetFilteringExpression(mapper), typeof(SqlHelpers));
+        var predicate = GridifyStringMatch.GetFilteringExpression(filter, mapper, typeof(SqlHelpers));
         return query.Where((Expression<Func<Entry, bool>>)new ToLowerRewriter().Visit(predicate));
     }
 

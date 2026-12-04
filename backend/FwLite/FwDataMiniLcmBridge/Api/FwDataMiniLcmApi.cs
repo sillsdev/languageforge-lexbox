@@ -5,7 +5,6 @@ using FwDataMiniLcmBridge.Api.UpdateProxy;
 using FwDataMiniLcmBridge.Collation;
 using FwDataMiniLcmBridge.LcmUtils;
 using FwDataMiniLcmBridge.Media;
-using Gridify;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MiniLcm;
@@ -988,8 +987,9 @@ public class FwDataMiniLcmApi(
         if (predicate is not null) entries = entries.Where(predicate);
         if (!string.IsNullOrEmpty(options.Filter?.GridifyFilter))
         {
-            var query = new GridifyQuery() { Filter = options.Filter.GridifyFilter };
-            var filter = GridifyStringMatch.Rewrite(query.GetFilteringExpression(config.Value.Mapper), typeof(GridifyStringMatch)).Compile();
+            var filter = GridifyStringMatch
+                .GetFilteringExpression(options.Filter.GridifyFilter, config.Value.Mapper, typeof(GridifyStringMatch))
+                .Compile();
             entries = entries.Where(filter);
         }
 

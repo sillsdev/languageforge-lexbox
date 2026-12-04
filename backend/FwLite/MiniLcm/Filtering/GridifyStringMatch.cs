@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
+using Gridify;
 
 namespace MiniLcm.Filtering;
 
@@ -61,12 +62,15 @@ public static class GridifyStringMatch
             (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark);
     }
 
+    /// <summary>
+    /// Builds the predicate for a Gridify filter, with its string comparisons done by this class's matching.
+    /// </summary>
     /// <param name="helpers">
     /// A type with static methods named like this class's, such as this class, or one whose methods
     /// a query provider can translate.
     /// </param>
-    public static Expression<Func<T, bool>> Rewrite<T>(Expression<Func<T, bool>> predicate, Type helpers) =>
-        (Expression<Func<T, bool>>)new Rewriter(helpers).Visit(predicate);
+    public static Expression<Func<T, bool>> GetFilteringExpression<T>(string filter, IGridifyMapper<T> mapper, Type helpers) =>
+        (Expression<Func<T, bool>>)new Rewriter(helpers).Visit(new GridifyQuery { Filter = filter }.GetFilteringExpression(mapper));
 
     private sealed class Rewriter(Type helpers) : ExpressionVisitor
     {
