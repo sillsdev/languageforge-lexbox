@@ -21,7 +21,6 @@ namespace LcmCrdt.Data;
 
 public class SetupCollationInterceptor(
     IMemoryCache cache,
-    IMiniLcmCultureProvider cultureProvider,
     IWritingSystemCollatorProvider collatorProvider,
     IOptions<HarmonyConfig> harmonyConfig)
     : IDbConnectionInterceptor, ISaveChangesInterceptor, IConnectionInterceptor, IProjectedEntityInterceptor
@@ -267,20 +266,10 @@ public class SetupCollationInterceptor(
 
     private void SetupCollation(SqliteConnection connection, WritingSystem writingSystem)
     {
-        if (HasImportedCollation(writingSystem))
-        {
-            // ICollator only compares strings, so this path allocates per comparison.
-            CreateSpanCollation(connection, SqlSortingExtensions.CollationName(writingSystem.WsId),
-                collatorProvider.GetCollator(writingSystem),
-                static (collator, x, y) => collator.Compare(x.ToString(), y.ToString()));
-            return;
-        }
-
-        var compareInfo = cultureProvider.GetCompareInfo(writingSystem);
-
+        // ICollator only compares strings, so this allocates per comparison.
         CreateSpanCollation(connection, SqlSortingExtensions.CollationName(writingSystem.WsId),
-            compareInfo,
-            CompareIgnoreCaseLowerFirst);
+            collatorProvider.GetCollator(writingSystem),
+            static (collator, x, y) => collator.Compare(x.ToString(), y.ToString()));
     }
 
     private static int CompareIgnoreCaseLowerFirst(CompareInfo compareInfo, ReadOnlySpan<char> x, ReadOnlySpan<char> y)
@@ -291,10 +280,6 @@ public class SetupCollationInterceptor(
         // When case-insensitively equal, sort lowercase before uppercase
         return compareInfo.Compare(x, y, CompareOptions.None);
     }
-
-    private static bool HasImportedCollation(WritingSystem writingSystem) =>
-        !string.IsNullOrEmpty(writingSystem.SystemCollationLocale)
-        || !string.IsNullOrEmpty(writingSystem.IcuCollationRules);
 
     //this is a premature optimization, but it avoids creating strings for each comparison and instead uses spans which avoids allocations
     //if the new comparison function does not support spans then we can use SqliteConnection.CreateCollation instead which works with strings

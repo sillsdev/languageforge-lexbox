@@ -19,6 +19,8 @@ internal sealed class IcuCollator : ICollator
         return new(Icu.Collation.Collator.Create(locale, Icu.Collation.Collator.Fallback.FallbackAllowed));
     }
 
+    public static IcuCollator Root() => FromLocale("root");
+
     public static IcuCollator FromRules(string rules)
     {
         IcuInit.EnsureInitialized();
