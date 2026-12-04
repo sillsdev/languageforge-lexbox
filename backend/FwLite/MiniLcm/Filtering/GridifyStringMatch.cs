@@ -50,17 +50,30 @@ public static class GridifyStringMatch
 
     /// <summary>
     /// Simple case folding: uppercasing maps "ς" and "σ" to "Σ", and lowercasing maps "ẞ" to "ß".
-    /// Both keep the length, so indexes still line up with the marks in the folded text.
+    /// Combining marks stay as they are: the iota subscript in decomposed "ᾳ" would otherwise
+    /// uppercase to a separate "Ι".
     /// </summary>
-    private static string Fold(string s) => s.ToUpperInvariant().ToLowerInvariant();
+    private static string Fold(string s)
+    {
+        var folded = new StringBuilder(s.Length);
+        Span<char> buffer = stackalloc char[2];
+        foreach (var rune in s.EnumerateRunes())
+        {
+            var result = IsMark(rune) ? rune : Rune.ToLowerInvariant(Rune.ToUpperInvariant(rune));
+            folded.Append(buffer[..result.EncodeToUtf16(buffer)]);
+        }
+        return folded.ToString();
+    }
 
     private static bool EndsLetter(string s, int index)
     {
         if (index >= s.Length) return true;
         Rune.DecodeFromUtf16(s.AsSpan(index), out var next, out _);
-        return Rune.GetUnicodeCategory(next) is not
-            (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark);
+        return !IsMark(next);
     }
+
+    private static bool IsMark(Rune rune) => Rune.GetUnicodeCategory(rune) is
+        UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
     /// <summary>
     /// Builds the predicate for a Gridify filter, with its string comparisons done by this class's matching.

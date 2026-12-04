@@ -546,6 +546,10 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             // Only case is ignored, not variants like the IPA aspiration mark
             ("=*pʰ/i", null),
             ("=PHA/i", "pha"),
+            // A combining iota subscript stays a mark, not a separate iota
+            ("^α/i", null),
+            ("=αι/i", null),
+            ("=ᾼ/i", "ᾳ"),
         ];
         var data = new TheoryData<string, string, string?>();
         foreach (var field in fields)
@@ -562,7 +566,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(CaseFilterData))]
     public async Task CanFilterCaseSensitiveUnlessIgnoreCase(string field, string opAndValue, string? expected)
     {
-        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha" })
+        foreach (var word in new[] { "Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ" })
         {
             await Api.CreateEntry(new Entry()
             {
