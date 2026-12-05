@@ -73,15 +73,18 @@
         {#each customViews as view (view.id)}
           <li class="flex items-center gap-2 rounded-md border py-2 ps-3 pe-2">
             <div class="min-w-0 grow">
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span class="max-w-full truncate text-sm font-medium">{view.name}</span>
+              <div class="flex items-center gap-2">
+                <span class="truncate text-sm font-medium">{view.name}</span>
                 {#if view.id === viewService.currentView.id}
-                  <Badge variant="secondary">{$t`Current`}</Badge>
+                  <Badge variant="secondary" class="max-sm:hidden">{$t`Current`}</Badge>
                 {/if}
               </div>
               <div class="truncate text-xs text-muted-foreground">
                 {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
               </div>
+              {#if view.id === viewService.currentView.id}
+                <Badge variant="secondary" class="mt-1 sm:hidden">{$t`Current`}</Badge>
+              {/if}
             </div>
             <Button
               variant="outline"
