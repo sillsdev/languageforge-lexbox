@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {MorphTypeKind as K} from '$lib/dotnet-types';
-import {checkLexemeForm, findMorphType, fitsMorphType, stripMarkers} from './morph-type-markers';
+import {checkLexemeForm, findMorphType, fitsMorphType, stripMarkers, stripSearchMorphTokens} from './morph-type-markers';
 
 // FLEx's canonical markers (MiniLcm CanonicalMorphTypes)
 const morphTypes = [
@@ -128,5 +128,37 @@ describe('morph type markers', () => {
     const match = findMorphType('--ed', custom);
     expect(match).toMatchObject({valid: true, kind: K.Suffix});
     expect(stripMarkers('--ed', match)).toBe('ed');
+  });
+});
+
+// mirrors the backend's EntrySearchService.StripMorphTokens
+describe('stripSearchMorphTokens', () => {
+  it.each([
+    ['ing', 'ing'],
+    ['-ing', 'ing'],
+    ['re-', 're'],
+    ['-um-', 'um'],
+    ['=s', 's'],
+    ['~hi~', 'hi'],
+    ['*bound', 'bound'],
+    // only the outermost token of the best-matching morph type is stripped
+    ['--ing', '-ing'],
+    // a token inside the query is not a morph token
+    ['well-known', 'well-known'],
+    // a lone token is both a leading and a trailing one, but is only stripped once
+    ['-', ''],
+    ['', ''],
+  ])('%j → %j', (query, expected) => {
+    expect(stripSearchMorphTokens(query, morphTypes)).toBe(expected);
+  });
+
+  it('prefers a leading token over a trailing one', () => {
+    // suffix ("-" leading) wins over proclitic ("=" trailing)
+    expect(stripSearchMorphTokens('-a=', [{postfix: '='}, {prefix: '-'}])).toBe('a=');
+  });
+
+  it('ignores blank tokens and returns the query when nothing matches', () => {
+    expect(stripSearchMorphTokens(' a ', [{prefix: ' ', postfix: ' '}, {prefix: undefined}])).toBe(' a ');
+    expect(stripSearchMorphTokens('-ing', [])).toBe('-ing');
   });
 });

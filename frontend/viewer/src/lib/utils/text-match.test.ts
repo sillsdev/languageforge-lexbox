@@ -138,6 +138,27 @@ describe('findTextMatches', () => {
     expect(matched('a한b', '한')).toEqual(['한']);
   });
 
+  describe('several queries', () => {
+    it('combines the matches of each in text order', () => {
+      expect(findTextMatches('singing -ing', ['-ing', 'ing'])).toEqual([
+        {start: 1, end: 4},
+        {start: 4, end: 7},
+        {start: 8, end: 12},
+      ]);
+    });
+
+    it('merges overlapping matches but keeps adjacent ones apart', () => {
+      expect(findTextMatches('abcd', ['abc', 'bcd'])).toEqual([{start: 0, end: 4}]);
+      expect(findTextMatches('abcd', ['ab', 'cd'])).toEqual([{start: 0, end: 2}, {start: 2, end: 4}]);
+    });
+
+    it('ignores empty and repeated queries', () => {
+      expect(findTextMatches('banana', ['an', '', 'AN'])).toEqual([{start: 1, end: 3}, {start: 3, end: 5}]);
+      expect(findTextMatches('banana', ['', ''])).toEqual([]);
+      expect(findTextMatches('banana', [])).toEqual([]);
+    });
+  });
+
   it('agrees with foldText: a match folds to the folded search', () => {
     const texts = [nfc('Kabáná wa Ñumbá'), nfd('Kabáná wa Ñumbá'), 'ΟΔΟΣ οδος', nfd('tiếng Việt')];
     const queries = ['a', 'ban', nfc('á'), 'ΟΣ', 'ie', nfd('ế')];

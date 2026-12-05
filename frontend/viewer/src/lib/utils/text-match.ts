@@ -61,12 +61,20 @@ function foldWithOffsets(text: string, options: TextMatchOptions): FoldedText {
  *
  * A match always covers whole clusters (a base character with its marks): ignoring diacritics,
  * "e" matches all of "é"; matching diacritics, "e" does not match inside "é" at all.
+ *
+ * Given several queries, the matches of each are combined, in text order, with overlapping ones merged.
  */
-export function findTextMatches(text: string, query: string, options: TextMatchOptions = {}): TextMatch[] {
-  const needle = foldText(query, options);
-  if (!needle || !text) return [];
-  const {folded, starts, ends} = foldWithOffsets(text, options);
+export function findTextMatches(text: string, query: string | readonly string[], options: TextMatchOptions = {}): TextMatch[] {
+  if (!text) return [];
+  const queries = typeof query === 'string' ? [query] : query;
+  const needles = [...new Set(queries.map(q => foldText(q, options)))].filter(needle => !!needle);
+  if (!needles.length) return [];
+  const haystack = foldWithOffsets(text, options);
+  if (needles.length === 1) return findNeedle(haystack, needles[0]);
+  return mergeOverlapping(needles.flatMap(needle => findNeedle(haystack, needle)));
+}
 
+function findNeedle({folded, starts, ends}: FoldedText, needle: string): TextMatch[] {
   function isClusterBoundary(i: number): boolean {
     return i === 0 || i === folded.length || starts[i] !== starts[i - 1];
   }
@@ -85,4 +93,14 @@ export function findTextMatches(text: string, query: string, options: TextMatchO
     }
   }
   return matches;
+}
+
+function mergeOverlapping(matches: TextMatch[]): TextMatch[] {
+  const merged: TextMatch[] = [];
+  for (const match of matches.sort((a, b) => a.start - b.start || a.end - b.end)) {
+    const previous = merged.at(-1);
+    if (previous && match.start < previous.end) previous.end = Math.max(previous.end, match.end);
+    else merged.push({...match});
+  }
+  return merged;
 }

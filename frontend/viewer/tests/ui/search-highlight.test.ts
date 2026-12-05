@@ -42,6 +42,16 @@ test('Search matches are highlighted in the entry list', async ({page}) => {
     await expect.poll(() => highlightedTexts(page)).toEqual(['kabán']);
   });
 
+  await test.step('A search with a morph token also highlights the bare form', async () => {
+    await page.getByRole('button', {name: 'Toggle filters'}).click();
+    await page.getByRole('switch', {name: 'Match diacritics exactly'}).click();
+    await page.keyboard.press('Escape');
+    // "-" marks a suffix; lexeme forms are stored without it, so "kabana" matches too
+    await searchInput.fill('-bana');
+    await expect(entryRows.filter({hasText: 'kabana'})).toHaveCount(1);
+    await expect.poll(async () => (await highlightedTexts(page)).sort()).toEqual(['bana', 'báná'].sort());
+  });
+
   await test.step('Clearing the search removes the highlights', async () => {
     await searchInput.fill('');
     await expect.poll(() => highlightedTexts(page)).toEqual([]);

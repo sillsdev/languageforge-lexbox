@@ -55,6 +55,7 @@ import type {IJsEventListener} from '$lib/dotnet-types/generated-types/FwLiteSha
 import {initProjectStorage} from '$lib/storage';
 import type {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
 import {MorphTypesService} from '$project/data/morph-types.svelte';
+import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
 import {useCustomViewService} from '$project/data/custom-view-service.svelte';
 import type {ICommentThread} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ICommentThread';
 import type {IUserComment} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IUserComment';
@@ -503,23 +504,25 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
       const lower = value.normalize('NFD').toLowerCase();
       return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
     }
-    const foldedQuery = fold(query);
     // "cafe" must not match the start of "café": a match can't end just before a combining mark
-    function matches(value: string) {
+    function matches(value: string, foldedQuery: string) {
       const folded = fold(value);
       for (let i = folded.indexOf(foldedQuery); i >= 0; i = folded.indexOf(foldedQuery, i + 1)) {
         if (!/\p{Mn}/u.test(folded.charAt(i + foldedQuery.length))) return true;
       }
       return false;
     }
+    const foldedQuery = fold(query);
+    // like the backend: lexeme forms are stored bare, so they are matched without the query's morph tokens
+    const foldedLexemeQuery = fold(stripSearchMorphTokens(query, morphTypes));
     return entries.filter(entry =>
       [
         ...this.#writingSystemService.vernacular.map(ws => this.#writingSystemService.headword(entry, ws.wsId)),
-        ...Object.values(entry.lexemeForm ?? {}),
         ...entry.senses.flatMap(sense => [
           ...Object.values(sense.gloss ?? {}),
         ]),
-      ].some(value => value && matches(value)));
+      ].some(value => value && matches(value, foldedQuery))
+      || (!!foldedLexemeQuery && Object.values(entry.lexemeForm ?? {}).some(value => value && matches(value, foldedLexemeQuery))));
   }
 
   private getFilteredSortedEntries(query?: string, options?: Omit<IQueryOptions, 'count' | 'offset'>): IEntry[] {
