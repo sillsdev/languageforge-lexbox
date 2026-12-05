@@ -171,3 +171,14 @@
 		display: none;
   }
 }
+
+/*
+ * Stacked dialogs/drawers: every layer has its own overlay, but only the top one dims at full strength,
+ * so it looks like one overlay that sits right under the newest layer. dialog-shared-root.svelte sets data-covered.
+ */
+[data-slot='layer-host'] [data-slot$='overlay'] {
+  transition: background-color 150ms ease;
+}
+[data-slot='layer-host'][data-covered] [data-slot$='overlay'] {
+  background-color: rgb(0 0 0 / 0.1);
+}

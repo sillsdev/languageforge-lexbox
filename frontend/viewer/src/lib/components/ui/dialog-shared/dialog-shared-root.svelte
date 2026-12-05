@@ -1,20 +1,13 @@
 <script module lang="ts">
-  import {type DialogOverlayProps, type DialogContentProps} from 'bits-ui';
-
-  let openDialogs = $state(0);
+  /** Open dialogs, alert dialogs and drawers, in the order they opened. */
+  let openLayers = $state.raw<object[]>([]);
 
   type DialogSharedRootStateProps = {
-    openDialogs: number;
-    index: number | undefined;
-    overlayProps: DialogOverlayProps;
-    contentProps: DialogContentProps;
+    /** Portal target of this layer. It moves to the end of <body> whenever the layer opens, so DOM order is open order. */
+    portalHost: HTMLElement;
   };
 
   const dialogSharedRootContext = new Context<DialogSharedRootStateProps>('Dialog.Shared.Root');
-
-  export function initDialogSharedRoot(props: DialogSharedRootStateProps): DialogSharedRootStateProps {
-    return dialogSharedRootContext.set(props);
-  }
 
   export function useDialogSharedRoot(): DialogSharedRootStateProps {
     return dialogSharedRootContext.get();
@@ -22,15 +15,13 @@
 
   /** Module-level dialog count for callers outside dialog context (e.g. global hotkeys). */
   export function getOpenDialogCount(): number {
-    return openDialogs;
+    return openLayers.length;
   }
 </script>
 
 <script lang="ts">
-  import {cn} from '$lib/utils';
   import {Context, watch} from 'runed';
   import {onDestroy, type Snippet} from 'svelte';
-  import {AppNotification} from '$lib/notifications/notifications';
 
   type Props = {
     open: boolean;
@@ -39,81 +30,41 @@
 
   let {open, children}: Props = $props();
 
-  let index = $state<number>();
-  let trigger = $state<HTMLElement>();
+  const layer = {};
+  // bits-ui portals mount when the component mounts, not when the layer opens, so without this a layer
+  // that was mounted first renders below one that was mounted later, whichever opened last.
+  const portalHost = document.createElement('div');
+  portalHost.dataset.slot = 'layer-host';
+  portalHost.style.display = 'contents';
 
-  watch(
+  // pre: the host has to be in place before the opened content renders into it
+  watch.pre(
     () => open,
-    (curr, prev) => {
-      onOpenChange(!!prev, !!curr);
-    },
+    (curr, prev) => onOpenChange(!!prev, !!curr),
   );
+
+  // app.css lightens the overlay of a covered layer, so that stacked overlays dim like one.
+  // A closing layer keeps what it had: retargeting its overlay mid-exit makes the dim jump.
+  watch.pre([() => open, () => openLayers.at(-1)], ([isOpen, top]) => {
+    if (isOpen) portalHost.toggleAttribute('data-covered', top !== layer);
+  });
 
   onDestroy(() => {
     onOpenChange(!!open, false);
+    portalHost.remove();
   });
 
   function onOpenChange(prev: boolean, curr: boolean) {
     if (curr === prev) return;
-
     if (curr) {
-      openDialogs++;
-      index = openDialogs;
-      trigger = document.activeElement as typeof trigger;
+      openLayers = [...openLayers, layer];
+      document.body.append(portalHost);
     } else {
-      openDialogs--;
-      index = undefined;
-      trigger = undefined;
-
-      if (openDialogs < 0) {
-        AppNotification.display('Dialog stack: Invalid state', {
-          description: new Error().stack,
-          type: 'warning',
-        });
-        openDialogs = 0;
-      }
+      openLayers = openLayers.filter((l) => l !== layer);
     }
   }
 
-  const bottomDialog = $derived(index === 1);
-  const topDialog = $derived(!openDialogs || (index && index >= openDialogs));
-  const dataProps = $derived({
-    'data-dialog-index': index,
-    'data-dialog-top': topDialog,
-    'data-dialog-bottom': bottomDialog,
-  });
-  const overlayProps = $derived<DialogOverlayProps>({
-    // Only ever use the first/bottom dialog's overlay otherwise there's a flash due to transitions on the appearing/disappearing overlays
-    class: cn('z-49', bottomDialog || 'hidden'),
-    ...dataProps,
-  });
-  const contentProps = $derived<DialogContentProps>({
-    // Ensure the top dialog is above the shared overlay and any other dialog is below it
-    class: topDialog ? 'z-50' : 'z-48',
-    // The docs claim that this is the default behaviour, but it only seems to actually work if using <Dialog.Trigger>
-    onCloseAutoFocus: (event: Event) => {
-      if (trigger) {
-        trigger.focus();
-        event.preventDefault();
-      }
-    },
-    ...dataProps,
-  });
-
-  initDialogSharedRoot({
-    get openDialogs() {
-      return openDialogs;
-    },
-    get index() {
-      return index;
-    },
-    get overlayProps() {
-      return overlayProps;
-    },
-    get contentProps() {
-      return contentProps;
-    },
-  });
+  dialogSharedRootContext.set({portalHost});
 </script>
 
 {@render children?.()}
