@@ -62,14 +62,25 @@
 
   let editor = $state<EntryEditor>();
 
+  // runed sets current and clears loading whenever ANY fetch settles, including superseded ones.
+  // So a superseded fetch must throw (an AbortError leaves current alone), and loading is tracked here.
+  let settledEntryId = $state<string>();
+  const entryLoading = $derived(settledEntryId !== entryId);
+
   const entryResource = resource(
     () => dedupedEntryId,
-    async (id) => {
-      await editor?.commit();
-      const entry = await miniLcmApi.getEntry(id);
-      // The fetcher's return value is what sets entryResource.current, so we must NOT also
-      // call entryResource.mutate() here or current gets set twice and reactivity double-fires.
-      return snapshotEntry(entry);
+    async (id, _, {signal}) => {
+      try {
+        await editor?.commit();
+        signal.throwIfAborted();
+        const entry = await miniLcmApi.getEntry(id);
+        signal.throwIfAborted();
+        // The fetcher's return value is what sets entryResource.current, so we must NOT also
+        // call entryResource.mutate() here or current gets set twice and reactivity double-fires.
+        return snapshotEntry(entry);
+      } finally {
+        if (!signal.aborted) settledEntryId = id;
+      }
     },
   );
 
@@ -114,9 +125,9 @@
   const bestHeadword = $derived(entry ? writingSystemService.viewBestHeadword(entry, viewService.currentView) : '');
   // Plain text for the title tooltip; the heading itself renders the homograph number as a <sub>
   const headwordTitle = $derived((entry && writingSystemService.viewBestHeadwordWithHomograph(entry, viewService.currentView)) || $t`Untitled`);
-  const loadingDebounced = new Debounced(() => entryResource.loading, 50);
+  const loadingDebounced = new Debounced(() => entryLoading, 50);
   // An edit typed into the outgoing entry after its commit can't be saved once the next entry arrives
-  const switchingEntry = $derived(entryResource.loading && entry?.id !== entryId);
+  const switchingEntry = $derived(entryLoading && entry?.id !== entryId);
   const dictionaryPreview: DictionaryPreviewMode = $derived(
     isDictionaryPreviewMode(dictionaryPreviewStorage.current) ? dictionaryPreviewStorage.current : 'show'
   );
