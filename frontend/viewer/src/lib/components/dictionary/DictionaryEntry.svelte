@@ -131,7 +131,7 @@
       {/if}
       <span>
         {#each sense.glossesAndDefs as glossAndDef (glossAndDef.wsId)}
-          <sub class="-mr-0.5">{glossAndDef.wsAbbr}</sub>
+          <sub class="-mr-0.5" data-no-search-highlight>{glossAndDef.wsAbbr}</sub>
           {#if glossAndDef.gloss}
             <span class={glossAndDef.color}>{glossAndDef.gloss}</span>{#if glossAndDef.definition};{/if}
           {/if}

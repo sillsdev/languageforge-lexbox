@@ -45,6 +45,19 @@
   animation: flash-highlight 1.2s ease-out;
 }
 
+/*
+Search matches, painted via the CSS Custom Highlight API (see search-highlight.ts).
+Literal colours (amber-300 / amber-600): var() in ::highlight() is unreliable in older engines.
+No `color`, so text keeps its writing-system colour.
+*/
+::highlight(search-match) {
+  background-color: oklch(0.879 0.169 91.605 / 0.7);
+}
+
+:is(.dark *)::highlight(search-match) {
+  background-color: oklch(0.666 0.179 58.318 / 0.6);
+}
+
 :host {
   flex-grow: 1;
 }
