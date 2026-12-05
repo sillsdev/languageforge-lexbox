@@ -39,6 +39,15 @@
     editOpen = true;
   }
 
+  let status = $state('');
+
+  function use(view: ICustomView, useButton: HTMLElement) {
+    // The Use button is about to be replaced by the Current badge.
+    useButton.closest('li')?.querySelector<HTMLElement>('[data-edit-view]')?.focus();
+    viewService.selectView(view.id);
+    status = $t`Now using ${view.name}`;
+  }
+
   async function onCreate(result: ICustomView) {
     const created = await customViewService.add(result);
     viewService.selectView(created.id);
@@ -59,8 +68,9 @@
 
 <ResponsiveDialog open={manageOpen} onOpenChange={(v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
   <div class="space-y-3">
+    <div class="sr-only" role="status">{status}</div>
     <div class="flex items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
-      <p class="text-sm text-muted-foreground">{$t`Custom views are shared with everyone in this project.`}</p>
+      <p class="text-sm text-muted-foreground">{$t`Custom views are shared with everyone in this project. Each person chooses which view they use.`}</p>
       <Button icon="i-mdi-plus" class="shrink-0" onclick={() => createOpen = true}>
         {$t`New Custom View`}
       </Button>
@@ -71,30 +81,36 @@
     {:else}
       <ul class="space-y-2">
         {#each customViews as view (view.id)}
-          <li class="flex items-center gap-2 rounded-md border py-2 ps-3 pe-2">
+          <li class="flex items-center gap-1 rounded-md border py-2 ps-3 pe-2">
             <div class="min-w-0 grow">
-              <div class="flex items-center gap-2">
-                <span class="truncate text-sm font-medium">{view.name}</span>
-                {#if view.id === viewService.currentView.id}
-                  <Badge variant="secondary" class="max-sm:hidden">{$t`Current`}</Badge>
-                {/if}
-              </div>
+              <div class="truncate text-sm font-medium" title={view.name}>{view.name}</div>
               <div class="truncate text-xs text-muted-foreground">
                 {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
               </div>
-              {#if view.id === viewService.currentView.id}
-                <Badge variant="secondary" class="mt-1 sm:hidden">{$t`Current`}</Badge>
-              {/if}
             </div>
+            {#if view.id === viewService.currentView.id}
+              <Badge variant="secondary" class="mx-1">{$t`Current`}</Badge>
+            {:else}
+              <Button
+                variant="outline"
+                size="sm"
+                class="mx-1 shrink-0"
+                title={$t`Use ${view.name}`}
+                aria-label={$t`Use ${view.name}`}
+                onclick={(e) => use(view, e.currentTarget)}
+              >
+                {$t`Use`}
+              </Button>
+            {/if}
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="icon"
               icon="i-mdi-pencil"
+              data-edit-view
+              title={$t`Edit ${view.name}`}
               aria-label={$t`Edit ${view.name}`}
               onclick={() => openEdit(view)}
-            >
-              {$t`Edit`}
-            </Button>
+            />
             <Button
               variant="ghost"
               size="icon"
