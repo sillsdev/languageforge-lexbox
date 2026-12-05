@@ -2,6 +2,7 @@
   import {watch} from 'runed';
   import {tick} from 'svelte';
   import {Drawer as DrawerPrimitive} from 'vaul-svelte';
+  import DialogSharedRoot from '../dialog-shared/dialog-shared-root.svelte';
 
   let {
     shouldScaleBackground = true,
@@ -27,4 +28,6 @@
   );
 </script>
 
-<DrawerPrimitive.NestedRoot {shouldScaleBackground} {snapPoints} bind:open bind:activeSnapPoint {...restProps} />
+<DialogSharedRoot {open}>
+  <DrawerPrimitive.NestedRoot {shouldScaleBackground} {snapPoints} bind:open bind:activeSnapPoint {...restProps} />
+</DialogSharedRoot>
