@@ -4,8 +4,7 @@
   import {t} from 'svelte-i18n-lingui';
   import {useViewService} from '../view-service.svelte';
   import {FW_CLASSIC_VIEW, FW_LITE_VIEW} from '../view-data';
-  import {Icon} from '$lib/components/ui/icon';
-  import * as ButtonGroup from '$lib/components/ui/button-group';
+  import {Badge} from '$lib/components/ui/badge';
   import CreateCustomViewDialog from './CreateCustomViewDialog.svelte';
   import EditCustomViewDialog from './EditCustomViewDialog.svelte';
   import {useDialogsService} from '$lib/services/dialogs-service';
@@ -55,49 +54,59 @@
     if (!result.id) throw new Error('Edited custom view missing ID');
     if (result.id !== editValue?.id) throw new Error('Custom view IDs don\'t match')
     await customViewService.update(result);
-    viewService.selectView(result.id);
   }
 </script>
 
-  <ResponsiveDialog open={manageOpen} onOpenChange={(v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
-    <div class="space-y-3">
-      <div class="flex justify-end">
-        <Button icon="i-mdi-plus" onclick={() => createOpen = true}>
-          {$t`New Custom View`}
-        </Button>
-      </div>
-
-      {#if customViews.length === 0}
-        <p class="text-sm text-muted-foreground">{$t`No custom views yet.`}</p>
-      {:else}
-        <div class="space-y-2">
-          {#each customViews as view (view.id)}
-            <ButtonGroup.Root class="w-full">
-              <Button
-                variant="outline"
-                class="flex-1 text-start h-14"
-                onclick={() => openEdit(view)}
-              >
-                <div class="min-w-0 grow">
-                  <div class="truncate text-sm font-medium">{view.name}</div>
-                  <div class="truncate text-xs text-muted-foreground">
-                    {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
-                  </div>
-                </div>
-                <Icon icon="i-mdi-chevron-right" class="text-muted-foreground" />
-              </Button>
-              <Button
-                variant="outline"
-                class="h-14 hover:bg-destructive/20! hover:text-destructive"
-                icon="i-mdi-trash-can-outline"
-                onclick={() => void onDelete(view)}
-              />
-            </ButtonGroup.Root>
-          {/each}
-        </div>
-      {/if}
+<ResponsiveDialog open={manageOpen} onOpenChange={(v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
+  <div class="space-y-3">
+    <div class="flex items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
+      <p class="text-sm text-muted-foreground">{$t`Custom views are shared with everyone in this project.`}</p>
+      <Button icon="i-mdi-plus" class="shrink-0" onclick={() => createOpen = true}>
+        {$t`New Custom View`}
+      </Button>
     </div>
-  </ResponsiveDialog>
+
+    {#if customViews.length === 0}
+      <p class="text-sm text-muted-foreground">{$t`No custom views yet. Create one to choose which fields and writing systems are shown.`}</p>
+    {:else}
+      <ul class="space-y-2">
+        {#each customViews as view (view.id)}
+          <li class="flex items-center gap-2 rounded-md border py-2 ps-3 pe-2">
+            <div class="min-w-0 grow">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span class="max-w-full truncate text-sm font-medium">{view.name}</span>
+                {#if view.id === viewService.currentView.id}
+                  <Badge variant="secondary">{$t`Current`}</Badge>
+                {/if}
+              </div>
+              <div class="truncate text-xs text-muted-foreground">
+                {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="i-mdi-pencil"
+              aria-label={$t`Edit ${view.name}`}
+              onclick={() => openEdit(view)}
+            >
+              {$t`Edit`}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="hover:bg-destructive/20! hover:text-destructive"
+              icon="i-mdi-trash-can-outline"
+              title={$t`Delete ${view.name}`}
+              aria-label={$t`Delete ${view.name}`}
+              onclick={() => void onDelete(view)}
+            />
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</ResponsiveDialog>
 
 <CreateCustomViewDialog bind:open={createOpen} {onCreate} />
 

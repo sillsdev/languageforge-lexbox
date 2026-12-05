@@ -1334,6 +1334,7 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr ""
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr ""
@@ -1379,6 +1380,10 @@ msgstr "Vue personnalisée"
 msgid "custom views"
 msgstr ""
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project."
+msgstr ""
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1424,8 @@ msgstr "Supprimer"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Supprimer {0}"
 
@@ -1676,8 +1683,13 @@ msgstr "par exemple th, sw"
 #: src/lib/entry-editor/field-editors/PictureActionsMenu.svelte
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/studio/PluginStudioView.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Edit"
 msgstr "Modifier"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr ""
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -3067,10 +3079,9 @@ msgstr "Aucun contenu audio"
 msgid "No authors"
 msgstr "Aucun auteur"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "Aucune vue personnalisée pour le moment."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr ""
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
