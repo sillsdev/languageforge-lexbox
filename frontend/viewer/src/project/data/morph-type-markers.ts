@@ -88,6 +88,33 @@ export function stripMarkers(form: string, match: Pick<MorphTypeMatch, 'leading'
   return result.trim();
 }
 
+/**
+ * A search query without its morph tokens, which is what the backend matches lexeme forms with
+ * (they are stored bare): searching "-ing" also finds "ing". Port of `EntrySearchService.StripMorphTokens`.
+ */
+export function stripSearchMorphTokens(query: string, morphTypes: Pick<IMorphType, 'prefix' | 'postfix'>[]): string {
+  let best: {prefix: string, postfix: string} | undefined;
+  let bestScore = 0;
+  for (const morphType of morphTypes) {
+    const prefix = morphType.prefix?.trim() ? morphType.prefix : '';
+    const postfix = morphType.postfix?.trim() ? morphType.postfix : '';
+    const matchesPrefix = !!prefix && query.startsWith(prefix);
+    const matchesPostfix = !!postfix && query.endsWith(postfix)
+      && (!matchesPrefix || query.length >= prefix.length + postfix.length);
+    // prefer leading tokens
+    const score = (matchesPrefix ? 2 : 0) + (matchesPostfix ? 1 : 0);
+    if (score > bestScore) {
+      best = {prefix, postfix};
+      bestScore = score;
+    }
+  }
+  if (!best) return query;
+  let result = query;
+  if (best.prefix && result.startsWith(best.prefix)) result = result.slice(best.prefix.length);
+  if (best.postfix && result.endsWith(best.postfix)) result = result.slice(0, result.length - best.postfix.length);
+  return result;
+}
+
 /** FLEx's CheckMorphType: e.g. a form detected as a stem is fine for a root, particle or phrase */
 export function fitsMorphType(chosen: MorphTypeKind, detected: MorphTypeKind): boolean {
   // A circumfix is only guessed from its shape ("up- and -down" can be a phrase)
