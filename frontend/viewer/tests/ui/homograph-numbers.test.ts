@@ -75,7 +75,10 @@ test.describe('Homograph numbers', () => {
         ...blank,
         id: componentId,
         lexemeForm: {seh: 'qlinked'},
-        senses: [{id: senseId, entryId: componentId, gloss: {en: 'river edge'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []}],
+        senses: [
+          {id: crypto.randomUUID(), entryId: componentId, gloss: {en: 'money'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []},
+          {id: senseId, entryId: componentId, gloss: {en: 'river edge'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []},
+        ],
         components: [],
         complexForms: [],
         homographNumber: 2,
@@ -104,7 +107,7 @@ test.describe('Homograph numbers', () => {
     await projectPage.entryView.waitForEntryLoaded();
 
     const components = page.locator('[data-field-id="components"]');
-    await expect(components.getByText('qlinked₂ (river edge)')).toBeVisible();
+    await expect(components.getByText('qlinked₂ (2 river edge)')).toBeVisible();
 
     await page.evaluate(async ({componentId}) => {
       const api = window.__PLAYWRIGHT_UTILS__.demoApi;
@@ -112,6 +115,6 @@ test.describe('Homograph numbers', () => {
       if (!component) throw new Error('component entry not found');
       await api.updateEntry(component, {...component, lexemeForm: {seh: 'qrenamed'}});
     }, {componentId});
-    await expect(components.getByText('qrenamed₂ (river edge)')).toBeVisible();
+    await expect(components.getByText('qrenamed₂ (2 river edge)')).toBeVisible();
   });
 });
