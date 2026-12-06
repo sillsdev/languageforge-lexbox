@@ -63,4 +63,55 @@ test.describe('Homograph numbers', () => {
     const preview = page.locator('strong', {hasText: headword});
     await expect(preview.getByTestId('homograph-number')).toHaveText('2');
   });
+
+  test('a component link shows the linked entry, not the headword saved on the link', async ({page}) => {
+    const componentId = crypto.randomUUID();
+    await page.evaluate(async ({componentId, morphType}) => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const options = {includeComplexFormsAndComponents: true, autoAddMainPublication: false};
+      const blank = {citationForm: {}, note: {}, literalMeaning: {}, morphType, complexFormTypes: [], publishIn: []};
+      const senseId = crypto.randomUUID();
+      await api.createEntry({
+        ...blank,
+        id: componentId,
+        lexemeForm: {seh: 'qlinked'},
+        senses: [{id: senseId, entryId: componentId, gloss: {en: 'river edge'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []}],
+        components: [],
+        complexForms: [],
+        homographNumber: 2,
+      }, options);
+      const complexFormId = crypto.randomUUID();
+      await api.createEntry({
+        ...blank,
+        id: complexFormId,
+        lexemeForm: {seh: 'qcomplexform'},
+        senses: [],
+        components: [{
+          id: crypto.randomUUID(),
+          complexFormEntryId: complexFormId,
+          complexFormHeadword: 'qcomplexform',
+          componentEntryId: componentId,
+          componentSenseId: senseId,
+          componentHeadword: 'stale',
+        }],
+        complexForms: [],
+        homographNumber: 0,
+      }, options);
+    }, {componentId, morphType: MorphTypeKind.Stem});
+
+    await projectPage.entriesList.filterByText('qcomplexf');
+    await entryRows().click();
+    await projectPage.entryView.waitForEntryLoaded();
+
+    const components = page.locator('[data-field-id="components"]');
+    await expect(components.getByText('qlinked₂ (river edge)')).toBeVisible();
+
+    await page.evaluate(async ({componentId}) => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const component = await api.getEntry(componentId);
+      if (!component) throw new Error('component entry not found');
+      await api.updateEntry(component, {...component, lexemeForm: {seh: 'qrenamed'}});
+    }, {componentId});
+    await expect(components.getByText('qrenamed₂ (river edge)')).toBeVisible();
+  });
 });

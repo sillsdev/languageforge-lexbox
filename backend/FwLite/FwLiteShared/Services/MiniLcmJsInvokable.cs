@@ -147,6 +147,12 @@ public class MiniLcmJsInvokable(
     }
 
     [JSInvokable]
+    public Task<Entry[]> GetEntriesByIds(Guid[] ids)
+    {
+        return Task.Run(async () => await _wrappedApi.GetEntriesByIds(ids));
+    }
+
+    [JSInvokable]
     public Task<Sense?> GetSense(Guid entryId, Guid id)
     {
         return _wrappedApi.GetSense(entryId, id);

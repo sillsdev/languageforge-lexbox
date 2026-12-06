@@ -10,6 +10,7 @@
   import {useViewService} from '$lib/views/view-service.svelte';
   import type {ReadonlyDeep} from 'type-fest';
   import {senseInEntry, senseLabel} from '../sense-ref';
+  import {useLinkedEntries} from '../linked-entries.svelte';
 
   type Props = {
     value: IComplexFormComponent[];
@@ -27,6 +28,7 @@
 
   let writingSystemService = useWritingSystemService();
   const viewService = useViewService();
+  const linkedEntries = useLinkedEntries(() => value.map(cf => cf.complexFormEntryId));
 
   function addComplexForm(selection: EntrySenseSelection) {
     const complexForm: IComplexFormComponent = {
@@ -43,8 +45,12 @@
   function complexFormLabel(cf: IComplexFormComponent): string | undefined {
     const found = senseInEntry(entry, cf.componentSenseId);
     const sense = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
+    const complexForm = linkedEntries.get(cf.complexFormEntryId);
+    const headword = complexForm
+      ? writingSystemService.viewBestHeadwordWithHomograph(complexForm, viewService.currentView)
+      : cf.complexFormHeadword;
     // Without a headword, leave the list its own placeholder rather than show only the sense
-    return sense && cf.complexFormHeadword ? `${cf.complexFormHeadword} (${sense})` : cf.complexFormHeadword;
+    return sense && headword ? `${headword} (${sense})` : headword;
   }
 
   function disableEntry(e: IEntry): false | { reason: string } {

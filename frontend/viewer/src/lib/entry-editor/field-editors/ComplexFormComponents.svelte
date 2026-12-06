@@ -9,6 +9,8 @@
   import {pt} from '$lib/views/view-text';
   import {useViewService} from '$lib/views/view-service.svelte';
   import type {ReadonlyDeep} from 'type-fest';
+  import {useLinkedEntries} from '../linked-entries.svelte';
+  import {senseInEntry, senseLabel} from '../sense-ref';
 
   type Props = {
     value: IComplexFormComponent[];
@@ -26,6 +28,16 @@
 
   const writingSystemService = useWritingSystemService();
   const viewService = useViewService();
+  const linkedEntries = useLinkedEntries(() => value.map(c => c.componentEntryId));
+
+  function componentLabel(component: IComplexFormComponent): string | undefined {
+    const componentEntry = linkedEntries.get(component.componentEntryId);
+    if (!componentEntry) return component.componentHeadword;
+    const headword = writingSystemService.viewBestHeadwordWithHomograph(componentEntry, viewService.currentView);
+    const found = senseInEntry(componentEntry, component.componentSenseId);
+    const sense = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
+    return sense && headword ? `${headword} (${sense})` : headword;
+  }
 
   function addComponent(selection: EntrySenseSelection) {
     const component: IComplexFormComponent = {
@@ -53,7 +65,7 @@
   }
 </script>
 
-<EntryOrSenseItemList bind:items={value} {readonly} orderable {onchange} getEntryId={(e) => e.componentEntryId} getHeadword={(e) => e.componentHeadword}>
+<EntryOrSenseItemList bind:items={value} {readonly} orderable {onchange} getEntryId={(e) => e.componentEntryId} getHeadword={componentLabel}>
   {#snippet actions()}
     <EntryOrSensePicker title={$t`Add component`} pick={(e) => addComponent(e)}
       {disableEntry} {disableSense}>

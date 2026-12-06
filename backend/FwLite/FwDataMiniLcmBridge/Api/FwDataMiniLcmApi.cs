@@ -1136,6 +1136,14 @@ public class FwDataMiniLcmApi(
         return Task.FromResult(lexEntry is null ? null : FromLexEntry(lexEntry));
     }
 
+    public Task<Entry[]> GetEntriesByIds(IReadOnlyCollection<Guid> ids)
+    {
+        return Task.FromResult(ids.Distinct()
+            .Select(id => EntriesRepository.TryGetObject(id, out var lexEntry) ? FromLexEntry(lexEntry) : null)
+            .OfType<Entry>()
+            .ToArray());
+    }
+
     public Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
         var predicate = EntrySearchPredicate(query, options);

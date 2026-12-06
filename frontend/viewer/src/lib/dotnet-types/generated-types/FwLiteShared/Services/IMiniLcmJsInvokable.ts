@@ -48,6 +48,7 @@ export interface IMiniLcmJsInvokable
 	getEntries(options?: IQueryOptions) : Promise<IEntry[]>;
 	searchEntries(query: string, options?: IQueryOptions) : Promise<IEntry[]>;
 	getEntry(id: string) : Promise<IEntry | undefined>;
+	getEntriesByIds(ids: string[]) : Promise<IEntry[]>;
 	getSense(entryId: string, id: string) : Promise<ISense | undefined>;
 	getPartOfSpeech(id: string) : Promise<IPartOfSpeech | undefined>;
 	getSemanticDomain(id: string) : Promise<ISemanticDomain | undefined>;

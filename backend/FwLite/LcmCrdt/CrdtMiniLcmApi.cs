@@ -335,6 +335,11 @@ public class CrdtMiniLcmApi(
         return await entryApi.GetEntry(id);
     }
 
+    public async Task<Entry[]> GetEntriesByIds(IReadOnlyCollection<Guid> ids)
+    {
+        return await entryApi.GetEntriesByIds(ids);
+    }
+
     public async Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
         return await entryApi.GetEntryIndex(entryId, query, options);
