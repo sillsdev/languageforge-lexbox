@@ -56,6 +56,7 @@ import {initProjectStorage} from '$lib/storage';
 import type {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
 import {MorphTypesService} from '$project/data/morph-types.svelte';
 import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
+import {findTextMatches} from '$lib/utils/text-match';
 import {useCustomViewService} from '$project/data/custom-view-service.svelte';
 import type {ICommentThread} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ICommentThread';
 import type {IUserComment} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IUserComment';
@@ -500,29 +501,20 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
   }
 
   private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
-    function fold(value: string) {
-      const lower = value.normalize('NFD').toLowerCase();
-      return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
+    // the matcher the entry list highlights with, so the demo lists what the highlighting can show
+    function matches(value: string, search: string) {
+      return findTextMatches(value, search, {matchDiacritics}).length > 0;
     }
-    // "cafe" must not match the start of "café": a match can't end just before a combining mark
-    function matches(value: string, foldedQuery: string) {
-      const folded = fold(value);
-      for (let i = folded.indexOf(foldedQuery); i >= 0; i = folded.indexOf(foldedQuery, i + 1)) {
-        if (!/\p{Mn}/u.test(folded.charAt(i + foldedQuery.length))) return true;
-      }
-      return false;
-    }
-    const foldedQuery = fold(query);
     // like the backend: lexeme forms are stored bare, so they are matched without the query's morph tokens
-    const foldedLexemeQuery = fold(stripSearchMorphTokens(query, morphTypes));
+    const lexemeQuery = stripSearchMorphTokens(query, morphTypes);
     return entries.filter(entry =>
       [
         ...this.#writingSystemService.vernacular.map(ws => this.#writingSystemService.headword(entry, ws.wsId)),
         ...entry.senses.flatMap(sense => [
           ...Object.values(sense.gloss ?? {}),
         ]),
-      ].some(value => value && matches(value, foldedQuery))
-      || (!!foldedLexemeQuery && Object.values(entry.lexemeForm ?? {}).some(value => value && matches(value, foldedLexemeQuery))));
+      ].some(value => value && matches(value, query))
+      || Object.values(entry.lexemeForm ?? {}).some(value => value && matches(value, lexemeQuery)));
   }
 
   private getFilteredSortedEntries(query?: string, options?: Omit<IQueryOptions, 'count' | 'offset'>): IEntry[] {

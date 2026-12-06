@@ -67,6 +67,13 @@ describe('normalizeForLooseCompare', () => {
     expect(normalizeForLooseCompare('CAFÉ')).toBe('cafe');
   });
 
+  it('folds like search does, so a loose match is one a search would find', () => {
+    expect(normalizeForLooseCompare('Đà')).toBe('da');
+    expect(normalizeForLooseCompare('Straße')).toBe('strasse');
+    // Cyrillic й is a letter of its own, not и with a diacritic
+    expect(normalizeForLooseCompare('мой')).not.toBe(normalizeForLooseCompare('мои'));
+  });
+
   it('treats a missing value as empty', () => {
     expect(normalizeForLooseCompare(undefined)).toBe('');
   });

@@ -29,6 +29,70 @@ describe('foldText', () => {
     expect(foldText('ΟΔΟΣ')).toBe(foldText('οδος'));
     expect(foldText('ΟΔΟΣ', {matchDiacritics: true})).toBe(foldText('οδος', {matchDiacritics: true}));
   });
+
+  it('folds a stroke through a letter like a diacritic', () => {
+    expect(foldText('Đà Nẵng')).toBe('da nang');
+    expect(foldText('søt łan')).toBe('sot lan');
+    expect(foldText('đ', {matchDiacritics: true})).toBe('đ');
+  });
+
+  it('folds letters that count as two, unless diacritics have to match', () => {
+    expect(foldText('Straße')).toBe('strasse');
+    expect(foldText('STRAẞE')).toBe('strasse');
+    expect(foldText('Æsir œuf')).toBe('aesir oeuf');
+    expect(foldText('Straße', {matchDiacritics: true})).toBe('straße');
+  });
+
+  it('folds ligatures and modifier letters, with or without diacritics', () => {
+    for (const matchDiacritics of [false, true]) {
+      expect(foldText('ﬁsh', {matchDiacritics})).toBe('fish');
+      expect(foldText('kʰat', {matchDiacritics})).toBe('khat');
+    }
+  });
+
+  it('keeps full-width forms apart from the plain letters', () => {
+    expect(foldText('ＡＢＣ')).toBe('ａｂｃ');
+  });
+
+  it('drops characters that count for nothing', () => {
+    const softHyphen = '\u00AD';
+    const zeroWidthJoiner = '\u200D';
+    for (const matchDiacritics of [false, true]) {
+      expect(foldText(`wa${softHyphen}t${zeroWidthJoiner}er`, {matchDiacritics})).toBe('water');
+    }
+  });
+
+  it('folds typographic quotes and spaces', () => {
+    expect(foldText('don’t “say”')).toBe('don\'t "say"');
+    expect(foldText('don’t', {matchDiacritics: true})).toBe('don’t');
+    const noBreakSpace = '\u00A0';
+    expect(foldText(`a${noBreakSpace}b`, {matchDiacritics: true})).toBe('a b');
+  });
+
+  it('does not take the modifier apostrophe for a quote', () => {
+    expect(foldText('ʼa')).toBe('ʼa');
+  });
+
+  it('keeps a letter that only looks like a letter with a diacritic', () => {
+    // Cyrillic й is not и with a breve, but ё is е with a diaeresis
+    expect(foldText(nfc('Мой'))).toBe(nfc('мой'));
+    expect(foldText(nfd('Мой'))).toBe(nfc('мой'));
+    expect(foldText(nfc('ёж'))).toBe('еж');
+  });
+
+  it('keeps marks that are letters, and drops the ones that are diacritics', () => {
+    // Thai: sara i is a vowel, mai ek a tone mark
+    expect(foldText('กิน')).toBe('กิน');
+    expect(foldText('ก่า')).toBe('กา');
+    expect(foldText('ก่า', {matchDiacritics: true})).toBe('ก่า');
+    // Hebrew points
+    expect(foldText('שָׁלוֹם')).toBe('שלומ');
+  });
+
+  it('folds Hebrew final forms, with or without diacritics', () => {
+    expect(foldText('מלך')).toBe('מלכ');
+    expect(foldText('מלך', {matchDiacritics: true})).toBe('מלכ');
+  });
 });
 
 describe('findTextMatches', () => {
@@ -136,6 +200,50 @@ describe('findTextMatches', () => {
     // a Hangul syllable decomposes into several jamo; matches cover whole syllables
     expect(findTextMatches('a한b', 'b')).toEqual([{start: 2, end: 3}]);
     expect(matched('a한b', '한')).toEqual(['한']);
+  });
+
+  describe('characters that fold to several, or to nothing', () => {
+    it('matches a character that folds to several as a whole', () => {
+      expect(matched('Straße', 'ss')).toEqual(['ß']);
+      expect(matched('Straße', 'strasse')).toEqual(['Straße']);
+      expect(matched('Strasse', 'ß')).toEqual(['ss']);
+      expect(findTextMatches('ﬁsh', 'fish')).toEqual([{start: 0, end: 3}]);
+    });
+
+    it('does not match part of such a character', () => {
+      expect(matched('Straße', 'stras')).toEqual([]);
+      expect(matched('ﬁsh', 'is')).toEqual([]);
+      // the "s" on its own is still found
+      expect(findTextMatches('Straße', 's')).toEqual([{start: 0, end: 1}]);
+    });
+
+    it('covers an ignored character inside a match, but not next to it', () => {
+      const text = 'a wa\u00ADter\u00AD';
+      expect(findTextMatches(text, 'water')).toEqual([{start: 2, end: 8}]);
+      expect(findTextMatches(text, 'ter')).toEqual([{start: 5, end: 8}]);
+      expect(findTextMatches(text, 'wa')).toEqual([{start: 2, end: 4}]);
+    });
+
+    it('finds a search that has an ignored character in it', () => {
+      expect(matched('water', 'wa\u00ADter')).toEqual(['water']);
+    });
+
+    it('returns nothing for a search of only ignored characters', () => {
+      expect(findTextMatches('wa\u00ADter', '\u00AD')).toEqual([]);
+    });
+  });
+
+  it('matches a stroke letter by its plain letter, covering its marks too', () => {
+    const text = nfd('Đà Nẵng');
+    expect(matched(text, 'da nang')).toEqual([text]);
+    expect(matched(text, 'da', true)).toEqual([]);
+  });
+
+  it('does not match a vowel sign away from its consonant', () => {
+    // Thai sara i is a mark, but a letter all the same: "กน" is not in "กิน", nor is "ก" on its own
+    expect(matched('กิน', 'กน')).toEqual([]);
+    expect(matched('กิน', 'ก')).toEqual([]);
+    expect(matched('กิน', 'กิ')).toEqual(['กิ']);
   });
 
   describe('several queries', () => {
