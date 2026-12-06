@@ -228,11 +228,20 @@ export class WritingSystemService {
 
   /** Like {@link firstDefOrGlossVal}, but prefers the view's analysis writing systems. */
   viewFirstDefOrGlossVal(sense: ISense | undefined, view: View): string {
-    if (!sense) return '';
+    return this.viewFirstDefOrGloss(sense, view)?.value ?? '';
+  }
+
+  /** {@link viewFirstDefOrGlossVal} along with which of the two fields the value is. */
+  viewFirstDefOrGloss(sense: ISense | undefined, view: View): {field: 'definition' | 'gloss', value: string} | undefined {
+    if (!sense) return undefined;
     const viewAnalysis = this.viewAnalysis(view).filter(ws => !ws.isAudio);
-    return this.first(sense.definition, viewAnalysis)
-      || this.first(sense.gloss, viewAnalysis)
-      || this.firstDefOrGlossVal(sense);
+    for (const writingSystems of [viewAnalysis, this.analysis]) {
+      const definition = this.first(sense.definition, writingSystems);
+      if (definition) return {field: 'definition', value: definition};
+      const gloss = this.first(sense.gloss, writingSystems);
+      if (gloss) return {field: 'gloss', value: gloss};
+    }
+    return undefined;
   }
 
   /** Gloss before definition, preferring the view's analysis writing systems. */

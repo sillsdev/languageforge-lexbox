@@ -129,6 +129,11 @@ throw (or rethrow) rather than catching and rendering raw messages inline. It sh
 with a copy-error button and logs to .NET. Inline UI error states are for *expected*, actionable
 failures (offline, not-found, retry) with plain, translated messages.
 
+## Search highlighting
+
+- The entry list highlights search matches itself (`src/lib/utils/search-highlight.ts`), only in text inside a `data-search-field="headword|gloss|…"` element, and only for the fields the search covered. A row that shows a searched field tags it.
+- The matching rules (`src/lib/utils/text-match.ts`) follow the backend's. `text-match.fixture.json` is run by vitest and by `MiniLcm.Tests/TextMatchFixtureTests.cs`: change a rule on either side and add the case there.
+
 ## Feature flags
 
 Frontend-only release channels live in `src/lib/feature-flags/`. Users type a

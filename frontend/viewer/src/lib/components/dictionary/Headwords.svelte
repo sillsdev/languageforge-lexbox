@@ -47,7 +47,11 @@
   {#each headwords as headword, i (headword.wsId)}
     <!-- eslint-disable-next-line svelte/no-useless-mustaches This mustache is not useless, it preserves whitespace -->
     {#if i > 0}{' / '}{/if}
-    <span class={headword.color}>{headword.value}<HomographNumber homographNumber={entry.homographNumber} /></span>
+    <span class={headword.color}
+      ><span data-search-field="headword">{headword.value}</span><HomographNumber
+        homographNumber={entry.homographNumber}
+      /></span
+    >
   {:else}
     {#if placeholder}
       <span class="text-muted-foreground">{placeholder}</span>

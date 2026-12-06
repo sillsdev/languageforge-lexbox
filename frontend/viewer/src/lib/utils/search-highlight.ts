@@ -5,8 +5,19 @@ import {findTextMatches, type TextMatchOptions} from './text-match';
 /** The name styled by `::highlight(search-match)` in app.css */
 export const SEARCH_HIGHLIGHT_NAME = 'search-match';
 
-/** Put on an element to keep its text (and its descendants') out of search highlighting. */
-export const NO_SEARCH_HIGHLIGHT_ATTRIBUTE = 'data-no-search-highlight';
+/** Marks an element with the entry field its text shows: `data-search-field="gloss"`. */
+export const SEARCH_FIELD_ATTRIBUTE = 'data-search-field';
+
+/** The entry fields a row can show that a search may cover. */
+export type SearchField = 'headword' | 'gloss' | 'definition' | 'example' | 'translation';
+
+/**
+ * What to highlight in each field: one search or several (e.g. with and without morph tokens).
+ * A highlight says "this is why the entry was found", so only the fields the search covered are
+ * listed. Text of other fields, and text that is no field at all (labels, writing-system
+ * abbreviations, homograph numbers), is never highlighted.
+ */
+export type FieldSearches = Partial<Record<SearchField, string | readonly string[]>>;
 
 /**
  * The single registered Highlight every attachment adds its ranges to.
@@ -23,16 +34,18 @@ function sharedHighlight(): Highlight | undefined {
 }
 
 /**
- * A Range for each occurrence of `search` in the text under `root`. Each text node is searched on
- * its own, so a match never spans two elements (e.g. the end of a gloss and the start of a definition).
+ * A Range for each occurrence of a field's search in the text of the elements under `root` marked
+ * with that field. Each text node is searched on its own, so a match never spans two elements
+ * (e.g. the end of a gloss and the start of a definition).
  */
-export function findSearchMatchRanges(root: Node, search: string | readonly string[], options: TextMatchOptions = {}): Range[] {
+export function findSearchMatchRanges(root: Node, searches: FieldSearches, options: TextMatchOptions = {}): Range[] {
   const ranges: Range[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const matches = findTextMatches(node.nodeValue ?? '', search, options);
-    if (!matches.length || node.parentElement?.closest(`[${NO_SEARCH_HIGHLIGHT_ATTRIBUTE}]`)) continue;
-    for (const {start, end} of matches) {
+    const field = node.parentElement?.closest(`[${SEARCH_FIELD_ATTRIBUTE}]`)?.getAttribute(SEARCH_FIELD_ATTRIBUTE);
+    const search = field && Object.hasOwn(searches, field) ? searches[field as SearchField] : undefined;
+    if (!search) continue;
+    for (const {start, end} of findTextMatches(node.nodeValue ?? '', search, options)) {
       const range = new Range();
       range.setStart(node, start);
       range.setEnd(node, end);
@@ -43,25 +56,31 @@ export function findSearchMatchRanges(root: Node, search: string | readonly stri
 }
 
 /**
- * Highlights every occurrence of `search` in the element's text using the CSS Custom Highlight
- * API, which paints ranges without touching the (Svelte-owned) DOM. Follows later changes to the
- * element's content, and removes its ranges when the element goes away.
- * Several searches (e.g. the query with and without morph tokens) are highlighted together.
+ * Highlights the matches of each field's search in the element's text using the CSS Custom
+ * Highlight API, which paints ranges without touching the (Svelte-owned) DOM. Follows later changes
+ * to the element's content, and removes its ranges when the element goes away.
  *
- * Usage: `{@attach highlightSearchMatches(search, {matchDiacritics})}`
+ * The highlight is decoration only: it adds nothing to the DOM or the accessibility tree, so
+ * nothing may depend on it to be understood.
+ *
+ * Usage: `{@attach highlightSearchMatches({headword: search, gloss: search}, {matchDiacritics})}`
  */
-export function highlightSearchMatches(search: string | readonly string[] | undefined, options: TextMatchOptions = {}): Attachment {
-  // the search box value: surrounding whitespace is not part of what the user is looking for
-  const queries = (typeof search === 'string' ? [search] : search ?? []).map(query => query.trim()).filter(query => !!query);
+export function highlightSearchMatches(searches: FieldSearches, options: TextMatchOptions = {}): Attachment {
+  const trimmed: FieldSearches = {};
+  for (const [field, search] of Object.entries(searches)) {
+    // the search box value: surrounding whitespace is not part of what the user is looking for
+    const queries = (typeof search === 'string' ? [search] : search).map(query => query.trim()).filter(query => !!query);
+    if (queries.length) trimmed[field as SearchField] = queries;
+  }
   return (element) => {
-    if (!queries.length) return;
+    if (!Object.keys(trimmed).length) return;
     const highlight = sharedHighlight();
     if (!highlight) return;
-    return keepHighlighted(element, highlight, queries, options);
+    return keepHighlighted(element, highlight, trimmed, options);
   };
 }
 
-function keepHighlighted(element: Element, highlight: Highlight, queries: readonly string[], options: TextMatchOptions): () => void {
+function keepHighlighted(element: Element, highlight: Highlight, searches: FieldSearches, options: TextMatchOptions): () => void {
   let ranges: Range[] = [];
   function clear() {
     for (const range of ranges) highlight.delete(range);
@@ -69,13 +88,13 @@ function keepHighlighted(element: Element, highlight: Highlight, queries: readon
   }
   function update() {
     clear();
-    ranges = findSearchMatchRanges(element, queries, options);
+    ranges = findSearchMatchRanges(element, searches, options);
     for (const range of ranges) highlight.add(range);
   }
 
   update();
   const observer = new MutationObserver(update);
-  observer.observe(element, {childList: true, subtree: true, characterData: true});
+  observer.observe(element, {childList: true, subtree: true, characterData: true, attributeFilter: [SEARCH_FIELD_ATTRIBUTE]});
   return () => {
     observer.disconnect();
     clear();

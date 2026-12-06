@@ -24,7 +24,7 @@
   import {useWritingSystemService} from '$project/data';
   import {pt} from '$lib/views/view-text';
   import {useFeatures} from '$lib/services/feature-service';
-  import {highlightSearchMatches} from '$lib/utils/search-highlight';
+  import {highlightSearchMatches, type FieldSearches} from '$lib/utils/search-highlight';
   import {useMorphTypesService} from '$project/data/morph-types.svelte';
   import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
 
@@ -64,10 +64,14 @@
   const features = useFeatures();
   const morphTypesService = useMorphTypesService();
 
-  // Like the backend, which matches lexeme forms with the morph tokens stripped: "-ing" also finds (and highlights) "ing"
-  const highlightQueries = $derived.by(() => {
+  // What a search covers, and so what a row highlights: headwords (lexeme and citation forms) and glosses.
+  // Like the backend, lexeme forms also match with the morph tokens stripped: "-ing" finds (and highlights) "ing".
+  const highlightedFields = $derived.by((): FieldSearches => {
     const query = search.trim();
-    return [query, stripSearchMorphTokens(query, morphTypesService.current)];
+    return {
+      headword: [query, stripSearchMorphTokens(query, morphTypesService.current)],
+      gloss: query,
+    };
   });
 
   // The closures maybe need to be created OUTSIDE untrack so they maintain reactivity
@@ -284,7 +288,7 @@
                               onclick={() => onSelectEntry(entry)}
                               sortWs={sort?.writingSystem}
                               {previewDictionary}
-                              {@attach highlightSearchMatches(highlightQueries, {matchDiacritics})}/>
+                              {@attach highlightSearchMatches(highlightedFields, {matchDiacritics})}/>
                   </EntryMenu>
                 {/if}
               {/snippet}

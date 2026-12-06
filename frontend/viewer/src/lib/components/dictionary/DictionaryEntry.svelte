@@ -7,6 +7,7 @@
   import type {Snippet} from 'svelte';
   import Headwords from './Headwords.svelte';
   import {useViewService} from '$lib/views/view-service.svelte';
+  import type {SearchField} from '$lib/utils/search-highlight';
   let {
     entry,
     showLinks = false,
@@ -73,10 +74,12 @@
         id: example.id,
         sentences: [
           ...vernacularWs.map((ws) => ({
+            field: 'example' satisfies SearchField,
             text: asString(example.sentence[ws.wsId]),
             color: wsService.wsColor(ws.wsId, 'vernacular'),
           })),
           ...analysisWs.map((ws) => ({
+            field: 'translation' satisfies SearchField,
             text: asString(example.translations[0]?.text?.[ws.wsId]),
             color: wsService.wsColor(ws.wsId, 'analysis'),
           })),
@@ -131,12 +134,13 @@
       {/if}
       <span>
         {#each sense.glossesAndDefs as glossAndDef (glossAndDef.wsId)}
-          <sub class="-mr-0.5" data-no-search-highlight>{glossAndDef.wsAbbr}</sub>
+          <sub class="-mr-0.5">{glossAndDef.wsAbbr}</sub>
           {#if glossAndDef.gloss}
-            <span class={glossAndDef.color}>{glossAndDef.gloss}</span>{#if glossAndDef.definition};{/if}
+            <span class={glossAndDef.color} data-search-field="gloss">{glossAndDef.gloss}</span
+            >{#if glossAndDef.definition};{/if}
           {/if}
           {#if glossAndDef.definition}
-            <span class={glossAndDef.color}>{glossAndDef.definition}</span>
+            <span class={glossAndDef.color} data-search-field="definition">{glossAndDef.definition}</span>
           {/if}
           <!-- eslint-disable-next-line svelte/no-useless-mustaches This mustache is not useless, it is deliberately an empty string with no whitespace -->
           {''}
@@ -149,7 +153,8 @@
               {@const first = j === 0}
               {@const last = j === example.sentences.length - 1}
               {#if j > 0};{/if}
-              {#if first}[{/if}<span class={sentence.color}>{sentence.text}</span>{#if last}]{/if}
+              {#if first}[{/if}<span class={sentence.color} data-search-field={sentence.field}>{sentence.text}</span
+              >{#if last}]{/if}
             {/each}
           </span>
         {/each}

@@ -204,6 +204,30 @@ describe('viewFirstDefOrGlossVal', () => {
   });
 });
 
+describe('viewFirstDefOrGloss', () => {
+  const service = serviceWith([], [ws('en'), ws('pt')]);
+
+  it('says which field the value is', () => {
+    const view = viewWith({analysis: ['en']});
+
+    expect(service.viewFirstDefOrGloss(senseWith({gloss: {en: 'house'}, definition: {en: 'a building'}}), view))
+      .toEqual({field: 'definition', value: 'a building'});
+    expect(service.viewFirstDefOrGloss(senseWith({gloss: {en: 'house'}}), view))
+      .toEqual({field: 'gloss', value: 'house'});
+  });
+
+  it("prefers a gloss in the view's writing systems to a definition outside them", () => {
+    const sense = senseWith({gloss: {pt: 'casa'}, definition: {en: 'a building'}});
+
+    expect(service.viewFirstDefOrGloss(sense, viewWith({analysis: ['pt']}))).toEqual({field: 'gloss', value: 'casa'});
+  });
+
+  it('is undefined without a sense or a value', () => {
+    expect(service.viewFirstDefOrGloss(undefined, viewWith())).toBeUndefined();
+    expect(service.viewFirstDefOrGloss(senseWith({}), viewWith())).toBeUndefined();
+  });
+});
+
 describe('viewFirstGlossOrDef', () => {
   const service = serviceWith([], [ws('en'), ws('pt')]);
   const view = viewWith({analysis: ['pt']});
