@@ -1,6 +1,14 @@
 <script module lang="ts">
   /** Portal hosts of the open dialogs, alert dialogs and drawers, in the order they opened. */
   let openLayers = $state.raw<HTMLElement[]>([]);
+  // The same list outside of Svelte, for the updates to read: onDestroy runs as a teardown, which sees state as it was
+  // before the current flush's writes, so reading openLayers there could undo another layer opening or closing.
+  let currentLayers: HTMLElement[] = [];
+
+  function setOpenLayers(layers: HTMLElement[]) {
+    currentLayers = layers;
+    openLayers = layers;
+  }
 
   /** Module-level dialog count for callers outside dialog context (e.g. global hotkeys). */
   export function getOpenDialogCount(): number {
@@ -47,11 +55,12 @@
   let closedThisFlush = false;
 
   onDestroy(() => {
-    onOpenChange(!!open, false);
+    // (not `open`: a teardown sees it from before the flush too)
+    onOpenChange(currentLayers.includes(portalHost), false);
     // Closed and unmounted in one go (e.g. inside an {#if open}): its overlay vanishes without fading out,
     // so the layer below has to darken at once too, or the dim drops to the covered strength and fades back.
     if (closedThisFlush) {
-      const below = openLayers.at(-1);
+      const below = currentLayers.at(-1);
       below?.setAttribute('data-uncover-instantly', '');
       requestAnimationFrame(() => requestAnimationFrame(() => below?.removeAttribute('data-uncover-instantly')));
     }
@@ -61,10 +70,10 @@
   function onOpenChange(prev: boolean, curr: boolean) {
     if (curr === prev) return;
     if (curr) {
-      openLayers = [...openLayers, portalHost];
+      setOpenLayers([...currentLayers, portalHost]);
       document.body.append(portalHost);
     } else {
-      openLayers = openLayers.filter((l) => l !== portalHost);
+      setOpenLayers(currentLayers.filter((l) => l !== portalHost));
       closedThisFlush = true;
       queueMicrotask(() => (closedThisFlush = false));
     }

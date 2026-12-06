@@ -77,7 +77,7 @@ test.describe('Dialog stacking', () => {
       await expect.poll(() => isCovered(trash)).toBe(true);
 
       if (browserName === 'chromium') {
-        await touchDrag(page, page.locator('[data-slot=drawer-content]'), Array.from({length: 15}, (_, i) => (i + 1) * 20));
+        await touchDrag(page, manage, Array.from({length: 15}, (_, i) => (i + 1) * 20));
         await page.waitForTimeout(600); // the drawer's close animation, if the swipe got through
         await expect(alert).toBeVisible();
         await expect(manage).toBeVisible();
@@ -92,10 +92,10 @@ test.describe('Dialog stacking', () => {
 
     test('the page stays dimmed when a prompt opens over a drawer that was dragged', async ({page, browserName}) => {
       test.skip(browserName !== 'chromium', 'CDP touch events');
-      const {trash} = await openManageCustomViews(page);
+      const {manage, trash} = await openManageCustomViews(page);
       await page.waitForTimeout(600); // drawer slide-in
       // A drag that doesn't close the drawer: vaul leaves an inline transition on its overlay
-      await touchDrag(page, page.locator('[data-slot=drawer-content]'), [12, 24, 36, 24, 12, 2]);
+      await touchDrag(page, manage, [12, 24, 36, 24, 12, 2]);
       await page.waitForTimeout(600); // the drawer settles back
       await expect(page.locator('[data-slot=drawer-overlay]')).toHaveAttribute('style', /transition/);
 
@@ -140,7 +140,7 @@ test.describe('Dialog stacking', () => {
     await expect(trash).toBeFocused();
   });
 
-  test('a prompt stays on top when the dialog under it turns into a drawer', async ({page}) => {
+  test('a prompt stays on top when the window narrows to mobile under it', async ({page}) => {
     const {manage, trash} = await openManageCustomViews(page);
     await trash.click();
     const alert = page.getByRole('alertdialog');
