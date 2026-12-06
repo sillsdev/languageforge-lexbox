@@ -4,7 +4,6 @@
   import DrawerOverlay from './drawer-overlay.svelte';
   import {cn, type WithoutChildrenOrChild} from '$lib/utils.js';
   import type {ComponentProps} from 'svelte';
-  import {useDialogSharedRoot} from '../dialog-shared/dialog-shared-root.svelte';
 
   let {
     ref = $bindable(null),
@@ -17,11 +16,9 @@
     portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DrawerPortal>>;
     handle?: boolean;
   } = $props();
-
-  const state = useDialogSharedRoot();
 </script>
 
-<DrawerPortal to={state.portalHost} {...portalProps}>
+<DrawerPortal {...portalProps}>
   <DrawerOverlay />
   <DrawerPrimitive.Content
     bind:ref

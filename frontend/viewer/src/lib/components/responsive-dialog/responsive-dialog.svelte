@@ -31,9 +31,15 @@
     contentProps,
     ...rest
   }: WithChildren<Props> = $props();
+
+  // Decided when it opens: swapping the dialog and the drawer while open would put it on top of anything it has opened since
+  let mobile = $state(IsMobile.value);
+  $effect.pre(() => {
+    if (!open) mobile = IsMobile.value;
+  });
 </script>
 
-{#if !IsMobile.value}
+{#if !mobile}
   <Dialog.Root bind:open {...rest}>
     {#if trigger}<Dialog.Trigger child={trigger} />{/if}
     <Dialog.Content {...contentProps} class={cn('min-h-auto', contentProps?.class)}>

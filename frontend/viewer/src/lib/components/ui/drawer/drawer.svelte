@@ -42,5 +42,9 @@
 </script>
 
 <DialogSharedRoot {open}>
-  <DrawerPrimitive.Root {shouldScaleBackground} bind:open bind:activeSnapPoint {...restProps} />
+  {#snippet children(stacked)}
+    <!-- nested: vaul puts back the body style it found when it opened, 500ms after it closes. Over another layer that is
+      the other layer's scroll lock, which would then outlive both and leave the page dead. -->
+    <DrawerPrimitive.Root {shouldScaleBackground} nested={stacked} bind:open bind:activeSnapPoint {...restProps} />
+  {/snippet}
 </DialogSharedRoot>
