@@ -3,7 +3,6 @@
   import {AlertDialog as AlertDialogPrimitive} from 'bits-ui';
   import AlertDialogOverlay from './alert-dialog-overlay.svelte';
   import AlertDialogPortal from './alert-dialog-portal.svelte';
-  import {useDialogSharedRoot} from '../dialog-shared/dialog-shared-root.svelte';
   import type {ComponentProps} from 'svelte';
 
   let {
@@ -14,12 +13,9 @@
   }: WithoutChild<AlertDialogPrimitive.ContentProps> & {
     portalProps?: WithoutChildrenOrChild<ComponentProps<typeof AlertDialogPortal>>;
   } = $props();
-
-  // This is duplicated in dialog-content.svelte
-  const state = useDialogSharedRoot();
 </script>
 
-<AlertDialogPortal to={state.portalHost} {...portalProps}>
+<AlertDialogPortal {...portalProps}>
   <AlertDialogOverlay />
   <AlertDialogPrimitive.Content
     bind:ref

@@ -5,7 +5,6 @@
   import type {Snippet} from 'svelte';
   import * as Dialog from './index.js';
   import {XButton} from '../button';
-  import {useDialogSharedRoot} from '../dialog-shared/dialog-shared-root.svelte';
   import type {ComponentProps} from 'svelte';
 
   let {
@@ -20,12 +19,9 @@
     children: Snippet;
     hideClose?: boolean;
   } = $props();
-
-  // This is duplicated in alert-dialog-content.svelte
-  const state = useDialogSharedRoot();
 </script>
 
-<DialogPortal to={state.portalHost} {...portalProps}>
+<DialogPortal {...portalProps}>
   <Dialog.Overlay />
   <DialogPrimitive.Content
     bind:ref

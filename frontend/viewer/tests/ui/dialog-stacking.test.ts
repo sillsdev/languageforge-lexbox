@@ -1,6 +1,7 @@
-import {expect, test, type Locator, type Page} from '@playwright/test';
+import {expect, test, type CDPSession, type Locator, type Page} from '@playwright/test';
 import {DemoProjectPage} from './demo-project.page';
 import {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
+import {ViewBase} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ViewBase';
 
 async function openManageCustomViews(page: Page) {
   const projectPage = new DemoProjectPage(page);
@@ -23,6 +24,45 @@ function isCovered(locator: Locator) {
   });
 }
 
+/** Drags a finger vertically through `offsets` from just below the top of `locator` (CDP, so chromium only) */
+async function touchDrag(page: Page, locator: Locator, offsets: number[]) {
+  const box = (await locator.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + 20;
+  const cdp: CDPSession = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+  for (const dy of offsets) {
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y + dy}]});
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+}
+
+/** Starts recording the weakest dim that the overlays give the page together, frame by frame */
+function trackMinDim(page: Page) {
+  return page.evaluate(() => {
+    const w = window as unknown as {minDim: number};
+    w.minDim = 1;
+    function sample() {
+      let light = 1;
+      for (const overlay of document.querySelectorAll('[data-slot$=overlay]')) {
+        const style = getComputedStyle(overlay);
+        // the dim is painted by the overlay's ::before (see app.css)
+        const channels = getComputedStyle(overlay, '::before').backgroundColor.match(/[\d.]+/g) ?? [];
+        const alpha = channels.length === 4 ? Number(channels[3]) : 1;
+        if (style.display !== 'none') light *= 1 - alpha * Number(style.opacity);
+      }
+      w.minDim = Math.min(w.minDim, 1 - light);
+      requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  });
+}
+
+function minDim(page: Page) {
+  return page.evaluate(() => (window as unknown as {minDim: number}).minDim);
+}
+
 test.describe('Dialog stacking', () => {
   test.describe('on mobile', () => {
     test.use({hasTouch: true, viewport: {width: 390, height: 844}});
@@ -36,17 +76,8 @@ test.describe('Dialog stacking', () => {
       await expect(alert).toBeVisible();
       await expect.poll(() => isCovered(trash)).toBe(true);
 
-      if (browserName === 'chromium') { // CDP touch events
-        const box = (await page.locator('[data-slot=drawer-content]').boundingBox())!;
-        const x = box.x + box.width / 2;
-        let y = box.y + 20;
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
-        for (let i = 0; i < 15; i++) {
-          y += 20;
-          await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
-        }
-        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+      if (browserName === 'chromium') {
+        await touchDrag(page, page.locator('[data-slot=drawer-content]'), Array.from({length: 15}, (_, i) => (i + 1) * 20));
         await page.waitForTimeout(600); // the drawer's close animation, if the swipe got through
         await expect(alert).toBeVisible();
         await expect(manage).toBeVisible();
@@ -57,6 +88,41 @@ test.describe('Dialog stacking', () => {
       await expect(manage).toBeVisible();
       await trash.tap();
       await expect(alert).toBeVisible();
+    });
+
+    test('the page stays dimmed when a prompt opens over a drawer that was dragged', async ({page, browserName}) => {
+      test.skip(browserName !== 'chromium', 'CDP touch events');
+      const {trash} = await openManageCustomViews(page);
+      await page.waitForTimeout(600); // drawer slide-in
+      // A drag that doesn't close the drawer: vaul leaves an inline transition on its overlay
+      await touchDrag(page, page.locator('[data-slot=drawer-content]'), [12, 24, 36, 24, 12, 2]);
+      await page.waitForTimeout(600); // the drawer settles back
+      await expect(page.locator('[data-slot=drawer-overlay]')).toHaveAttribute('style', /transition/);
+
+      await trackMinDim(page);
+      await trash.tap();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await minDim(page)).toBeGreaterThan(0.4);
+    });
+
+    test('the page works after a select drawer and its dialog close right after each other', async ({page}) => {
+      const projectPage = new DemoProjectPage(page);
+      await projectPage.goto();
+      const newWord = page.getByRole('button', {name: 'New', exact: true});
+      await newWord.tap();
+      const dialog = page.getByRole('dialog', {name: 'New Word'});
+      await dialog.locator('[data-field-id="partOfSpeechId"]').getByRole('combobox').tap();
+      await expect(page.getByRole('option').first()).toBeVisible();
+      await page.waitForTimeout(600); // drawer slide-in
+
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await page.waitForTimeout(700); // vaul puts back the body style it saved 500ms after the drawer closed
+      await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
+      await newWord.tap();
+      await expect(dialog).toBeVisible();
     });
   });
 
@@ -74,29 +140,58 @@ test.describe('Dialog stacking', () => {
     await expect(trash).toBeFocused();
   });
 
+  test('a prompt stays on top when the dialog under it turns into a drawer', async ({page}) => {
+    const {manage, trash} = await openManageCustomViews(page);
+    await trash.click();
+    const alert = page.getByRole('alertdialog');
+    await expect(alert).toBeVisible();
+
+    await page.setViewportSize({width: 390, height: 844});
+    await expect(alert).toBeVisible();
+    await expect.poll(() => isCovered(alert.getByRole('button', {name: 'Don\'t delete'}))).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect(alert).toHaveCount(0);
+    await expect(manage).toBeVisible();
+  });
+
   test('the page stays dimmed while one dialog replaces another', async ({page}) => {
     const {manage} = await openManageCustomViews(page);
     await page.waitForTimeout(400); // let the overlay finish fading in
-    await page.evaluate(() => {
-      const w = window as unknown as {minDim: number};
-      w.minDim = 1;
-      function sample() {
-        let light = 1;
-        for (const overlay of document.querySelectorAll('[data-slot$=overlay]')) {
-          const style = getComputedStyle(overlay);
-          const channels = style.backgroundColor.match(/[\d.]+/g) ?? [];
-          const alpha = channels.length === 4 ? Number(channels[3]) : 1;
-          if (style.display !== 'none') light *= 1 - alpha * Number(style.opacity);
-        }
-        w.minDim = Math.min(w.minDim, 1 - light);
-        requestAnimationFrame(sample);
-      }
-      requestAnimationFrame(sample);
-    });
+    await trackMinDim(page);
     await manage.getByRole('button', {name: 'New Custom View'}).click();
     await expect(page.getByRole('dialog', {name: 'Create Custom View'})).toBeVisible();
     await page.waitForTimeout(500);
-    const minDim = await page.evaluate(() => (window as unknown as {minDim: number}).minDim);
-    expect(minDim).toBeGreaterThan(0.3);
+    expect(await minDim(page)).toBeGreaterThan(0.4);
+  });
+
+  test('the page stays dimmed when a dialog over another one closes without animating', async ({page}) => {
+    const projectPage = new DemoProjectPage(page);
+    await projectPage.goto();
+    await page.evaluate((base) => window.__PLAYWRIGHT_UTILS__.addCustomView({
+      id: crypto.randomUUID(),
+      name: 'Components',
+      base,
+      entryFields: [{fieldId: 'lexemeForm'}, {fieldId: 'components'}],
+      senseFields: [{fieldId: 'gloss'}],
+      exampleFields: [{fieldId: 'sentence'}],
+    }), ViewBase.FwLite);
+    await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).click();
+    await page.getByRole('radio', {name: 'Components (Lite)'}).click();
+    await page.keyboard.press('Escape');
+    await projectPage.entriesList.entryRows.first().click();
+    await page.getByRole('button', {name: 'Component'}).click();
+    const picker = page.getByRole('dialog');
+    await picker.getByPlaceholder(/Find/).fill('qtxnothing');
+    await picker.getByRole('button', {name: 'Add new word'}).click();
+    // NewEntryDialog renders inside {#if open}, so closing it unmounts it at once
+    const newWord = page.getByRole('dialog', {name: 'New Word'});
+    await expect(newWord).toBeVisible();
+    await page.waitForTimeout(400); // let the overlays settle
+
+    await trackMinDim(page);
+    await newWord.getByRole('button', {name: 'Cancel'}).click();
+    await expect(newWord).toHaveCount(0);
+    await page.waitForTimeout(400);
+    expect(await minDim(page)).toBeGreaterThan(0.4);
   });
 });
