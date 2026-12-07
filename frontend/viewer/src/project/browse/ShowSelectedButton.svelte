@@ -30,7 +30,7 @@
 
 <Button variant="outline"
         size="sm"
-        class="rounded-full shadow-md"
+        class="rounded-full bg-popover dark:bg-popover hover:bg-accent dark:hover:bg-accent shadow-lg"
         icon={direction === 'above' ? 'i-mdi-arrow-up' : 'i-mdi-arrow-down'}
         {onclick}>
   {$t`Show selected`}
