@@ -321,6 +321,20 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         results.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("#*tsec", false)]
+    [InlineData("#i*TSEC", false)]
+    [InlineData("#di*tsec", false)]
+    [InlineData("#$first", true)]
+    [InlineData("#i^SECOND", true)]
+    [InlineData("#di=second", true)]
+    public async Task CanFilterTranslationText_TextOperatorsMatchOneTranslationAtATime(string opAndValue, bool matches)
+    {
+        await CreateEntryWithExamples("TwoTranslations", ExampleWith("first", "second"));
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "Senses.ExampleSentences.Translations.Text[en]" + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(matches ? ["TwoTranslations"] : Array.Empty<string>());
+    }
+
     [Fact]
     public async Task CanFilterTranslationText_WithTwoTranslationsOnOneExample()
     {
@@ -627,7 +641,8 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     {
         await CreateEntriesWithTextInEveryField("#*starred", "starred");
 
-        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = @"LexemeForm[en]#^\#*star" })).ToArrayAsync();
+        // Gridify skips the space, so the # still sits where an operator could start
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = @"LexemeForm[en]#^ \#*star" })).ToArrayAsync();
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("#*starred");
     }
 

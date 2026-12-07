@@ -155,9 +155,8 @@
 
   function escapeGridifyValue(v: string) {
     //from https://alirezanet.github.io/Gridify/guide/filtering#escaping
-    return v.replace(/([(),|\\]|\/i)/g, '\\$1')
-      // a leading # could be read as one of our text operators
-      .replace(/^#/, '\\#');
+    // # too: at the start of a value it could be read as one of our text operators
+    return v.replace(/([(),|\\#]|\/i)/g, '\\$1');
   }
 
   const canReset = $derived(userFilterActive || !!search || fieldFilterValue !== '' || !morphTypesAtDefault);

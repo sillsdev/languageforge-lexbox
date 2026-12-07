@@ -1,6 +1,7 @@
 using System.Globalization;
 using Gridify;
 using MiniLcm.Culture;
+using MiniLcm.Models;
 
 namespace MiniLcm.Filtering;
 
@@ -63,6 +64,16 @@ public static class TextFilter
     }
 
     public static bool Matches(ReadOnlySpan<char> text, ReadOnlySpan<char> value, TextComparison comparison, CompareOptions options)
+    {
+        // ICU gives the separator no weight, so a match on the joined text could span two translations
+        foreach (var part in text.Split(EntryFilterMapProvider<Entry>.TranslationSeparator[0]))
+        {
+            if (MatchesOne(text[part], value, comparison, options)) return true;
+        }
+        return false;
+    }
+
+    private static bool MatchesOne(ReadOnlySpan<char> text, ReadOnlySpan<char> value, TextComparison comparison, CompareOptions options)
     {
         var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
         return comparison switch
