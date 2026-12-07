@@ -1329,6 +1329,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "Current"
@@ -1374,6 +1376,10 @@ msgstr "Custom view"
 msgid "custom views"
 msgstr "custom views"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "Custom views are shared with everyone in this project. Each person chooses which view they use."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1414,6 +1420,8 @@ msgstr "Delete"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
@@ -1673,6 +1681,11 @@ msgstr "e.g. th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Edit"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "Edit {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -3072,10 +3085,9 @@ msgstr "No audio"
 msgid "No authors"
 msgstr "No authors"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "No custom views yet."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "No custom views yet. Create one to choose which fields and writing systems are shown."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3282,6 +3294,10 @@ msgstr "Now runs from an entry's menu"
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "Now uses the internet"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "Now using {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -5299,6 +5315,15 @@ msgstr "Uploading pictures is not supported here"
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "USB Drive / Folder"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "Use"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "Use {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte

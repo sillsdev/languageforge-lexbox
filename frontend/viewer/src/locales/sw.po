@@ -1334,6 +1334,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr ""
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr ""
@@ -1379,6 +1381,10 @@ msgstr "Mtazamo maalum"
 msgid "custom views"
 msgstr ""
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr ""
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1425,8 @@ msgstr "Futa"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Futa {0}"
 
@@ -1678,6 +1686,11 @@ msgstr "mfano: th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Hariri"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr ""
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -3077,10 +3090,9 @@ msgstr "Hakuna sauti"
 msgid "No authors"
 msgstr "Hakuna waandishi"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "Hakuna mitazamo maalum bado."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr ""
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3286,6 +3298,10 @@ msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
+msgstr ""
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
 msgstr ""
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
@@ -5303,6 +5319,15 @@ msgstr "Kupakia picha hakutumiki hapa"
 
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
+msgstr ""
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr ""
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
 msgstr ""
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
