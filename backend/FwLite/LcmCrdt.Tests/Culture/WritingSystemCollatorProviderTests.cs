@@ -84,6 +84,20 @@ public class WritingSystemCollatorProviderTests
         collator.Compare("a", "b").Should().BeLessThan(0);
     }
 
+    [Theory]
+    [InlineData("ลาบ", "test")]
+    [InlineData("test", "ลาบ")]
+    [InlineData("Ab", "ab")]
+    [InlineData("ไนไก", "ลาบ")]
+    [InlineData("same", "same")]
+    [InlineData("", "a")]
+    public void CompareUtf8_AgreesWithCompare(string x, string y)
+    {
+        var collator = IcuCollator.FromLocale("th");
+        var utf8 = collator.CompareUtf8(System.Text.Encoding.UTF8.GetBytes(x), System.Text.Encoding.UTF8.GetBytes(y));
+        Math.Sign(utf8).Should().Be(Math.Sign(collator.Compare(x, y)));
+    }
+
     [Fact]
     public void RootCollator_SortsLatinBeforeThai()
     {
