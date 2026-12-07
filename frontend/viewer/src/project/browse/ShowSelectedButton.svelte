@@ -8,7 +8,6 @@
     findSelectedRow,
   }: {
     direction: 'above' | 'below';
-    /** Resolves to false when there was nothing to scroll to. */
     onShow: () => Promise<boolean>;
     findSelectedRow: () => HTMLElement | null | undefined;
   } = $props();
@@ -29,12 +28,10 @@
   }
 </script>
 
-<div class="absolute inset-x-0 bottom-4 md:bottom-6 flex justify-center pointer-events-none z-10">
-  <Button variant="secondary"
-          size="sm"
-          class="pointer-events-auto rounded-full shadow-md"
-          icon={direction === 'above' ? 'i-mdi-arrow-up' : 'i-mdi-arrow-down'}
-          {onclick}>
-    {$t`Show selected`}
-  </Button>
-</div>
+<Button variant="outline"
+        size="sm"
+        class="rounded-full shadow-md"
+        icon={direction === 'above' ? 'i-mdi-arrow-up' : 'i-mdi-arrow-down'}
+        {onclick}>
+  {$t`Show selected`}
+</Button>

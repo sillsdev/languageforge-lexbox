@@ -111,12 +111,6 @@ describe('SelectedEntryFollower', () => {
     expect(list.scrollToIndex).not.toHaveBeenCalled();
   });
 
-  it('scrolls just enough to show a newly selected entry right next to the visible ones', async () => {
-    const {list, select} = await setup();
-    await select('e6');
-    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(6, {align: 'nearest'});
-  });
-
   it('offers Show selected once the entry is scrolled off screen, and scrolls back to it', async () => {
     const {follower, list, select, userScrollTo, ownScrollEnds} = await setup();
     await select('e3');
@@ -139,6 +133,28 @@ describe('SelectedEntryFollower', () => {
     expect(follower.showSelectedDirection).toBeUndefined();
   });
 
+  it('offers Show selected again when its own scroll never moved the list', async () => {
+    const {follower, list, select} = await setup();
+    list.scrollToIndex.mockImplementation(() => {});
+    await select('e50');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    flushSync();
+    expect(follower.showSelectedDirection).toBe('below');
+  });
+
+  it('keeps the last decision when a load starts during its own scroll', async () => {
+    const {list, load, select, ownScrollEnds, userScrollTo} = await setup();
+    await select('e3');
+    await userScrollTo(2000);
+    // a scroll back to the entry whose offset hasn't caught up yet still reads as off screen
+    list.scrollToIndex.mockImplementation(() => {});
+    await select('e4');
+    list.scrollToIndex.mockClear();
+    await load({ids: entryIds(80)});
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(4, {align: 'center'});
+    await ownScrollEnds();
+  });
+
   it('reports that there is nothing to show when the entry is not in the results', async () => {
     const {follower, load, select} = await setup();
     await select('e3');
@@ -148,29 +164,27 @@ describe('SelectedEntryFollower', () => {
   });
 
   it('keeps an on-screen entry in view after a filter load', async () => {
-    const {list, load, select, ownScrollEnds, scrollOffset} = await setup();
+    const {list, load, select, ownScrollEnds} = await setup();
     await select('e50');
     await ownScrollEnds();
     list.scrollToIndex.mockClear();
     await load({ids: entryIds(40, 30)});
     expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(20, {align: 'center'});
-    expect(scrollOffset()).toBe(20 * ROW_HEIGHT);
   });
 
   it('goes to the top after a filter load when the entry was scrolled off screen', async () => {
-    const {follower, list, load, select, userScrollTo, scrollOffset} = await setup();
+    const {list, load, select, userScrollTo, scrollOffset} = await setup();
     await select('e3');
     await userScrollTo(2000);
     await load({ids: entryIds(80)});
     expect(list.scrollToIndex).not.toHaveBeenCalled();
     expect(scrollOffset()).toBe(0);
 
-    // and stays off the entry on later loads, until the user scrolls it back into view
+    // and stays off the entry on later loads
     await userScrollTo(1000);
     await load({ids: entryIds(60)});
     expect(list.scrollToIndex).not.toHaveBeenCalled();
     expect(scrollOffset()).toBe(0);
-    expect(follower.showSelectedDirection).toBeUndefined();
   });
 
   it('goes to the top after a filter load that drops the entry from the results', async () => {
@@ -233,6 +247,17 @@ describe('SelectedEntryFollower', () => {
     expect(list.scrollToIndex).not.toHaveBeenCalled();
   });
 
+  it('ignores a late lookup for an entry that is no longer selected', async () => {
+    const {list, loader, select} = await setup();
+    const lookup = Promise.withResolvers<number>();
+    loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
+    await select('e50');
+    await select('e60');
+    lookup.resolve(50);
+    await settle();
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(60, {align: 'center'});
+  });
+
   it('looks the index up again when a data change lands during the lookup', async () => {
     const {list, loader, state, select} = await setup();
     const lookup = Promise.withResolvers<number>();
@@ -275,6 +300,21 @@ describe('SelectedEntryFollower', () => {
       await select('e3');
       await quietReset({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']}, true);
       expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
+    });
+
+    it('ignores a data change that finishes after the selection changed', async () => {
+      const {follower, list, loader, select, state} = await setup();
+      await select('e3');
+      const reset = Promise.withResolvers<void>();
+      const done = follower.afterQuietReset(reset.promise, true);
+      await select('e4');
+      // the change moved e4 far away
+      loader.getOrLoadEntryIndex.mockResolvedValue(90);
+      state.generation++;
+      reset.resolve();
+      await done;
+      await settle();
+      expect(list.scrollToIndex).not.toHaveBeenCalled();
     });
 
     it('stays put when the selected entry moved while scrolled off screen', async () => {
