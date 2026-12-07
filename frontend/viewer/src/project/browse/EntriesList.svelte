@@ -162,13 +162,15 @@
   });
   // offer the action when there is something to find, or when we don't count in the background (then we can't know)
   const offerMoreFields = $derived(autoCountMore ? !!moreAvailable : true);
-  // One label for the collapsed and the open section. Open, the section's own (uncapped) count replaces the capped one.
-  const moreLabel = $derived.by(() => {
+  // The toggle's two lines, the same closed and open: what there is, then where. Each is a whole string of its own,
+  // so neither is half a sentence for a translator. Open, the section's own (uncapped) count replaces the capped one.
+  const moreLabel = $derived.by((): {title: string, where?: string} => {
+    const where = $t`In definitions and examples`;
     const count = (moreFields ? moreCount : undefined) ?? moreAvailable;
-    if (count === undefined) return moreFields ? $t`Searching definitions and examples...` : $t`Search definitions and examples`;
-    if (moreFields && count === 0) return $t`No matches in definitions or examples`;
-    if (!moreFields && count > MORE_COUNT_CAP) return $t`More than ${MORE_COUNT_CAP} in definitions and examples`;
-    return $plural(count, {one: '# more in definitions and examples', other: '# more in definitions and examples'});
+    if (count === undefined) return {title: moreFields ? $t`Searching definitions and examples...` : $t`Search definitions and examples`};
+    if (moreFields && count === 0) return {title: $t`No more results`, where};
+    if (!moreFields && count > MORE_COUNT_CAP) return {title: $t`Over ${MORE_COUNT_CAP} more results`, where};
+    return {title: $plural(count, {one: '# more result', other: '# more results'}), where};
   });
 
   // "Add to dictionary" is offered only for a word the dictionary does not have. Whether it has it is asked
@@ -267,7 +269,7 @@
   const announcement = $derived.by(() => {
     if (!settled.search.trim() || settled.search !== search || entryLoader?.totalCount === undefined) return '';
     const found = $plural(displayedEntryCount, {one: '# result', other: '# results'});
-    return showMoreToggle && !moreFields && moreAvailable ? `${found}. ${moreLabel}` : found;
+    return showMoreToggle && !moreFields && moreAvailable ? `${found}. ${moreLabel.title}. ${moreLabel.where ?? ''}` : found;
   });
 
   async function handleNewEntry(headword: string | undefined = undefined) {
@@ -343,21 +345,19 @@
 
 {#snippet moreFieldsToggle()}
   <!-- One control for the whole second section: it offers it, heads it and closes it.
-       Closed it is an action (outlined, search icon); open, the same button is the section's heading (plain, chevron).
-       Same element and same text position in both, so focus stays and only the outline and the icon change. -->
-  <h3 class="mt-3 mb-2 border-t pt-3">
+       It is the same outlined button closed and open: only its chevron turns, and the results appear under it.
+       Two lines by design (like the "Add to dictionary" row above it), so it never wraps by accident. -->
+  <h3 class="mt-1 mb-2 border-t pt-3">
     <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields}
-      class={cn('w-full min-h-12 px-4 py-2.5 flex items-center gap-3 rounded-md border text-start text-sm font-medium',
-        'transition-[color,background-color,border-color,box-shadow] duration-200',
-        'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        moreFields
-          ? 'border-transparent text-muted-foreground hover:text-foreground'
-          : 'border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:hover:bg-input/50')}>
-      <span class="relative size-5 shrink-0" aria-hidden="true">
-        <Icon icon="i-mdi-text-search" class={cn('absolute inset-0 size-5 transition-opacity duration-200', moreFields && 'opacity-0')} />
-        <Icon icon="i-mdi-chevron-down" class={cn('absolute inset-0 size-5 transition-opacity duration-200', !moreFields && 'opacity-0')} />
+      class={cn('w-full min-h-12 ps-5 pe-3 py-2.5 flex items-center gap-4 rounded-md border border-input text-start',
+        'bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:hover:bg-input/50',
+        'transition-colors outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50')}>
+      <span class="w-6 shrink-0 flex justify-center" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-5" /></span>
+      <span class="min-w-0 grow flex flex-col">
+        <span class="text-sm font-medium">{moreLabel.title}</span>
+        {#if moreLabel.where}<span class="text-xs text-muted-foreground">{moreLabel.where}</span>{/if}
       </span>
-      <span class="min-w-0">{moreLabel}</span>
+      <Icon icon="i-mdi-chevron-down" class={cn('size-5 shrink-0 text-muted-foreground transition-transform duration-200', moreFields && 'rotate-180')} />
     </button>
   </h3>
 {/snippet}
@@ -433,7 +433,7 @@
           {#if row.create}
             {@render newEntryFromSearchRow()}
           {:else if row.kind === 'no-core'}
-            {@render emptyStatus('ps-5 pe-4 pt-3 pb-4')}
+            {@render emptyStatus('ps-5 pe-4 pt-3 pb-2')}
           {:else if row.kind === 'more-toggle'}
             {@render moreFieldsToggle()}
           {:else if row.kind === 'more-entry'}
