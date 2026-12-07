@@ -119,39 +119,10 @@ public class MiniLcmJsInvokable(
         return Task.Run(() => _wrappedApi.CountEntries(query, options));
     }
 
-    // PROTOTYPE: the "other fields" search runs in the background (BackgroundQueryGate): any other entry read
-    // stops it. Null tells the viewer that happened; it asks again if it still wants the answer.
-    [JSInvokable]
-    public Task<int?> CountOtherFields(string query, FilterQueryOptions? options)
-    {
-        var background = (options ?? FilterQueryOptions.Default) with { SearchFields = ExtraSearchFields.AllOnly };
-        return Task.Run(async () =>
-        {
-            try { return (int?)await _wrappedApi.CountEntries(query, background); }
-            catch (OperationCanceledException) { return null; }
-        });
-    }
-
-    [JSInvokable]
-    public Task<Entry[]?> SearchOtherFields(string query, QueryOptions? options = null)
-    {
-        var background = (options ?? QueryOptions.Default) with { SearchFields = ExtraSearchFields.AllOnly };
-        return Task.Run(async () =>
-        {
-            try { return (Entry[]?)await _wrappedApi.SearchEntries(query, background).ToArrayAsync(); }
-            catch (OperationCanceledException) { return null; }
-        });
-    }
-
     [JSInvokable]
     public Task<int> GetEntryIndex(Guid id, string? query, IndexQueryOptions? options)
     {
-        return Task.Run(async () =>
-        {
-            try { return await _wrappedApi.GetEntryIndex(id, query, options); }
-            // PROTOTYPE: an index in the "other fields" section that a newer read stopped; the viewer treats -1 as "not found"
-            catch (OperationCanceledException) { return -1; }
-        });
+        return Task.Run(() => _wrappedApi.GetEntryIndex(id, query, options));
     }
 
     [JSInvokable]

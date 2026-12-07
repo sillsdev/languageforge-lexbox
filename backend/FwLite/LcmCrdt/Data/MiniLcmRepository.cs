@@ -65,40 +65,6 @@ public class MiniLcmRepository(
         await collationSetup.EnsureCollationsSetup(dbContext);
     }
 
-    /// <summary>
-    /// PROTOTYPE. Runs a read that stops within <see cref="InterruptCheckInstructions"/> SQLite VM instructions
-    /// of <paramref name="cancel"/> being cancelled, and then throws <see cref="OperationCanceledException"/>.
-    /// SQLite polls the token from the query's own thread (a progress handler), so a cancel can't be missed the
-    /// way sqlite3_interrupt is when it lands before the statement starts, and no other thread touches the handle.
-    /// The connection stays open for the whole read, so the handler never sits on a pooled handle someone else uses.
-    /// </summary>
-    public async Task<T> Interruptible<T>(CancellationToken cancel, Func<Task<T>> read)
-    {
-        await dbContext.Database.OpenConnectionAsync(cancel);
-        var handle = ((Microsoft.Data.Sqlite.SqliteConnection)dbContext.Database.GetDbConnection()).Handle
-                     ?? throw new InvalidOperationException("connection is not open");
-        SQLitePCL.raw.sqlite3_progress_handler(handle, InterruptCheckInstructions, _ => cancel.IsCancellationRequested ? 1 : 0, null);
-        try
-        {
-            cancel.ThrowIfCancellationRequested();
-            return await read();
-        }
-        catch (Exception e) when (cancel.IsCancellationRequested && e is not OperationCanceledException)
-        {
-            //SQLITE_INTERRUPT, possibly wrapped by EF or linq2db
-            throw new OperationCanceledException("The query was stopped to make way for another", e, cancel);
-        }
-        finally
-        {
-            SQLitePCL.raw.sqlite3_progress_handler(handle, 0, null, null);
-            await dbContext.Database.CloseConnectionAsync();
-        }
-    }
-
-    public const int InterruptCheckInstructions = 1000;
-
-    internal System.Data.Common.DbConnection Connection => dbContext.Database.GetDbConnection();
-
     public ValueTask DisposeAsync()
     {
         return dbContext.DisposeAsync();

@@ -265,11 +265,11 @@ public class SearchFieldsBenchmark(ITestOutputHelper output) : IAsyncLifetime
     /// <summary>
     /// How long the core query (count + first page, issued together through Task.Run like MiniLcmJsInvokable does)
     /// takes when the second section's queries are already running, against the same query on an idle database.
+    /// Nothing makes the core query wait for them; this measures what sharing the CPU costs it.
     /// </summary>
-    private async Task MeasureConcurrency(string common, string mid, string mode)
+    private async Task MeasureConcurrency(string common, string mid)
     {
         var runs = int.TryParse(Environment.GetEnvironmentVariable("SEARCH_BENCH_RUNS"), out var r) ? r : 40;
-        MiniLcm.BackgroundQueryGate.Enabled = mode == "on";
         Row("concurrency", "journal_mode:" + await Scalar("PRAGMA journal_mode"), "", "", 0);
         Row("concurrency", "processors", "", "", Environment.ProcessorCount);
         var relevance = new QueryOptions(new SortOptions(SortField.SearchRelevance, SearchBenchData.Vern), Count: PageSize);
@@ -288,8 +288,7 @@ public class SearchFieldsBenchmark(ITestOutputHelper output) : IAsyncLifetime
         {
             foreach (var task in tasks)
             {
-                try { await task; }
-                catch (OperationCanceledException) { }
+                await task;
             }
         }
         //warm up every query shape, and the pool's connections
@@ -316,7 +315,6 @@ public class SearchFieldsBenchmark(ITestOutputHelper output) : IAsyncLifetime
         [
             ("headword, medium use", () => Core(mid)),
             ("headword prefix (3 chars)", () => Core(mid[..3])),
-            //the cheapest foreground read there is: how long the background queries take to stop, with nothing competing
             ("get one entry by id", () => Task.Run(() => _api.GetEntry(Guid.NewGuid()))),
         ];
         var few = Environment.GetEnvironmentVariable("SEARCH_BENCH_FEW") == "1";
@@ -349,9 +347,9 @@ public class SearchFieldsBenchmark(ITestOutputHelper output) : IAsyncLifetime
                     }
                     ms.Sort();
                     heavyMs.Sort();
-                    Row($"gate={mode}; {loadName}", $"core_ms_after_{delay}ms", coreName, "", ms[ms.Count / 2], ms[^1], canceled);
-                    Row($"gate={mode}; {loadName}", $"core_p95_ms_after_{delay}ms", coreName, "", ms[(int)Math.Ceiling(ms.Count * 0.95) - 1], ms[^1], canceled);
-                    Row($"gate={mode}; {loadName}", $"load_ended_ms_after_core_issued_{delay}ms", coreName, "", heavyMs[heavyMs.Count / 2], heavyMs[^1], canceled);
+                    Row($"{loadName}", $"core_ms_after_{delay}ms", coreName, "", ms[ms.Count / 2], ms[^1], canceled);
+                    Row($"{loadName}", $"core_p95_ms_after_{delay}ms", coreName, "", ms[(int)Math.Ceiling(ms.Count * 0.95) - 1], ms[^1], canceled);
+                    Row($"{loadName}", $"load_ended_ms_after_core_issued_{delay}ms", coreName, "", heavyMs[heavyMs.Count / 2], heavyMs[^1], canceled);
                 }
             }
         }
@@ -440,8 +438,7 @@ public class SearchFieldsBenchmark(ITestOutputHelper output) : IAsyncLifetime
         if (Environment.GetEnvironmentVariable("SEARCH_BENCH_ONLY") == "concurrency")
         {
             await Regenerate("examples indexed");
-            foreach (var gate in (Environment.GetEnvironmentVariable("SEARCH_BENCH_GATE") ?? "off,on").Split(','))
-                await MeasureConcurrency(common, mid, gate);
+            await MeasureConcurrency(common, mid);
             if (OutFile is not null) await File.AppendAllTextAsync(OutFile, _csv.ToString());
             return;
         }

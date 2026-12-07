@@ -474,15 +474,6 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return this.queryEntries(undefined, options);
   }
 
-  // PROTOTYPE: the demo has no background queries to stop, so these always answer
-  countOtherFields(query: string, options?: IFilterQueryOptions): Promise<number | undefined> {
-    return this.countEntries(query, {...options, searchFields: 7});
-  }
-
-  searchOtherFields(query: string, options?: IQueryOptions): Promise<IEntry[]> {
-    return this.searchEntries(query, options ? {...options, searchFields: 7} : undefined);
-  }
-
   countEntries(query?: string, options?: IFilterQueryOptions): Promise<number> {
     const entries = this.getFilteredEntries(query, options);
     return Promise.resolve(Math.min(entries.length, options?.countLimit ?? Infinity));

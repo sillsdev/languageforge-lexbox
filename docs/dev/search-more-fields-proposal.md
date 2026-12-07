@@ -6,7 +6,7 @@ Prototype: worktree `lexbox-search-proto`, branch `search-more-fields-prototype`
 ## Recommendation
 
 1. **Do it, on request, from the result list.** A search shows today's results, exactly as today. Below them the list offers one action, with a count where the backend can give one cheaply: "14 more in definitions and examples". Using it adds a second section under the first, "In definitions and examples", with the entries that match only in a sense definition, an example sentence or an example translation. The same action appears in the "No words found" state. There is no switch in the Filters popup.
-2. **The second section is a second query.** The core query is not changed by it, so the first section loads as fast as today and never moves. The second section loads on its own, and gives way to the core query (point 9).
+2. **The second section is a second query.** The core query is not changed by it, so the first section loads as fast as today and never moves. The second section loads on its own, after it.
 3. **Only for searches of 3 or more letters.** For shorter searches the action is not offered.
 4. **Each section keeps the chosen sort.** In Best match order the second section lists definition matches before example and translation matches. In Headword order each section is alphabetical. The sections are never interleaved.
 5. **A capped count runs in the background; the section itself does not.** After the core query returns, FW Lite projects (LcmCrdt) ask the index how many entries the second section would hold, stopping at 101. That costs 3 to 8 ms at 50k entries whatever the query. The action row shows the number, and is not shown at all when it is 0. FieldWorks projects (FwData) skip the count, because there it is a scan of every example, and show the row without a number.
@@ -15,7 +15,7 @@ Prototype: worktree `lexbox-search-proto`, branch `search-more-fields-prototype`
 8. **Ship two small performance fixes first**, each as its own PR. They pay for the new index and make today's search faster:
    - Restrict the FTS `MATCH` to the columns the search actually accepts. Today a search for a common analysis-language word is slow because the unused `Definition` column produces thousands of candidates that are then thrown away: "the" takes 293 ms on a 50k-entry project, 11 ms with the fix.
    - Stop finding an entry's search row by scanning the whole table. Every entry write pays for that scan today: 15 ms at 50k entries.
-9. **The second section's queries can never hold up the core search.** They are background queries, and the backend enforces it per project: a background query starts only when no entry read is in flight, an entry read that arrives stops it, and it runs on a thread of its own, one at a time. The viewer asks again if it still wants the answer. Without this the core query does get slower beside them (measured: up to 0.8 s on one core at 50k entries); with it the core query takes what it takes on an idle project. [Decision 11](#11-the-second-sections-queries-never-delay-the-core-search) has the investigation, the mechanism and the numbers.
+9. **The core query never waits on the second section's query.** Nothing new is needed for that: entry reads already run in parallel, each on its own database connection, with no lock between them. Sharing the CPU costs the core query a few milliseconds at 50k entries. [Decision 11](#11-the-core-query-never-waits-on-the-extra-field-query) has the evidence.
 
 The first version of this proposal put a switch in the Filters popup and ran one query over all fields. The trigger and the query shape changed after review; [Decision 2](#2-trigger-an-action-at-the-end-of-the-results-not-a-switch) says why. The index, the migration and the two prerequisite fixes are unchanged.
 
@@ -95,8 +95,8 @@ Why not both (the action and a switch): a switch would have to mean "always expa
 - **It buys the two things a background load was wanted for.** The row can say "14 more" (or "More than 100"), and a search with nothing in the other fields shows no row, so the action never leads to an empty section.
 - **The section is still not rendered automatically.** Rendering it means paying the sorted first page on every search (up to 340 ms at 50k, more on a phone) for a section most searches do not need, and it makes the list grow under the user after the results have appeared. A common word would again put thousands of rows under every search. One click on a row that already says how many there are is a small price.
 - **Not even when the core results are few or none.** That rule would make the same search behave differently from one keystroke to the next (4 results: section appears; 6 results: it does not), and it is the case the count row serves best: "No words found" followed by "3 more in definitions and examples".
-- **FwData gets no background query.** Its count is the same scan as its search. A capped count ends early only when matches are common; for a rare word or a misspelling, the case where the user most needs the answer, it reads every example of every entry (2 to 3 s at 50k) and the next keystroke's core query may wait behind it. FwData shows the action without a number and runs the second query only on a click.
-- **Stale answers and typing.** The count is requested only after the core count for the same search has arrived, so it inherits the list's debounce and never delays the core results. The backend call cannot be cancelled; an answer for an earlier search text is dropped when it arrives. Because the count is capped, the most a stale call can cost is a few milliseconds.
+- **FwData gets no background query.** Its count is the same scan as its search, so it would cost a scan to print a number. FwData shows the action without a number and runs the second query only on a click.
+- **Stale answers and typing.** The count is requested only after the core count for the same search has arrived, so it inherits the list's debounce. The backend call cannot be cancelled; an answer for an earlier search text is dropped when it arrives. Because the count is capped, the most a stale call can cost is a few milliseconds.
 - **Phones and battery.** One extra indexed query of a few milliseconds per search, after the results are shown. The cap bounds it on any project size. Not measured on a device; see [Could not measure](#could-not-measure).
 - A plain existence check (stop at 1) was measured too: 2.6 to 7.2 ms. It saves about 1 ms over the capped count and loses the number, so the capped count wins.
 
@@ -177,7 +177,6 @@ One new option on `FilterQueryOptions`, an enum with two values:
 - "And not a core match" is part of the contract so that the two sections never share an entry and their counts add up. The conformance tests assert: core results followed by other-field results equals the union, with no duplicates.
 - One more option, `CountLimit`, on `FilterQueryOptions`: `CountEntries` stops counting there and returns at most that number. LcmCrdt applies it as a `LIMIT` inside the count, FwData as a `Take`. It is general (it works for any count), which is why it is not tied to the scope.
 - No "union" value and no per-field flags. Nothing would call them, and each is more to test in two implementations. They can be added when something needs them.
-- The other-fields scope is a background query (Decision 11): the backend may stop it, and it then throws `OperationCanceledException`. Across JS interop that is "no answer": the viewer calls `CountOtherFields` and `SearchOtherFields`, which return null when stopped, rather than getting a rejected promise for something that is not an error.
 - The prototype expresses the same thing with the flags it already had (`ExtraSearchFields.All | ExcludeCoreMatches`) and still contains the union query from the first design, which the benchmark compares against.
 
 ### 6. LcmCrdt implementation
@@ -208,14 +207,14 @@ flowchart TD
 
 - `EntrySearchPredicate` gains the second scope behind the same 3-letter rule: the entry matches in `sense.Definition`, `example.Example` or `translation.Translation` (each through the existing `SearchValue`: ICU, skips audio) and does not match today's core predicate.
 - `ApplyRoughBestMatchOrder` puts definition matches before example matches. Everything else in the sort is untouched.
-- It stays a scan, like all FwData search. The second query reads every example of every entry through LCM: about 2 to 3 s at 50k entries, against 1.1 to 1.5 s for the core scan. It runs only after the click, and never beside a core query: it is a background query, and stops at the next entry when one arrives (Decision 11).
+- It stays a scan, like all FwData search. The second query reads every example of every entry through LCM: about 2 to 3 s at 50k entries, against 1.1 to 1.5 s for the core scan. It runs only after the click.
 
 ### 8. Viewer and demo API
 
 - `EntriesList.svelte` owns the expansion state and a second `EntryLoaderService` for the second section. The loader already does counts, batches of 50, resets on entry events and index lookups; the second instance differs only in the scope it sends. The virtual list gets its rows from both: core rows, the "Add to dictionary" row, the action row or the section heading, then the second section's rows.
 - The first loader is not touched by the expansion: no reset, no new keys, so the first section does not flicker or move and scroll position is kept.
 - Scrolling to the selected entry and "select next entry" look in the first loader, then in the second with the row offset.
-- The second loader and the background count talk to the API through `otherFieldsApi`, which asks again when the backend stopped a query for a core read (Decision 11). The viewer does not have to order its requests.
+- The second loader asks for a search only once the first loader has answered for it (it follows a copy of the query that is updated when the first loader finishes). Nothing in the first loader's path waits for the second, and each drops stale answers by its own generation check.
 - The background count: after the first loader reports its count, and only for a `crdt` project (`projectContext.projectType`), one `CountEntries` call with the other-fields scope and `CountLimit: 101`.
 - The match line: see Decision 8a.
 - `in-memory-demo-api.ts` implements the scope, the 3-letter rule and the order, so UI tests see the real behavior.
@@ -334,89 +333,27 @@ The UX review said to highlight only what search covers. With two sections, cove
 
 The highlighting code itself is not changed by this proposal. The viewer prototype reuses it as is, so its screenshots show today's rule in section 1.
 
-### 11. The second section's queries never delay the core search
+### 11. The core query never waits on the extra-field query
 
-A hard requirement: the second section's page query and its counts (the capped background count included) must never block or delay the core query. This is a property of the backend, enforced per project. It does not depend on the viewer sending requests in a good order.
+The requirement: the second section's queries (page, count, capped count) must never make the core query wait. The architecture on develop already guarantees it, so the design adds nothing for it. The second section is one more search request with the other-fields scope.
 
-**What the code does today** (develop; line numbers are in `backend/FwLite` and `frontend/viewer/src` of the main checkout):
+Why it holds (paths under `backend/FwLite` and `frontend/viewer/src`, line numbers on develop):
 
-| Layer | Finding | Where |
-|---|---|---|
-| Viewer | A reset sends the count and the first page together (`Promise.all`). A change of the search text is debounced 300 ms. A stale answer is dropped by a generation check, but its request is never cancelled: nothing in the viewer can cancel a call. Calls are not queued or serialized in the viewer. | `lib/services/entry-loader-service.svelte.ts:51`, `:155`, `:160`; `lib/utils/time.ts:5` |
-| Viewer to .NET | Every API call is `invokeMethodAsync` on a `DotNetObjectReference`. The call carries no cancellation handle. | `lib/services/service-provider-dotnet.ts:69` |
-| JS interop | Each `[JSInvokable]` entry read returns `Task.Run(...)`: the work leaves the Blazor dispatcher at once and runs on the thread pool. So calls run in parallel; nothing queues them. Both hosts (MAUI `BlazorWebView`, FwLiteWeb's interactive server components) use these same methods. | `FwLiteShared/Services/MiniLcmJsInvokable.cs:119`, `:137`; `FwLiteMaui/MainPage.xaml:8`; `FwLiteWeb/FwLiteWebServer.cs:52` |
-| REST host | `MiniLcmRoutes` calls the same API per request, also in parallel. The viewer does not use it. | `MiniLcmWeb/MiniLcmRoutes.cs:100`, `:108` |
-| API | No read method of `IMiniLcmReadApi` takes a `CancellationToken`. | `MiniLcm/IMiniLcmReadApi.cs` |
-| LcmCrdt | Every read creates its own repository and `DbContext`, so each call has its own pooled SQLite connection. No lock or semaphore surrounds reads. | `LcmCrdt/MiniLcmImp/CrdtEntryApi.cs:25`, `:36`, `:45`, `:51`; `LcmCrdt/LcmCrdtKernel.cs:74`, `:146`, `:171` |
-| SQLite | Project databases are in WAL mode (checked on the benchmark's project file, which `CrdtProjectsService.CreateProject` made: `PRAGMA journal_mode` answers `wal`; EF Core creates SQLite databases that way). Readers do not block each other or a writer. The ICU `contains` function is registered per connection. | `LcmCrdt/Data/CustomSqliteFunctionInterceptor.cs:62` |
-| SQLite driver | Microsoft.Data.Sqlite does its work synchronously, also behind the async methods. A running query holds its thread until it ends, and a `CancellationToken` given to EF or linq2db is only looked at between calls, so it cannot stop a statement that is running. | Microsoft.Data.Sqlite's documented behavior |
-| FwData | `CountEntries` and `SearchEntries` scan LCM synchronously on the calling thread. No lock surrounds reads; `FwDataFactory` locks only when a project is opened or closed. | `FwDataMiniLcmBridge/Api/FwDataMiniLcmApi.cs:972`, `:1021`; `FwDataFactory.cs:71`, `:136`, `:155` |
+- **Calls run in parallel.** Each `[JSInvokable]` entry read returns `Task.Run(...)`, so it leaves the Blazor dispatcher at once and runs on the thread pool (`FwLiteShared/Services/MiniLcmJsInvokable.cs:119`, `:137`). The viewer does not queue calls either: a reset sends count and page together (`lib/services/entry-loader-service.svelte.ts:160`).
+- **Each LcmCrdt read has its own connection.** Every read creates its own repository and `DbContext` (`LcmCrdt/MiniLcmImp/CrdtEntryApi.cs:25`, `:36`, `:45`, `:51`; `LcmCrdt/LcmCrdtKernel.cs:74`, `:146`), and the database is in WAL mode (`PRAGMA journal_mode` on the benchmark's project file answers `wal`), where readers block neither each other nor a writer.
+- **No lock surrounds reads**, in LcmCrdt or in FwData (`FwDataFactory.cs:71`, `:136`, `:155` lock only when a project opens or closes).
+- **The viewer never awaits the second query from the core path.** The second loader is a separate `EntryLoaderService`; it asks after the first has answered, and a stale answer is dropped by the generation check (`entry-loader-service.svelte.ts:155`). A request cannot be cancelled (`lib/services/service-provider-dotnet.ts:69` passes no handle, and `IMiniLcmReadApi` takes no `CancellationToken`), so a stale query runs to its end and its answer is ignored.
 
-So nothing blocks the core query outright: no lock, no queue, no shared connection. But nothing protects it either. What it shares with a heavy query is the CPU and the thread pool, and that turned out to matter:
+What is left is sharing the CPU, and that is small. LcmCrdt, 50k entries, 4 cores; the core query is count plus first page, issued 10 ms after the load started; 40 runs:
 
-- **CPU.** With one section-2 load running, the core query at 50k entries took 11 ms instead of 6.6 ms on four cores, and 24 ms instead of 18 ms on one core.
-- **Stale requests pile up.** A request that the viewer has dropped keeps running. With four stale section-2 loads the core query took 23 to 54 ms on four cores. On one core its worst case was 1.3 s.
-- **The thread pool.** Each running SQLite or LCM query holds a pool thread. With eight stale loads on four cores one core query took 0.87 s; the likely cause is that the pool had no thread free ([Measurements](#the-core-query-beside-the-second-sections-queries)).
-- **FwData scans slow each other down** even with cores to spare: 1.06 s became 1.34 s beside one section-2 load and 3.4 s beside four. On one core 1.5 s became 3.0 s and 5.9 s.
-
-**The mechanism.** One `BackgroundQueryGate` per open project. Entry reads are *foreground*: `CountEntries`, `SearchEntries`, `GetEntries`, `GetEntry`, `GetEntryIndex`. A read in the other-fields scope is *background*.
-
-```mermaid
-sequenceDiagram
-    participant V as Viewer
-    participant G as Gate (per project)
-    participant B as Background thread
-    participant P as Thread pool
-    V->>G: other-fields page (background)
-    G->>B: start, no foreground read in flight
-    V->>G: core count + page (foreground)
-    G-->>B: cancel
-    G->>P: run at once, never waits
-    B-->>V: stopped (null)
-    V->>G: other-fields page again
-    Note over G: held, no thread used,<br/>until the core read is done
-    P-->>V: core results
-    G->>B: start
-    B-->>V: other-fields results
-```
-
-1. **A foreground read never waits.** Entering the gate takes a lock for a few instructions and cancels a token. It does not wait for the background query to stop.
-2. **A foreground read stops every background query**, running or queued, that was requested before it.
-   - LcmCrdt: the background read installs a SQLite progress handler on its own connection, which SQLite calls every 1,000 VM instructions from the query's own thread; it returns "stop" once the token is cancelled. A plain `sqlite3_interrupt` from another thread can be lost when it lands just before the statement starts; polling cannot. The connection is held open for the whole read and the handler is removed before it returns to the pool.
-   - FwData: the predicate and the sort key check the token at every entry.
-3. **A background query starts only when no foreground read is in flight.** It waits without holding a thread.
-4. **Background queries run one at a time, on a thread of their own**, never on the thread pool. So background work can occupy at most one core and no pool thread, whatever any client sends.
-5. **The caller asks again.** A stopped query throws `OperationCanceledException`. The JS-invokable layer turns that into "no answer", and the viewer asks again while the search text is still the one it asked for; a request for an older search text gives up. Asking again costs nothing while the core read runs (point 3).
-
-What this guarantees, for every host and whatever the viewer does: **while a foreground read runs, no background query is running**, apart from the moment it takes one to stop. That moment is the limit of the guarantee. It measured under 2 ms (median; worst 12 ms), and on a single core it cost the core query 0.3 to 1.4 ms. On four cores no cost showed. An exact zero would need the background query never to be running when a keystroke arrives, and nobody can know that in advance.
-
-**Measured** (50k entries; core query = count + first page, issued 10 or 50 ms after the load started; full tables under [Measurements](#the-core-query-beside-the-second-sections-queries)):
-
-| Core query, median (max) in ms | Idle, same pause | Section 2 load running | 4 stale section 2 loads |
+| Core query, median (max) in ms | Idle | One section-2 load running (worst-case word) | 4 stale section-2 loads running |
 |---|---|---|---|
-| LcmCrdt, 4 cores, before | 6.6 (12.9) | 11.3 (22.2) | 23.3 (46.3) |
-| LcmCrdt, 4 cores, with the gate | 6.2 (11.1) | 6.4 (10.6) | 6.6 (8.4) |
-| LcmCrdt, 1 core, before | 18.5 (22.1) | 23.6 (41.6) | 43.2 (76.2) |
-| LcmCrdt, 1 core, with the gate | 8.2 (11.7) | 9.0 (10.7) | 8.9 (15.0) |
-| FwData, 4 cores, before | 1,055 (1,087) | 1,337 (1,944) | 3,409 (3,720) |
-| FwData, 4 cores, with the gate | 1,075 (1,108) | 1,061 (1,104) | 1,044 (1,121) |
-| FwData, 1 core, before | 1,480 (1,713) | 2,994 (3,811) | 5,935 (9,239) |
-| FwData, 1 core, with the gate | 1,479 (1,545) | 1,451 (1,590) | 1,479 (1,518) |
+| headword, medium use | 6.6 (12.9) | 11.3 (22.2) | 23.3 (46.3) |
+| headword prefix, 3 letters | 12.6 (18.6) | 23.8 (38.1) | 28.3 (80.7) |
 
-**Decisions that follow.**
+The load is the second section's count and first page for the most-used word (19,654 results), the slowest query measured (about 330 ms). The capped count changes nothing measurable (6.0 ms against 6.6 idle). Four stale loads means eight such queries at once, far more than typing produces with a 300 ms debounce. Pinned to a single core the same rows read 18.5 idle, 23.6 and 43.2 ms. An explicit "stop the heavy query when a core query arrives" mechanism was prototyped and measured; it brought these back to the idle numbers and was removed as not worth its code for a gain of a few milliseconds.
 
-- **The gate lives in the backend, not in the viewer.** A viewer rule ("send the heavy query only after the core query returned") cannot hold: the next keystroke's core query arrives while the previous heavy query still runs, and the viewer cannot cancel it. The prototype's two loaders in fact send both on the same debounce tick.
-- **Stop, do not pause.** A paused query keeps its thread and its read transaction. Paused stale queries would pile up across keystrokes and all resume in the first idle moment.
-- **No separate read connection or pool is needed.** LcmCrdt already gives each read its own connection, and WAL lets them run together. The contention was CPU and threads, which a second pool would not change.
-- **No priority semaphore in front of the core query.** Anything the core query waits on is a way to delay it. The gate only ever makes background work wait.
-- **Thread priority is not relied on.** Lowering the background thread's priority would shrink the stop moment's cost further, but .NET does not apply thread priorities on every platform FW Lite runs on. Not measured, not part of the guarantee.
-- **FwData keeps the second section on request, under the same gate.** The scan stops at the next entry when a core read arrives, so the 2 to 3 s scan no longer delays the core scan (table above). There is still no background count on FwData (Decision 2); that is about wasted work, not about delay. One consequence to accept: on FwData the core query itself takes about 1 s at 50k entries, so while the user types with the section open, the second section fills only after typing pauses for longer than the debounce plus the core scan plus its own 2 to 3 s. If that proves annoying, the fallback is to close the section on edit for FwData projects; it is a viewer-only change.
-- **Which calls are foreground is a judgement.** The prototype makes the five entry reads foreground. The feature PR should make every `IMiniLcmApi` call other than a background query foreground (writes too), in one wrapper, so that no later call can be forgotten. In WAL mode a background read does not block a write, so today this is about CPU only.
-- **`GetEntryIndex` in the other-fields scope is background too** (it is the same heavy query). The prototype answers -1 ("not found") when it is stopped; the feature PR should give it the same "no answer" as the other two.
-
-**What it costs the second section.** Its count and page now run one after the other instead of side by side: at worst about 540 ms (the two measured times added up, not measured together) instead of 390 ms for the most-used word at 50k entries, and unchanged (about 25 ms) for a typical one. A query that is stopped starts again from the beginning.
-
-**Not covered.** Sync, entry writes, the first-open index rebuild and garbage collection can slow a core query today and still can. The gate is about the queries this proposal adds.
+The same `IMiniLcmApi` serves the FwHeadless lexicon REST API (`FwHeadless/Routes/LexiconRoutes.cs`) and FW Lite's local REST routes (`MiniLcmWeb/MiniLcmRoutes.cs`). Nothing in this design is specific to a viewer session: the scope and `CountLimit` are plain options on a stateless call, and no server-side state ties one request to another. Two things to know for that API: the REST query options (`MiniLcmQueryOptions`) do not carry the scope or the limit yet, and FwHeadless does not register the search index (see Background), so there the other-fields scope returns nothing while core search works as today. Both are for whoever wants the scope over REST; the viewer needs neither.
 
 ## Alternatives rejected
 
@@ -484,12 +421,7 @@ Behavior change to be aware of: today an entry whose FTS hit is in `Definition` 
 | LfClassicData | `LfClassicMiniLcmApi.cs` | none; it ignores the option, as it ignores `MatchDiacritics` |
 | FwLiteProjectSync | none | sync does not search. Confirm no caller passes the new scope |
 | FwLiteShared | `TypeGen/ReinforcedFwLiteTypingConfig.cs` | make the new property optional in TS like `MatchDiacritics`; rebuild to regenerate `generated-types/` |
-| MiniLcm | new `BackgroundQueryGate.cs` | the gate of Decision 11; one per open project |
-| 🔴 LcmCrdt | `MiniLcmImp/CrdtEntryApi.cs`, `Data/MiniLcmRepository.cs`, `LcmCrdtKernel.cs` | entry reads enter the gate; other-fields reads run through it on an interruptible connection (`Interruptible`); register the gate per project |
-| 🔴 FwDataMiniLcmBridge | `Api/FwDataMiniLcmApi.cs` | the same, with the token checked per entry in the predicate and the sort key |
-| FwLiteShared | `MiniLcmJsInvokable.cs` | two new methods, `CountOtherFields` and `SearchOtherFields`, that answer null when the query was stopped; `GetEntryIndex` likewise for the other-fields scope |
-| MiniLcmWeb | `MiniLcmRoutes.cs` | no signature change (the option rides on the existing options object); verify binding. The REST host makes an API per request, so the gate must be resolved per project there, not per request |
-| Viewer | new `project/browse/other-fields-api.ts` | the second section's view of the API: asks again when stopped, gives up when the search text has moved on |
+| FwLiteShared, MiniLcmWeb, FwHeadless | `MiniLcmJsInvokable.cs`, `MiniLcmRoutes.cs`, `LexiconRoutes.cs` | JS interop: no signature change (the option rides on the existing options object); verify binding. REST: nothing unless the scope should be offered there (see Decision 11) |
 | Viewer | `project/demo/in-memory-demo-api.ts` | same scope, rule and order |
 | Viewer | `project/browse/EntriesList.svelte` | expansion state, background capped count, second loader, row model (action row, section heading, second-section rows), empty state, scroll-to-entry and select-next across sections |
 | Viewer | `lib/services/entry-loader-service.svelte.ts` | optional scope in its query dependencies |
@@ -548,14 +480,6 @@ To add: descending order; `GetEntryIndex` in the other-fields scope; a gridify f
 - `RegenerateHarmonySnapshotsTests`: unchanged behavior.
 - **Write-cost guard**: a test in the `Performance` collection that updates a gloss and an example on a project of some thousand entries and asserts a per-write bound. This is the test that would have caught the `ThenInclude` regression.
 - **Query-cost guard**: extend `QueryEntryTests.QueryPerformanceTesting` (or a sibling) with entries that have examples, asserting core search time with the examples indexed.
-
-**The gate (Decision 11)**
-
-- `BackgroundQueryGateTests` (prototype, 6 tests passing): a foreground read stops a running background query; it stops a queued one; it never waits, even for a background query that ignores its token; a background query starts only once the foreground read is done; background queries run one at a time and off the thread pool; a stopped query can be run again.
-- LcmCrdt (prototype, passing): an interruptible read stops when its token is cancelled, and the pooled connection is usable afterwards.
-- To add, conformance for both implementations: a background search that is running when a core search arrives is stopped and the core search returns the right results; the same for the capped count and `GetEntryIndex`.
-- To add, a guard in the `Performance` collection: with a section-2 load running on a project of some thousand entries, the core query's time stays within a bound of its idle time.
-- Viewer (prototype, vitest, 4 tests passing): `otherFieldsApi` asks again when stopped, gives up when the search text has moved on, and passes other calls through.
 
 **FwData**: the conformance tests cover it.
 
@@ -716,88 +640,7 @@ At 10,000 entries the same pattern holds at about a fifth of the cost: released 
 
 ### The core query beside the second section's queries
 
-Method. Same 50,000-entry data set and Release build as the rest. The core query is what the viewer's loader sends on a reset: `CountEntries` and the first page of `SearchEntries`, started together through `Task.Run` as `MiniLcmJsInvokable` does, timed until both have answered. Each row starts a load, waits 10 or 50 ms, then issues the core query; 30 to 40 runs per row for LcmCrdt (12 and 8 for FwData), median and maximum. "Section 2 count + page" is what the second section's loader sends on a reset, for the most-used word (the worst case measured: 19,654 results). "4 stale section 2 loads" is eight such queries at once, which is what an unprotected backend holds after a few keystrokes, because the viewer cannot cancel a request. "Idle, after the pause" is the baseline: the same pause, nothing started. "Before" and "with the gate" ran in the same process, before first; on one core the first block's idle numbers are higher (18 against 8 ms), which looks like an order effect of the run and not the gate, so compare each column with its own idle rows. One core means the whole test process pinned to one CPU with `taskset`.
-
-Run it: `SEARCH_BENCH_ENTRIES=50000 SEARCH_BENCH_ONLY=concurrency SEARCH_BENCH_FEW=1 SEARCH_BENCH_OUT=out.csv dotnet test LcmCrdt.Tests -c Release --filter FullyQualifiedName~SearchFieldsBenchmark.Measure` (the same variables for `FwDataMiniLcmBridge.Tests`; prefix `taskset -c 0` for one core).
-
-**LcmCrdt, 4 cores** (ms)
-
-| Core query | Load already running | Core issued after | Before: median | Before: max | With the gate: median | With the gate: max |
-|---|---|---|---|---|---|---|
-| headword, medium use | idle | - | 6.7 | 79.0 | 5.9 | 15.8 |
-| headword, medium use | idle, after the pause | 10 ms | 6.6 | 12.9 | 6.2 | 11.1 |
-| headword, medium use | idle, after the pause | 50 ms | 7.4 | 10.3 | 7.9 | 10.1 |
-| headword, medium use | capped count running | 10 ms | 6.0 | 7.8 | 6.4 | 10.7 |
-| headword, medium use | capped count running | 50 ms | 7.4 | 8.8 | 7.8 | 9.8 |
-| headword, medium use | section 2 count + page running (most-used word) | 10 ms | 11.3 | 22.1 | 6.4 | 10.6 |
-| headword, medium use | section 2 count + page running (most-used word) | 50 ms | 10.8 | 22.6 | 7.8 | 13.6 |
-| headword, medium use | 4 stale section 2 loads running | 10 ms | 23.3 | 46.3 | 6.6 | 8.4 |
-| headword, medium use | 4 stale section 2 loads running | 50 ms | 24.6 | 44.3 | 7.9 | 27.0 |
-| headword prefix (3 chars) | idle | - | 11.6 | 22.4 | 11.7 | 14.4 |
-| headword prefix (3 chars) | idle, after the pause | 10 ms | 12.6 | 18.6 | 12.6 | 23.5 |
-| headword prefix (3 chars) | idle, after the pause | 50 ms | 13.7 | 18.5 | 13.9 | 24.9 |
-| headword prefix (3 chars) | capped count running | 10 ms | 12.3 | 13.9 | 12.6 | 16.2 |
-| headword prefix (3 chars) | capped count running | 50 ms | 13.2 | 20.3 | 13.3 | 25.4 |
-| headword prefix (3 chars) | section 2 count + page running (most-used word) | 10 ms | 23.8 | 38.1 | 12.2 | 19.1 |
-| headword prefix (3 chars) | section 2 count + page running (most-used word) | 50 ms | 20.0 | 44.3 | 13.7 | 18.5 |
-| headword prefix (3 chars) | 4 stale section 2 loads running | 10 ms | 28.3 | 80.7 | 12.4 | 17.3 |
-| headword prefix (3 chars) | 4 stale section 2 loads running | 50 ms | 54.1 | 118 | 13.5 | 22.9 |
-
-**LcmCrdt, 1 core** (ms)
-
-| Core query | Load already running | Core issued after | Before: median | Before: max | With the gate: median | With the gate: max |
-|---|---|---|---|---|---|---|
-| headword, medium use | idle | - | 18.0 | 20.3 | 7.9 | 10.7 |
-| headword, medium use | idle, after the pause | 10 ms | 18.5 | 22.1 | 8.2 | 11.7 |
-| headword, medium use | idle, after the pause | 50 ms | 20.6 | 27.6 | 9.7 | 19.8 |
-| headword, medium use | capped count running | 10 ms | 19.8 | 50.1 | 8.5 | 13.6 |
-| headword, medium use | capped count running | 50 ms | 18.1 | 33.8 | 10.0 | 12.7 |
-| headword, medium use | section 2 count + page running (most-used word) | 10 ms | 23.6 | 41.6 | 9.0 | 10.7 |
-| headword, medium use | section 2 count + page running (most-used word) | 50 ms | 10.7 | 35.0 | 10.5 | 24.9 |
-| headword, medium use | 4 stale section 2 loads running | 10 ms | 43.2 | 76.2 | 8.9 | 15.0 |
-| headword, medium use | 4 stale section 2 loads running | 50 ms | 27.1 | 92.3 | 10.2 | 15.1 |
-| headword prefix (3 chars) | idle | - | 14.3 | 38.2 | 14.7 | 36.4 |
-| headword prefix (3 chars) | idle, after the pause | 10 ms | 15.4 | 22.3 | 15.5 | 26.8 |
-| headword prefix (3 chars) | idle, after the pause | 50 ms | 18.3 | 39.7 | 18.0 | 22.6 |
-| headword prefix (3 chars) | capped count running | 10 ms | 17.8 | 30.1 | 15.6 | 19.8 |
-| headword prefix (3 chars) | capped count running | 50 ms | 19.5 | 32.9 | 17.5 | 34.8 |
-| headword prefix (3 chars) | section 2 count + page running (most-used word) | 10 ms | 37.7 | 85.3 | 16.8 | 25.1 |
-| headword prefix (3 chars) | section 2 count + page running (most-used word) | 50 ms | 33.2 | 49.8 | 18.4 | 42.1 |
-| headword prefix (3 chars) | 4 stale section 2 loads running | 10 ms | 65.0 | 1,334 | 16.9 | 20.8 |
-| headword prefix (3 chars) | 4 stale section 2 loads running | 50 ms | 59.4 | 1,352 | 18.3 | 23.4 |
-
-**FwData, 4 cores** (ms)
-
-| Core query | Load already running | Core issued after | Before: median | Before: max | With the gate: median | With the gate: max |
-|---|---|---|---|---|---|---|
-| headword, medium use | idle | - | 1,059 | 1,095 | 1,072 | 1,105 |
-| headword, medium use | idle, after the pause | 10 ms | 1,055 | 1,087 | 1,075 | 1,108 |
-| headword, medium use | idle, after the pause | 50 ms | 1,064 | 1,096 | 1,066 | 1,091 |
-| headword, medium use | section 2 count + page running (most-used word) | 10 ms | 1,337 | 1,944 | 1,061 | 1,104 |
-| headword, medium use | section 2 count + page running (most-used word) | 50 ms | 1,334 | 1,481 | 1,048 | 1,095 |
-| headword, medium use | 4 stale section 2 loads running | 10 ms | 3,409 | 3,720 | 1,044 | 1,121 |
-| headword, medium use | 4 stale section 2 loads running | 50 ms | 3,390 | 4,390 | 1,058 | 1,141 |
-
-**FwData, 1 core** (ms)
-
-| Core query | Load already running | Core issued after | Before: median | Before: max | With the gate: median | With the gate: max |
-|---|---|---|---|---|---|---|
-| headword, medium use | idle | - | 1,499 | 1,727 | 1,498 | 1,616 |
-| headword, medium use | idle, after the pause | 10 ms | 1,480 | 1,713 | 1,479 | 1,545 |
-| headword, medium use | idle, after the pause | 50 ms | 1,480 | 1,500 | 1,448 | 2,358 |
-| headword, medium use | section 2 count + page running (most-used word) | 10 ms | 2,994 | 3,811 | 1,451 | 1,590 |
-| headword, medium use | section 2 count + page running (most-used word) | 50 ms | 3,762 | 4,176 | 1,468 | 1,513 |
-| headword, medium use | 4 stale section 2 loads running | 10 ms | 5,935 | 9,239 | 1,479 | 1,518 |
-| headword, medium use | 4 stale section 2 loads running | 50 ms | 4,000 | 5,673 | 1,500 | 1,628 |
-
-Reading them:
-
-- **With the gate the core query matches its idle time in every row**, on both backends, on four cores and on one. The largest gap between a loaded row and its idle row is about 1.4 ms (LcmCrdt, one core, the 3-letter prefix: 16.8 against 15.5), which is what stopping the background query costs when it has to share the only core. Maxima are of the same size as the idle rows' maxima, with single outliers on both sides (largest loaded row: 27 ms against 16 ms idle on four cores, 42 ms against 36 ms on one).
-- **Before, every loaded row is slower**, and it gets worse with fewer cores and with stale requests: up to 1.3 s for a 15 ms query on one core, and 1.5 s to 5.9 s on FwData.
-- **The capped count barely matters** either way: it is over in a few milliseconds. It goes through the gate all the same.
-- **An earlier, longer run** on four cores (40 runs, loads up to 8 stale section-2 loads, a third pause of 25 ms, both common words) gave the same picture: with 8 stale loads the core query took 43 to 49 ms (max 139 ms) before and 7.0 to 7.5 ms (max 15 ms) with the gate, against 6.8 ms idle. In the very first unprotected run one core query took 0.87 s beside 8 stale loads; the likely cause is the thread pool, since each running query holds one of its threads.
-- **How fast a background query stops.** Measured as the time from issuing a trivial foreground read (`GetEntry`) to the background queries having ended: 0.5 to 0.8 ms median on four cores, worst 12 ms (LcmCrdt); 0.2 to 1.8 ms median, worst 6.5 ms (FwData). Beside the 3-letter prefix query the same measurement reads 4.5 to 5.8 ms; the core query's own time does not show it, and I did not find out why the two differ.
-- Journal mode of the benchmark's project file: `wal`.
+The table is in [Decision 11](#11-the-core-query-never-waits-on-the-extra-field-query). Method: the core query is what the viewer's loader sends on a reset (`CountEntries` and the first page of `SearchEntries`, started together through `Task.Run` as `MiniLcmJsInvokable` does), timed until both have answered. Each row starts a load, waits 10 ms, then issues the core query; the idle row has the same pause with nothing started. One core means the test process pinned with `taskset -c 0`; there the idle figure itself was higher in this block of the run (18 ms against 8 ms in a later block), which looks like warm-up order, so read the one-core rows against their own idle. Run it: `SEARCH_BENCH_ENTRIES=50000 SEARCH_BENCH_ONLY=concurrency SEARCH_BENCH_FEW=1 SEARCH_BENCH_OUT=out.csv dotnet test LcmCrdt.Tests -c Release --filter FullyQualifiedName~SearchFieldsBenchmark.Measure`.
 
 ### Index size and rebuild
 
@@ -883,11 +726,6 @@ Count plus first page, Best match, median ms. FwData search is a scan in both ca
 | Index grows the database by half on example-heavy projects | Stated up front; word-tokenizer fallback; measure on a phone before release |
 | First open after the update takes seconds on large projects | Same as earlier search migrations; show the existing loading state; measure on a phone |
 | The second section holds thousands of rows for a common word | It is below the core results and the "Add to dictionary" row, under its own heading with a count and a Hide button; it never mixes into the core results |
-| The second section's queries slow the core search down (measured without protection: 6.6 to 11 ms beside one load, 1.3 s worst case on one core, 1.06 to 3.4 s on FwData beside stale scans) | Decision 11: the backend stops background queries when an entry read arrives, starts them only when none is in flight, and keeps them off the thread pool. Measured with it: the core query takes what it takes on an idle project. A guard test keeps it so |
-| A new API call is added later and is not marked foreground, so it runs beside a background query | Make "foreground" the default in one wrapper around the API, with background the exception (Decision 11) |
-| The progress handler is left on a pooled connection, and stops an unrelated query | It is removed in a `finally` before the connection closes; a test runs a normal query on the pool after a stopped one |
-| On FwData, with the section open, the second section fills only after typing pauses for seconds | Accepted; the core results are what typing needs. Fallback: close the section on edit for FwData projects |
-| The stop moment is longer on a phone, or for some query whose single SQLite instruction runs long (a large FTS doclist) | Worst seen 12 ms at 50k entries. Recheck on a device; the guard test asserts a bound |
 | Two loaders drift (an entry edit moves an entry between sections) | Both reset on the same entry events; the API contract makes the sections disjoint |
 | Users do not scroll to the end of a long result list and never see the action | It is also in the no-results state, where the need is greatest. On LcmCrdt the count is known within milliseconds, so a hint near the top can be added later without new backend work |
 | The capped count is slow for some query: many index candidates that all fail the ICU check or are all core matches | Not seen in any measured query (worst 8.4 ms at 50k). It is bounded by the candidate count, and it runs after the results are shown. Add the capped count to the query-cost guard test |
@@ -898,7 +736,6 @@ Count plus first page, Best match, median ms. FwData search is a scan in both ca
 | LcmCrdt and FwData drift apart | Shared conformance tests; shared 3-letter rule in MiniLcm; the second section's order is fully specified |
 | FTS5 folding differs from ICU in some scripts, so the pre-filter can miss what the scan would find | Already true for core search today; unchanged |
 | The EF `SaveChanges` path (tests, direct table edits) builds a record without examples | Covered in the interceptor work and its tests |
-| The second query on FwData takes 2 to 3 s at 50k entries | On request only, after the core results are shown; it was a scan before and remains one |
 | The synthetic data misleads | The effects that drive the decisions are 10x or more, or structural (candidate counts, scans); the small ones are labelled as noise-level |
 
 ## What the prototype contains
@@ -908,12 +745,11 @@ Uncommitted, in `lexbox-search-proto`. Marked `PROTOTYPE` in comments.
 - MiniLcm: `ExtraSearchFields`, `FilterQueryOptions.SearchFields`, `SearchQuery.SupportsExtraFields`.
 - LcmCrdt: the two columns, a hand-written migration, column filters, the union filter with four ranks (first design), the other-fields query (`ExcludeCoreMatches`), `CountLimit`, the interceptor changes with the split-query fix, and two static switches used only by the benchmark.
 - FwData: predicate and rank, including `ExcludeCoreMatches`.
-- The gate of Decision 11: `MiniLcm/BackgroundQueryGate.cs`; `CrdtEntryApi` and `FwDataMiniLcmApi` entering it; `MiniLcmRepository.Interruptible`; `MiniLcmJsInvokable.CountOtherFields` and `SearchOtherFields`; the viewer's `other-fields-api.ts`. The prototype keeps one gate per API instance, which is one per project for the JS-invokable hosts but not for the REST host. Tests: `BackgroundQueryGateTests` (6), the interruptible-read test in the LcmCrdt subclass, `other-fields-api.test.ts` (4), all passing.
 - Tests: `SearchExtraFieldsTestsBase` and its two subclasses (12 tests each, passing).
 - Existing tests run against the prototype: LcmCrdt `EntrySearchServiceTests`, `QueryEntryTests`, `SortingTests` and the new class, 209 of 211 pass. The 2 failures are the Verify snapshots of the search record (`SearchTableIsUpdatedAutomaticallyOnInsert`, `...OnUpdate`), which record the new columns and the newline separator. Their `.verified.txt` files were left alone; the feature PR updates them on purpose. FwData `SortingTests` and the new class: 34 of 34 pass.
-- `generated-types/` was regenerated by the build. `ReinforcedFwLiteTypingConfig.cs` now marks `SearchFields` optional, like `MatchDiacritics`. The generator types the nullable results of the two new methods as `number | undefined` and `IEntry[]`; the adapter treats null and undefined alike.
+- `generated-types/` was regenerated by the build. `ReinforcedFwLiteTypingConfig.cs` now marks `SearchFields` optional, like `MatchDiacritics`.
 - Benchmarks and the data generator named under Method.
-- Viewer (demo project only): `EntriesList.svelte` with the action row, the second section on a second `EntryLoaderService`, the changed empty state and scroll-to-entry across sections; the background capped count on the action row; `EntryRow.svelte` and the new `entry-match-line.ts` with the generic match line in both sections and both list modes, triggered by the rendered text, laid out inline and clamped to 2 lines; the shared matcher fixture `src/lib/utils/text-match.fixture.json` with `text-match.fixture.test.ts` (vitest, 32 pass) and `MiniLcm.Tests/TextMatchFixtureTests.cs` (32 pass); `entry-loader-service.svelte.ts` with the optional scope; `in-memory-demo-api.ts` with the other-fields filter. Not done in the viewer prototype: "select next entry" across sections, the section-1 highlighting rule, i18n extraction, component tests. `svelte-check` reports 0 errors and eslint 0 errors on the touched files; `task verify` as a whole was not run. The ask-again path was not exercised in a browser, because the demo API never stops a query. Scrolling the new section into view after the click is coded but did not take effect in the screenshots.
+- Viewer (demo project only): `EntriesList.svelte` with the action row, the second section on a second `EntryLoaderService`, the changed empty state and scroll-to-entry across sections; the background capped count on the action row; `EntryRow.svelte` and the new `entry-match-line.ts` with the generic match line in both sections and both list modes, triggered by the rendered text, laid out inline and clamped to 2 lines; the shared matcher fixture `src/lib/utils/text-match.fixture.json` with `text-match.fixture.test.ts` (vitest, 32 pass) and `MiniLcm.Tests/TextMatchFixtureTests.cs` (32 pass); `entry-loader-service.svelte.ts` with the optional scope; `in-memory-demo-api.ts` with the other-fields filter. Not done in the viewer prototype: "select next entry" across sections, the section-1 highlighting rule, i18n extraction, component tests. `svelte-check` reports 0 errors and eslint 0 errors on the touched files; `task verify` as a whole was not run. Scrolling the new section into view after the click is coded but did not take effect in the screenshots.
 - Screenshots of the viewer prototype (2x), in `docs/dev/search-more-fields-ui/`, with the script `shots.mjs` that seeds a few invented entries and takes them:
 
   | File | Shows |

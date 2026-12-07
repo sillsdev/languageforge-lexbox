@@ -966,18 +966,8 @@ public class FwDataMiniLcmApi(
             });
     }
 
-    // PROTOTYPE: entry reads are foreground; the "other fields" search is background and stops, at the next
-    // entry it would look at, when a foreground read arrives
-    private readonly BackgroundQueryGate _gate = new();
-
     public Task<int> CountEntries(string? query = null, FilterQueryOptions? options = null)
     {
-        if (BackgroundQueryGate.IsBackground(options))
-        {
-            return _gate.RunBackground(cancel => Task.FromResult(
-                GetLexEntries(EntrySearchPredicate(query, options, cancel), options).Take(options?.CountLimit ?? int.MaxValue).Count()));
-        }
-        using var foreground = _gate.EnterForeground();
         if (options?.HasFilter == true || query?.Length is > 0)
             return Task.FromResult(GetLexEntries(EntrySearchPredicate(query, options), options).Take(options?.CountLimit ?? int.MaxValue).Count());
         return Task.FromResult(Math.Min(EntriesRepository.Count, options?.CountLimit ?? int.MaxValue));
@@ -1021,18 +1011,17 @@ public class FwDataMiniLcmApi(
         return entries;
     }
 
-    public async IAsyncEnumerable<Entry> GetEntries(
+    public IAsyncEnumerable<Entry> GetEntries(
         Func<ILexEntry, bool>? predicate, QueryOptions? options = null, string? query = null)
     {
         options ??= QueryOptions.Default;
-        using var foreground = _gate.EnterForeground();
         var entries = GetFilteredAndSortedEntries(predicate, options, options.Order, query);
         entries = options.ApplyPaging(entries);
-        foreach (var entry in entries) yield return FromLexEntry(entry);
-        await Task.CompletedTask;
+
+        return entries.ToAsyncEnumerable().Select(FromLexEntry);
     }
 
-    private IEnumerable<ILexEntry> GetFilteredAndSortedEntries(Func<ILexEntry, bool>? predicate, FilterQueryOptions? filterOptions, SortOptions order, string? query, CancellationToken cancel = default)
+    private IEnumerable<ILexEntry> GetFilteredAndSortedEntries(Func<ILexEntry, bool>? predicate, FilterQueryOptions? filterOptions, SortOptions order, string? query)
     {
         var entries = GetLexEntries(predicate, filterOptions);
         var matchDiacritics = filterOptions?.MatchDiacritics ?? false;
@@ -1042,11 +1031,7 @@ public class FwDataMiniLcmApi(
         if (ExtraFieldsSearchPredicate(query, filterOptions) is not null)
         {
             var definitionMatch = ExtraFieldsSearchPredicate(query, filterOptions! with { SearchFields = filterOptions.SearchFields & ExtraSearchFields.Definition });
-            extraFieldTier = entry =>
-            {
-                cancel.ThrowIfCancellationRequested();
-                return CoreSearchMatch(entry, query!, matchDiacritics) ? 0 : definitionMatch?.Invoke(entry) == true ? 1 : 2;
-            };
+            extraFieldTier = entry => CoreSearchMatch(entry, query!, matchDiacritics) ? 0 : definitionMatch?.Invoke(entry) == true ? 1 : 2;
         }
         return ApplySorting(order, entries, query, matchDiacritics, extraFieldTier);
     }
@@ -1104,21 +1089,11 @@ public class FwDataMiniLcmApi(
 
     public IAsyncEnumerable<Entry> SearchEntries(string query, QueryOptions? options = null)
     {
-        if (BackgroundQueryGate.IsBackground(options)) return SearchEntriesInBackground(query, options!);
         var entries = GetEntries(EntrySearchPredicate(query, options), options, query);
         return entries;
     }
 
-    private async IAsyncEnumerable<Entry> SearchEntriesInBackground(string query, QueryOptions options)
-    {
-        //read whole, so that nothing of a cancelled page reaches the caller
-        var page = await _gate.RunBackground(cancel => Task.FromResult(
-            options.ApplyPaging(GetFilteredAndSortedEntries(EntrySearchPredicate(query, options, cancel), options, options.Order, query, cancel))
-                .Select(FromLexEntry).ToArray()));
-        foreach (var entry in page) yield return entry;
-    }
-
-    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, FilterQueryOptions? options, CancellationToken cancel = default)
+    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, FilterQueryOptions? options)
     {
         if (string.IsNullOrEmpty(query)) return null;
         var matchDiacritics = options?.MatchDiacritics ?? false;
@@ -1127,11 +1102,7 @@ public class FwDataMiniLcmApi(
         if (extraMatch is null && extraOnly) return _ => false;
         if (extraMatch is null) return entry => CoreSearchMatch(entry, query, matchDiacritics);
         if (options!.SearchFields.HasFlag(ExtraSearchFields.ExcludeCoreMatches))
-            return entry =>
-            {
-                cancel.ThrowIfCancellationRequested();
-                return extraMatch(entry) && !CoreSearchMatch(entry, query, matchDiacritics);
-            };
+            return entry => extraMatch(entry) && !CoreSearchMatch(entry, query, matchDiacritics);
         return entry => CoreSearchMatch(entry, query, matchDiacritics) || extraMatch(entry);
     }
 
@@ -1159,22 +1130,14 @@ public class FwDataMiniLcmApi(
 
     public Task<Entry?> GetEntry(Guid id)
     {
-        using var foreground = _gate.EnterForeground();
         EntriesRepository.TryGetObject(id, out var lexEntry);
         return Task.FromResult(lexEntry is null ? null : FromLexEntry(lexEntry));
     }
 
     public Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
-        if (BackgroundQueryGate.IsBackground(options)) return _gate.RunBackground(cancel => EntryIndex(entryId, query, options, cancel));
-        using var foreground = _gate.EnterForeground();
-        return EntryIndex(entryId, query, options, default);
-    }
-
-    private Task<int> EntryIndex(Guid entryId, string? query, IndexQueryOptions? options, CancellationToken cancel)
-    {
-        var predicate = EntrySearchPredicate(query, options, cancel);
-        var entries = GetFilteredAndSortedEntries(predicate, options, options?.Order ?? SortOptions.Default, query, cancel);
+        var predicate = EntrySearchPredicate(query, options);
+        var entries = GetFilteredAndSortedEntries(predicate, options, options?.Order ?? SortOptions.Default, query);
 
         var rowIndex = 0;
         foreach (var entry in entries)

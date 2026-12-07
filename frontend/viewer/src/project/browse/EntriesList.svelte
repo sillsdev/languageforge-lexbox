@@ -18,7 +18,6 @@
   import {Icon} from '$lib/components/ui/icon';
   import {useProjectContext} from '$project/project-context.svelte';
   import Delayed from '$lib/components/Delayed.svelte';
-  import {otherFieldsApi} from './other-fields-api';
   import {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
   import {onDestroy, tick, untrack} from 'svelte';
   import {useViewService} from '$lib/views/view-service.svelte';
@@ -91,9 +90,24 @@
   const supportsMoreFields = $derived([...search.trim().normalize('NFC')].filter(c => !/\p{Mn}/u.test(c)).length >= 3);
   // the expansion lasts for the search: editing the query keeps it, clearing the search box ends it
   watch(() => !search.trim(), (cleared) => { if (cleared) moreFields = false; });
-  const moreDeps = {...deps, searchFields: () => 7 /* definition + examples, excluding core matches */};
+  // The second section follows the core results: it asks for a search only once the core query for it has
+  // answered. Nothing in the core path waits for it, and its loader drops stale answers like the first one does.
+  let settled = $state.raw(untrack(() => ({search, sort, gridifyFilter, matchDiacritics})));
+  watch(() => [entryLoader?.loading, entryLoader?.generation] as const, ([loading]) => {
+    if (loading !== false) return;
+    if (settled.search !== search || settled.sort !== sort || settled.gridifyFilter !== gridifyFilter || settled.matchDiacritics !== matchDiacritics) {
+      settled = {search, sort, gridifyFilter, matchDiacritics};
+    }
+  });
+  const moreDeps = {
+    search: () => settled.search,
+    sort: () => settled.sort,
+    gridifyFilter: () => settled.gridifyFilter,
+    matchDiacritics: () => settled.matchDiacritics,
+    searchFields: () => 7 /* definition + examples, excluding core matches */,
+  };
   let moreLoader = $derived(!miniLcmApi || !moreFields || !supportsMoreFields ? undefined
-    : untrack(() => new EntryLoaderService(otherFieldsApi(miniLcmApi, () => search), moreDeps)));
+    : untrack(() => new EntryLoaderService(miniLcmApi, moreDeps)));
   watch(() => moreLoader, (_current, previous) => previous?.destroy());
   onDestroy(() => moreLoader?.destroy());
   const moreCount = $derived(moreLoader?.totalCount);
@@ -120,13 +134,12 @@
     if (!miniLcmApi || !autoCountMore || moreFields || !supportsMoreFields || entryLoader?.totalCount === undefined) return;
     const forSearch = search;
     const filter = gridifyFilter;
-    // a background query: the backend stops it for any other entry read, and otherFieldsApi asks again
-    void otherFieldsApi(miniLcmApi, () => search).countEntries(forSearch, {
+    void miniLcmApi.countEntries(forSearch, {
       filter: filter ? {gridifyFilter: filter} : undefined, matchDiacritics, searchFields: 7, countLimit: MORE_COUNT_CAP + 1,
     }).then(count => {
       // a stale answer (the search moved on) is dropped
       if (forSearch === search && filter === gridifyFilter) moreAvailable = count;
-    }, () => { /* the search moved on: the watch has already asked for the new one */ });
+    });
   });
   // offer the action when there is something to find, or when we don't count in the background (then we can't know)
   const offerMoreFields = $derived(autoCountMore ? !!moreAvailable : true);
