@@ -2321,6 +2321,11 @@ msgstr "항목으로 이동"
 msgid "Go to Entry"
 msgstr ""
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr ""
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr ""
@@ -2496,6 +2501,11 @@ msgstr "업데이트 설치 중..."
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
+msgstr ""
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
 msgstr ""
 
 #: src/project/sync/WifiSyncSection.svelte
@@ -3220,10 +3230,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr ""
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "로그인하지 않음"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr ""
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr ""
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3688,6 +3707,10 @@ msgstr "프로젝트 {0} {1}에서 찾을 수 없음"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "{1} 의 프로젝트 {0} 는 아직 FieldWorks Lite용으로 설정되지 않았습니다."
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr ""
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte

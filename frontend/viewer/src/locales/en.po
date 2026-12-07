@@ -2316,6 +2316,11 @@ msgstr "Go to entry"
 msgid "Go to Entry"
 msgstr "Go to Entry"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "Go to home page"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "Go to whole word"
@@ -2492,6 +2497,11 @@ msgstr "Installing Update..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "Internet"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "It may have been deleted from this device."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3215,10 +3225,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "Not in this project. Try one on your data, then add it or make it your own."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Not logged in"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "Not logged in, unable to download"
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "Not logged in, unable to open file"
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3683,6 +3702,10 @@ msgstr "Project {0} not found on {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Project {0} on {1} is not yet set up for FieldWorks Lite"
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "Project not found"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte

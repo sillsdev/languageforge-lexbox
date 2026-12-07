@@ -178,6 +178,8 @@
         return $t`File not found`;
       case ReadFileResult.Offline:
         return $t`Offline, unable to open file`;
+      case ReadFileResult.NotLoggedIn:
+        return $t`Not logged in, unable to open file`;
       case ReadFileResult.NotSupported:
         return $t`Preview not supported`;
       default:
