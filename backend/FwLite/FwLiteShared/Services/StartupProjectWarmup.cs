@@ -61,8 +61,9 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
             await scope.ServiceProvider.GetRequiredService<CurrentProjectService>().SetupProjectContext(project);
             using var api = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(scope.ServiceProvider, project);
             //each opens its own db context
+            var entries = api.GetEntries(new QueryOptions(SortOptions.Default, Count: 50));
             await Task.WhenAll(
-                api.GetEntries(new QueryOptions(SortOptions.Default, Count: 50)),
+                entries,
                 api.GetEntry(Guid.Empty),
                 api.CountEntries(null, null),
                 api.GetWritingSystems());
@@ -70,7 +71,8 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
             logger.LogInformation("Warmed up project in {Elapsed} ms", stopwatch.ElapsedMilliseconds);
 
             // Not awaited: WaitFor holds back opening the project for _warmup, and shouldn't also wait for search.
-            _ = Task.Run(() => WarmUpSearch(project));
+            var sample = (await entries).FirstOrDefault(e => e.Headword() is { Length: >= 3 } h && h != Entry.UnknownHeadword);
+            _ = Task.Run(() => WarmUpSearch(project, sample));
         }
         catch (Exception e)
         {
@@ -79,10 +81,12 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
     }
 
     /// <summary>
-    /// Search queries have their own one-time setup, about a quarter second each, that otherwise lands on the user's first search.
+    /// Each search query shape has about a quarter second of one-time setup per project, which otherwise lands on the user's first search.
     /// A 3+ character term goes through full-text search; a shorter one through a plain filter.
+    /// The index lookup returns early unless the entry matches, so warming its sort needs a real entry and a term from its headword.
+    /// Only the default relevance sort with no filter is warmed: another sort or filter is a separate query shape.
     /// </summary>
-    private async Task WarmUpSearch(CrdtProject project)
+    private async Task WarmUpSearch(CrdtProject project, Entry? sample)
     {
         try
         {
@@ -91,12 +95,16 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
             await scope.ServiceProvider.GetRequiredService<CurrentProjectService>().SetupProjectContext(project);
             using var api = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(scope.ServiceProvider, project);
             var searchOrder = new SortOptions(SortField.SearchRelevance, SortOptions.DefaultWritingSystem);
-            foreach (var term in (string[])["qqqx", "qx"])
+            var headword = sample?.Headword();
+            (string term, Guid id)[] searches = headword is null
+                ? [("qqqx", Guid.Empty), ("qx", Guid.Empty)]
+                : [(headword[..3], sample!.Id), (headword[..2], sample.Id)];
+            foreach (var (term, id) in searches)
             {
                 await Task.WhenAll(
                     api.CountEntries(term, null),
                     api.SearchEntries(term, new QueryOptions(searchOrder, Count: 50)),
-                    api.GetEntryIndex(Guid.Empty, term, new IndexQueryOptions(searchOrder)));
+                    api.GetEntryIndex(id, term, new IndexQueryOptions(searchOrder)));
             }
             logger.LogInformation("Warmed up search in {Elapsed} ms", stopwatch.ElapsedMilliseconds);
         }
