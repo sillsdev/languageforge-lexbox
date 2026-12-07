@@ -57,7 +57,7 @@ public static class GridifyFilterDocs
             - A text field with no value: `LexemeForm[en]=`. With a value: `LexemeForm[en]!=`.
             - Other fields: `=` equals, `!=` not equals, `^` starts with, `!^` does not start with, `<` `>` `<=` `>=`.
             - Combine with `,` (and) and `|` (or), group with `( )`.
-            - Escape `( ) , | \` in values with a backslash, `/i` at the end of a value as `\/i`, and a `#` at the start of a value as `\#`.
+            - Escape `( ) , | \` in values with a backslash, `/i` at the end of a value as `\/i`, and `#` in a value as `\#`.
             - Gridify's `=*`, `$` and `/i` are not reliable on text: depending on the project type they ignore the case of ASCII letters only.
             - Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.
             - Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.
