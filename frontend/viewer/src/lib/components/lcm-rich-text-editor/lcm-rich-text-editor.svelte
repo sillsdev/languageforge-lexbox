@@ -17,7 +17,7 @@
   import {keymap} from 'prosemirror-keymap';
   import {baseKeymap} from 'prosemirror-commands';
   import {undo, redo, history} from 'prosemirror-history';
-  import {onDestroy, onMount} from 'svelte';
+  import {onDestroy, onMount, untrack} from 'svelte';
   import {watch} from 'runed';
   import type {HTMLAttributes} from 'svelte/elements';
   import {IsUsingKeyboard} from 'bits-ui';
@@ -53,7 +53,6 @@
   } & HTMLAttributes<HTMLDivElement> = $props();
 
   let elementRef: HTMLElement | null = $state(null);
-  // should not be state unless we catch errors. See onBlur.
   let dirty = false;
   let editor: EditorView | null = null;
 
@@ -135,7 +134,9 @@
         focus(editor) {
           onfocus(editor, !pointerDown);
         },
-        blur: onblur,
+        // Removing the focused editor from the DOM fires blur synchronously (in Chromium), inside the
+        // {#if}/{#each} update that removed it. Svelte forbids writing state there unless untracked.
+        blur: (view) => untrack(() => onblur(view)),
         keydown(_view, event) {
           if (event.key === 'Enter') {
             onEnterKey();
@@ -178,9 +179,6 @@
   }
 
   function onblur(editor: EditorView) {
-    // we cannot set and $state variables here, because if this is called due to navigation
-    // it's too late to update state and doing so will throw.
-    // See stomp-safe-lcm-rich-text-editor for how we handle that case.
     if (dirty && value) {
       onchange(value);
       dirty = false;
