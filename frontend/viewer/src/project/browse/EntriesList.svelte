@@ -241,7 +241,7 @@
 
       <VList bind:this={vList}
             data={rows}
-            class="h-full p-0.5 md:pr-3 after:h-12 after:block"
+            class="h-full p-0.5 md:pr-3 after:h-36 after:block"
             getKey={(row: ListRow) => row.key}
             onscroll={() => follower.onLayoutChange()}
             onresize={() => follower.onLayoutChange()}
