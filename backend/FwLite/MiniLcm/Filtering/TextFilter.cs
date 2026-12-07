@@ -14,8 +14,8 @@ public enum TextComparison
 }
 
 /// <summary>
-/// Gridify operators for text fields: <c>#</c>, then <c>i</c> to ignore case or <c>di</c> to also ignore
-/// diacritics, then <c>*</c> contains, <c>^</c> starts with, <c>$</c> ends with or <c>=</c> equals.
+/// Gridify operators for text fields: <c>#</c>, then <c>i</c> to ignore case, <c>d</c> to ignore diacritics or
+/// <c>di</c> for both, then <c>*</c> contains, <c>^</c> starts with, <c>$</c> ends with or <c>=</c> equals.
 /// </summary>
 /// <remarks>
 /// They compare text the way search does, on every backend. Gridify's own operators can't: SQLite
@@ -27,6 +27,7 @@ public static class TextFilter
     [
         ("", CompareOptions.None),
         ("i", StringExtensions.DiacriticMatchOptions(matchDiacritics: true)),
+        ("d", CompareOptions.IgnoreNonSpace),
         ("di", StringExtensions.DiacriticMatchOptions(matchDiacritics: false)),
     ];
 
