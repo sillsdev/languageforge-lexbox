@@ -620,9 +620,12 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             { "#d^क", "काम" },
             { "#di^क", "काम" },
             { "#di*क", "काम" },
-            { "#di*ा", "काम" },
             { "#di=क", null },
-            // an accent is not: its letter can't be found without it unless diacritics are ignored
+            // Hangul is stored as separate jamo, but a syllable is not found inside a longer one
+            { "#di^가", null },
+            { "#di*가", null },
+            { "#i^각", "각자" },
+            // an accent is part of its letter, which can't be found without it unless diacritics are ignored
             { "#i*fe", null },
             { "#i^CAF", "caf\u00e9" },
             // an accent in the value is matched like any other part of it
@@ -658,7 +661,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(TextOperatorData))]
     public async Task CanFilterWithTextOperators(string opAndValue, string? expected)
     {
-        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम");
+        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम", "각자");
 
         var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : new[] { expected.Normalize(NormalizationForm.FormD) });
@@ -708,6 +711,24 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         (await Filter("#di=" + plain)).Should().BeEquivalentTo(both);
         (await Filter("#*" + plain)).Should().BeEquivalentTo([both[0]]);
         (await Filter("#i=" + pointed)).Should().BeEquivalentTo([both[1]]);
+    }
+
+    [Theory]
+    [InlineData("#di^\u0915", true)]
+    [InlineData("#di^\u0915\u093C", true)]
+    [InlineData("#di*\u0915", true)]
+    [InlineData("#d^\u0915", true)]
+    [InlineData("#i^\u0915\u093C", true)]
+    [InlineData("#i^\u0915", false)]
+    [InlineData("#*\u0915", false)]
+    public async Task AnAccentBeforeAVowelSignFollowsTheDiacriticsFlag(string opAndValue, bool found)
+    {
+        // qanun: ka + nukta (an accent) + aa (a vowel sign)
+        var word = "\u0915\u093C\u093E\u0928\u0942\u0928";
+        await CreateEntriesWithTextInEveryField(word);
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(found ? new[] { word.Normalize(NormalizationForm.FormD) } : []);
     }
 
     [Fact]

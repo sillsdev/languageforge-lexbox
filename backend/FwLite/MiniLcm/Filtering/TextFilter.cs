@@ -83,50 +83,41 @@ public static class TextFilter
         var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
         return comparison switch
         {
-            TextComparison.Contains => compareInfo.IndexOf(text, value, options) >= 0 || ContainsCodeUnits(text, value, options),
-            TextComparison.StartsWith => compareInfo.IsPrefix(text, value, options) || StartsWithCodeUnits(text, value, options),
+            TextComparison.Contains => compareInfo.IndexOf(text, value, options) >= 0 || MatchesBeforeVowelSign(text, value, comparison, options),
+            TextComparison.StartsWith => compareInfo.IsPrefix(text, value, options) || MatchesBeforeVowelSign(text, value, comparison, options),
             TextComparison.EndsWith => compareInfo.IsSuffix(text, value, options),
             TextComparison.Equals => compareInfo.Compare(text, value, options) == 0,
             _ => throw new ArgumentOutOfRangeException(nameof(comparison), comparison, null),
         };
     }
 
-    // ICU finds no match that starts or ends inside a combining sequence. That is right for an accent (cafe is not
-    // in café), but it also hides a consonant that carries a vowel sign (Devanagari, Thai). So a match on the code
-    // units counts too, unless an accent follows it.
-
-    private static bool StartsWithCodeUnits(ReadOnlySpan<char> text, ReadOnlySpan<char> value, CompareOptions options)
-    {
-        return !value.IsEmpty && text.StartsWith(value, Ordinal(options)) && !IsAccent(text, value.Length);
-    }
-
-    private static bool ContainsCodeUnits(ReadOnlySpan<char> text, ReadOnlySpan<char> value, CompareOptions options)
+    /// <summary>
+    /// ICU finds no match that ends inside a combining sequence. That is right for an accent (cafe is not in café),
+    /// but it also hides a consonant that carries a vowel sign (Devanagari, Thai). So the text is also tried cut
+    /// off before each vowel sign.
+    /// </summary>
+    private static bool MatchesBeforeVowelSign(ReadOnlySpan<char> text, ReadOnlySpan<char> value, TextComparison comparison, CompareOptions options)
     {
         if (value.IsEmpty) return false;
-        var start = 0;
-        while (start < text.Length)
+        var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
+        for (var end = 1; end < text.Length; end++)
         {
-            var index = text[start..].IndexOf(value, Ordinal(options));
-            if (index < 0) return false;
-            if (!IsAccent(text, start + index + value.Length)) return true;
-            start += index + 1;
+            if (!IsVowelSign(text[end])) continue;
+            var head = text[..end];
+            var matches = comparison is TextComparison.StartsWith
+                ? compareInfo.Compare(head, value, options) == 0
+                : compareInfo.IsSuffix(head, value, options);
+            if (matches) return true;
         }
         return false;
     }
 
-    private static StringComparison Ordinal(CompareOptions options)
-    {
-        return options.HasFlag(CompareOptions.IgnoreCase) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-    }
-
     /// <summary>
-    /// A combining mark that only modifies its base letter. ICU gives it no weight of its own, unlike a vowel sign.
+    /// A combining mark that ICU weighs as a letter of its own, unlike an accent, which only modifies its base.
     /// </summary>
-    private static bool IsAccent(ReadOnlySpan<char> text, int index)
+    private static bool IsVowelSign(char c)
     {
-        if (index >= text.Length) return false;
-        var category = char.GetUnicodeCategory(text[index]);
-        if (category is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)) return false;
-        return CultureInfo.InvariantCulture.CompareInfo.Compare(text.Slice(index, 1), default, CompareOptions.IgnoreNonSpace) == 0;
+        if (char.GetUnicodeCategory(c) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark)) return false;
+        return CultureInfo.InvariantCulture.CompareInfo.Compare([c], default, CompareOptions.IgnoreNonSpace) != 0;
     }
 }
