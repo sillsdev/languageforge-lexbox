@@ -1,5 +1,3 @@
-/* this import is removed by vite-plugin-webfont-dl, and the styles are inlined in webfonts.css */
-@import 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './theme.css';
@@ -7,6 +5,24 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant pointer (@media (hover: hover));
 @custom-variant paratext (&:is([data-paratext="true"] *));
+
+/* Bundled whole, since Google's subsets leave out most combining marks (e.g. U+032F in IPA).
+   See lib/assets/fonts/noto-sans/README.md */
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./lib/assets/fonts/noto-sans/NotoSans-Variable.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./lib/assets/fonts/noto-sans/NotoSans-Italic-Variable.woff2') format('woff2');
+}
 
 @keyframes shimmer {
   from { background-position: 100% 0; }
@@ -67,10 +83,6 @@
     @apply text-transparent;
     * { @apply opacity-0; }
   }
-}
-
-.font-inter {
-  font-family: 'Inter', sans-serif;
 }
 
 [id^=entry] {

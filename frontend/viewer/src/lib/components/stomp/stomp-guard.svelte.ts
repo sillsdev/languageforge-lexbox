@@ -7,15 +7,18 @@ export class StompGuard<T> {
   constructor(
     private readonly parentGetter: Getter<T>,
     private readonly parentSetter: (value: T) => void,
+    /** Lets a parent change that arrives while dirty be kept: returns it with the local changes redone on top. */
+    private readonly rebase?: (incoming: T) => T,
   ) {
     this._value = parentGetter();
     watch(parentGetter, (newParentValue) => {
-      if (this._dirty) {
-        // ignore and revert parent changes
-        parentSetter(this._value);
-      } else {
+      if (!this._dirty) {
         // accept parent changes
         this._value = newParentValue;
+      } else if (newParentValue !== this._value) {
+        if (this.rebase) this._value = this.rebase(newParentValue);
+        // revert parent changes, or hand back the rebased value
+        parentSetter(this._value);
       }
     });
   }

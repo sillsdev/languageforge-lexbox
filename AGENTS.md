@@ -106,7 +106,6 @@ Before implementing any change that will touch many files or is in a 🔴 **Crit
 - ✅ Use **Mermaid diagrams** for flowcharts and architecture (not ASCII art)
 - ✅ When handling a user prompt ALWAYS ask for clarification if there are details to clarify, important decisions that must be made first or the plan sounds unwise
 - ✅ **Update the docs in the same PR** when you change what FW Lite or lexbox.org users see or do (a label, a flow, sync behavior, roles) or how the system is built or run: `git grep` the old wording under `docs/site/` and fix every hit. Page map and writing rules: `docs/site/AGENTS.md`.
-- ❌ Do NOT git commit or git push without explicit user approval
 - ❌ Do NOT post project/user identifiers or any real-project data online, and do NOT touch a k8s cluster without explicit permission — see **🔒 Privacy and Production Access** above
 - ⚠️ **Pre-commit hook prettier-formats staged `*.{js,ts,svelte,css,md,json}` files** (yes, incl. `.md`/docs) via lint-staged; the glob lives in `.husky/pre-commit`. The hook first checks staged names in shell and skips Node when none match (e.g. backend-only). If some match and `frontend/viewer/node_modules` is missing (fresh worktree/clone), the hook runs `pnpm install` itself, so the first such commit takes ~45s — no need to install up front. Don't `--no-verify` to dodge the hook, that just defers the format failure to CI.
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {onDestroy, untrack, type ComponentProps} from 'svelte';
+  import {onDestroy, onMount, untrack, type ComponentProps} from 'svelte';
   import {StompGuard} from './stomp-guard.svelte';
   import {mergeProps} from 'bits-ui';
   import LcmRichTextEditor from '../lcm-rich-text-editor/lcm-rich-text-editor.svelte';
@@ -28,15 +28,13 @@
   $effect(() => {
     if (idleService.isIdle) untrack(commitAnyChanges);
   });
+  // The contenteditable blur event comes too late when navigation removes the editor,
+  // so commit when the location changes, while the editor is still mounted.
+  // onMount, not $effect: commitAnyChanges reads state, which would re-subscribe on every keystroke.
+  // onMount runs the returned unsubscribe on destroy; onDestroy ignores a return value.
+  onMount(() => locationService.subscribe(() => commitAnyChanges()));
   onDestroy(() => {
-    // This is just a precaution. I'm not aware of a scenario where we actually need to commit at this point.
     commitAnyChanges();
-
-    return locationService.subscribe(() => {
-      // This handler is required, because the contenteditable blur event is too late when blurring due to navigation.
-      // Calling subscribe seems to be the only reliable way to get the callback triggered in that case.
-      commitAnyChanges();
-    });
   });
 </script>
 

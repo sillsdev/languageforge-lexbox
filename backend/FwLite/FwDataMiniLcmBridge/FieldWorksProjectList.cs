@@ -48,6 +48,18 @@ public class FieldWorksProjectList(IOptions<FwDataBridgeConfig> config, FwDataFa
         return fwDataFactory.GetFwDataMiniLcmApi(fwDataProject, saveOnDispose);
     }
 
+    // Long enough for a write that was still running when the user closed the project to finish,
+    // and for a quick close-and-reopen to keep the loaded project.
+    public static readonly TimeSpan CloseUnusedProjectDelay = TimeSpan.FromSeconds(30);
+
+    ValueTask IProjectProvider.CloseProjectIfUnused(IProjectIdentifier project)
+    {
+        if (project is not FwDataProject fwDataProject) throw new ArgumentException("Project is not a fwdata project");
+        // In the background: the caller shouldn't wait out the delay. It never throws.
+        _ = fwDataFactory.CloseProjectIfUnusedAsync(fwDataProject, CloseUnusedProjectDelay);
+        return ValueTask.CompletedTask;
+    }
+
     public IMiniLcmApi OpenProject(string name, bool saveOnDispose = true)
     {
         return OpenProject(GetProject(name) ?? throw new ArgumentException("Project not found"), saveOnDispose);
