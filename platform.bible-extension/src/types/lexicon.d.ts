@@ -52,8 +52,8 @@ declare module 'lexicon' {
    * Matches entries by the text of chosen fields. An entry matches if any of the fields matches in
    * any of the writing systems searched. A blank `text` or empty `fields` means no filter.
    *
-   * Values are compared as stored, so unlike `surfaceForm` this does not ignore diacritics or
-   * morph-type markers.
+   * Case and diacritics are compared as `surfaceForm` compares them, in every kind of lexicon.
+   * Unlike `surfaceForm`, this does not ignore morph-type markers.
    */
   export interface IEntryFieldFilter {
     readonly text: string;
@@ -65,11 +65,10 @@ declare module 'lexicon' {
     readonly writingSystem?: string;
     /** Defaults to `'contains'`. */
     readonly match?: EntryQueryMatch;
-    /**
-     * Defaults to false, ignoring case. In Harmony lexicons, ignoring case folds only ASCII
-     * letters, and partial matches ignore ASCII case even when this is true.
-     */
+    /** Defaults to false, ignoring case. */
     readonly matchCase?: boolean;
+    /** Defaults to false, ignoring diacritics. */
+    readonly matchDiacritics?: boolean;
   }
 
   /** Narrows entries. An entry must match every criterion given. */

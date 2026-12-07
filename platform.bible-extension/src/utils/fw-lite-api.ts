@@ -91,17 +91,27 @@ const gridifyFields: Record<EntryQueryField, { name: string; wsKind: keyof IWrit
   definition: { name: 'Senses.Definition', wsKind: 'analysis' },
 };
 
-const gridifyMatchOperators: Record<EntryQueryMatch, GridifyConditionalOperator> = {
-  contains: GridifyConditionalOperator.Contains,
-  exact: GridifyConditionalOperator.Equal,
-  startsWith: GridifyConditionalOperator.StartsWith,
-  endsWith: GridifyConditionalOperator.EndsWith,
+/** The last character of FW Lite's text operators, which compare like its search does. */
+const textMatchSymbols: Record<EntryQueryMatch, string> = {
+  contains: '*',
+  exact: '=',
+  startsWith: '^',
+  endsWith: '$',
 };
 
 /**
+ * FW Lite's text operator for the match: `#`, then `d` to ignore diacritics and `i` to ignore case,
+ * then the match symbol. Gridify's own operators ignore only ASCII case in Harmony lexicons and
+ * never ignore diacritics.
+ */
+function textMatchOperator(match: EntryQueryMatch, matchCase = false, matchDiacritics = false) {
+  return `#${matchDiacritics ? '' : 'd'}${matchCase ? '' : 'i'}${textMatchSymbols[match]}`;
+}
+
+/**
  * Escapes what Gridify would read as syntax in a filter value: `( ) , | \`, any `/i`, and the first
- * character. Gridify reads a leading `*`, `^`, `=`, or the like as part of the operator, and drops
- * leading whitespace. A backslash makes any character literal.
+ * character. Gridify reads a leading `*`, `^`, `=`, `#`, or the like as part of the operator, and
+ * drops leading whitespace. A backslash makes any character literal.
  */
 function escapeGridifyValue(value: string): string {
   const escaped = value.replace(/[(),|\\]|\/i/g, '\\$&');
@@ -403,7 +413,7 @@ export class FwLiteApi {
     fieldFilter: IEntryFieldFilter,
     lexiconCode?: string,
   ): Promise<string | undefined> {
-    const { fields, match, matchCase, text, writingSystem } = fieldFilter;
+    const { fields, match, matchCase, matchDiacritics, text, writingSystem } = fieldFilter;
     // The id goes between the field's brackets unescaped, so it must not carry filter syntax.
     if (writingSystem && !/^[\w-]+$/.test(writingSystem)) {
       throw new Error(`Invalid writing system: '${writingSystem}'`);
@@ -411,8 +421,8 @@ export class FwLiteApi {
     const wsIdsByKind = writingSystem
       ? { analysis: [writingSystem], vernacular: [writingSystem] }
       : textWritingSystemIds(await this.getWritingSystems(lexiconCode));
-    const operator = gridifyMatchOperators[match ?? 'contains'];
-    const value = `${escapeGridifyValue(text)}${matchCase ? '' : '/i'}`;
+    const operator = textMatchOperator(match ?? 'contains', matchCase, matchDiacritics);
+    const value = escapeGridifyValue(text);
     const conditions = fields.flatMap((field) => {
       const { name, wsKind } = gridifyFields[field];
       return wsIdsByKind[wsKind].map((ws) => `${name}[${ws}]${operator}${value}`);
