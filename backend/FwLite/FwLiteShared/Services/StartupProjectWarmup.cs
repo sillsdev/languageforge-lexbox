@@ -69,7 +69,7 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
             StartupTiming.Mark("Project warmed up");
             logger.LogInformation("Warmed up project in {Elapsed} ms", stopwatch.ElapsedMilliseconds);
 
-            // Not part of _warmup: opening the project shouldn't wait for it.
+            // Not awaited: WaitFor holds back opening the project for _warmup, and shouldn't also wait for search.
             _ = Task.Run(() => WarmUpSearch(project));
         }
         catch (Exception e)
