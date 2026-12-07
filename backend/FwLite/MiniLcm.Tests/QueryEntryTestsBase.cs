@@ -687,6 +687,29 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         (await Filter("#=mango")).Should().BeEmpty();
     }
 
+    [Theory]
+    // Hebrew: shalom, without and with points
+    [InlineData("\u05E9\u05DC\u05D5\u05DD", "\u05E9\u05B8\u05C1\u05DC\u05D5\u05B9\u05DD")]
+    // Arabic: kitab, without and with vowel marks
+    [InlineData("\u0643\u062A\u0627\u0628", "\u0643\u0650\u062A\u064E\u0627\u0628")]
+    public async Task IgnoringDiacriticsCoversPointedScripts(string plain, string pointed)
+    {
+        await CreateEntriesWithTextInEveryField(plain, pointed);
+        string[] both = [plain.Normalize(NormalizationForm.FormD), pointed.Normalize(NormalizationForm.FormD)];
+
+        async Task<string[]> Filter(string opAndValue)
+        {
+            var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
+            return [.. results.Select(e => e.LexemeForm["en"])];
+        }
+
+        (await Filter("#d*" + plain)).Should().BeEquivalentTo(both);
+        (await Filter("#d*" + pointed)).Should().BeEquivalentTo(both);
+        (await Filter("#di=" + plain)).Should().BeEquivalentTo(both);
+        (await Filter("#*" + plain)).Should().BeEquivalentTo([both[0]]);
+        (await Filter("#i=" + pointed)).Should().BeEquivalentTo([both[1]]);
+    }
+
     [Fact]
     public async Task TextOperatorsMatchAnySense()
     {
