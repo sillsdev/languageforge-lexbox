@@ -438,6 +438,16 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(Apple);
     }
 
+    [Theory]
+    [InlineData("LexemeForm=Apple")]
+    [InlineData("Senses.Gloss=Fruit")]
+    [InlineData("(MorphType=Root|Note=x),LexemeForm[en]=Apple")]
+    public async Task FilterOnWritingSystemFieldWithoutWritingSystem_IsRejected(string filter)
+    {
+        var act = async () => await Api.GetEntries(new(Filter: new() { GridifyFilter = filter })).ToArrayAsync();
+        (await act.Should().ThrowAsync<FluentValidation.ValidationException>()).WithMessage("*writing system*");
+    }
+
     [Fact]
     public async Task CanFilterLexemeFormStartsWith()
     {
