@@ -120,10 +120,39 @@
 
   // The section's heading is the same element closed and open, so focus stays on it.
   let revealMoreFields = false;
+  let listElement = $state<HTMLElement>();
   function toggleMoreFields() {
     moreFields = !moreFields;
     revealMoreFields = moreFields;
+    if (moreFields) return;
+    // Closed, maybe from the pinned copy deep in the section: come back to the toggle and keep focus on it.
+    void tick().then(() => {
+      const index = rows.findIndex(r => r.kind === 'more-toggle');
+      if (index < 0 || !vList) return;
+      if (vList.getItemOffset(index) < vList.getScrollOffset()) vList.scrollToIndex(index, {align: 'end'});
+      // The list mounts the toggle a frame or two after the scroll, and may mount it again as it settles,
+      // so for a short while put focus back on it whenever nothing else has taken it.
+      let frames = 0;
+      const focusToggle = () => {
+        const active = document.activeElement;
+        if (!active || active === document.body) {
+          listElement?.querySelector<HTMLElement>('[data-more-toggle="list"]')?.focus({preventScroll: true});
+        }
+        if (++frames < 20) requestAnimationFrame(focusToggle);
+      };
+      requestAnimationFrame(focusToggle);
+    });
   }
+  // While the open section's own toggle is scrolled out of view, a copy of it is pinned to the top of the list:
+  // it says which section these rows belong to and stays the way to close it. (The rows are virtualized, so the
+  // original is usually unmounted by then; CSS sticky is not available inside the virtual list.)
+  let scrollOffset = $state(0);
+  const TOGGLE_LEAD = 7; // the separator and its spacing above the button, in px
+  const pinMoreToggle = $derived.by(() => {
+    if (!moreFields || !vList) return false;
+    const index = rows.findIndex(r => r.kind === 'more-toggle');
+    return index >= 0 && scrollOffset > vList.getItemOffset(index) + TOGGLE_LEAD;
+  });
   // Once the opened section has rows, bring it into view if its heading sits low in the list
   // (on a phone it is at the bottom edge). Not before: until then there is nothing to scroll to.
   watch(() => moreCount, (count) => {
@@ -241,7 +270,7 @@
   // with no results there is nothing to check; with results, wait for the check so the row never flashes
   const showCreateRow = $derived(canCreateFromSearch && (displayedEntryCount === 0 || (searchIsHeadword === false && settled.search === search)));
 
-  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-toggle' | 'more-entry'};
+  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-toggle' | 'more-entry' | 'more-end'};
   const showMoreFieldsRows = $derived(!!search.trim() && supportsMoreFields);
   const showMoreToggle = $derived(showMoreFieldsRows && (moreFields || offerMoreFields));
   // Without a search an empty list is one centered line. With one, the list keeps its shape:
@@ -261,6 +290,7 @@
       for (let i = 0; i < (moreCount ?? 0); i++) {
         entryRows.push({key: `more-${moreGeneration}-${i}`, index: i, kind: 'more-entry'});
       }
+      if (moreCount) entryRows.push({key: 'more-end', index: -1, kind: 'more-end'});
     }
     return entryRows;
   });
@@ -343,22 +373,31 @@
 
 </script>
 
+{#snippet moreFieldsButton(pinned: boolean)}
+  <!-- No box: it is a heading you can press. What says "press me" is the color (the app's action color, on the
+       icon and the first line, as on the plus of the row above), the chevron right after the words,
+       and a full-width surface that answers to hover, press and focus. -->
+  <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields} data-more-toggle={pinned ? 'pinned' : 'list'}
+    class={cn('group w-full min-h-14 ps-5 pe-3 py-2 flex items-center gap-4 rounded-md text-start',
+      'hover:bg-primary/10 active:bg-primary/15 transition-colors',
+      'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50')}>
+    <span class="w-6 shrink-0 flex justify-center text-primary" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-6" /></span>
+    <span class="min-w-0 grow flex flex-col">
+      <span class="text-base font-medium text-primary flex items-center gap-1">
+        {moreLabel.title}
+        <Icon icon="i-mdi-chevron-down" class={cn('size-5 shrink-0 transition-transform duration-200', moreFields && 'rotate-180')} />
+      </span>
+      {#if moreLabel.where}<span class="text-sm text-muted-foreground">{moreLabel.where}</span>{/if}
+    </span>
+  </button>
+{/snippet}
+
 {#snippet moreFieldsToggle()}
   <!-- One control for the whole second section: it offers it, heads it and closes it.
-       It is the same outlined button closed and open: only its chevron turns, and the results appear under it.
+       The same element with the same look closed and open: only its chevron turns.
        Two lines by design (like the "Add to dictionary" row above it), so it never wraps by accident. -->
-  <h3 class="mt-1 mb-2 border-t pt-3">
-    <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields}
-      class={cn('w-full min-h-12 ps-5 pe-3 py-2.5 flex items-center gap-4 rounded-md border border-input text-start',
-        'bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:hover:bg-input/50',
-        'transition-colors outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50')}>
-      <span class="w-6 shrink-0 flex justify-center" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-5" /></span>
-      <span class="min-w-0 grow flex flex-col">
-        <span class="text-sm font-medium">{moreLabel.title}</span>
-        {#if moreLabel.where}<span class="text-xs text-muted-foreground">{moreLabel.where}</span>{/if}
-      </span>
-      <Icon icon="i-mdi-chevron-down" class={cn('size-5 shrink-0 text-muted-foreground transition-transform duration-200', moreFields && 'rotate-180')} />
-    </button>
+  <h3 class="mt-1 mb-1 border-t pt-0.5">
+    {@render moreFieldsButton(false)}
   </h3>
 {/snippet}
 
@@ -417,7 +456,13 @@
       <p>{$t`Failed to load entries`}</p>
     </div>
   {:else}
-    <div class="h-full">
+    <div class="h-full relative" bind:this={listElement}>
+      {#if pinMoreToggle}
+        <!-- solid behind the button, so rows scroll under it, not through it -->
+        <div class="absolute top-0 inset-x-0.5 md:end-3 z-10 bg-background border-b shadow-sm">
+          {@render moreFieldsButton(true)}
+        </div>
+      {/if}
       {#if entryLoader?.totalCount === 0 && !emptySearch}
         <div class="flex items-center justify-center h-full px-4">
           {@render emptyStatus('text-center')}
@@ -428,6 +473,7 @@
             data={rows}
             class="h-full p-0.5 md:pr-3 after:h-24 after:block"
             getKey={(row: ListRow) => row.key}
+            onscroll={(offset: number) => scrollOffset = offset}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
           {#if row.create}
@@ -436,7 +482,11 @@
             {@render emptyStatus('ps-5 pe-4 pt-3 pb-2')}
           {:else if row.kind === 'more-toggle'}
             {@render moreFieldsToggle()}
+          {:else if row.kind === 'more-end'}
+            <!-- room after the section's last row, so the list's end padding is not the only sign it is over -->
+            <div class="h-3"></div>
           {:else if row.kind === 'more-entry'}
+            <div class="pb-2">
             <Delayed
               getCached={() => moreLoader?.getCachedEntryByIndex(row.index)}
               load={() => moreLoader?.getOrLoadEntryByIndex(row.index)}
@@ -444,12 +494,12 @@
             >
               {#snippet children(state)}
                 {#if state.loading || !state.current}
-                  <EntryRow class="mb-2" skeleton={true}/>
+                  <EntryRow class="" skeleton={true}/>
                 {:else}
                   {@const entry = state.current}
                   <EntryMenu {entry} contextMenu>
                     <EntryRow {entry}
-                              class="mb-2"
+                              class=""
                               selected={selectedEntryId === entry.id}
                               onclick={() => onSelectEntry(entry)}
                               sortWs={sort?.writingSystem}
@@ -460,6 +510,7 @@
                 {/if}
               {/snippet}
             </Delayed>
+            </div>
           {:else}
             <Delayed
               getCached={() => entryLoader?.getCachedEntryByIndex(row.index)}
