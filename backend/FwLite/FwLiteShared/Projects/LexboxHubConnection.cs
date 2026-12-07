@@ -39,9 +39,6 @@ public sealed class LexboxHubConnection(
     public LexboxServer Server { get; } = server;
     private ILexboxSignalRConnection? connection = initialConnection;
     private SemaphoreSlim connectionLock = new(1, 1);
-    internal const int StuckAfterFailedChecks = 3;
-    private int failedRecoveryChecks;
-    private Exception? lastConnectFailure;
     [MemberNotNullWhen(true, nameof(connection))]
     public bool IsConnected => connection?.State == HubConnectionState.Connected;
     [MemberNotNullWhen(true, nameof(connection))]
@@ -69,7 +66,6 @@ public sealed class LexboxHubConnection(
             }
             catch (Exception e)
             {
-                lastConnectFailure = e;
                 logger.LogWarning(e, "Failed to restart Lexbox listener");
                 await CleanupConnection();
             }
@@ -86,40 +82,10 @@ public sealed class LexboxHubConnection(
         }
         catch (Exception e)
         {
-            lastConnectFailure = e;
             logger.LogWarning(e, "Failed to start Lexbox listener");
             await CleanupConnection();
             return false;
         }
-    }
-
-    /// <summary>
-    /// The periodic recovery check. Logs one error (so one error report) per outage once the listener has stayed
-    /// down for <see cref="StuckAfterFailedChecks"/> checks in a row while the device is online and the user is
-    /// signed in: the case where pushes quietly stop arriving. SignalR's own error logs aren't reported.
-    /// </summary>
-    public async ValueTask<bool> RecoverOrReportStuck(CancellationToken stoppingToken = default)
-    {
-        if (await EnsureConnected(stoppingToken: stoppingToken))
-        {
-            failedRecoveryChecks = 0;
-            lastConnectFailure = null;
-            return true;
-        }
-
-        if (registeredProjects.Count == 0 || !networkStatus.IsOnline || !await auth.IsSignedIn(Server))
-        {
-            failedRecoveryChecks = 0;
-            return false;
-        }
-
-        if (++failedRecoveryChecks == StuckAfterFailedChecks)
-        {
-            logger.LogError(lastConnectFailure,
-                "Push listener still down after {Checks} recovery checks while online and signed in, state {State}",
-                failedRecoveryChecks, connection?.State);
-        }
-        return false;
     }
 
     private async Task<ILexboxSignalRConnection?> NewConnection(CancellationToken stoppingToken)
@@ -210,10 +176,7 @@ public sealed class LexboxHubConnection(
         if (!ReferenceEquals(connection, hubConnection)) return;
 
         if (exception is not null)
-        {
-            lastConnectFailure = exception;
             logger.LogWarning(exception, "SignalR connection reconnecting");
-        }
         else
             logger.LogInformation("SignalR connection reconnecting");
         if (await auth.IsSignedIn(Server))

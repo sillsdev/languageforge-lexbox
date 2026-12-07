@@ -21,7 +21,7 @@ public sealed class AnalyticsErrorLoggerProvider(IServiceProvider services, Time
         "FwLiteShared.Analytics",
         "LexCore.Analytics",
         "System.Net.Http.HttpClient." + MixpanelAnalytics.HttpClientName,
-        // Every dropped connection, DNS failure and timeout. LexboxHubConnection reports a listener that stays down.
+        // Every dropped connection, DNS failure and timeout; the reconnect policy handles them.
         "Microsoft.AspNetCore.SignalR.Client",
         "Microsoft.AspNetCore.Http.Connections.Client",
         // The failed command with no exception attached. The exception itself is reported by whoever logs it.

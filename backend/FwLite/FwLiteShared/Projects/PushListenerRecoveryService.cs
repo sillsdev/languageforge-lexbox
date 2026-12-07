@@ -8,8 +8,8 @@ namespace FwLiteShared.Projects;
 // NetworkChangeSyncTrigger), or an auth change re-runs it. Those can all miss — the OS network signal is
 // optimistic (a virtual adapter reads "available", so a real-uplink return may not fire) and an idle user may
 // never sync — leaving the listener down indefinitely. This periodic check is the cross-platform backstop.
-// The check is idempotent: a healthy cached connection short-circuits and a logged-out server no-ops on the
-// token check. A listener it can't bring back is reported by LexboxHubConnection.RecoverOrReportStuck.
+// EnsureListenersForTrackedProjects is idempotent: a healthy cached connection short-circuits and a
+// logged-out server no-ops on the token check.
 public sealed class PushListenerRecoveryService(
     LexboxProjectChangeListener lexboxProjectService,
     ILogger<PushListenerRecoveryService> logger) : BackgroundService
@@ -25,7 +25,7 @@ public sealed class PushListenerRecoveryService(
             try
             {
                 logger.LogDebug("Running periodic push listener recovery check");
-                await lexboxProjectService.RecoverListenersForTrackedProjects(stoppingToken);
+                await lexboxProjectService.EnsureListenersForTrackedProjects(cancellationToken: stoppingToken);
             }
             catch (Exception e)
             {
