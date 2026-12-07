@@ -184,7 +184,7 @@
     await userEvent.click(canvas.getByRole('button', {name: /^More options for nyumba/}));
     const item = await within(document.body).findByRole('menuitem', {name: /^Go to (complex form|whole word): nyumba/});
     await waitFor(() => expect(item).toBeVisible());
-    await expect(within(canvasElement).getByTestId('change-component-sense')).toHaveTextContent(/^2 /);
+    await expect(within(canvasElement).getByTestId('change-component-sense')).toHaveTextContent(/^\(2 · /);
   }}>
   {#snippet template()}
     <Router>

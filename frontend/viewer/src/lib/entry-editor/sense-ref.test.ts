@@ -36,7 +36,7 @@ describe('senseLabel', () => {
   }
 
   it("leads with the number, then the view's gloss or definition", () => {
-    expect(senseLabel(serviceShowing('house'), view, {sense, number: 2})).toBe('2 house');
+    expect(senseLabel(serviceShowing('house'), view, {sense, number: 2})).toBe('2 · house');
     expect(senseLabel(serviceShowing('house'), view, {sense})).toBe('house');
   });
 

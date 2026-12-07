@@ -19,12 +19,21 @@ export function senseInEntry<S extends {id: string}>(
   return {sense: senses[index], number: senses.length > 1 ? index + 1 : undefined};
 }
 
-/** "2 house": the number, then the gloss or else the definition, preferring the view's. Undefined when there's neither. */
+/**
+ * How a sense is named everywhere: "2 · house", just "house" for an entry's only sense, just "2" without text.
+ * After a headword it goes in round brackets: "nyumba₂ (2 · house)". The dot keeps the number apart from a gloss
+ * that starts with a digit ("2 · 2SG").
+ */
+export function formatSenseLabel(number: number | undefined, text: string | undefined): string | undefined {
+  return [number, text].filter(Boolean).join(' · ') || undefined;
+}
+
+/** {@link formatSenseLabel} with the gloss or else the definition, preferring the view's. */
 export function senseLabel(
   writingSystemService: WritingSystemService,
   view: View,
   {sense, number}: {sense: ReadonlyDeep<ISense>; number?: number},
 ): string | undefined {
   const text = writingSystemService.viewFirstGlossOrDef(sense, view);
-  return [number, text].filter(Boolean).join(' ') || undefined;
+  return formatSenseLabel(number, text);
 }

@@ -31,7 +31,7 @@
   import {DEFAULT_DEBOUNCE_TIME} from '$lib/utils/time';
   import {cn} from '$lib/utils';
   import {useWritingSystemService} from '$project/data';
-  import HomographNumber from '$lib/components/dictionary/HomographNumber.svelte';
+  import {senseInEntry, senseLabel} from './sense-ref';
 
   const viewService = useViewService();
   const writingSystemService = useWritingSystemService();
@@ -61,12 +61,13 @@
   let selectedEntry: IEntry | undefined = $state(undefined);
   let selectedSense: ISense | undefined = $state(undefined);
   let isEntryOrSenseOpen = $state(false);
+  // the label the pick will get in the entry's list of links
   const collapsedSelectionPreview = $derived.by(() => {
     if (!selectedEntry) return '';
-    if (!selectedSense) {
-      return writingSystemService.viewBestHeadword(selectedEntry, viewService.currentView) || '';
-    }
-    return writingSystemService.firstGloss(selectedSense) || writingSystemService.firstDef(selectedSense) || '';
+    const headword = writingSystemService.viewBestHeadwordWithHomograph(selectedEntry, viewService.currentView);
+    const found = senseInEntry(selectedEntry, selectedSense?.id);
+    const sense = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
+    return sense && headword ? `${headword} (${sense})` : sense || headword;
   });
 
   const api = useMiniLcmApi();
@@ -224,7 +225,7 @@
               <span class="flex items-center gap-1.5 truncate">
                 <span>{pt($t`Entry or sense:`, $t`Word or meaning:`, viewService.currentView)}</span>
                 <span class="text-foreground truncate">
-                  {collapsedSelectionPreview}{#if !selectedSense && collapsedSelectionPreview}<HomographNumber homographNumber={selectedEntry.homographNumber} />{/if}
+                  {collapsedSelectionPreview}
                 </span>
               </span>
               <Icon icon={isEntryOrSenseOpen ? 'i-mdi-chevron-down' : 'i-mdi-chevron-up'} class="size-5"/>
@@ -242,10 +243,11 @@
                   </Badge>
                 {/if}
               </ListItem>
-              {#each selectedEntry.senses as sense (sense.id)}
+              {#each selectedEntry.senses as sense, i (sense.id)}
                 {@const disabledSense = disableSense?.(sense, selectedEntry)}
                 <SenseRow
                   {sense}
+                  number={selectedEntry.senses.length > 1 ? i + 1 : undefined}
                   selected={selectedSense?.id === sense.id}
                   disabled={!!disabledSense}
                   onclick={() => select(selectedEntry, sense)}>

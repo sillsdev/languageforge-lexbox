@@ -14,7 +14,7 @@
   import {entryAnchor, exampleAnchor, objectAnchor, senseAnchor, type AnchorText} from '$lib/entry-editor/diff-view/anchor-text';
   import {usePartsOfSpeech, useWritingSystemService} from '$project/data';
   import ActivityChangeHeader from './ActivityChangeHeader.svelte';
-  import {senseInEntry, senseLabel} from '$lib/entry-editor/sense-ref';
+  import {senseInEntry} from '$lib/entry-editor/sense-ref';
   import {changeBadge, changeKind, isReorder, parentCrumb} from './change-header';
   import {pt} from '$lib/views/view-text';
   import {existing, type SinceThen} from './since-then';
@@ -109,8 +109,8 @@
     if (!found) return undefined;
     if (found === 'deleted') return {deleted: true, label: $t`(deleted sense)`};
     const pos = found.sense.partOfSpeechId ? partsOfSpeech.current.find(p => p.id === found.sense.partOfSpeechId)?.label : undefined;
-    const label = senseLabel(writingSystemService, viewService.currentView, found);
-    return label || pos ? {label, pos} : undefined;
+    const text = writingSystemService.viewFirstGlossOrDef(found.sense, viewService.currentView) || undefined;
+    return found.number || text || pos ? {number: found.number, text, pos} : undefined;
   });
 
   // Not on Later changes, which already diffs against now. Only when the headword moved on, or it would repeat the anchor
@@ -126,7 +126,7 @@
 
 {#snippet anchorIdentity()}
   <!-- The sense's current number, which can differ from its place when the change was made -->
-  {#if kind === 'sense' && info?.sense?.number}{info.sense.number}&nbsp;{/if}<DiffAnchor {...anchor} />
+  {#if kind === 'sense' && info?.sense?.number}{info.sense.number}&nbsp;·&nbsp;{/if}<DiffAnchor {...anchor} />
 {/snippet}
 
 {#snippet linkEnd(entry: IEntry | undefined, snapshotHeadword: string | undefined)}
@@ -140,9 +140,10 @@
   </span>
 {/snippet}
 
-{#snippet senseSuffix(sense: {deleted?: boolean, label?: string, pos?: string})}
+<!-- "(2 · n house)": the part of speech sits between the number and the text, like the dictionary preview -->
+{#snippet senseSuffix(sense: {deleted?: boolean, label?: string, number?: number, text?: string, pos?: string})}
   <span class={cn('ms-1', !sense.deleted && 'text-foreground')} data-testid="change-component-sense">
-    {sense.label}{#if sense.pos}<i class={cn(sense.label && 'ms-1')}>{sense.pos}</i>{/if}
+    {#if sense.deleted}{sense.label}{:else}({#if sense.number}{sense.number}{#if sense.pos || sense.text}&nbsp;·&nbsp;{/if}{/if}{#if sense.pos}<i class={cn(sense.text && 'me-1')}>{sense.pos}</i>{/if}{sense.text}){/if}
   </span>
 {/snippet}
 

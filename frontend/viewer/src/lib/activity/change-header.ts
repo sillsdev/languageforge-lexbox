@@ -1,4 +1,5 @@
 import type {IActivityChangeInfo, IChangeEntity} from '$lib/dotnet-types';
+import {formatSenseLabel} from '$lib/entry-editor/sense-ref';
 import type {IActivitySenseName} from '$lib/dotnet-types/generated-types/LcmCrdt/IActivitySenseName';
 import {isObjectType} from '$lib/entry-editor/diff-view/diff-fields';
 
@@ -43,10 +44,8 @@ export function changeBadge(kind: ChangeKind, {before, after, reorder}: {before?
 /** A parent's current name, as text plus the homograph number of an entry. */
 export type CrumbText = {text: string; homographNumber?: number};
 
-/** "2 house": the sense's number leads, like the dictionary preview. Undefined when there's neither. */
 export function senseText(sense: IActivitySenseName | undefined): string | undefined {
-  if (!sense) return undefined;
-  return [sense.number, sense.label].filter(Boolean).join(' ') || undefined;
+  return sense && formatSenseLabel(sense.number, sense.label);
 }
 
 /**

@@ -107,7 +107,7 @@ test.describe('Homograph numbers', () => {
     await projectPage.entryView.waitForEntryLoaded();
 
     const components = page.locator('[data-field-id="components"]');
-    await expect(components.getByText('qlinked₂ (2 river edge)')).toBeVisible();
+    await expect(components.getByText('qlinked₂ (2 · river edge)')).toBeVisible();
 
     await page.evaluate(async ({componentId}) => {
       const api = window.__PLAYWRIGHT_UTILS__.demoApi;
@@ -115,6 +115,6 @@ test.describe('Homograph numbers', () => {
       if (!component) throw new Error('component entry not found');
       await api.updateEntry(component, {...component, lexemeForm: {seh: 'qrenamed'}});
     }, {componentId});
-    await expect(components.getByText('qrenamed₂ (2 river edge)')).toBeVisible();
+    await expect(components.getByText('qrenamed₂ (2 · river edge)')).toBeVisible();
   });
 });
