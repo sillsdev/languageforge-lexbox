@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Text;
+using FluentValidation;
 using Gridify;
 using Gridify.Syntax;
 using MiniLcm.Models;
@@ -60,6 +61,28 @@ public class EntryFilter
         // but throwing makes it consistent with json collections where we can't support ""/IsNullOrDefault.
         if (value is "") throw new Exception("To filter for empty collections use [] or null.");
         throw new Exception($"Invalid value '{value}' for {typeof(T).Name}");
+    }
+
+    /// <summary>
+    /// Gridify leaves a map's writing-system parameter unbound when the filter has no [ws] indexer,
+    /// which only fails later, deep in query translation.
+    /// </summary>
+    public static void ThrowIfMissingWritingSystem<T>(string filter, IGridifyMapper<T> mapper)
+    {
+        var root = SyntaxTree.Parse(filter, GridifyGlobalConfiguration.CustomOperators.Operators).Root;
+        foreach (var field in Descendants(root).OfType<FieldExpressionSyntax>())
+        {
+            if (!string.IsNullOrEmpty(field.Indexer)) continue;
+            var name = field.FieldToken.Text;
+            if (mapper.HasMap(name) && mapper.GetGMap(name)?.To.Parameters.Count == 2)
+                throw new ValidationException($"Filter field '{name}' needs a writing system, like '{name}[en]'.");
+        }
+    }
+
+    private static IEnumerable<ISyntaxNode> Descendants(ISyntaxNode node)
+    {
+        yield return node;
+        foreach (var descendant in node.GetChildren().SelectMany(Descendants)) yield return descendant;
     }
 
     public string? GridifyFilter { get; set; }
