@@ -621,6 +621,10 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             { "#di^क", "काम" },
             { "#di*क", "काम" },
             { "#di=क", null },
+            // Thai: ko kai + sara am, which is a letter by category
+            { "#di*\u0E01", "\u0E01\u0E33\u0E25\u0E31\u0E07" },
+            { "#i^\u0E01", "\u0E01\u0E33\u0E25\u0E31\u0E07" },
+            { "#di^\u0E01\u0E25", null },
             // Hangul is stored as separate jamo, but a syllable is not found inside a longer one
             { "#di^가", null },
             { "#di*가", null },
@@ -661,7 +665,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(TextOperatorData))]
     public async Task CanFilterWithTextOperators(string opAndValue, string? expected)
     {
-        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम", "각자");
+        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम", "각자", "\u0E01\u0E33\u0E25\u0E31\u0E07");
 
         var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : new[] { expected.Normalize(NormalizationForm.FormD) });
