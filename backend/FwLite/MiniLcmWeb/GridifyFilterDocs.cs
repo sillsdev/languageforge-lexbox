@@ -50,12 +50,15 @@ public static class GridifyFilterDocs
     private static string BuildDescription()
     {
         var description = new StringBuilder("""
-            Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.
+            Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]#di*ban,MorphType=Root`.
 
-            - Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.
-            - Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.
-            - Escape `( ) , | \` in values with a backslash, and `/i` at the end of a value as `\/i`.
-            - Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.
+            - Fields marked `[ws]` hold text and take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.
+            - Text operators: `#*` contains, `#^` starts with, `#$` ends with, `#=` equals. They match case and diacritics. Put `i` after the `#` to ignore case, or `di` to also ignore diacritics (accents, tone marks), e.g. `#i^` or `#di=`. In a URL, write `#` as `%23`.
+            - A text field with no value: `LexemeForm[en]=`. With a value: `LexemeForm[en]!=`.
+            - Other fields: `=` equals, `!=` not equals, `^` starts with, `!^` does not start with, `<` `>` `<=` `>=`.
+            - Combine with `,` (and) and `|` (or), group with `( )`.
+            - Escape `( ) , | \` in values with a backslash, `/i` at the end of a value as `\/i`, and a `#` at the start of a value as `\#`.
+            - Gridify's `=*`, `$` and `/i` are not reliable on text: depending on the project type they ignore the case of ASCII letters only.
             - Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.
             - Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.
 

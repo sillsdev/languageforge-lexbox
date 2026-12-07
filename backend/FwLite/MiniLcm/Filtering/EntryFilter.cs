@@ -9,6 +9,11 @@ namespace MiniLcm.Filtering;
 
 public class EntryFilter
 {
+    static EntryFilter()
+    {
+        TextFilter.RegisterOperators();
+    }
+
     public static GridifyMapper<T> NewMapper<T>(EntryFilterMapProvider<T> provider)
     {
         var mapper = new GridifyMapper<T>(false);

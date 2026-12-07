@@ -106,10 +106,12 @@
 
     if (selectedField && fieldFilterValue && selectedWs?.length > 0) {
       let op: string;
+      // Partial matches compare like the search box; equality stays exact.
+      const ignore = matchDiacritics ? 'i' : 'di';
       switch (filterOp) {
-        case 'starts-with': op = '^'; break;
-        case 'contains': op = '=*'; break;
-        case 'ends-with': op = '$'; break;
+        case 'starts-with': op = `#${ignore}^`; break;
+        case 'contains': op = `#${ignore}*`; break;
+        case 'ends-with': op = `#${ignore}$`; break;
         case 'equals': op = '='; break;
         case 'not-equals': op = '!='; break;
       }
@@ -153,7 +155,9 @@
 
   function escapeGridifyValue(v: string) {
     //from https://alirezanet.github.io/Gridify/guide/filtering#escaping
-    return v.replace(/([(),|\\]|\/i)/g, '\\$1');
+    return v.replace(/([(),|\\]|\/i)/g, '\\$1')
+      // a leading # could be read as one of our text operators
+      .replace(/^#/, '\\#');
   }
 
   const canReset = $derived(userFilterActive || !!search || fieldFilterValue !== '' || !morphTypesAtDefault);

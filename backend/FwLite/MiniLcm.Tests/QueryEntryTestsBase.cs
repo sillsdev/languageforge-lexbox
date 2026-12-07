@@ -520,6 +520,117 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(Apple, Banana);
     }
 
+    public static TheoryData<string, string, string?> TextOperatorData()
+    {
+        string[] fields = ["LexemeForm[en]", "CitationForm[en]", "Senses.Gloss[en]", "Senses.Definition[en]", "Note[en]"];
+        (string opAndValue, string? expected)[] cases =
+        [
+            // no flag: case and diacritics must match
+            ("#*ango", "Mango"),
+            ("#*ANGO", null),
+            ("#^Man", "Mango"),
+            ("#^man", null),
+            ("#$ngo", "Mango"),
+            ("#$NGO", null),
+            ("#=Mango", "Mango"),
+            ("#=mango", null),
+            ("#*кола", "Школа"),
+            ("#*школ", null),
+            ("#=café", "café"),
+            // An accent in decomposed text is part of its letter
+            ("#^caf", "café"),
+            ("#^cafe", null),
+            ("#*cafe", null),
+            // i: ignores case in any script
+            ("#i=школа", "Школа"),
+            ("#i*школ", "Школа"),
+            ("#i=łódź", "ŁÓDŹ"),
+            ("#i*łód", "ŁÓDŹ"),
+            ("#i=lodz", null),
+            ("#i*lod", null),
+            ("#i*ANGO", "Mango"),
+            ("#i^man", "Mango"),
+            ("#i$NGO", "Mango"),
+            ("#i^cafe", null),
+            ("#i*cafe", null),
+            ("#i^CAFÉ", "café"),
+            // Final sigma: "Σ" is the capital of both "σ" and "ς"
+            ("#i*Σ", "φως"),
+            ("#i$Σ", "φως"),
+            ("#i=ΦΩΣ", "φως"),
+            // Capital sharp S
+            ("#i=straße", "STRAẞE"),
+            // A combining iota subscript is a diacritic
+            ("#i^α", null),
+            ("#i=ᾼ", "ᾳ"),
+            // di: also ignores diacritics
+            ("#di=cafe", "café"),
+            ("#di^CAFE", "café"),
+            ("#di*AFÉ", "café"),
+            ("#di=lodz", "ŁÓDŹ"),
+            ("#di*lod", "ŁÓDŹ"),
+            ("#di$odz", "ŁÓDŹ"),
+            ("#di*школ", "Школа"),
+            ("#di=mango", "Mango"),
+            ("#di^α", "ᾳ"),
+            ("#di*xyz", null),
+        ];
+        var data = new TheoryData<string, string, string?>();
+        foreach (var field in fields)
+        {
+            foreach (var (opAndValue, expected) in cases)
+            {
+                data.Add(field, opAndValue, expected);
+            }
+        }
+        return data;
+    }
+
+    private async Task CreateEntriesWithTextInEveryField(params string[] words)
+    {
+        foreach (var word in words)
+        {
+            await Api.CreateEntry(new Entry()
+            {
+                LexemeForm = { { "en", word } },
+                CitationForm = { { "en", word } },
+                Note = { { "en", new RichString(word) } },
+                Senses = [new() { Gloss = { { "en", word } }, Definition = { { "en", new RichString(word) } } }]
+            });
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(TextOperatorData))]
+    public async Task CanFilterWithTextOperators(string field, string opAndValue, string? expected)
+    {
+        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "ᾳ");
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = field + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : new[] { expected.Normalize(NormalizationForm.FormD) });
+    }
+
+    [Fact]
+    public async Task CanCombineTextOperators()
+    {
+        await CreateEntriesWithTextInEveryField("Школа", "Mango", "café");
+
+        var results = await Api.GetEntries(new(Filter: new()
+        {
+            GridifyFilter = "(LexemeForm[en]#di*CAFE|LexemeForm[en]#i*школа),Senses.Gloss[en]#^c"
+        })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("café".Normalize(NormalizationForm.FormD));
+    }
+
+    [Fact]
+    public async Task CanFilterForAValueThatStartsLikeATextOperator()
+    {
+        await CreateEntriesWithTextInEveryField("#*starred", "starred");
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = @"LexemeForm[en]#^\#*star" })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("#*starred");
+    }
+
     [Fact]
     public async Task CanFilterExampleSentenceText()
     {
