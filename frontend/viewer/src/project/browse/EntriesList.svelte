@@ -1,11 +1,12 @@
 <script lang="ts">
-  import {type IEntry, type IPartOfSpeech, type IPublication, type ISemanticDomain} from '$lib/dotnet-types';
+  import {SortField, type IEntry, type IPartOfSpeech, type IPublication, type ISemanticDomain} from '$lib/dotnet-types';
   import {Debounced, watch} from 'runed';
   import EntryRow from './EntryRow.svelte';
   import Button from '$lib/components/ui/button/button.svelte';
   import ListItem from '$lib/components/ListItem.svelte';
   import {cn} from '$lib/utils';
-  import {t} from 'svelte-i18n-lingui';
+  import {plural, t} from 'svelte-i18n-lingui';
+  import {foldText} from '$lib/utils/text-match';
   import DevContent from '$lib/layout/DevContent.svelte';
   import PrimaryNewEntryButton from '../PrimaryNewEntryButton.svelte';
   import {useDialogsService} from '$lib/services/dialogs-service';
@@ -42,6 +43,8 @@
     previewDictionary = false,
     disableNewEntry = false,
     entryCount = $bindable(null),
+    filtersActive = false,
+    onClearFilters = undefined,
   }: {
     search?: string;
     selectedEntryId?: string;
@@ -55,6 +58,9 @@
     previewDictionary?: boolean,
     disableNewEntry?: boolean,
     entryCount?: number | null,
+    /** the user narrowed the list with a filter; an empty list then offers to clear it */
+    filtersActive?: boolean,
+    onClearFilters?: () => void,
   } = $props();
   const projectContext = useProjectContext();
   const miniLcmApi = $derived(projectContext.maybeApi);
@@ -112,13 +118,26 @@
   onDestroy(() => moreLoader?.destroy());
   const moreCount = $derived(moreLoader?.totalCount);
 
-  async function showMoreFields() {
-    moreFields = true;
-    await tick();
-    // bring the new section into view (on a phone the action row sits at the bottom edge)
-    const header = rows.findIndex(r => r.kind === 'more-header');
-    if (header > 0) vList?.scrollToIndex(header, {align: 'start', smooth: true});
+  // The section's heading is the same element closed and open, so focus stays on it.
+  let revealMoreFields = false;
+  function toggleMoreFields() {
+    moreFields = !moreFields;
+    revealMoreFields = moreFields;
   }
+  // Once the opened section has rows, bring it into view if its heading sits low in the list
+  // (on a phone it is at the bottom edge). Not before: until then there is nothing to scroll to.
+  watch(() => moreCount, (count) => {
+    if (!revealMoreFields || count === undefined) return;
+    revealMoreFields = false;
+    void tick().then(() => {
+      const index = rows.findIndex(r => r.kind === 'more-toggle');
+      if (index <= 0 || !vList) return;
+      const fromTop = vList.getItemOffset(index) - vList.getScrollOffset();
+      if (fromTop <= vList.getViewportSize() * 0.4) return;
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      vList.scrollToIndex(index, {align: 'start', smooth});
+    });
+  });
 
   // PROTOTYPE: what each section's rows need to find their match line
   const coreSearchMatch = $derived({query: highlightQueries[0], lexemeQuery: highlightQueries[1], fields: coreMatchFields, matchDiacritics});
@@ -143,6 +162,35 @@
   });
   // offer the action when there is something to find, or when we don't count in the background (then we can't know)
   const offerMoreFields = $derived(autoCountMore ? !!moreAvailable : true);
+  // One label for the collapsed and the open section. Open, the section's own (uncapped) count replaces the capped one.
+  const moreLabel = $derived.by(() => {
+    const count = (moreFields ? moreCount : undefined) ?? moreAvailable;
+    if (count === undefined) return moreFields ? $t`Searching definitions and examples...` : $t`Search definitions and examples`;
+    if (moreFields && count === 0) return $t`No matches in definitions or examples`;
+    if (!moreFields && count > MORE_COUNT_CAP) return $t`More than ${MORE_COUNT_CAP} in definitions and examples`;
+    return $plural(count, {one: '# more in definitions and examples', other: '# more in definitions and examples'});
+  });
+
+  // "Add to dictionary" is offered only for a word the dictionary does not have. Whether it has it is asked
+  // separately from the list: the list may be sorted or filtered so that the word is not among the loaded rows.
+  // undefined = not known yet.
+  let searchIsHeadword = $state<boolean>();
+  watch(() => [settled.search, miniLcmApi, entryLoader?.generation] as const, () => {
+    searchIsHeadword = undefined;
+    const forSearch = settled.search.trim();
+    if (!miniLcmApi || !forSearch || !features.write || disableNewEntry) return;
+    const wanted = foldText(forSearch, {matchDiacritics: true});
+    void miniLcmApi.searchEntries(forSearch, {
+      offset: 0, count: 5, matchDiacritics: true,
+      order: {field: SortField.SearchRelevance, writingSystem: 'default', ascending: true},
+    }).then(candidates => {
+      if (forSearch !== search.trim()) return;
+      const vernacular = writingSystemService.vernacularNoAudio.map(ws => ws.wsId);
+      searchIsHeadword = candidates.some(entry => vernacular.some(ws =>
+        [writingSystemService.headword(entry, ws), entry.lexemeForm?.[ws], entry.citationForm?.[ws]]
+          .some(form => !!form && foldText(form, {matchDiacritics: true}) === wanted)));
+    });
+  });
 
   // Destroy the previous entryLoader when a new one is created
   watch(
@@ -188,31 +236,38 @@
   const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
 
   const canCreateFromSearch = $derived(search?.trim() && !disableNewEntry && features.write);
-  const showTerminalCreateRow = $derived(canCreateFromSearch && displayedEntryCount > 0);
+  // with no results there is nothing to check; with results, wait for the check so the row never flashes
+  const showCreateRow = $derived(canCreateFromSearch && (displayedEntryCount === 0 || (searchIsHeadword === false && settled.search === search)));
 
-  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-action' | 'more-header' | 'more-entry'};
+  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-toggle' | 'more-entry'};
   const showMoreFieldsRows = $derived(!!search.trim() && supportsMoreFields);
+  const showMoreToggle = $derived(showMoreFieldsRows && (moreFields || offerMoreFields));
+  // Without a search an empty list is one centered line. With one, the list keeps its shape:
+  // a status line where the results would be, then the same rows as after any results.
+  const emptySearch = $derived(entryLoader?.totalCount === 0 && !!search.trim());
   const rows: ListRow[] = $derived.by(() => {
     if (entryLoader?.totalCount === undefined) {
       return Array.from({length: skeletonRowCount}, (_, i) => ({key: `skeleton-${i}`, index: i}));
     }
     const generation = entryLoader.generation;
     const entryRows: ListRow[] = Array.from({length: displayedEntryCount}, (_, i) => ({key: `${generation}-${i}`, index: i}));
-    const expandedWithoutCoreResults = displayedEntryCount === 0 && moreFields && showMoreFieldsRows;
-    if (expandedWithoutCoreResults) entryRows.push({key: 'no-core', index: -1, kind: 'no-core'});
-    if (showTerminalCreateRow || (expandedWithoutCoreResults && canCreateFromSearch)) {
-      entryRows.push({key: `${generation}-create`, index: displayedEntryCount, create: true});
-    }
-    if (showMoreFieldsRows && !moreFields && displayedEntryCount > 0 && offerMoreFields) {
-      entryRows.push({key: 'more-action', index: -1, kind: 'more-action'});
-    } else if (showMoreFieldsRows && moreFields) {
-      entryRows.push({key: 'more-header', index: -1, kind: 'more-header'});
+    if (emptySearch) entryRows.push({key: 'no-core', index: -1, kind: 'no-core'});
+    if (showCreateRow) entryRows.push({key: 'create', index: displayedEntryCount, create: true});
+    if (showMoreToggle) entryRows.push({key: 'more-toggle', index: -1, kind: 'more-toggle'});
+    if (showMoreToggle && moreFields) {
       const moreGeneration = moreLoader?.generation;
       for (let i = 0; i < (moreCount ?? 0); i++) {
         entryRows.push({key: `more-${moreGeneration}-${i}`, index: i, kind: 'more-entry'});
       }
     }
     return entryRows;
+  });
+
+  // Read out by screen readers when a search settles; the rows themselves are virtualized and silent.
+  const announcement = $derived.by(() => {
+    if (!settled.search.trim() || settled.search !== search || entryLoader?.totalCount === undefined) return '';
+    const found = $plural(displayedEntryCount, {one: '# result', other: '# results'});
+    return showMoreToggle && !moreFields && moreAvailable ? `${found}. ${moreLabel}` : found;
   });
 
   async function handleNewEntry(headword: string | undefined = undefined) {
@@ -286,28 +341,52 @@
 
 </script>
 
-{#snippet searchMoreFieldsButton(className: string = '')}
-  <Button variant="outline" icon="i-mdi-text-search" class={cn('w-full justify-start h-auto py-3 whitespace-normal text-left', className)} onclick={showMoreFields}>
-    {#if moreAvailable === undefined}
-      {$t`Search definitions and examples`}
-    {:else if moreAvailable > MORE_COUNT_CAP}
-      {$t`More than ${MORE_COUNT_CAP} more in definitions and examples`}
-    {:else}
-      {$t`${moreAvailable} more in definitions and examples`}
-    {/if}
-  </Button>
+{#snippet moreFieldsToggle()}
+  <!-- One control for the whole second section: it offers it, heads it and closes it.
+       Text weight, not a card: only results (and the row for the result that isn't there yet) look like results. -->
+  <h3 class="mt-2 mb-2 border-t pt-1">
+    <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields}
+      class={cn('w-full min-h-11 ps-2 pe-1 flex items-center gap-1.5 rounded text-start text-sm font-medium',
+        'hover:text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        moreFields ? 'text-muted-foreground' : 'text-foreground/85')}>
+      <Icon icon="i-mdi-chevron-right" class={cn('size-5 shrink-0 transition-transform rtl:rotate-180', moreFields && 'rotate-90 rtl:rotate-90')} />
+      <span class="min-w-0">{moreLabel}</span>
+    </button>
+  </h3>
 {/snippet}
 
-{#snippet newEntryFromSearchRow(className: string = '')}
+{#snippet newEntryFromSearchRow()}
+  <!-- The result that isn't there yet: shaped like a row, dashed, one line tall. -->
   <ListItem
-    class={cn('bg-transparent shadow-none hover:shadow-none border-2 border-dashed border-muted-foreground/40', className)}
+    class="mb-2 py-2.5 bg-transparent shadow-none hover:shadow-none border border-dashed border-muted-foreground/50 border-l border-l-muted-foreground/50 ps-5"
     onclick={() => handleNewEntry(search)}>
     {#snippet icon()}
-      <Icon icon="i-mdi-plus-thick" class="size-6 text-primary/60" />
+      <Icon icon="i-mdi-plus" class="size-5 text-primary" />
     {/snippet}
-    <span class="font-medium text-2xl">{search}</span>
-    <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
+    <span class="flex flex-wrap items-baseline gap-x-3">
+      <span class="min-w-0 font-medium text-lg wrap-break-word">{search.trim()}</span>
+      <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
+    </span>
   </ListItem>
+{/snippet}
+
+{#snippet emptyStatus(className: string)}
+  <div class={cn('text-muted-foreground', className)}>
+    <p>{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
+    <!-- Only what the user can undo: each line names a setting that is narrowing the list and the way out of it -->
+    {#if matchDiacritics && search}
+      <p class="mt-1 text-sm">
+        {$t`Diacritics must match exactly.`}
+        <button type="button" class="underline hover:text-foreground" onclick={() => matchDiacritics = false}>{$t`Ignore diacritics`}</button>
+      </p>
+    {/if}
+    {#if filtersActive && onClearFilters}
+      <p class="mt-1 text-sm">
+        {$t`Filters are on.`}
+        <button type="button" class="underline hover:text-foreground" onclick={onClearFilters}>{$t`Clear filters`}</button>
+      </p>
+    {/if}
+  </div>
 {/snippet}
 
 <FabContainer>
@@ -325,6 +404,7 @@
   {/if}
 </FabContainer>
 
+<p class="sr-only" role="status">{announcement}</p>
 <div class="flex-1 h-full" role="table">
   {#if entryLoader?.error}
     <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
@@ -333,56 +413,24 @@
     </div>
   {:else}
     <div class="h-full">
-      {#if entryLoader?.totalCount === 0 && !(moreFields && showMoreFieldsRows)}
-        <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
-          <div class="flex flex-col items-center gap-1 text-center">
-            <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
-            {#if matchDiacritics && search}
-              <p class="text-sm text-muted-foreground">
-                {$t`Diacritics must match exactly.`}
-                <button type="button" class="underline hover:text-foreground" onclick={() => matchDiacritics = false}>{$t`Ignore diacritics`}</button>
-              </p>
-            {/if}
-          </div>
-
-          {#if canCreateFromSearch}
-            {@render newEntryFromSearchRow('max-w-md')}
-          {/if}
-          {#if showMoreFieldsRows && offerMoreFields}
-            {@render searchMoreFieldsButton('max-w-md')}
-          {:else if showMoreFieldsRows}
-            <!-- counted in the background: nothing there either (or still counting) -->
-          {:else if search.trim()}
-            <p class="text-sm text-muted-foreground text-center">{$t`Type at least 3 letters to also search definitions and examples.`}</p>
-          {/if}
+      {#if entryLoader?.totalCount === 0 && !emptySearch}
+        <div class="flex items-center justify-center h-full px-4">
+          {@render emptyStatus('text-center')}
         </div>
       {/if}
 
       <VList bind:this={vList}
             data={rows}
-            class="h-full p-0.5 md:pr-3 after:h-12 after:block"
+            class="h-full p-0.5 md:pr-3 after:h-24 after:block"
             getKey={(row: ListRow) => row.key}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
           {#if row.create}
-            {@render newEntryFromSearchRow('mb-2')}
+            {@render newEntryFromSearchRow()}
           {:else if row.kind === 'no-core'}
-            <p class="px-4 py-3 text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
-          {:else if row.kind === 'more-action'}
-            {@render searchMoreFieldsButton('mt-2')}
-          {:else if row.kind === 'more-header'}
-            <div class="mt-4 mb-2 px-1 flex items-center justify-between gap-2 border-b pb-1">
-              <h3 class="text-sm font-medium text-muted-foreground min-w-0">
-                {#if moreCount === undefined}
-                  {$t`Searching definitions and examples...`}
-                {:else if moreCount === 0}
-                  {$t`No matches in definitions or examples`}
-                {:else}
-                  {$t`In definitions and examples`} <span class="whitespace-nowrap">({moreCount})</span>
-                {/if}
-              </h3>
-              <Button variant="ghost" size="sm" onclick={() => moreFields = false}>{$t`Hide`}</Button>
-            </div>
+            {@render emptyStatus('ps-5 pe-4 pt-3 pb-4')}
+          {:else if row.kind === 'more-toggle'}
+            {@render moreFieldsToggle()}
           {:else if row.kind === 'more-entry'}
             <Delayed
               getCached={() => moreLoader?.getCachedEntryByIndex(row.index)}

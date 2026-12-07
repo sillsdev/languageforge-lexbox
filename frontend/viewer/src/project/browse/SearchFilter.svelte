@@ -44,6 +44,7 @@
     partOfSpeech = $bindable(),
     publication = $bindable(),
     unreadComments = $bindable(false),
+    filtersActive = $bindable(false),
   }: {
     search: string;
     matchDiacritics?: boolean;
@@ -52,6 +53,8 @@
     partOfSpeech?: IPartOfSpeech;
     publication?: IPublication;
     unreadComments?: boolean;
+    /** true when the user narrowed the list; a view's own default (its morph type preset) does not count */
+    filtersActive?: boolean;
   } = $props();
 
   let inputRef = $state<HTMLInputElement | null>(null);
@@ -63,7 +66,6 @@
   let filterOp = $state<Op>('contains')
   let includeSubDomains = $state(false);
   let userFilterActive = $state(false);
-  let filterActive = $state(false);
   // unreadComments is shared with the toolbar's unread badge, so it holds the 'unread' choice
   let otherCommentFilter = $state<Exclude<CommentFilter, 'unread'> | null>(null);
   const commentFilter = $derived<CommentFilter | null>(unreadComments ? 'unread' : otherCommentFilter);
@@ -146,7 +148,6 @@
     const morphTypeFilter = toGridify(morphTypes);
     if (morphTypeFilter) newFilter.push(morphTypeFilter);
 
-    filterActive = newFilter.length > 0;
     gridifyFilter = newFilter.join(', ');
   });
 
@@ -156,10 +157,19 @@
     return v.replace(/([(),|\\]|\/i)/g, '\\$1');
   }
 
+  $effect(() => {
+    filtersActive = userFilterActive || !morphTypesAtDefault;
+  });
+
   const canReset = $derived(userFilterActive || !!search || fieldFilterValue !== '' || !morphTypesAtDefault);
 
   function resetFilters() {
     search = '';
+    clearFilters();
+  }
+
+  /** Back to the view's defaults, keeping the search text. */
+  export function clearFilters() {
     missingField = null;
     // null tells FieldSelect to fall back to its default field; WsSelect then reacts to the
     // wsType change and repopulates selectedWs with the full writing-system set.
@@ -215,7 +225,7 @@
         {#snippet trigger({ props })}
           <Button {...props} variant="ghost"
             size={IsMobile.value ? 'icon-sm' : 'icon-xs'}
-            icon={filterActive ? 'i-mdi-filter' : 'i-mdi-filter-outline'}
+            icon={filtersActive ? 'i-mdi-filter' : 'i-mdi-filter-outline'}
             aria-label={$t`Toggle filters`} />
         {/snippet}
         <div class="space-y-4">
