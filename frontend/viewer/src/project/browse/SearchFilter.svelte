@@ -9,7 +9,8 @@
   import {formatNumber} from '$lib/components/ui/format';
   import ViewT from '$lib/views/ViewT.svelte';
   import {Input} from '$lib/components/ui/input';
-  import OpFilter, {type Op} from './filter/OpFilter.svelte';
+  import OpFilter from './filter/OpFilter.svelte';
+  import {fieldFilterClause, type Op} from './filter/field-filter';
   import WsSelect from './filter/WsSelect.svelte';
   import FieldSelect, {type SelectedField} from './filter/FieldSelect.svelte';
   import MissingSelect, {type MissingOption} from './filter/MissingSelect.svelte';
@@ -105,23 +106,7 @@
     }
 
     if (selectedField && fieldFilterValue && selectedWs?.length > 0) {
-      let op: string;
-      // Partial matches compare like the search box; equality stays exact.
-      const ignore = matchDiacritics ? 'i' : 'di';
-      switch (filterOp) {
-        case 'starts-with': op = `#${ignore}^`; break;
-        case 'contains': op = `#${ignore}*`; break;
-        case 'ends-with': op = `#${ignore}$`; break;
-        case 'equals': op = '='; break;
-        case 'not-equals': op = '!='; break;
-      }
-      let fieldFilter = [];
-      let escapedValue = escapeGridifyValue(fieldFilterValue);
-      for (let ws of selectedWs) {
-        fieldFilter.push(`${selectedField.id}[${ws}]${op}${escapedValue}`);
-      }
-      //construct a filter like LexemeForm[en]=value|LexemeForm[fr]=value
-      newFilter.push('(' + fieldFilter.join('|') + ')')
+      newFilter.push(fieldFilterClause(selectedField.id, selectedWs, filterOp, fieldFilterValue, matchDiacritics));
     }
 
     if (semanticDomain) {
@@ -151,13 +136,6 @@
     filterActive = newFilter.length > 0;
     gridifyFilter = newFilter.join(', ');
   });
-
-
-  function escapeGridifyValue(v: string) {
-    //from https://alirezanet.github.io/Gridify/guide/filtering#escaping
-    // # too: at the start of a value it could be read as one of our text operators
-    return v.replace(/([(),|\\#]|\/i)/g, '\\$1');
-  }
 
   const canReset = $derived(userFilterActive || !!search || fieldFilterValue !== '' || !morphTypesAtDefault);
 

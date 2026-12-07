@@ -222,7 +222,7 @@ public class MiniLcmRepository(
         if (options.Filter?.GridifyFilter != null)
         {
             // Do this BEFORE doing the FTS, which returns an expression that confuses the gridify query
-            EntryFilter.ThrowIfMissingWritingSystem(options.Filter.GridifyFilter, config.Value.Mapper);
+            EntryFilter.ThrowIfInvalid(options.Filter.GridifyFilter, config.Value.Mapper);
             queryable = queryable.ApplyFiltering(options.Filter.GridifyFilter, config.Value.Mapper);
         }
 
