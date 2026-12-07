@@ -117,6 +117,8 @@ public static class TextFilter
     /// </summary>
     private static bool IsVowelSign(char c)
     {
+        // Thai and Lao AM attach to their consonant like a combining mark, but are letters by category
+        if (c is '\u0E33' or '\u0EB3') return true;
         if (char.GetUnicodeCategory(c) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark)) return false;
         return CultureInfo.InvariantCulture.CompareInfo.Compare([c], default, CompareOptions.IgnoreNonSpace) != 0;
     }
