@@ -18,7 +18,7 @@ flowchart TD
     R --> Q{Query differs from results.query?}
     Q --> |yes| T[Fetch count + first batch, querying = true]
     Q --> |no| V[Fetch count + the rows on screen]
-    T --> N{Newest refresh?}
+    T --> N{Newest refresh, for the current query?}
     V --> N
     N --> |yes| S[Swap in new results]
     N --> |no| D[Drop]
@@ -39,6 +39,7 @@ flowchart TD
 ## Rules
 
 - One timer schedules refreshes. A query change restarts it; a data change restarts it too, unless a query change is already waiting on it.
-- Refreshes can overlap. Only the newest one swaps its results in.
-- A data change that arrives while a query runs schedules another refresh, since that query may have missed it.
+- Refreshes can overlap. Only the newest one swaps its results in, and only if the query hasn't changed since it started.
+- A data change that arrives while a query runs doesn't restart it: one more refresh runs after it lands, since it may have missed the change.
+- A failed `loadRow` shows only through `error` and can be retried. `getOrLoadEntryByIndex` rejects instead.
 - Lazy batches are fetched with `results.query`, not the live query, so they always match the rows around them.
