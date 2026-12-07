@@ -4,21 +4,25 @@ Status: design with a working prototype. Nothing here is merged.
 Prototype: branch `entry-list-controls-redesign`, on top of `search-more-fields-prototype`. Viewer only, demo project.
 Earlier design this builds on: [search-more-fields-proposal.md](search-more-fields-proposal.md). Its backend, query and ranking decisions stand. Its list UI decisions are replaced by this document where the two differ.
 
-All screenshots are in [entry-list-controls-redesign/](entry-list-controls-redesign/), named `before-…` and `after-…` with the same state and device, at device scale factor 2. They show the viewer's demo project with a few invented entries added.
+All screenshots are in [entry-list-controls-redesign/](entry-list-controls-redesign/), at device scale factor 2, with the same state and device in each set. They show the viewer's demo project with a few invented entries added.
+
+- `before-…`: the starting point.
+- `after-…`: the first round of this design.
+- `hybrid-…`: the current design, after user feedback on the first round. [Round 2](#round-2-user-feedback) says what changed. Everything below describes the current design.
 
 ## Verdict
 
 The list had grown four different looks for things that are not results: a tall dashed card, an outlined button card, a heading with a "Hide" button, and a centered block that repeated the first two. They are now three quiet things with one fixed order:
 
 1. **Results** are the only cards.
-2. **"Add to dictionary"** stays where it is, at the end of the word results, as a one-line dashed row. It is the result that is not there yet. It no longer appears when the word you typed is already a headword.
-3. **One line of text with a chevron** offers, heads and closes the definitions-and-examples section. It replaces the action card, the section heading and the "Hide" button.
+2. **"Add to dictionary"** stays where it is, at the end of the word results, as a dashed row one size smaller than a result. It is the result that is not there yet. It no longer appears when the word you typed is already a headword.
+3. **One control** offers, heads and closes the definitions-and-examples section, under a separator line. Closed, it is an outlined button with a search icon. Open, the same button is a plain section heading with a chevron. It replaces the action card, the section heading and the "Hide" button.
 
 A search with no results uses the same three things in the same order, at the top of the list, under a "No words found" line that also names any setting that is hiding results and how to undo it.
 
-| Before | After |
+| Before | Now |
 |---|---|
-| ![before](entry-list-controls-redesign/before-few-results-desktop-light.png) | ![after](entry-list-controls-redesign/after-few-results-desktop-light.png) |
+| ![before](entry-list-controls-redesign/before-few-results-desktop-light.png) | ![now](entry-list-controls-redesign/hybrid-few-results-desktop-light.png) |
 
 ## Problems with the layout before
 
@@ -68,11 +72,11 @@ Searching for a word that exists is the most common search there is. Its result 
 
 | Thing | Decision | Why |
 |---|---|---|
-| "Add to dictionary" row | **Keep, shrink, and show it only for a word that is not a headword yet** | See [The create row](#the-create-row). |
+| "Add to dictionary" row | **Keep, make it a size smaller, and show it only for a word that is not a headword yet** | See [The create row](#the-create-row). |
 | Its position (after the word results) | **Keep** | It answers "no headword like this exists", so it belongs where the headword results end. It is where creatable lists put "create", and it must not sink below a section that can hold thousands of rows. |
 | The centered copy of it in "No words found" | **Cut** | The list row is used there too. One component, one look. |
 | **New Word** / **New** button | **Keep, unchanged, and keep it blank** | See [New Word and the create row](#new-word-and-the-create-row). |
-| "N more in definitions and examples" action card | **Merge** into the section toggle | One control instead of three. |
+| "N more in definitions and examples" action card | **Merge** into the section toggle | One control instead of three. Closed, the toggle keeps this card's outline and icon. |
 | "In definitions and examples (N)" heading | **Merge** into the section toggle | Same text closed and open, so nothing renames itself. |
 | "Hide" button | **Cut** | The toggle closes the section. Removes the collision with **New** on phones. |
 | Short-search hint | **Cut** | It only ever showed for a 1 or 2 letter search with no results. The remedy is "keep typing", which the user is doing. At the third letter the toggle appears by itself. One less string to translate. |
@@ -99,10 +103,10 @@ flowchart TD
     W -- no --> N["Status line: No words found<br/>+ one line per setting that hides results"]
     R --> C{"Can write, and the search text<br/>is not a headword yet?"}
     N --> C
-    C -- yes --> A["Dashed row: search text + Add to dictionary"]
+    C -- yes --> A["Dashed row: search text, Add to dictionary under it"]
     C -- no --> T
     A --> T{"3 or more letters, and something<br/>to find in definitions or examples?"}
-    T -- yes --> G["Toggle: N more in definitions and examples"]
+    T -- yes --> G["Separator line, then the toggle:<br/>N more in definitions and examples"]
     T -- no --> E[End of list]
     G -- open --> M[Section results, each with its match line]
     G -- closed --> E
@@ -110,29 +114,29 @@ flowchart TD
 
 ### State table
 
-| State | What the list shows | Screenshots (after) |
+| State | What the list shows | Screenshots (current design) |
 |---|---|---|
-| No search | Entries. No extra rows. An empty project shows the centered "No words found". | [desktop](entry-list-controls-redesign/after-no-search-desktop-light.png), [phone](entry-list-controls-redesign/after-no-search-phone-dark.png) |
-| Typing (1 or 2 letters) | Results with highlights. The create row at the end if the text is not a headword. No toggle and no hint. | [desktop](entry-list-controls-redesign/after-typing-desktop-light.png), [phone](entry-list-controls-redesign/after-typing-phone-dark.png) |
-| Results | Results; one-line create row; toggle with a count. | [desktop light](entry-list-controls-redesign/after-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/after-results-desktop-dark.png), [phone light](entry-list-controls-redesign/after-results-phone-light.png), [phone dark](entry-list-controls-redesign/after-results-phone-dark.png) |
-| Few results | The same, and all of it fits on screen: the create row and the toggle read as the end of a short list, not as two more cards. | [desktop](entry-list-controls-redesign/after-few-results-desktop-light.png), [phone](entry-list-controls-redesign/after-few-results-phone-dark.png) |
-| The word exists | Results only. No create row. | [desktop](entry-list-controls-redesign/after-word-exists-desktop-light.png), [phone](entry-list-controls-redesign/after-word-exists-phone-dark.png) |
-| No results | "No words found" at the top; create row; toggle if there is something in definitions or examples. | [desktop light](entry-list-controls-redesign/after-no-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/after-no-results-desktop-dark.png), [phone light](entry-list-controls-redesign/after-no-results-phone-light.png), [phone dark](entry-list-controls-redesign/after-no-results-phone-dark.png) |
-| Nothing anywhere | "No words found"; create row. | [desktop](entry-list-controls-redesign/after-nothing-anywhere-desktop-light.png), [phone](entry-list-controls-redesign/after-nothing-anywhere-phone-dark.png) |
-| No results, a setting is hiding some | The status line gains "Diacritics must match exactly. Ignore diacritics" or "Filters are on. Clear filters". | [diacritics](entry-list-controls-redesign/after-diacritics-desktop-light.png), [diacritics, phone](entry-list-controls-redesign/after-diacritics-phone-dark.png), [filters](entry-list-controls-redesign/after-filters-on-desktop-light.png), [filters, phone](entry-list-controls-redesign/after-filters-on-phone-dark.png) |
-| Extra-fields section open | The toggle turns its chevron down and becomes the section heading. The list scrolls it to the top when it was low on the screen. Rows follow, with match lines. | [desktop light](entry-list-controls-redesign/after-section-open-desktop-light.png), [desktop dark](entry-list-controls-redesign/after-section-open-desktop-dark.png), [phone light](entry-list-controls-redesign/after-section-open-phone-light.png), [phone dark](entry-list-controls-redesign/after-section-open-phone-dark.png) |
-| Section open, no word results | Nothing moves: the rows appear under the toggle. | [desktop](entry-list-controls-redesign/after-no-results-section-open-desktop-light.png), [phone](entry-list-controls-redesign/after-no-results-section-open-phone-dark.png) |
-| Read-only | No create row, no **New Word** button. Everything else is the same. | [desktop](entry-list-controls-redesign/after-read-only-desktop-light.png), [phone](entry-list-controls-redesign/after-read-only-phone-dark.png) |
-| Phone | The same rows at full width. The toggle is one start-aligned line, so nothing sits under the **New** button. The list ends with more empty space (96px, was 48px) so its last rows scroll clear of the button. | every `…-phone-…` file |
+| No search | Entries. No extra rows. An empty project shows the centered "No words found". | [desktop](entry-list-controls-redesign/hybrid-no-search-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-no-search-phone-dark.png) |
+| Typing (1 or 2 letters) | Results with highlights. The create row at the end if the text is not a headword. No toggle and no hint. | [desktop](entry-list-controls-redesign/hybrid-typing-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-typing-phone-dark.png) |
+| Results | Results; create row; separator and toggle with a count. | [desktop light](entry-list-controls-redesign/hybrid-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/hybrid-results-desktop-dark.png), [phone light](entry-list-controls-redesign/hybrid-results-phone-light.png), [phone dark](entry-list-controls-redesign/hybrid-results-phone-dark.png) |
+| Few results | The same, and all of it fits on screen: the create row and the toggle read as the end of a short list, not as two more results. | [desktop](entry-list-controls-redesign/hybrid-few-results-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-few-results-phone-dark.png) |
+| The word exists | Results only. No create row. | [desktop](entry-list-controls-redesign/hybrid-word-exists-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-word-exists-phone-dark.png) |
+| No results | "No words found" at the top; create row; toggle if there is something in definitions or examples. | [desktop light](entry-list-controls-redesign/hybrid-no-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/hybrid-no-results-desktop-dark.png), [phone light](entry-list-controls-redesign/hybrid-no-results-phone-light.png), [phone dark](entry-list-controls-redesign/hybrid-no-results-phone-dark.png) |
+| Nothing anywhere | "No words found"; create row. | [desktop](entry-list-controls-redesign/hybrid-nothing-anywhere-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-nothing-anywhere-phone-dark.png) |
+| No results, a setting is hiding some | The status line gains "Diacritics must match exactly. Ignore diacritics" or "Filters are on. Clear filters". | [diacritics](entry-list-controls-redesign/hybrid-diacritics-desktop-light.png), [diacritics, phone](entry-list-controls-redesign/hybrid-diacritics-phone-dark.png), [filters](entry-list-controls-redesign/hybrid-filters-on-desktop-light.png), [filters, phone](entry-list-controls-redesign/hybrid-filters-on-phone-dark.png) |
+| Extra-fields section open | The toggle loses its outline, swaps its search icon for a chevron and becomes the section heading. The list scrolls it to the top when it was low on the screen. Rows follow, with match lines. | [desktop light](entry-list-controls-redesign/hybrid-section-open-desktop-light.png), [desktop dark](entry-list-controls-redesign/hybrid-section-open-desktop-dark.png), [phone light](entry-list-controls-redesign/hybrid-section-open-phone-light.png), [phone dark](entry-list-controls-redesign/hybrid-section-open-phone-dark.png) |
+| Section open, no word results | Nothing moves: the rows appear under the toggle. | [desktop](entry-list-controls-redesign/hybrid-no-results-section-open-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-no-results-section-open-phone-dark.png) |
+| Read-only | No create row, no **New Word** button. Everything else is the same. | [desktop](entry-list-controls-redesign/hybrid-read-only-desktop-light.png), [phone](entry-list-controls-redesign/hybrid-read-only-phone-dark.png) |
+| Phone | The same rows at full width. The toggle is start-aligned and has no second button, so nothing sits under the **New** button. The list ends with more empty space (96px, was 48px) so its last rows scroll clear of the button. | every `…-phone-…` file |
 | Dark mode | No dark-only styles. The dashed border and the muted text use the theme's own colors. | every `…-dark` file |
 
-Before, for comparison: every file above has a `before-…` twin with the same name.
+For comparison, every file above has a `before-…` and an `after-…` (round 1) twin with the same state and device.
 
 ### The create row
 
 The user's instinct is right: adding a missing word from the place where you notice it is missing is the best moment the app has for it. The row stays. Three things change.
 
-1. **It is one line.** Plus icon, the search text in medium weight, "Add to dictionary" in muted text beside it (it wraps under the text when the pane is narrow or the text is long). A thin dashed border on a transparent background: the shape of a row, without being one. It was about 80px tall with a headword-sized title; it is now about 50px.
+1. **It is a size smaller than a result.** Two lines, like a row: the search text, then "Add to dictionary" under it. The search text is 20px (a headword is 24px), the row is about 70px tall (it was about 80px), and the dashed border is 1.5px (it was 2px). The plus icon is the regular-weight plus at 24px in the primary color, slightly softened: the heavy plus of the old row was the loudest mark in the list, and it is the weight of the **New Word** button's icon, which is a different action.
 2. **It is hidden when the search text is already a headword.** The row means "this word is not in the dictionary". Under a result that is exactly that word, it is wrong.
    - "Already a headword" means: some entry's headword, lexeme form or citation form, in any vernacular writing system, equals the search text, ignoring case but not diacritics. A word that differs only by a tone mark is a different word, so the row stays for it.
    - The check is its own small query (the top 5 by Best match, diacritics exact), not a look at the loaded rows, because the list may be sorted by headword or narrowed by a filter. It asks about the dictionary, not about what the filter lets through.
@@ -140,7 +144,7 @@ The user's instinct is right: adding a missing word from the place where you not
    - A homograph is still one tap away: **New Word**, which shows the existing word in its duplicate check.
 3. **It looks the same with and without results.** The big centered card is gone.
 
-What it does not solve: a search by meaning ("water") still offers to add "water" as a headword when no headword is spelled that way. The app cannot know which language the user typed in. The row is now small enough that this is a quiet offer and not a fourth result, and the dialog it opens can be edited and runs the duplicate check.
+What it does not solve: a search by meaning ("water") still offers to add "water" as a headword when no headword is spelled that way. The app cannot know which language the user typed in. The row is visibly not a result (dashed, smaller, with a plus), so this is an offer and not a fourth result, and the dialog it opens can be edited and runs the duplicate check.
 
 ### New Word and the create row
 
@@ -158,11 +162,61 @@ Two ways to add a word, kept on purpose:
 
 One `<button>` inside an `<h3>`, with `aria-expanded`. It is the same element closed and open.
 
-- Closed: chevron pointing to the end of the line, "13 more in definitions and examples", in the foreground color.
-- Open: chevron pointing down, the same words with the section's real count, in the muted color of a heading.
-- A hairline above it separates it from the word results and the create row.
+- A hairline above it separates the section from the word results and the create row, in both states.
+- **Closed, it is an action**: an outlined button (the app's outline button style) with the search-lines icon and "13 more in definitions and examples". It is the width of the rows and about 50px tall.
+- **Open, it is a heading**: the outline and background fade away, the search icon cross-fades to a chevron pointing down, and the text turns to the muted color of a heading, with the section's real count. The text does not move: the icon slot and the padding are the same in both states, so only the outline and the icon change, over 200ms.
 - Opening scrolls it to the top of the list only when it sits in the lower 60% of the list, and only once the section has rows to scroll to. The scroll is not animated for users who ask for reduced motion.
 - How long it stays open is unchanged from the earlier proposal: for the search. Editing the text keeps it; clearing the search closes it; under 3 letters it is not shown.
+
+## Round 2: user feedback
+
+The user compared `before-…` and `after-…` side by side and asked for a hybrid. This section records that round; the rest of the document describes the result.
+
+Kept from round 1, as asked: the top-aligned empty state, hiding "Add to dictionary" for an existing headword, "Clear filters" in the no-results line, the separator line above the section control, the open state of the section, the filter icon fix, scroll-into-view, labels and announcements.
+
+Changed:
+
+| | Before | Round 1 | Now (hybrid) |
+|---|---|---|---|
+| Create row, layout | two lines | one line | two lines |
+| Create row, search text | 24px | 18px | 20px |
+| Create row, height | about 80px | about 50px | about 70px |
+| Create row, dashed border | 2px | 1px | 1.5px |
+| Create row, icon | heavy plus, 24px, primary at 60% | regular plus, 20px, primary | regular plus, 24px, primary at 80% |
+| Section control, closed | outlined card with a search icon | text with a chevron | outlined button with a search icon, under the separator line |
+| Section control, open | separate heading with "Hide" | the same text, chevron down | the same button without its outline, chevron down |
+
+- **Create row.** Round 1 went too far: on one line it stopped looking like a row. It is two lines again, between the two versions in every measure.
+- **Section control, closed.** Round 1's text and chevron was too subtle and did not read as an action. The outline and the search icon of the starting point are back.
+- **Section control, open.** Round 1's calm heading is kept. It is still one element: the outline fades out and the icon cross-fades, so focus and `aria-expanded` work as in round 1.
+
+| Before | Round 1 | Now |
+|---|---|---|
+| ![before](entry-list-controls-redesign/before-results-phone-dark.png) | ![round 1](entry-list-controls-redesign/after-results-phone-dark.png) | ![now](entry-list-controls-redesign/hybrid-results-phone-dark.png) |
+| ![before](entry-list-controls-redesign/before-section-open-phone-dark.png) | ![round 1](entry-list-controls-redesign/after-section-open-phone-dark.png) | ![now](entry-list-controls-redesign/hybrid-section-open-phone-dark.png) |
+
+### What "Clear filters" clears
+
+It puts the Filters popup back to the view's defaults and leaves the search text alone. It is the popup's own **Reset** minus clearing the search.
+
+| It resets | To |
+|---|---|
+| Semantic domain, and "Include subdomains" | none, off |
+| Part of speech | none |
+| Publication | none |
+| Incomplete entries (the missing-field choice) | none |
+| Comments filter, including the toolbar's unread toggle | none |
+| Specific field: field, writing systems, operator and text | the default field, all vernacular writing systems, "contains", empty |
+| Morph type | the view's preset |
+
+| It does not touch | |
+|---|---|
+| The search text | |
+| "Match diacritics exactly" | It has its own line and link ("Ignore diacritics"), and it is a stored setting, not a filter. |
+| The view's morph type preset | In the FieldWorks Lite view the list goes back to whole words and phrases; it is not widened to all morph types. A user who chose "Show all" there has that choice undone, as Reset does. |
+| Sort, writing system, list mode, the view itself | |
+
+The line shows when the user has set any of the filters in the first table or changed the morph type from the view's preset. The preset alone never shows it.
 
 ## Wording
 
@@ -171,7 +225,7 @@ Plain ASCII punctuation throughout, as `CODING_STANDARDS.md` asks.
 | Where | Text | Status |
 |---|---|---|
 | Create row | `Add to dictionary`, beside the search text | existing string, unchanged |
-| Toggle, count known | `# more in definitions and examples` (a `plural`, so each language picks its forms and places the number) | replaces the interpolated string of the prototype |
+| Toggle, count known (closed and open) | `# more in definitions and examples` (a `plural`, so each language picks its forms and places the number) | replaces the interpolated string of the prototype |
 | Toggle, over the cap of 100 | `More than 100 in definitions and examples` | was "More than 100 more…" |
 | Toggle, no count (FieldWorks projects) | `Search definitions and examples` | unchanged |
 | Toggle, open and loading without a count | `Searching definitions and examples...` | unchanged |
@@ -197,7 +251,7 @@ Notes for translators and layout:
 - **The toggle is a heading and a button**: screen reader users can jump to the section by heading, and hear "expanded" or "collapsed".
 - **Search results are announced.** A visually hidden `role="status"` region says "5 results" when a search settles, and adds "13 more in definitions and examples" when the toggle is offered. It is outside the virtual list, so it is always in the document.
 - **The status hints are real buttons** in the tab order, as the diacritics one already was.
-- **Target sizes**: the toggle is at least 44px tall and as wide as the list; the create row is about 50px.
+- **Target sizes**: the toggle is at least 48px tall and as wide as the list; the create row is about 70px.
 - **Unchanged**: Ctrl+E for a new word, F to focus the search.
 - **Not fixed here**: the list is `role="table"` with `button role="row"` children, which is not valid ARIA. The new toggle and status line do not take those roles, so they do not add to the problem. Fixing the list's roles is its own change.
 
@@ -209,7 +263,9 @@ Notes for translators and layout:
 - **Put the create row first, above the results.** It would push the best match down on every search to serve the rare case.
 - **Pin the create row to the bottom of the pane.** Always visible, but it takes a row from every phone screen for an action most searches do not need, and it would sit under or beside the **New** button.
 - **Enter in the search box creates the word when nothing is found.** Fast for some, invisible to most, and on a phone the keyboard's Go key is how people dismiss the keyboard.
-- **Keep the action as a card.** A card is how the list says "this is an entry". The toggle is a heading. If use shows it is overlooked, raise its weight (primary color) before going back to a card.
+- **A plain text-and-chevron toggle when closed** (round 1). It did not read as something to tap. See [Round 2](#round-2-user-feedback).
+- **Keep the closed toggle and the open heading as two elements** (the starting point). Focus is lost and the text renames itself. One element can look like a button closed and a heading open.
+- **A one-line create row** (round 1). Too far from a result to read as "the result that is not there yet". See [Round 2](#round-2-user-feedback).
 - **Open the section automatically when there are no word results.** Rejected in the earlier proposal for good reasons (the same search would behave differently from one keystroke to the next), and the count in the toggle already tells the user there is something to open.
 - **Applied-filter chips above the list.** They are the standard answer to "why is my list short", and they are the right answer for a filter-heavy app. Here the Lite view's own preset would need a permanent chip the user never chose, the row would look like the sort chips next to it, and most users never open Filters. The truthful funnel icon plus a "Clear filters" line in the empty list covers the moments that matter with no new row. Worth revisiting if filters become a main workflow.
 - **A hint for the Lite view's morph type preset in every empty search** ("This view shows only whole words and phrases. Show all"). It would show on every failed search in the default view, almost always wrongly. The right version shows only when the preset is what hid the word, which needs one more count query. Left as a follow-up.
@@ -230,7 +286,7 @@ flowchart LR
 
 **Part A needs nothing from search-more-fields and could ship first, on its own:**
 
-- the one-line create row, and hiding it for an existing headword (the row, its centered copy and the diacritics hint are all on develop today)
+- the smaller create row, and hiding it for an existing headword (the row, its centered copy and the diacritics hint are all on develop today)
 - the empty search state at the top of the list, in the list
 - "Filters are on. Clear filters", and the truthful funnel icon (`SearchFilter` exposes `filtersActive` and `clearFilters()`)
 - the accessible name on the view options button
@@ -263,8 +319,7 @@ Prototype shortcuts to redo for a real change: the exact-headword check always r
 
 - **Hiding the create row for an existing headword removes the one-tap way to add a homograph.** It moves to **New Word**. If homograph entry turns out to be common search-then-add work, the cheap fix is to show the row again with different words ("Add another"), not to bring back the old behavior.
 - **The exact-headword check is one more query per search**, of 5 rows. It runs after the results are shown and its answer is dropped if the search moved on. On FieldWorks projects a search is a scan, so there the real change should read the loaded rows when the sort is Best match.
-- **The toggle may be overlooked** now that it is text and not a card. It keeps the count, which is the reason to tap it, and it is the last thing in the list. Watch for it in testing.
-- **A smaller create row may slow down word collection** for teams who add many words through search. It is still a full-width, 50px target in the same place.
+- **The closed toggle is an outlined box under a dashed box.** They differ in border style, height, icon and text size, and a line separates them, but they are again two boxes at the end of the list. This is the trade the user chose for a control that reads as an action.
 - **"Filters are on" counts the unread-comments toggle and a changed morph type** as filters, and "Clear filters" resets all of them. That is what the Filters popup's Reset does, minus clearing the search text.
 - **The funnel icon changes for every Lite user** from filled to outline. That is the fix, but it is a visible change with no action on their part.
 - **Not verified**: right-to-left layout, a screen reader, WebKit, and real devices. The prototype was checked in Chromium at desktop and phone widths, light and dark.

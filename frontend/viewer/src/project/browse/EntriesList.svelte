@@ -343,30 +343,35 @@
 
 {#snippet moreFieldsToggle()}
   <!-- One control for the whole second section: it offers it, heads it and closes it.
-       Text weight, not a card: only results (and the row for the result that isn't there yet) look like results. -->
-  <h3 class="mt-2 mb-2 border-t pt-1">
+       Closed it is an action (outlined, search icon); open, the same button is the section's heading (plain, chevron).
+       Same element and same text position in both, so focus stays and only the outline and the icon change. -->
+  <h3 class="mt-3 mb-2 border-t pt-3">
     <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields}
-      class={cn('w-full min-h-11 ps-2 pe-1 flex items-center gap-1.5 rounded text-start text-sm font-medium',
-        'hover:text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        moreFields ? 'text-muted-foreground' : 'text-foreground/85')}>
-      <Icon icon="i-mdi-chevron-right" class={cn('size-5 shrink-0 transition-transform rtl:rotate-180', moreFields && 'rotate-90 rtl:rotate-90')} />
+      class={cn('w-full min-h-12 px-4 py-2.5 flex items-center gap-3 rounded-md border text-start text-sm font-medium',
+        'transition-[color,background-color,border-color,box-shadow] duration-200',
+        'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        moreFields
+          ? 'border-transparent text-muted-foreground hover:text-foreground'
+          : 'border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:hover:bg-input/50')}>
+      <span class="relative size-5 shrink-0" aria-hidden="true">
+        <Icon icon="i-mdi-text-search" class={cn('absolute inset-0 size-5 transition-opacity duration-200', moreFields && 'opacity-0')} />
+        <Icon icon="i-mdi-chevron-down" class={cn('absolute inset-0 size-5 transition-opacity duration-200', !moreFields && 'opacity-0')} />
+      </span>
       <span class="min-w-0">{moreLabel}</span>
     </button>
   </h3>
 {/snippet}
 
 {#snippet newEntryFromSearchRow()}
-  <!-- The result that isn't there yet: shaped like a row, dashed, one line tall. -->
+  <!-- The result that isn't there yet: shaped like a row (headword, then a line under it), dashed and a size smaller. -->
   <ListItem
-    class="mb-2 py-2.5 bg-transparent shadow-none hover:shadow-none border border-dashed border-muted-foreground/50 border-l border-l-muted-foreground/50 ps-5"
+    class="mb-2 py-2.5 bg-transparent shadow-none hover:shadow-none border-[1.5px] border-dashed border-muted-foreground/45 border-l-[1.5px] border-l-muted-foreground/45 ps-5"
     onclick={() => handleNewEntry(search)}>
     {#snippet icon()}
-      <Icon icon="i-mdi-plus" class="size-5 text-primary" />
+      <Icon icon="i-mdi-plus" class="size-6 text-primary/80" />
     {/snippet}
-    <span class="flex flex-wrap items-baseline gap-x-3">
-      <span class="min-w-0 font-medium text-lg wrap-break-word">{search.trim()}</span>
-      <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
-    </span>
+    <span class="min-w-0 font-medium text-xl wrap-break-word">{search.trim()}</span>
+    <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
   </ListItem>
 {/snippet}
 
