@@ -109,6 +109,16 @@ public abstract class EntryIndexTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task GetEntryIndex_EntryExcludedByFilter_ReturnsNegativeOne()
+    {
+        var options = new IndexQueryOptions(Filter: new EntryFilter { GridifyFilter = "LexemeForm[en]=Banana" });
+
+        var result = await Api.GetEntryIndex(appleId, null, options);
+
+        result.Should().Be(-1);
+    }
+
+    [Fact]
     public async Task GetEntryIndex_WithShortQuery_ReturnsCorrectIndex()
     {
         // Query "Ki" is < 3 characters, should use simple search filter
