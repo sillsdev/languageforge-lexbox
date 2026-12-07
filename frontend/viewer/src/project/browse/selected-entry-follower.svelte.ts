@@ -15,6 +15,7 @@ interface FollowerDeps {
   searchKey: () => string;
 }
 
+const OWN_SCROLL_CHECK_MS = 300;
 const USER_SCROLL_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
 /**
@@ -32,9 +33,6 @@ const USER_SCROLL_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown
  * - a selection change or showSelected(): always scrolls to the entry
  *
  * "Show selected" is offered whenever the entry is in the results but off screen.
- *
- * Every scroll to the entry goes through #scrollToSelected, which awaits the index lookup (#locate)
- * and leaves the list alone if the user gave scroll input meanwhile.
  */
 export class SelectedEntryFollower {
   readonly #deps: FollowerDeps;
@@ -167,7 +165,6 @@ export class SelectedEntryFollower {
     return index;
   }
 
-  /** Returns whether the entry is now on screen (or on its way there). */
   async #scrollToSelected(orToTop = false): Promise<boolean> {
     const inputCount = this.#userInputCount;
     const index = await this.#locate();
@@ -185,8 +182,7 @@ export class SelectedEntryFollower {
     const list = this.#deps.list();
     // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
     if (!list || list.getScrollOffset() === 0) return;
-    this.#ownScrollPending = true;
-    list.scrollTo(0);
+    this.#startOwnScroll(list, () => list.scrollTo(0));
   }
 
   #scrollToRow(index: number): void {
@@ -194,11 +190,18 @@ export class SelectedEntryFollower {
     if (!list) return;
     const {top, bottom, viewTop, viewBottom} = this.#rowBounds(list, index);
     if (top >= viewTop && bottom <= viewBottom) return;
-    // a row less than its own height away (e.g. the next entry) only needs a nudge; a far one gets context around it
-    const distance = Math.max(viewTop - bottom, top - viewBottom);
-    this.#ownScrollPending = true;
     //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
-    list.scrollToIndex(index, {align: distance < bottom - top ? 'nearest' : 'center'});
+    this.#startOwnScroll(list, () => list.scrollToIndex(index, {align: 'center'}));
+  }
+
+  #startOwnScroll(list: ListHandle, scroll: () => void): void {
+    this.#ownScrollPending = true;
+    const offset = list.getScrollOffset();
+    scroll();
+    // a scroll that doesn't move the list (e.g. while it's hidden on mobile) never fires onscrollend
+    setTimeout(() => {
+      if (list.getScrollOffset() === offset) this.#ownScrollPending = false;
+    }, OWN_SCROLL_CHECK_MS);
   }
 
   #rowPosition(index: number | undefined): RowPosition | undefined {

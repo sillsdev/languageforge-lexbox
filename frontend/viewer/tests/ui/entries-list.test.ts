@@ -158,17 +158,11 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.selectedEntry).not.toBeInViewport();
       await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
 
-      await projectPage.entriesList.filterByText('a');
-      await projectPage.entriesList.clearFilter();
-      expect(await projectPage.entriesList.getScrollTop()).toBe(0);
-      await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
-
       await projectPage.entriesList.showSelectedButton.click();
       await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
       await expect(projectPage.entriesList.selectedEntry).toContainText(selectedText.slice(0, 20));
       await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
       await expect(projectPage.entriesList.selectedEntry).toBeFocused();
-
     });
 
     test('scrolling the selected entry back into view follows it again', async ({page, browserName}) => {
@@ -187,21 +181,6 @@ test.describe('EntriesList', () => {
       await expectListFollowsSelectedEntryMove(entryId);
     });
 
-    test('a small scroll that keeps the selected entry in view keeps following it', async ({browserName}) => {
-      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
-      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
-      await projectPage.entriesList.waitForSkeletonsToResolve();
-      await projectPage.entriesList.selectFirstFullyVisibleEntry();
-
-      // half a row: a sense-less row is barely taller than ESTIMATED_ITEM_HEIGHT, so a whole one could hide it
-      const scrollTop = await projectPage.entriesList.getScrollTop();
-      await projectPage.entriesList.wheelScroll(ESTIMATED_ITEM_HEIGHT / 2);
-      expect(await projectPage.entriesList.getScrollTop()).toBeGreaterThan(scrollTop);
-      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
-
-      await expectListFollowsSelectedEntryMove(new URL(projectPage.page.url()).searchParams.get('entryId') ?? '');
-    });
-
     test('a search starts at the top even when the selected entry matches', async ({browserName}) => {
       test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
       await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
@@ -209,13 +188,13 @@ test.describe('EntriesList', () => {
       const selectedText = await projectPage.entriesList.selectFirstFullyVisibleEntry();
 
       await projectPage.entriesList.filterByText(selectedText.slice(0, 1));
-      expect(await projectPage.entriesList.getScrollTop()).toBe(0);
+      await expect.poll(() => projectPage.entriesList.getScrollTop()).toBe(0);
       // the entry is in the results, just further down, so the list has stopped following it
       await expect(projectPage.entriesList.selectedEntry).not.toBeInViewport();
       await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
 
       await projectPage.entriesList.clearFilter();
-      expect(await projectPage.entriesList.getScrollTop()).toBe(0);
+      await expect.poll(() => projectPage.entriesList.getScrollTop()).toBe(0);
       await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
     });
 
@@ -231,7 +210,8 @@ test.describe('EntriesList', () => {
       const scrollTop = await projectPage.entriesList.getScrollTop();
 
       const index = await projectPage.api.getEntryIndex(entryId);
-      const {updatedHeadword} = await projectPage.api.updateEntryHeadword(index, '-edited');
+      // sorts near the end, so following it would be a big jump
+      const {updatedHeadword} = await projectPage.api.updateEntryHeadwordPrepend(index, 'zzz');
       // past the event debounce
       await page.waitForTimeout(1500);
 

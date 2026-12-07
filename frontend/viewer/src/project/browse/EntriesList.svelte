@@ -202,17 +202,16 @@
       onclick={() => entryLoader?.reset()}
     />
   </DevContent>
+  {#if showSelectedDirection}
+    <ShowSelectedButton
+      direction={showSelectedDirection}
+      onShow={showSelected}
+      findSelectedRow={() => tableElem?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]')} />
+  {/if}
   {#if !disableNewEntry}
     <PrimaryNewEntryButton onclick={() => handleNewEntry()} shortForm />
   {/if}
 </FabContainer>
-
-{#if showSelectedDirection}
-  <ShowSelectedButton
-    direction={showSelectedDirection}
-    onShow={showSelected}
-    findSelectedRow={() => tableElem?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]')} />
-{/if}
 
 <div class="flex-1 h-full" role="table" bind:this={tableElem}>
   {#if entryLoader?.error}
