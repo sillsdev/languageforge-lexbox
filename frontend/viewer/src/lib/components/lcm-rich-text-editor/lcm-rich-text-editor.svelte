@@ -13,7 +13,7 @@
   import type {IRichString} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IRichString';
   import {Label} from '$lib/components/ui/label';
   import {EditorView} from 'prosemirror-view';
-  import {AllSelection, EditorState, Selection} from 'prosemirror-state';
+  import {AllSelection, EditorState, Selection, TextSelection} from 'prosemirror-state';
   import {keymap} from 'prosemirror-keymap';
   import {baseKeymap} from 'prosemirror-commands';
   import {undo, redo, history} from 'prosemirror-history';
@@ -207,6 +207,7 @@
     const newDoc = valueToDoc();
     if (newDoc.eq(editor.state.doc)) return;
     editor.updateState(newState(newDoc));
+    if (prevSelection) prevSelection = editor.state.selection;
   });
 
   function newState(doc: Node = valueToDoc()): EditorState {
@@ -214,7 +215,7 @@
       schema: textSchema,
       doc,
       //don't move the cursor on state updates if we can avoid it
-      selection: editor?.state.selection,
+      selection: editor ? selectionFor(doc, editor.state.selection) : undefined,
       plugins: [
         history(),
         keymap({
@@ -250,6 +251,17 @@
         keymap(baseKeymap),
       ],
     });
+  }
+
+  // A selection belongs to the doc it was made in: one past the end of a shorter doc
+  // throws a RangeError on the next transaction that maps it.
+  function selectionFor(doc: Node, selection: Selection): Selection {
+    if (selection instanceof AllSelection) return new AllSelection(doc);
+    const end = doc.content.size;
+    return TextSelection.between(
+      doc.resolve(Math.min(selection.anchor, end)),
+      doc.resolve(Math.min(selection.head, end)),
+    );
   }
 
   function onEnterKey(): void {
