@@ -10,7 +10,8 @@ All screenshots are in [entry-list-controls-redesign/](entry-list-controls-redes
 - `after-…`: the first round of this design.
 - `hybrid-…`: the second round, after user feedback on the first. [Round 2](#round-2-user-feedback) says what changed.
 - `round3-…`: the third round. [Round 3](#round-3-user-feedback) changed only the section toggle and its spacing.
-- `round4-…`: the current design. [Round 4](#round-4-user-feedback) changed the section toggle again. Everything outside the round sections describes the current design.
+- `round4-…`: the fourth round. [Round 4](#round-4-user-feedback) made the section toggle borderless and pinned it while scrolled.
+- `round5-…`: the current design. [Round 5](#round-5-user-feedback) gave the closed toggle its outline back and calmed its text. Everything outside the round sections describes the current design.
 
 ## Verdict
 
@@ -18,13 +19,13 @@ The list had grown four different looks for things that are not results: a tall 
 
 1. **Results** are the only cards.
 2. **"Add to dictionary"** stays where it is, at the end of the word results, as a dashed row one size smaller than a result. It is the result that is not there yet. It no longer appears when the word you typed is already a headword.
-3. **One control** offers, heads and closes the definitions-and-examples section, under a separator line. It is a heading you can press: a search icon and a first line in the app's action color, with no box around it. It looks the same closed and open: only its chevron turns, and the results appear under it. While its section is scrolled, it stays pinned at the top of the list. It replaces the action card, the section heading and the "Hide" button.
+3. **One control** offers, heads and closes the definitions-and-examples section, under a separator line. Closed, it is an outlined button with a search icon. Opening it fades the outline away and turns the chevron, and the same element, with nothing moved, is the heading of the rows under it. While its section is scrolled, it stays pinned at the top of the list. It replaces the action card, the section heading and the "Hide" button.
 
 A search with no results uses the same three things in the same order, at the top of the list, under a "No words found" line that also names any setting that is hiding results and how to undo it.
 
 | Before | Now |
 |---|---|
-| ![before](entry-list-controls-redesign/before-few-results-desktop-light.png) | ![now](entry-list-controls-redesign/round4-few-results-desktop-light.png) |
+| ![before](entry-list-controls-redesign/before-few-results-desktop-light.png) | ![now](entry-list-controls-redesign/round5-few-results-desktop-light.png) |
 
 ## Problems with the layout before
 
@@ -118,17 +119,17 @@ flowchart TD
 
 | State | What the list shows | Screenshots (current design) |
 |---|---|---|
-| No search | Entries. No extra rows. An empty project shows the centered "No words found". | [desktop](entry-list-controls-redesign/round4-no-search-desktop-light.png), [phone](entry-list-controls-redesign/round4-no-search-phone-dark.png) |
-| Typing (1 or 2 letters) | Results with highlights. The create row at the end if the text is not a headword. No toggle and no hint. | [desktop](entry-list-controls-redesign/round4-typing-desktop-light.png), [phone](entry-list-controls-redesign/round4-typing-phone-dark.png) |
-| Results | Results; create row; separator and toggle with a count. | [desktop light](entry-list-controls-redesign/round4-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round4-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round4-results-phone-light.png), [phone dark](entry-list-controls-redesign/round4-results-phone-dark.png) |
-| Few results | The same, and all of it fits on screen: the create row and the toggle read as the end of a short list, not as two more results. | [desktop](entry-list-controls-redesign/round4-few-results-desktop-light.png), [phone](entry-list-controls-redesign/round4-few-results-phone-dark.png) |
-| The word exists | Results only. No create row. | [desktop](entry-list-controls-redesign/round4-word-exists-desktop-light.png), [phone](entry-list-controls-redesign/round4-word-exists-phone-dark.png) |
-| No results | "No words found" at the top; create row; toggle if there is something in definitions or examples. | [desktop light](entry-list-controls-redesign/round4-no-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round4-no-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round4-no-results-phone-light.png), [phone dark](entry-list-controls-redesign/round4-no-results-phone-dark.png) |
-| Nothing anywhere | "No words found"; create row. | [desktop](entry-list-controls-redesign/round4-nothing-anywhere-desktop-light.png), [phone](entry-list-controls-redesign/round4-nothing-anywhere-phone-dark.png) |
-| No results, a setting is hiding some | The status line gains "Diacritics must match exactly. Ignore diacritics" or "Filters are on. Clear filters". | [diacritics](entry-list-controls-redesign/round4-diacritics-desktop-light.png), [diacritics, phone](entry-list-controls-redesign/round4-diacritics-phone-dark.png), [filters](entry-list-controls-redesign/round4-filters-on-desktop-light.png), [filters, phone](entry-list-controls-redesign/round4-filters-on-phone-dark.png) |
-| Extra-fields section open | The toggle stays as it is and its chevron turns up. The list scrolls it to the top when it was low on the screen. Rows follow, with match lines. | [desktop light](entry-list-controls-redesign/round4-section-open-desktop-light.png), [desktop dark](entry-list-controls-redesign/round4-section-open-desktop-dark.png), [phone light](entry-list-controls-redesign/round4-section-open-phone-light.png), [phone dark](entry-list-controls-redesign/round4-section-open-phone-dark.png) |
-| Section open, no word results | Nothing moves: the rows appear under the toggle. | [desktop](entry-list-controls-redesign/round4-no-results-section-open-desktop-light.png), [phone](entry-list-controls-redesign/round4-no-results-section-open-phone-dark.png) |
-| Read-only | No create row, no **New Word** button. Everything else is the same. | [desktop](entry-list-controls-redesign/round4-read-only-desktop-light.png), [phone](entry-list-controls-redesign/round4-read-only-phone-dark.png) |
+| No search | Entries. No extra rows. An empty project shows the centered "No words found". | [desktop](entry-list-controls-redesign/round5-no-search-desktop-light.png), [phone](entry-list-controls-redesign/round5-no-search-phone-dark.png) |
+| Typing (1 or 2 letters) | Results with highlights. The create row at the end if the text is not a headword. No toggle and no hint. | [desktop](entry-list-controls-redesign/round5-typing-desktop-light.png), [phone](entry-list-controls-redesign/round5-typing-phone-dark.png) |
+| Results | Results; create row; separator and toggle with a count. | [desktop light](entry-list-controls-redesign/round5-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-results-phone-light.png), [phone dark](entry-list-controls-redesign/round5-results-phone-dark.png) |
+| Few results | The same, and all of it fits on screen: the create row and the toggle read as the end of a short list, not as two more results. | [desktop](entry-list-controls-redesign/round5-few-results-desktop-light.png), [phone](entry-list-controls-redesign/round5-few-results-phone-dark.png) |
+| The word exists | Results only. No create row. | [desktop](entry-list-controls-redesign/round5-word-exists-desktop-light.png), [phone](entry-list-controls-redesign/round5-word-exists-phone-dark.png) |
+| No results | "No words found" at the top; create row; toggle if there is something in definitions or examples. | [desktop light](entry-list-controls-redesign/round5-no-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-no-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-no-results-phone-light.png), [phone dark](entry-list-controls-redesign/round5-no-results-phone-dark.png) |
+| Nothing anywhere | "No words found"; create row. | [desktop](entry-list-controls-redesign/round5-nothing-anywhere-desktop-light.png), [phone](entry-list-controls-redesign/round5-nothing-anywhere-phone-dark.png) |
+| No results, a setting is hiding some | The status line gains "Diacritics must match exactly. Ignore diacritics" or "Filters are on. Clear filters". | [diacritics](entry-list-controls-redesign/round5-diacritics-desktop-light.png), [diacritics, phone](entry-list-controls-redesign/round5-diacritics-phone-dark.png), [filters](entry-list-controls-redesign/round5-filters-on-desktop-light.png), [filters, phone](entry-list-controls-redesign/round5-filters-on-phone-dark.png) |
+| Extra-fields section open | The toggle stays as it is and its chevron turns up. The list scrolls it to the top when it was low on the screen. Rows follow, with match lines. | [desktop light](entry-list-controls-redesign/round5-section-open-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-section-open-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-section-open-phone-light.png), [phone dark](entry-list-controls-redesign/round5-section-open-phone-dark.png) |
+| Section open, no word results | Nothing moves: the rows appear under the toggle. | [desktop](entry-list-controls-redesign/round5-no-results-section-open-desktop-light.png), [phone](entry-list-controls-redesign/round5-no-results-section-open-phone-dark.png) |
+| Read-only | No create row, no **New Word** button. Everything else is the same. | [desktop](entry-list-controls-redesign/round5-read-only-desktop-light.png), [phone](entry-list-controls-redesign/round5-read-only-phone-dark.png) |
 | Phone | The same rows at full width. The toggle is start-aligned and has no second button, so nothing sits under the **New** button. The list ends with more empty space (96px, was 48px) so its last rows scroll clear of the button. | every `…-phone-…` file |
 | Dark mode | No dark-only styles. The dashed border and the muted text use the theme's own colors. | every `…-dark` file |
 
@@ -162,15 +163,15 @@ Two ways to add a word, kept on purpose:
 
 ### The section toggle
 
-One `<button>` inside an `<h3>`, with `aria-expanded`. It is the same element, with the same look, closed and open.
+One `<button>` inside an `<h3>`, with `aria-expanded`. It is the same element, in the same place and size, closed and open.
 
-- A hairline above it separates the section from the word results and the create row, with about 12px between the line and what is above and below it.
-- It has no border. It is as wide as the rows and 56px tall, and holds the search-lines icon, then two lines of text. The icon sits under the create row's plus, and the text under the create row's text.
-- The two lines are "13 more results", in the app's action color at medium weight with a small chevron right after the words, and, smaller and muted, "In definitions and examples". Two short lines by design, so the label never wraps by accident: it fits the narrowest desktop list and a phone.
-- **What says "press me" without a box**: the action color on the icon and the first line (the same color as the create row's plus, and no result row uses it for text), the chevron, and a full-width surface that tints on hover and press and takes the focus ring.
-- **Closed to open, one thing changes**: the chevron turns from down to up. The results appear under it. Nothing else moves or restyles, and tapping it again closes the section.
-- **Open, it is the section's heading**, and that is what ties it to the rows: a colored title with result rows under it and no box between them.
-- **Scrolled, it stays.** When the open section's toggle scrolls off the top, a copy of it is pinned at the top of the list, over the rows, with a line and a soft shadow under it. It says which section the rows on screen belong to, and it is still the way to close it. Closing from the pinned copy scrolls back to the toggle's place and puts focus on it. The copy is drawn outside the virtual list (the list positions its rows itself, so CSS `sticky` does not work inside it); rows are not wrapped or changed.
+- A hairline above it separates the section from the word results and the create row, with 12px above and below the line.
+- It is as wide as the rows and 56px tall, and holds the search-lines icon, two lines of text and a chevron at the end. The icon sits under the create row's plus, and the text under the create row's text.
+- The two lines are "13 more results", at 14px and medium weight in the normal text color, and, at 12px and muted, "In definitions and examples". The icon and the chevron are muted too. Two short lines by design, so the label never wraps by accident: it fits the narrowest desktop list and a phone.
+- **Closed, it is outlined** (the app's outline button: border, background, a faint shadow). The outline says "press me", so nothing in it needs color.
+- **Open, the outline, fill and shadow fade out** over 200ms and the chevron turns up. The element, its size and its text stay exactly where they were, so it reads as the box opening onto its rows, not as another control taking its place. What is left is the heading of the rows under it, and tapping it again closes the section.
+- **Hover, press and focus are the same in both states**: the whole surface tints, the chevron darkens, and keyboard focus draws the app's focus ring around it.
+- **Scrolled, it stays.** When the open section's toggle scrolls off the top, a copy of it is pinned at the top of the list, over the rows, with a line and a soft shadow under it. It says which section the rows on screen belong to, and it is still the way to close it. Closing from the pinned copy scrolls the toggle back into view, clear of the floating **New** button on a phone, and puts focus on it. The copy is drawn outside the virtual list (the list positions its rows itself, so CSS `sticky` does not work inside it); rows are not wrapped or changed.
 - **The end of the section** is the end of the list: a little extra space after its last row, then the list's end padding.
 - Opening scrolls it to the top of the list only when it sits in the lower 60% of the list, and only once the section has rows to scroll to. The scroll is not animated for users who ask for reduced motion.
 - How long it stays open is unchanged from the earlier proposal: for the search. Editing the text keeps it; clearing the search closes it; under 3 letters it is not shown.
@@ -289,6 +290,33 @@ Also considered:
 - **Borderless without color** (round 1 with an icon). The color is what makes it an action.
 - **Underlined link text.** It reads as navigation to another page, and the app does not underline its other actions.
 
+## Round 5: user feedback
+
+The user asked for round 2's outlined button when closed and round 4's borderless heading when open, and found round 4's blue 16px title a little too loud.
+
+| | Round 4 | Round 5 |
+|---|---|---|
+| Closed | no box; icon and title in the action color | outlined button; nothing colored |
+| Open | the same, chevron up | the outline, fill and shadow fade out; chevron up |
+| Title | 16px, medium, action color | 14px, medium, normal text color |
+| Second line | 14px, muted | 12px, muted |
+| Icon | 24px, action color | 20px, muted |
+| Chevron | right after the title | at the end of the row, muted, darker on hover |
+| Scrolled | pinned copy | pinned copy (unchanged) |
+
+The calls made:
+
+- **The box opens; it is not replaced.** One element with one geometry in both states. Only border color, background and shadow change, with a 200ms fade, and the chevron turns. The text does not move by a pixel, which is what round 2 got wrong (its open heading had a different icon, indent and text color).
+- **No color at all.** Closed, the outline carries "press me". Open, medium-weight text in the normal text color over a muted line is a heading, and it is the darkest small text in the list, so it does not need blue to be found.
+- **The chevron went back to the end of the row.** Inside a box that is where it belongs, and it has to be in the same place open, or opening would move it. Open, it lines up with the right edge of the rows under it, as in an accordion.
+- **Same hover, press and focus in both states**, so the open heading still answers like a button.
+
+| Closed | Open | Scrolled |
+|---|---|---|
+| ![closed](entry-list-controls-redesign/round5-no-results-desktop-light.png) | ![open](entry-list-controls-redesign/round5-no-results-section-open-desktop-light.png) | ![scrolled](entry-list-controls-redesign/round5-mid-section-desktop-light.png) |
+
+**Fixed:** on a phone, closing the section from the pinned copy scrolled the toggle to the bottom edge of the list, where the floating **New** button covered its end. It now scrolls toward the top; since the toggle is the last row, it comes to rest above the list's end padding, clear of the button.
+
 ## Wording
 
 Plain ASCII punctuation throughout, as `CODING_STANDARDS.md` asks.
@@ -393,7 +421,8 @@ Prototype shortcuts to redo for a real change: the exact-headword check always r
 
 - **Hiding the create row for an existing headword removes the one-tap way to add a homograph.** It moves to **New Word**. If homograph entry turns out to be common search-then-add work, the cheap fix is to show the row again with different words ("Add another"), not to bring back the old behavior.
 - **The exact-headword check is one more query per search**, of 5 rows. It runs after the results are shown and its answer is dropped if the search moved on. On FieldWorks projects a search is a scan, so there the real change should read the loaded rows when the sort is Best match.
-- **The toggle has no box, so color carries "press me".** A user who does not read the blue line as a link has the chevron, the icon and the hover or press tint. It is the convention of an expandable section header, and worth watching in a usability test.
+- **Open, the toggle has no box and no color.** That it closes the section is said by the up chevron at its end, the hover or press tint, and the fact that the user just pressed it there. It is the convention of an accordion header, and worth watching in a usability test.
+- **Closed, the toggle is again an outlined box under a dashed box**, with a line between them. This is the trade the user chose for a control that reads as an action.
 - **The pinned toggle covers 56px of the list** while the open section is scrolled. On a short phone screen that is most of one row.
 - **"Filters are on" counts the unread-comments toggle and a changed morph type** as filters, and "Clear filters" resets all of them. That is what the Filters popup's Reset does, minus clearing the search text.
 - **The funnel icon changes for every Lite user** from filled to outline. That is the fix, but it is a visible change with no action on their part.

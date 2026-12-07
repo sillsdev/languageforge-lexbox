@@ -129,7 +129,8 @@
     void tick().then(() => {
       const index = rows.findIndex(r => r.kind === 'more-toggle');
       if (index < 0 || !vList) return;
-      if (vList.getItemOffset(index) < vList.getScrollOffset()) vList.scrollToIndex(index, {align: 'end'});
+      // toward the top, not the bottom edge: there the floating New button would cover its end
+      if (vList.getItemOffset(index) < vList.getScrollOffset()) vList.scrollToIndex(index, {align: 'start'});
       // The list mounts the toggle a frame or two after the scroll, and may mount it again as it settles,
       // so for a short while put focus back on it whenever nothing else has taken it.
       let frames = 0;
@@ -147,7 +148,7 @@
   // it says which section these rows belong to and stays the way to close it. (The rows are virtualized, so the
   // original is usually unmounted by then; CSS sticky is not available inside the virtual list.)
   let scrollOffset = $state(0);
-  const TOGGLE_LEAD = 7; // the separator and its spacing above the button, in px
+  const TOGGLE_LEAD = 17; // the separator and its spacing above the button, in px
   const pinMoreToggle = $derived.by(() => {
     if (!moreFields || !vList) return false;
     const index = rows.findIndex(r => r.kind === 'more-toggle');
@@ -374,29 +375,29 @@
 </script>
 
 {#snippet moreFieldsButton(pinned: boolean)}
-  <!-- No box: it is a heading you can press. What says "press me" is the color (the app's action color, on the
-       icon and the first line, as on the plus of the row above), the chevron right after the words,
-       and a full-width surface that answers to hover, press and focus. -->
+  <!-- Closed, an outlined button: the outline says "press me", so the text stays calm. Open, the outline,
+       fill and shadow fade out and the same element, with nothing moved, is the heading of the rows under it. -->
   <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields} data-more-toggle={pinned ? 'pinned' : 'list'}
-    class={cn('group w-full min-h-14 ps-5 pe-3 py-2 flex items-center gap-4 rounded-md text-start',
-      'hover:bg-primary/10 active:bg-primary/15 transition-colors',
-      'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50')}>
-    <span class="w-6 shrink-0 flex justify-center text-primary" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-6" /></span>
+    class={cn('group w-full min-h-14 ps-5 pe-3 py-2 flex items-center gap-4 rounded-md border text-start',
+      'transition-[color,background-color,border-color,box-shadow] duration-200',
+      'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
+      moreFields
+        ? 'border-transparent hover:bg-accent active:bg-accent/70'
+        : 'border-input bg-background shadow-xs hover:bg-accent active:bg-accent/70 dark:bg-input/30 dark:hover:bg-input/50')}>
+    <span class="w-6 shrink-0 flex justify-center text-muted-foreground" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-5" /></span>
     <span class="min-w-0 grow flex flex-col">
-      <span class="text-base font-medium text-primary flex items-center gap-1">
-        {moreLabel.title}
-        <Icon icon="i-mdi-chevron-down" class={cn('size-5 shrink-0 transition-transform duration-200', moreFields && 'rotate-180')} />
-      </span>
-      {#if moreLabel.where}<span class="text-sm text-muted-foreground">{moreLabel.where}</span>{/if}
+      <span class="text-sm font-medium">{moreLabel.title}</span>
+      {#if moreLabel.where}<span class="text-xs text-muted-foreground">{moreLabel.where}</span>{/if}
     </span>
+    <Icon icon="i-mdi-chevron-down" class={cn('size-5 shrink-0 text-muted-foreground group-hover:text-foreground transition-transform duration-200', moreFields && 'rotate-180')} />
   </button>
 {/snippet}
 
 {#snippet moreFieldsToggle()}
   <!-- One control for the whole second section: it offers it, heads it and closes it.
-       The same element with the same look closed and open: only its chevron turns.
+       The same element closed and open: opening fades its outline away and turns its chevron.
        Two lines by design (like the "Add to dictionary" row above it), so it never wraps by accident. -->
-  <h3 class="mt-1 mb-1 border-t pt-0.5">
+  <h3 class="mt-1 mb-1 border-t pt-3">
     {@render moreFieldsButton(false)}
   </h3>
 {/snippet}
