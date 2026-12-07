@@ -573,10 +573,17 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             ("#i$Σ", "φως"),
             ("#i=ΦΩΣ", "φως"),
             // Capital sharp S
+            ("#i*STRAẞE", "STRAẞE"),
             ("#i=straße", "STRAẞE"),
+            ("#i*strasse", null),
             // A combining iota subscript is a diacritic
             ("#i^α", null),
+            ("#i=αι", null),
             ("#i=ᾼ", "ᾳ"),
+            ("#i=PHA", "pha"),
+            // like search, i also ignores variants such as the IPA aspiration mark
+            ("#i=pʰa", "pha"),
+            ("#=pʰa", null),
             // d: ignores diacritics, not case
             ("#d=cafe", "café"),
             ("#d^caf", "café"),
@@ -627,7 +634,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(TextOperatorData))]
     public async Task CanFilterWithTextOperators(string field, string opAndValue, string? expected)
     {
-        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "ᾳ");
+        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ");
 
         var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = field + opAndValue })).ToArrayAsync();
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : new[] { expected.Normalize(NormalizationForm.FormD) });
