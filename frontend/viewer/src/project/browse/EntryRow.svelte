@@ -9,6 +9,9 @@
   import type {Snippet} from 'svelte';
   import {t} from 'svelte-i18n-lingui';
   import {useViewService} from '$lib/views/view-service.svelte';
+  import {findEntryMatchLine, type EntryMatchOptions, type MatchField} from './entry-match-line';
+  import {findSearchMatchRanges} from '$lib/utils/search-highlight';
+  import type {Attachment} from 'svelte/attachments';
 
   interface Props extends WithoutChildrenOrChild<ListItemProps> {
     entry?: IEntry;
@@ -16,6 +19,8 @@
     previewDictionary?: boolean;
     /** Writing system being sorted by; the shown headword prefers it. Undefined = default vernacular. */
     sortWs?: string;
+    /** PROTOTYPE: the search this row is a result of; the row adds one line with the matching field when it shows no match itself */
+    searchMatch?: Omit<EntryMatchOptions, 'visible' | 'vernacular' | 'analysis'>;
   };
 
   let {
@@ -24,6 +29,7 @@
     badge,
     previewDictionary = false,
     sortWs,
+    searchMatch,
     ...rest
   }: Props = $props();
 
@@ -32,6 +38,40 @@
   const viewService = useViewService();
   const sensePreview = $derived(writingSystemService.viewFirstDefOrGlossVal(entry?.senses?.[0], viewService.currentView));
   const partOfSpeech = $derived(entry?.senses?.[0]?.partOfSpeech);
+
+  // PROTOTYPE: in the real change these come from the field labels the entry editor uses
+  const matchFieldLabels: Record<MatchField, string> = $derived({
+    lexemeForm: $t`Lexeme form`, citationForm: $t`Citation form`, gloss: $t`Gloss`,
+    definition: $t`Definition`, example: $t`Example`, translation: $t`Translation`,
+  });
+  // PROTOTYPE: whether what the row renders contains a match is read off the rendered text, with the function the
+  // highlighter uses. So it holds for both row modes, for writing systems the view hides and for custom views,
+  // without repeating any rendering rule. undefined = not looked yet.
+  let showsMatch = $state<boolean>();
+  const watchShownMatch: Attachment = (element) => {
+    if (!searchMatch) return;
+    const {query, lexemeQuery, matchDiacritics} = searchMatch;
+    const update = () => showsMatch = findSearchMatchRanges(element, [query, lexemeQuery].filter(q => !!q.trim()), {matchDiacritics}).length > 0;
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(element, {childList: true, subtree: true, characterData: true});
+    return () => {
+      observer.disconnect();
+      showsMatch = undefined;
+    };
+  };
+  const matchLine = $derived.by(() => {
+    if (!entry || !searchMatch || showsMatch !== false) return undefined;
+    const line = findEntryMatchLine(entry, {
+      ...searchMatch,
+      vernacular: writingSystemService.vernacularNoAudio.map(ws => ws.wsId),
+      analysis: writingSystemService.analysisNoAudio.map(ws => ws.wsId),
+      visible: [],
+    });
+    if (!line) return undefined;
+    const ws = [...writingSystemService.vernacularNoAudio, ...writingSystemService.analysisNoAudio].find(w => w.wsId === line.wsId);
+    return {...line, label: matchFieldLabels[line.field], wsLabel: ws?.abbreviation || line.wsId};
+  });
 
   // Generate random widths for skeleton UI elements
   function randomWidth(min: number, max: number): string {
@@ -60,7 +100,10 @@
       <div class="h-4 my-0.5 motion-safe:animate-pulse bg-muted-foreground/20 rounded" style="width: {definitionWidth}; animation-delay: {animationDelay}"></div>
       <div class="h-5.5 w-12 shrink-0 motion-safe:animate-pulse bg-muted-foreground/20 rounded-full" style="animation-delay: {animationDelay}"></div>
     </div>
-  {:else if previewDictionary}
+  {:else}
+  <!-- display: contents, so the layout is unchanged; the match line stays outside, or it would count as shown -->
+  <div class="contents" {@attach watchShownMatch}>
+  {#if previewDictionary}
     <DictionaryEntry {entry}/>
   {:else}
     <!-- Show the WS abbreviation if the headword we display does not match what the user is expecting -->
@@ -85,6 +128,15 @@
             {partOfSpeechService.getLabel(partOfSpeech)}
           </Badge>
         {/if}
+      </div>
+    {/if}
+  {/if}
+  </div>
+    {#if matchLine}
+      <!-- the label is inline and the text flows on from it, so the text wraps to the full width of the row -->
+      <div class="mt-1 text-sm line-clamp-2 wrap-break-word">
+        <span class="mr-1 text-xs text-muted-foreground" data-no-search-highlight>{matchLine.label} · {matchLine.wsLabel}</span>
+        {matchLine.text}
       </div>
     {/if}
   {/if}

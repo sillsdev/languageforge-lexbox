@@ -18,8 +18,9 @@
   import {Icon} from '$lib/components/ui/icon';
   import {useProjectContext} from '$project/project-context.svelte';
   import Delayed from '$lib/components/Delayed.svelte';
+  import {otherFieldsApi} from './other-fields-api';
   import {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
-  import {onDestroy, untrack} from 'svelte';
+  import {onDestroy, tick, untrack} from 'svelte';
   import {useViewService} from '$lib/views/view-service.svelte';
   import {useWritingSystemService} from '$project/data';
   import {pt} from '$lib/views/view-text';
@@ -27,6 +28,7 @@
   import {highlightSearchMatches} from '$lib/utils/search-highlight';
   import {useMorphTypesService} from '$project/data/morph-types.svelte';
   import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
+  import {coreMatchFields, otherMatchFields} from './entry-match-line';
 
   let {
     search = '',
@@ -81,6 +83,54 @@
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));
   const displayedEntryCount = $derived(entryLoader?.totalCount ?? 0);
 
+  // PROTOTYPE (docs/dev/search-more-fields-proposal.md): a second section below the core results with the entries
+  // that only match a definition, an example sentence or a translation. It is a second, independent query,
+  // so the core results load exactly as before and never move.
+  let moreFields = $state(false);
+  // same rule as the backend (SearchQuery.SupportsExtraFields): 3 letters, combining marks not counted
+  const supportsMoreFields = $derived([...search.trim().normalize('NFC')].filter(c => !/\p{Mn}/u.test(c)).length >= 3);
+  // the expansion lasts for the search: editing the query keeps it, clearing the search box ends it
+  watch(() => !search.trim(), (cleared) => { if (cleared) moreFields = false; });
+  const moreDeps = {...deps, searchFields: () => 7 /* definition + examples, excluding core matches */};
+  let moreLoader = $derived(!miniLcmApi || !moreFields || !supportsMoreFields ? undefined
+    : untrack(() => new EntryLoaderService(otherFieldsApi(miniLcmApi, () => search), moreDeps)));
+  watch(() => moreLoader, (_current, previous) => previous?.destroy());
+  onDestroy(() => moreLoader?.destroy());
+  const moreCount = $derived(moreLoader?.totalCount);
+
+  async function showMoreFields() {
+    moreFields = true;
+    await tick();
+    // bring the new section into view (on a phone the action row sits at the bottom edge)
+    const header = rows.findIndex(r => r.kind === 'more-header');
+    if (header > 0) vList?.scrollToIndex(header, {align: 'start', smooth: true});
+  }
+
+  // PROTOTYPE: what each section's rows need to find their match line
+  const coreSearchMatch = $derived({query: highlightQueries[0], lexemeQuery: highlightQueries[1], fields: coreMatchFields, matchDiacritics});
+  const moreSearchMatch = $derived({query: highlightQueries[0], lexemeQuery: highlightQueries[0], fields: otherMatchFields, matchDiacritics});
+
+  // PROTOTYPE: a capped count of the second section, fetched in the background once the core results are in.
+  // Only where the backend answers it from an index (not fwdata, where it is a scan of every example).
+  const MORE_COUNT_CAP = 100;
+  const autoCountMore = $derived(projectContext.projectType !== 'fwdata');
+  let moreAvailable = $state<number | undefined>();
+  watch(() => [entryLoader?.generation, entryLoader?.totalCount, supportsMoreFields, moreFields, autoCountMore] as const, () => {
+    moreAvailable = undefined;
+    if (!miniLcmApi || !autoCountMore || moreFields || !supportsMoreFields || entryLoader?.totalCount === undefined) return;
+    const forSearch = search;
+    const filter = gridifyFilter;
+    // a background query: the backend stops it for any other entry read, and otherFieldsApi asks again
+    void otherFieldsApi(miniLcmApi, () => search).countEntries(forSearch, {
+      filter: filter ? {gridifyFilter: filter} : undefined, matchDiacritics, searchFields: 7, countLimit: MORE_COUNT_CAP + 1,
+    }).then(count => {
+      // a stale answer (the search moved on) is dropped
+      if (forSearch === search && filter === gridifyFilter) moreAvailable = count;
+    }, () => { /* the search moved on: the watch has already asked for the new one */ });
+  });
+  // offer the action when there is something to find, or when we don't count in the background (then we can't know)
+  const offerMoreFields = $derived(autoCountMore ? !!moreAvailable : true);
+
   // Destroy the previous entryLoader when a new one is created
   watch(
     () => entryLoader,
@@ -100,6 +150,7 @@
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the visible range once rather than patch rows per entry.
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
+    void moreLoader?.quietReset();
     void entryLoader?.quietReset().then(() => {
       // follow the selected entry if it "jumps"/reorders
       if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) {
@@ -126,15 +177,27 @@
   const canCreateFromSearch = $derived(search?.trim() && !disableNewEntry && features.write);
   const showTerminalCreateRow = $derived(canCreateFromSearch && displayedEntryCount > 0);
 
-  type ListRow = {key: string, index: number, create?: boolean};
+  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-action' | 'more-header' | 'more-entry'};
+  const showMoreFieldsRows = $derived(!!search.trim() && supportsMoreFields);
   const rows: ListRow[] = $derived.by(() => {
     if (entryLoader?.totalCount === undefined) {
       return Array.from({length: skeletonRowCount}, (_, i) => ({key: `skeleton-${i}`, index: i}));
     }
     const generation = entryLoader.generation;
     const entryRows: ListRow[] = Array.from({length: displayedEntryCount}, (_, i) => ({key: `${generation}-${i}`, index: i}));
-    if (showTerminalCreateRow) {
+    const expandedWithoutCoreResults = displayedEntryCount === 0 && moreFields && showMoreFieldsRows;
+    if (expandedWithoutCoreResults) entryRows.push({key: 'no-core', index: -1, kind: 'no-core'});
+    if (showTerminalCreateRow || (expandedWithoutCoreResults && canCreateFromSearch)) {
       entryRows.push({key: `${generation}-create`, index: displayedEntryCount, create: true});
+    }
+    if (showMoreFieldsRows && !moreFields && displayedEntryCount > 0 && offerMoreFields) {
+      entryRows.push({key: 'more-action', index: -1, kind: 'more-action'});
+    } else if (showMoreFieldsRows && moreFields) {
+      entryRows.push({key: 'more-header', index: -1, kind: 'more-header'});
+      const moreGeneration = moreLoader?.generation;
+      for (let i = 0; i < (moreCount ?? 0); i++) {
+        entryRows.push({key: `more-${moreGeneration}-${i}`, index: i, kind: 'more-entry'});
+      }
     }
     return entryRows;
   });
@@ -167,7 +230,12 @@
   export async function tryToScrollToEntry(entryId: string): Promise<boolean> {
     if (!entryLoader || !vList) return false;
 
-    const index = await entryLoader.getOrLoadEntryIndex(entryId);
+    let index = await entryLoader.getOrLoadEntryIndex(entryId);
+    if (index < 0 && moreLoader) {
+      // PROTOTYPE: an entry of the second section sits after the core rows and the rows between the sections
+      const moreIndex = await moreLoader.getOrLoadEntryIndex(entryId);
+      if (moreIndex >= 0) index = rows.findIndex(r => r.kind === 'more-entry') + moreIndex;
+    }
     if (entryId !== selectedEntryId) return false;
     if (index < 0) return false;
     if (!vList) return false; // may have unmounted during the await
@@ -205,6 +273,18 @@
 
 </script>
 
+{#snippet searchMoreFieldsButton(className: string = '')}
+  <Button variant="outline" icon="i-mdi-text-search" class={cn('w-full justify-start h-auto py-3 whitespace-normal text-left', className)} onclick={showMoreFields}>
+    {#if moreAvailable === undefined}
+      {$t`Search definitions and examples`}
+    {:else if moreAvailable > MORE_COUNT_CAP}
+      {$t`More than ${MORE_COUNT_CAP} more in definitions and examples`}
+    {:else}
+      {$t`${moreAvailable} more in definitions and examples`}
+    {/if}
+  </Button>
+{/snippet}
+
 {#snippet newEntryFromSearchRow(className: string = '')}
   <ListItem
     class={cn('bg-transparent shadow-none hover:shadow-none border-2 border-dashed border-muted-foreground/40', className)}
@@ -240,7 +320,7 @@
     </div>
   {:else}
     <div class="h-full">
-      {#if entryLoader?.totalCount === 0}
+      {#if entryLoader?.totalCount === 0 && !(moreFields && showMoreFieldsRows)}
         <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
           <div class="flex flex-col items-center gap-1 text-center">
             <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
@@ -255,6 +335,13 @@
           {#if canCreateFromSearch}
             {@render newEntryFromSearchRow('max-w-md')}
           {/if}
+          {#if showMoreFieldsRows && offerMoreFields}
+            {@render searchMoreFieldsButton('max-w-md')}
+          {:else if showMoreFieldsRows}
+            <!-- counted in the background: nothing there either (or still counting) -->
+          {:else if search.trim()}
+            <p class="text-sm text-muted-foreground text-center">{$t`Type at least 3 letters to also search definitions and examples.`}</p>
+          {/if}
         </div>
       {/if}
 
@@ -265,7 +352,48 @@
             bufferSize={450}>
         {#snippet children(row: ListRow)}
           {#if row.create}
-            {@render newEntryFromSearchRow()}
+            {@render newEntryFromSearchRow('mb-2')}
+          {:else if row.kind === 'no-core'}
+            <p class="px-4 py-3 text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
+          {:else if row.kind === 'more-action'}
+            {@render searchMoreFieldsButton('mt-2')}
+          {:else if row.kind === 'more-header'}
+            <div class="mt-4 mb-2 px-1 flex items-center justify-between gap-2 border-b pb-1">
+              <h3 class="text-sm font-medium text-muted-foreground min-w-0">
+                {#if moreCount === undefined}
+                  {$t`Searching definitions and examples...`}
+                {:else if moreCount === 0}
+                  {$t`No matches in definitions or examples`}
+                {:else}
+                  {$t`In definitions and examples`} <span class="whitespace-nowrap">({moreCount})</span>
+                {/if}
+              </h3>
+              <Button variant="ghost" size="sm" onclick={() => moreFields = false}>{$t`Hide`}</Button>
+            </div>
+          {:else if row.kind === 'more-entry'}
+            <Delayed
+              getCached={() => moreLoader?.getCachedEntryByIndex(row.index)}
+              load={() => moreLoader?.getOrLoadEntryByIndex(row.index)}
+              delay={250}
+            >
+              {#snippet children(state)}
+                {#if state.loading || !state.current}
+                  <EntryRow class="mb-2" skeleton={true}/>
+                {:else}
+                  {@const entry = state.current}
+                  <EntryMenu {entry} contextMenu>
+                    <EntryRow {entry}
+                              class="mb-2"
+                              selected={selectedEntryId === entry.id}
+                              onclick={() => onSelectEntry(entry)}
+                              sortWs={sort?.writingSystem}
+                              {previewDictionary}
+                              searchMatch={moreSearchMatch}
+                              {@attach highlightSearchMatches(highlightQueries, {matchDiacritics})}/>
+                  </EntryMenu>
+                {/if}
+              {/snippet}
+            </Delayed>
           {:else}
             <Delayed
               getCached={() => entryLoader?.getCachedEntryByIndex(row.index)}
@@ -284,6 +412,7 @@
                               onclick={() => onSelectEntry(entry)}
                               sortWs={sort?.writingSystem}
                               {previewDictionary}
+                              searchMatch={search.trim() ? coreSearchMatch : undefined}
                               {@attach highlightSearchMatches(highlightQueries, {matchDiacritics})}/>
                   </EntryMenu>
                 {/if}

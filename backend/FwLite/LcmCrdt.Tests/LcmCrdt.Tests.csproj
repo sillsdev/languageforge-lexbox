@@ -2,6 +2,8 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- PROTOTYPE: lets SearchFieldsBenchmark compile against the unmodified code too (for the baseline run) -->
+    <DefineConstants>$(DefineConstants);SEARCH_PROTO</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="coverlet.collector">

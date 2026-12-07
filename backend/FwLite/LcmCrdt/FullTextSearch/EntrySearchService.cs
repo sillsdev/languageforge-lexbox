@@ -31,9 +31,9 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     //linq2db table
     private ITable<EntrySearchRecord> EntrySearchRecordsTable => dbContext.GetTable<EntrySearchRecord>();
 
-    public IQueryable<Entry> Filter(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics)
+    public IQueryable<Entry> Filter(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics, ExtraSearchFields extraFields = ExtraSearchFields.None)
     {
-        return FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics).Select(t => t.Entry);
+        return FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics, extraFields).Select(t => t.Entry);
     }
 
     /// <summary>
@@ -46,12 +46,20 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         string query,
         WritingSystemId wsId,
         MorphType[] morphTypes,
-        bool matchDiacritics)
+        bool matchDiacritics,
+        ExtraSearchFields extraFields = ExtraSearchFields.None)
     {
         var morphTypeTable = dbContext.GetTable<MorphType>();
-        var filtered = FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics);
-        var ordered = filtered
-            .OrderBy(t => t.HeadwordMatches ? double.MinValue : Sql.Ext.SQLite().Rank(t.SearchRecord))
+        var filtered = FilterInternal(queryable, query, wsId, morphTypes, matchDiacritics, extraFields);
+        // PROTOTYPE: 4 tiers. 1: headword matches, 2: other core matches (by FTS rank, as before),
+        // 3: entries that only match a definition, 4: entries that only match an example or its translation.
+        // Tiers 3 and 4 get no FTS rank: they fall through to headword length, then headword, like the fwdata order.
+        var tiered = extraFields == ExtraSearchFields.None
+            ? filtered.OrderBy(t => t.HeadwordMatches ? double.MinValue : Sql.Ext.SQLite().Rank(t.SearchRecord))
+            : filtered.OrderBy(t => t.HeadwordMatches ? double.MinValue
+                : t.CoreMatches ? Sql.Ext.SQLite().Rank(t.SearchRecord)
+                : t.DefinitionMatches ? DefinitionTier : ExampleTier);
+        var ordered = tiered
             .ThenByDescending(t => t.HeadwordPrefixMatches)
             .ThenByDescending(t => t.HeadwordExactPrefixMatches)
             .ThenByDescending(t => t.HeadwordExactMatches)
@@ -68,12 +76,26 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         return ordered.Select(t => t.Entry);
     }
 
-    private sealed record FilterProjection(Entry Entry, EntrySearchRecord SearchRecord, string Headword, bool HeadwordMatches, bool HeadwordPrefixMatches, bool HeadwordExactMatches, bool HeadwordExactPrefixMatches);
+    private sealed record FilterProjection(Entry Entry, EntrySearchRecord SearchRecord, string Headword, bool HeadwordMatches, bool HeadwordPrefixMatches, bool HeadwordExactMatches, bool HeadwordExactPrefixMatches, bool CoreMatches = true, bool DefinitionMatches = false);
 
-    private IQueryable<FilterProjection> FilterInternal(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics)
+    // above any bm25 rank (those are negative)
+    private const double DefinitionTier = 1;
+    private const double ExampleTier = 2;
+
+    // The columns the core search post-filters on. Restricting the MATCH to them keeps trigram hits
+    // in Definition/Example/Translation from producing candidate rows the post-filter then throws away.
+    internal const string CoreColumnFilter = "{Headword LexemeForm CitationForm Gloss} : ";
+    // PROTOTYPE switch for measuring: off = the MATCH of the released code (all columns)
+    internal static bool UseCoreColumnFilter = true;
+    // PROTOTYPE switch for measuring: off = the index content of the released code
+    internal static bool IndexExamples = true;
+
+    private IQueryable<FilterProjection> FilterInternal(IQueryable<Entry> queryable, string query, WritingSystemId wsId, MorphType[] morphTypes, bool matchDiacritics, ExtraSearchFields extraFields = ExtraSearchFields.None)
     {
-        var ftsString = ToFts5LiteralString(query);
         var queryWithoutMorphTokens = StripMorphTokens(query, morphTypes);
+        if (extraFields != ExtraSearchFields.None)
+            return FilterInternalExtra(queryable, query, queryWithoutMorphTokens, wsId, matchDiacritics, extraFields);
+        var ftsString = (UseCoreColumnFilter ? CoreColumnFilter : "") + ToFts5LiteralString(query);
 
         return
             from searchRecord in EntrySearchRecordsTable
@@ -93,6 +115,70 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
             let headwordExactMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, true)
             let headwordExactPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, true)
             select new FilterProjection(entry, searchRecord, headword, headwordMatches, headwordPrefixMatches, headwordExactMatches, headwordExactPrefixMatches);
+    }
+
+    private IQueryable<FilterProjection> FilterInternalExtra(IQueryable<Entry> queryable, string query, string queryWithoutMorphTokens, WritingSystemId wsId, bool matchDiacritics, ExtraSearchFields extraFields)
+    {
+        var definition = extraFields.HasFlag(ExtraSearchFields.Definition);
+        var examples = extraFields.HasFlag(ExtraSearchFields.Examples);
+        var extraOnly = extraFields.HasFlag(ExtraSearchFields.ExcludeCoreMatches);
+        var columns = (extraOnly ? "" : "Headword LexemeForm CitationForm Gloss") + (definition ? " Definition" : "") + (examples ? " Example Translation" : "");
+        var ftsString = $"{{{columns}}} : {ToFts5LiteralString(query)}";
+        // An entry can only match a core field if the index has the query in a core column (that is how the core search
+        // works too), so the JSON checks of the core fields only need to run for those entries. Without this, a query
+        // that is common in examples would run them for every one of its thousands of example-only matches.
+        var coreFtsString = CoreColumnFilter + ToFts5LiteralString(query);
+        var coreCandidates = EntrySearchRecordsTable.Where(r => Sql.Ext.SQLite().Match(r, coreFtsString)).Select(r => r.Id);
+
+        if (extraOnly)
+        {
+            // Only the entries the extra fields add: the MATCH never looks at the core columns,
+            // and the core checks run only to throw out the (few) entries the core search already returns.
+            return
+                from searchRecord in EntrySearchRecordsTable
+                from entry in queryable.InnerJoin(r => r.Id == searchRecord.Id)
+                where Sql.Ext.SQLite().Match(searchRecord, ftsString) &&
+                    ((definition && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Definition, query, matchDiacritics))
+                    || (examples && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Example, query, matchDiacritics))
+                    || (examples && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Translation, query, matchDiacritics)))
+                    && !(coreCandidates.Contains(searchRecord.Id) &&
+                        (entry.LexemeForm.SearchValue(queryWithoutMorphTokens, matchDiacritics)
+                        || entry.CitationForm.SearchValue(query, matchDiacritics)
+                        || entry.Senses.Any(s => s.Gloss.SearchValue(query, matchDiacritics))
+                        || SqlHelpers.ContainsIgnoreCaseAccents(entry.Headword(wsId), query, matchDiacritics)))
+                let definitionMatches = definition && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Definition, query, matchDiacritics)
+                let headword = entry.Headword(wsId)
+                select new FilterProjection(entry, searchRecord, headword, false, false, false, false, false, definitionMatches);
+        }
+
+        return
+            from searchRecord in EntrySearchRecordsTable
+            from entry in queryable.InnerJoin(r => r.Id == searchRecord.Id)
+            where Sql.Ext.SQLite().Match(searchRecord, ftsString) &&
+                ((coreCandidates.Contains(searchRecord.Id) &&
+                    (entry.LexemeForm.SearchValue(queryWithoutMorphTokens, matchDiacritics)
+                    || entry.CitationForm.SearchValue(query, matchDiacritics)
+                    || entry.Senses.Any(s => s.Gloss.SearchValue(query, matchDiacritics))
+                    || SqlHelpers.ContainsIgnoreCaseAccents(entry.Headword(wsId), query, matchDiacritics)))
+                // the extra fields are post-filtered on the search record itself: no joins to Sense/ExampleSentence, no JSON parsing
+                || (definition && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Definition, query, matchDiacritics))
+                || (examples && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Example, query, matchDiacritics))
+                || (examples && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Translation, query, matchDiacritics)))
+            // (a let before the MATCH would push it into a subquery, which linq2db can't build)
+            let coreMatches = coreCandidates.Contains(searchRecord.Id) &&
+                (entry.LexemeForm.SearchValue(queryWithoutMorphTokens, matchDiacritics)
+                || entry.CitationForm.SearchValue(query, matchDiacritics)
+                || entry.Senses.Any(s => s.Gloss.SearchValue(query, matchDiacritics))
+                || SqlHelpers.ContainsIgnoreCaseAccents(entry.Headword(wsId), query, matchDiacritics))
+            let definitionMatches = definition && SqlHelpers.ContainsIgnoreCaseAccents(searchRecord.Definition, query, matchDiacritics)
+            let headword = entry.Headword(wsId)
+            let headwordQuery = string.IsNullOrEmpty((Json.Value(entry.CitationForm, ms => ms[wsId]) ?? "").Trim())
+                ? queryWithoutMorphTokens : query
+            let headwordMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, matchDiacritics)
+            let headwordPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, matchDiacritics)
+            let headwordExactMatches = SqlHelpers.ContainsIgnoreCaseAccents(headword, headwordQuery, true)
+            let headwordExactPrefixMatches = SqlHelpers.StartsWithIgnoreCaseAccents(headword, headwordQuery, true)
+            select new FilterProjection(entry, searchRecord, headword, headwordMatches, headwordPrefixMatches, headwordExactMatches, headwordExactPrefixMatches, coreMatches, definitionMatches);
     }
 
     private static string StripMorphTokens(string input, MorphType[] morphTypes)
@@ -143,8 +229,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     }
 
     // the fts tokenizer drops combining diacritics, so they don't count toward its 3 char trigram minimum
-    public bool ValidSearchTerm(string query) => query.Normalize(NormalizationForm.FormC).EnumerateRunes()
-        .Count(r => Rune.GetUnicodeCategory(r) != UnicodeCategory.NonSpacingMark) >= 3;
+    public bool ValidSearchTerm(string query) => SearchQuery.SupportsExtraFields(query);
 
     public static string? Best(MultiString ms, WritingSystem[] wss, WritingSystemType type)
     {
@@ -183,9 +268,32 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
                 .Where(d => !string.IsNullOrEmpty(d)));
     }
 
+    /// <summary>
+    /// PROTOTYPE: separates the values in the columns that are post-filtered on the search record (Definition, Example, Translation),
+    /// so a query can't match across two values. A search box can't produce a newline, and unlike most
+    /// control characters it is not ignorable in the ICU comparison "contains" uses.
+    /// </summary>
+    public const string ValueSeparator = "\n";
+
+    public static string Example(Entry entry)
+    {
+        return string.Join(ValueSeparator,
+            entry.Senses.SelectMany(s => s.ExampleSentences)
+                .SelectMany(e => e.Sentence.Where(kv => !kv.Key.IsAudio).Select(kv => kv.Value.GetPlainText()))
+                .Where(text => !string.IsNullOrEmpty(text)));
+    }
+
+    public static string Translation(Entry entry)
+    {
+        return string.Join(ValueSeparator,
+            entry.Senses.SelectMany(s => s.ExampleSentences).SelectMany(e => e.Translations)
+                .SelectMany(t => t.Text.Where(kv => !kv.Key.IsAudio).Select(kv => kv.Value.GetPlainText()))
+                .Where(text => !string.IsNullOrEmpty(text)));
+    }
+
     public static string Definition(WritingSystem[] wss, Entry entry)
     {
-        return string.Join(" ",
+        return string.Join(ValueSeparator,
             entry.Senses.SelectMany(s => JoinAll(s.Definition, wss, WritingSystemType.Analysis))
                 .Where(rt => !rt.IsEmpty)
                 .Select(rt => rt.GetPlainText()));
@@ -209,7 +317,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     public async Task UpdateEntrySearchTable(Guid entryId)
     {
         var entry = await dbContext.GetTable<Entry>()
-            .LoadWith(e => e.Senses)
+            .LoadWith(e => e.Senses).ThenLoad(s => s.ExampleSentences)
             .AsQueryable()
             .FirstOrDefaultAsync(e => e.Id == entryId);
         if (entry is not null)
@@ -246,6 +354,8 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
             CitationForm = record.CitationForm,
             Definition = record.Definition,
             Gloss = record.Gloss,
+            Example = record.Example,
+            Translation = record.Translation,
         });
     }
 
@@ -300,7 +410,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         var morphTypeLookup = await dbContext.MorphTypes.ToDictionaryAsync(m => m.Kind);
         await entrySearchRecordsTable
             .BulkCopyAsync(dbContext.Set<Entry>()
-                .LoadWith(e => e.Senses)
+                .LoadWith(e => e.Senses).ThenLoad(s => s.ExampleSentences)
                 .AsQueryable()
                 .Select(entry => ToEntrySearchRecord(entry, writingSystems, morphTypeLookup))
                 .AsAsyncEnumerable());
@@ -340,7 +450,9 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
             LexemeForm = LexemeForm(writingSystems, entry),
             CitationForm = CitationForm(writingSystems, entry),
             Definition = Definition(writingSystems, entry),
-            Gloss = Gloss(writingSystems, entry)
+            Gloss = Gloss(writingSystems, entry),
+            Example = IndexExamples ? Example(entry) : "",
+            Translation = IndexExamples ? Translation(entry) : ""
         };
     }
 

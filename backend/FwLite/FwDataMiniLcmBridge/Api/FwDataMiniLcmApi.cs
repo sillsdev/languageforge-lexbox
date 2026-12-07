@@ -966,11 +966,21 @@ public class FwDataMiniLcmApi(
             });
     }
 
+    // PROTOTYPE: entry reads are foreground; the "other fields" search is background and stops, at the next
+    // entry it would look at, when a foreground read arrives
+    private readonly BackgroundQueryGate _gate = new();
+
     public Task<int> CountEntries(string? query = null, FilterQueryOptions? options = null)
     {
+        if (BackgroundQueryGate.IsBackground(options))
+        {
+            return _gate.RunBackground(cancel => Task.FromResult(
+                GetLexEntries(EntrySearchPredicate(query, options, cancel), options).Take(options?.CountLimit ?? int.MaxValue).Count()));
+        }
+        using var foreground = _gate.EnterForeground();
         if (options?.HasFilter == true || query?.Length is > 0)
-            return Task.FromResult(GetLexEntries(EntrySearchPredicate(query, options), options).Count());
-        return Task.FromResult(EntriesRepository.Count);
+            return Task.FromResult(GetLexEntries(EntrySearchPredicate(query, options), options).Take(options?.CountLimit ?? int.MaxValue).Count());
+        return Task.FromResult(Math.Min(EntriesRepository.Count, options?.CountLimit ?? int.MaxValue));
     }
 
     public IAsyncEnumerable<Entry> GetEntries(QueryOptions? options = null)
@@ -1011,30 +1021,44 @@ public class FwDataMiniLcmApi(
         return entries;
     }
 
-    public IAsyncEnumerable<Entry> GetEntries(
+    public async IAsyncEnumerable<Entry> GetEntries(
         Func<ILexEntry, bool>? predicate, QueryOptions? options = null, string? query = null)
     {
         options ??= QueryOptions.Default;
+        using var foreground = _gate.EnterForeground();
         var entries = GetFilteredAndSortedEntries(predicate, options, options.Order, query);
         entries = options.ApplyPaging(entries);
-
-        return entries.ToAsyncEnumerable().Select(FromLexEntry);
+        foreach (var entry in entries) yield return FromLexEntry(entry);
+        await Task.CompletedTask;
     }
 
-    private IEnumerable<ILexEntry> GetFilteredAndSortedEntries(Func<ILexEntry, bool>? predicate, FilterQueryOptions? filterOptions, SortOptions order, string? query)
+    private IEnumerable<ILexEntry> GetFilteredAndSortedEntries(Func<ILexEntry, bool>? predicate, FilterQueryOptions? filterOptions, SortOptions order, string? query, CancellationToken cancel = default)
     {
         var entries = GetLexEntries(predicate, filterOptions);
-        return ApplySorting(order, entries, query, filterOptions?.MatchDiacritics ?? false);
+        var matchDiacritics = filterOptions?.MatchDiacritics ?? false;
+        // PROTOTYPE: with extra fields searched, entries that only match one of them rank below every core match:
+        // definition-only matches first, then example/translation-only matches
+        Func<ILexEntry, int>? extraFieldTier = null;
+        if (ExtraFieldsSearchPredicate(query, filterOptions) is not null)
+        {
+            var definitionMatch = ExtraFieldsSearchPredicate(query, filterOptions! with { SearchFields = filterOptions.SearchFields & ExtraSearchFields.Definition });
+            extraFieldTier = entry =>
+            {
+                cancel.ThrowIfCancellationRequested();
+                return CoreSearchMatch(entry, query!, matchDiacritics) ? 0 : definitionMatch?.Invoke(entry) == true ? 1 : 2;
+            };
+        }
+        return ApplySorting(order, entries, query, matchDiacritics, extraFieldTier);
     }
 
-    private IEnumerable<ILexEntry> ApplySorting(SortOptions order, IEnumerable<ILexEntry> entries, string? query, bool matchDiacritics)
+    private IEnumerable<ILexEntry> ApplySorting(SortOptions order, IEnumerable<ILexEntry> entries, string? query, bool matchDiacritics, Func<ILexEntry, int>? extraFieldTier = null)
     {
         var sortWs = GetWritingSystemHandle(order.WritingSystem, WritingSystemType.Vernacular);
         var headwordComparer = GetHeadwordComparer(sortWs);
         var stemSecondaryOrder = MorphTypeRepository.GetObject(MoMorphTypeTags.kguidMorphStem).SecondaryOrder;
         if (order.Field == SortField.SearchRelevance)
         {
-            return entries.ApplyRoughBestMatchOrder(order, sortWs, headwordComparer, stemSecondaryOrder, query, matchDiacritics);
+            return entries.ApplyRoughBestMatchOrder(order, sortWs, headwordComparer, stemSecondaryOrder, query, matchDiacritics, extraFieldTier);
         }
 
         return entries.ApplyHeadwordOrder(order, sortWs, headwordComparer, stemSecondaryOrder);
@@ -1080,29 +1104,77 @@ public class FwDataMiniLcmApi(
 
     public IAsyncEnumerable<Entry> SearchEntries(string query, QueryOptions? options = null)
     {
+        if (BackgroundQueryGate.IsBackground(options)) return SearchEntriesInBackground(query, options!);
         var entries = GetEntries(EntrySearchPredicate(query, options), options, query);
         return entries;
     }
 
-    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, FilterQueryOptions? options)
+    private async IAsyncEnumerable<Entry> SearchEntriesInBackground(string query, QueryOptions options)
+    {
+        //read whole, so that nothing of a cancelled page reaches the caller
+        var page = await _gate.RunBackground(cancel => Task.FromResult(
+            options.ApplyPaging(GetFilteredAndSortedEntries(EntrySearchPredicate(query, options, cancel), options, options.Order, query, cancel))
+                .Select(FromLexEntry).ToArray()));
+        foreach (var entry in page) yield return entry;
+    }
+
+    private Func<ILexEntry, bool>? EntrySearchPredicate(string? query, FilterQueryOptions? options, CancellationToken cancel = default)
     {
         if (string.IsNullOrEmpty(query)) return null;
         var matchDiacritics = options?.MatchDiacritics ?? false;
-        return entry => entry.SearchHeadWord(query, matchDiacritics) || // CitationForm.SearchValue would be redundant
-                        entry.LexemeFormOA?.Form.SearchValue(entry.Cache, query, matchDiacritics) is true ||
-                        entry.AllSenses.Any(s => s.Gloss.SearchValue(entry.Cache, query, matchDiacritics));
+        var extraMatch = ExtraFieldsSearchPredicate(query, options);
+        var extraOnly = options?.SearchFields.HasFlag(ExtraSearchFields.ExcludeCoreMatches) ?? false;
+        if (extraMatch is null && extraOnly) return _ => false;
+        if (extraMatch is null) return entry => CoreSearchMatch(entry, query, matchDiacritics);
+        if (options!.SearchFields.HasFlag(ExtraSearchFields.ExcludeCoreMatches))
+            return entry =>
+            {
+                cancel.ThrowIfCancellationRequested();
+                return extraMatch(entry) && !CoreSearchMatch(entry, query, matchDiacritics);
+            };
+        return entry => CoreSearchMatch(entry, query, matchDiacritics) || extraMatch(entry);
+    }
+
+    private static bool CoreSearchMatch(ILexEntry entry, string query, bool matchDiacritics)
+    {
+        return entry.SearchHeadWord(query, matchDiacritics) || // CitationForm.SearchValue would be redundant
+               entry.LexemeFormOA?.Form.SearchValue(entry.Cache, query, matchDiacritics) is true ||
+               entry.AllSenses.Any(s => s.Gloss.SearchValue(entry.Cache, query, matchDiacritics));
+    }
+
+    // PROTOTYPE: null unless the options ask for extra fields and the query is long enough for them (same rule as LcmCrdt)
+    private static Func<ILexEntry, bool>? ExtraFieldsSearchPredicate(string? query, FilterQueryOptions? options)
+    {
+        var extraFields = options?.SearchFields ?? ExtraSearchFields.None;
+        if (extraFields == ExtraSearchFields.None || !SearchQuery.SupportsExtraFields(query)) return null;
+        var matchDiacritics = options?.MatchDiacritics ?? false;
+        var definition = extraFields.HasFlag(ExtraSearchFields.Definition);
+        var examples = extraFields.HasFlag(ExtraSearchFields.Examples);
+        return entry => entry.AllSenses.Any(s =>
+            (definition && s.Definition.SearchValue(entry.Cache, query!, matchDiacritics)) ||
+            (examples && s.ExamplesOS.Any(e =>
+                e.Example.SearchValue(entry.Cache, query!, matchDiacritics) ||
+                e.TranslationsOC.Any(t => t.Translation.SearchValue(entry.Cache, query!, matchDiacritics)))));
     }
 
     public Task<Entry?> GetEntry(Guid id)
     {
+        using var foreground = _gate.EnterForeground();
         EntriesRepository.TryGetObject(id, out var lexEntry);
         return Task.FromResult(lexEntry is null ? null : FromLexEntry(lexEntry));
     }
 
     public Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
-        var predicate = EntrySearchPredicate(query, options);
-        var entries = GetFilteredAndSortedEntries(predicate, options, options?.Order ?? SortOptions.Default, query);
+        if (BackgroundQueryGate.IsBackground(options)) return _gate.RunBackground(cancel => EntryIndex(entryId, query, options, cancel));
+        using var foreground = _gate.EnterForeground();
+        return EntryIndex(entryId, query, options, default);
+    }
+
+    private Task<int> EntryIndex(Guid entryId, string? query, IndexQueryOptions? options, CancellationToken cancel)
+    {
+        var predicate = EntrySearchPredicate(query, options, cancel);
+        var entries = GetFilteredAndSortedEntries(predicate, options, options?.Order ?? SortOptions.Default, query, cancel);
 
         var rowIndex = 0;
         foreach (var entry in entries)

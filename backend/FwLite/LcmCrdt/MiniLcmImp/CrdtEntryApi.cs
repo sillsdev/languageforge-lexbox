@@ -20,10 +20,22 @@ public class CrdtEntryApi(
     // Flush threshold (in accumulated IChange records) for BulkCreateEntries; internal so tests can force multi-batch behavior.
     internal int BulkCreateBatchSize { get; set; } = 1000;
 
+    // PROTOTYPE: one gate per project scope. Entry reads are foreground; the "other fields" search is background.
+    private readonly BackgroundQueryGate gate = new();
+
     public async Task<int> CountEntries(string? query = null, FilterQueryOptions? options = null)
     {
-        await using var repo = await repoFactory.CreateRepoAsync();
-        return await repo.CountEntries(query, options);
+        if (BackgroundQueryGate.IsBackground(options))
+        {
+            return await gate.RunBackground(async cancel =>
+            {
+                await using var repo = await repoFactory.CreateRepoAsync(cancel);
+                return await repo.Interruptible(cancel, () => repo.CountEntries(query, options));
+            });
+        }
+        using var foreground = gate.EnterForeground();
+        await using var foregroundRepo = await repoFactory.CreateRepoAsync();
+        return await foregroundRepo.CountEntries(query, options);
     }
 
     public IAsyncEnumerable<Entry> GetEntries(QueryOptions? options = null)
@@ -33,6 +45,18 @@ public class CrdtEntryApi(
 
     public async IAsyncEnumerable<Entry> SearchEntries(string? query, QueryOptions? options = null)
     {
+        if (BackgroundQueryGate.IsBackground(options))
+        {
+            //read whole, so that nothing of a cancelled page reaches the caller
+            var page = await gate.RunBackground(async cancel =>
+            {
+                await using var backgroundRepo = await repoFactory.CreateRepoAsync(cancel);
+                return await backgroundRepo.Interruptible(cancel, async () => await backgroundRepo.GetEntries(query, options).ToArrayAsync(cancel));
+            });
+            foreach (var entry in page) yield return entry;
+            yield break;
+        }
+        using var foreground = gate.EnterForeground();
         await using var repo = await repoFactory.CreateRepoAsync();
         await foreach (var entry in repo.GetEntries(query, options))
         {
@@ -42,12 +66,22 @@ public class CrdtEntryApi(
 
     public async Task<Entry?> GetEntry(Guid id)
     {
+        using var foreground = gate.EnterForeground();
         await using var repo = await repoFactory.CreateRepoAsync();
         return await repo.GetEntry(id);
     }
 
     public async Task<int> GetEntryIndex(Guid entryId, string? query = null, IndexQueryOptions? options = null)
     {
+        if (BackgroundQueryGate.IsBackground(options))
+        {
+            return await gate.RunBackground(async cancel =>
+            {
+                await using var backgroundRepo = await repoFactory.CreateRepoAsync(cancel);
+                return await backgroundRepo.Interruptible(cancel, () => backgroundRepo.GetEntryIndex(entryId, query, options));
+            });
+        }
+        using var foreground = gate.EnterForeground();
         await using var repo = await repoFactory.CreateRepoAsync();
         return await repo.GetEntryIndex(entryId, query, options);
     }

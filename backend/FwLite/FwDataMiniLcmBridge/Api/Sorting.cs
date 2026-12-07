@@ -32,15 +32,21 @@ internal static class Sorting
     /// then shorter, then alphabetical.
     /// See also: EntrySearchService.FilterAndRank for the FTS-based equivalent in LcmCrdt.
     /// </summary>
-    public static IEnumerable<ILexEntry> ApplyRoughBestMatchOrder(this IEnumerable<ILexEntry> entries, SortOptions order, int sortWsHandle, IComparer<string?> headwordComparer, int stemSecondaryOrder, string? query, bool matchDiacritics)
+    public static IEnumerable<ILexEntry> ApplyRoughBestMatchOrder(this IEnumerable<ILexEntry> entries, SortOptions order, int sortWsHandle, IComparer<string?> headwordComparer, int stemSecondaryOrder, string? query, bool matchDiacritics, Func<ILexEntry, int>? extraFieldTier = null)
     {
-        var projected = entries.Select(e => (
-            Entry: e,
-            Headword: e.LexEntryHeadword(sortWsHandle, applyMorphTokens: false),
-            Rank: e.LexEntryHeadword(sortWsHandle, applyMorphTokens: true) is { } headwordWithTokens && !string.IsNullOrEmpty(query)
+        // PROTOTYPE: extraFieldTier is 0 for a core match, 1 for a definition-only match, 2 for an example-only match.
+        // Added to "no headword match", so those entries rank below every core match.
+        var projected = entries.Select(e =>
+        {
+            var rank = e.LexEntryHeadword(sortWsHandle, applyMorphTokens: true) is { } headwordWithTokens && !string.IsNullOrEmpty(query)
                 ? StringExtensions.HeadwordMatchRank(headwordWithTokens, query, matchDiacritics)
-                : StringExtensions.NoHeadwordMatch
-        ));
+                : StringExtensions.NoHeadwordMatch;
+            if (rank == StringExtensions.NoHeadwordMatch && extraFieldTier is not null) rank += extraFieldTier(e);
+            return (
+                Entry: e,
+                Headword: e.LexEntryHeadword(sortWsHandle, applyMorphTokens: false),
+                Rank: rank);
+        });
         if (order.Ascending)
         {
             return projected

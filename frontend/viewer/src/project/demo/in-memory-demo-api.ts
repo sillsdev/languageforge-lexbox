@@ -56,6 +56,7 @@ import {initProjectStorage} from '$lib/storage';
 import type {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
 import {MorphTypesService} from '$project/data/morph-types.svelte';
 import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
+import type {IRichString} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IRichString';
 import {useCustomViewService} from '$project/data/custom-view-service.svelte';
 import type {ICommentThread} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ICommentThread';
 import type {IUserComment} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IUserComment';
@@ -473,9 +474,18 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return this.queryEntries(undefined, options);
   }
 
+  // PROTOTYPE: the demo has no background queries to stop, so these always answer
+  countOtherFields(query: string, options?: IFilterQueryOptions): Promise<number | undefined> {
+    return this.countEntries(query, {...options, searchFields: 7});
+  }
+
+  searchOtherFields(query: string, options?: IQueryOptions): Promise<IEntry[]> {
+    return this.searchEntries(query, options ? {...options, searchFields: 7} : undefined);
+  }
+
   countEntries(query?: string, options?: IFilterQueryOptions): Promise<number> {
     const entries = this.getFilteredEntries(query, options);
-    return Promise.resolve(entries.length);
+    return Promise.resolve(Math.min(entries.length, options?.countLimit ?? Infinity));
   }
 
   async getEntryIndex(entryId: string, query?: string, options?: IIndexQueryOptions): Promise<number> {
@@ -499,7 +509,8 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return entries.slice(options.offset, options.offset + options.count);
   }
 
-  private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
+  // PROTOTYPE: searchFields mirrors MiniLcm ExtraSearchFields (1 definition, 2 examples, 4 exclude core matches)
+  private filterEntries(entries: IEntry[], query: string, matchDiacritics = false, searchFields = 0): IEntry[] {
     function fold(value: string) {
       const lower = value.normalize('NFD').toLowerCase();
       return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
@@ -515,14 +526,25 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     const foldedQuery = fold(query);
     // like the backend: lexeme forms are stored bare, so they are matched without the query's morph tokens
     const foldedLexemeQuery = fold(stripSearchMorphTokens(query, morphTypes));
-    return entries.filter(entry =>
+    const core = (entry: IEntry) =>
       [
         ...this.#writingSystemService.vernacular.map(ws => this.#writingSystemService.headword(entry, ws.wsId)),
         ...entry.senses.flatMap(sense => [
           ...Object.values(sense.gloss ?? {}),
         ]),
       ].some(value => value && matches(value, foldedQuery))
-      || (!!foldedLexemeQuery && Object.values(entry.lexemeForm ?? {}).some(value => value && matches(value, foldedLexemeQuery))));
+      || (!!foldedLexemeQuery && Object.values(entry.lexemeForm ?? {}).some(value => value && matches(value, foldedLexemeQuery)));
+    if (!searchFields) return entries.filter(core);
+    // same rule as SearchQuery.SupportsExtraFields: 3 letters, marks not counted
+    const supportsExtra = [...query.normalize('NFC')].filter(c => !/\p{Mn}/u.test(c)).length >= 3;
+    const rich = (value: Record<string, IRichString> | undefined) => Object.values(value ?? {}).map(v => v.spans.map(s => s.text).join(''));
+    const extra = (entry: IEntry) => supportsExtra && entry.senses.some(sense => [
+      ...(searchFields & 1 ? rich(sense.definition) : []),
+      ...(searchFields & 2 ? sense.exampleSentences.flatMap(e => [...rich(e.sentence), ...e.translations.flatMap(t => rich(t.text))]) : []),
+    ].some(value => value && matches(value, foldedQuery)));
+    return searchFields & 4
+      ? entries.filter(entry => extra(entry) && !core(entry))
+      : entries.filter(entry => core(entry) || extra(entry));
   }
 
   private getFilteredSortedEntries(query?: string, options?: Omit<IQueryOptions, 'count' | 'offset'>): IEntry[] {
@@ -551,7 +573,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
 
   private getFilteredEntries(query?: string, options?: IFilterQueryOptions): IEntry[] {
     let entries = this._Entries();
-    if (query) entries = this.filterEntries(entries, query, options?.matchDiacritics);
+    if (query) entries = this.filterEntries(entries, query, options?.matchDiacritics, options?.searchFields);
     if (!options) return entries;
 
     const defaultWs = writingSystems.vernacular[0].wsId;

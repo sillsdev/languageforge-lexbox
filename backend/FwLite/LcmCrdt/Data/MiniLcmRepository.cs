@@ -65,6 +65,40 @@ public class MiniLcmRepository(
         await collationSetup.EnsureCollationsSetup(dbContext);
     }
 
+    /// <summary>
+    /// PROTOTYPE. Runs a read that stops within <see cref="InterruptCheckInstructions"/> SQLite VM instructions
+    /// of <paramref name="cancel"/> being cancelled, and then throws <see cref="OperationCanceledException"/>.
+    /// SQLite polls the token from the query's own thread (a progress handler), so a cancel can't be missed the
+    /// way sqlite3_interrupt is when it lands before the statement starts, and no other thread touches the handle.
+    /// The connection stays open for the whole read, so the handler never sits on a pooled handle someone else uses.
+    /// </summary>
+    public async Task<T> Interruptible<T>(CancellationToken cancel, Func<Task<T>> read)
+    {
+        await dbContext.Database.OpenConnectionAsync(cancel);
+        var handle = ((Microsoft.Data.Sqlite.SqliteConnection)dbContext.Database.GetDbConnection()).Handle
+                     ?? throw new InvalidOperationException("connection is not open");
+        SQLitePCL.raw.sqlite3_progress_handler(handle, InterruptCheckInstructions, _ => cancel.IsCancellationRequested ? 1 : 0, null);
+        try
+        {
+            cancel.ThrowIfCancellationRequested();
+            return await read();
+        }
+        catch (Exception e) when (cancel.IsCancellationRequested && e is not OperationCanceledException)
+        {
+            //SQLITE_INTERRUPT, possibly wrapped by EF or linq2db
+            throw new OperationCanceledException("The query was stopped to make way for another", e, cancel);
+        }
+        finally
+        {
+            SQLitePCL.raw.sqlite3_progress_handler(handle, 0, null, null);
+            await dbContext.Database.CloseConnectionAsync();
+        }
+    }
+
+    public const int InterruptCheckInstructions = 1000;
+
+    internal System.Data.Common.DbConnection Connection => dbContext.Database.GetDbConnection();
+
     public ValueTask DisposeAsync()
     {
         return dbContext.DisposeAsync();
@@ -141,6 +175,8 @@ public class MiniLcmRepository(
     {
         options ??= FilterQueryOptions.Default;
         var (queryable, _) = await FilterEntries(Entries, query, options);
+        // PROTOTYPE: a capped count lets SQLite stop at the first N matches
+        if (options.CountLimit is { } limit) queryable = queryable.Take(limit);
         return await AsyncExtensions.CountAsync(queryable);
     }
 
@@ -216,19 +252,27 @@ public class MiniLcmRepository(
             if (SearchService is not null && SearchService.ValidSearchTerm(query))
             {
                 var morphTypes = await dbContext.MorphTypes.ToArrayAsyncEF();
+                // PROTOTYPE: ValidSearchTerm and SearchQuery.SupportsExtraFields are the same rule,
+                // so extra fields are only ever searched through the FTS index, never by a table scan
+                var extraFields = options.SearchFields;
                 if (sortOptions is not null && sortOptions.Field == SortField.SearchRelevance)
                 {
                     //ranking must be done at the same time as part of the full-text search, so we can't use normal sorting
                     sortingHandled = true;
-                    queryable = SearchService.FilterAndRank(queryable, query, sortOptions.WritingSystem, morphTypes, options.MatchDiacritics);
+                    queryable = SearchService.FilterAndRank(queryable, query, sortOptions.WritingSystem, morphTypes, options.MatchDiacritics, extraFields);
                 }
                 else
                 {
                     var filterWs = sortOptions?.WritingSystem
                         ?? (await GetWritingSystem(default, WritingSystemType.Vernacular))?.WsId
                         ?? default;
-                    queryable = SearchService.Filter(queryable, query, filterWs, morphTypes, options.MatchDiacritics);
+                    queryable = SearchService.Filter(queryable, query, filterWs, morphTypes, options.MatchDiacritics, extraFields);
                 }
+            }
+            else if (options.SearchFields.HasFlag(ExtraSearchFields.ExcludeCoreMatches))
+            {
+                // PROTOTYPE: extra fields are not searched for short queries (or without the index), so they add nothing
+                queryable = queryable.Where(e => false);
             }
             else
             {
@@ -338,7 +382,7 @@ public class MiniLcmRepository(
             0,
             options?.Filter,
             options?.MatchDiacritics ?? false
-        );
+        ) { SearchFields = options?.SearchFields ?? ExtraSearchFields.None };
 
         IQueryable<Entry> queryable;
         (queryable, queryOptions) = await FilterAndSortEntries(query, queryOptions);

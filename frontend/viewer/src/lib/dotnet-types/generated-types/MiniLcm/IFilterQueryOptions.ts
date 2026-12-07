@@ -11,5 +11,7 @@ export interface IFilterQueryOptions
 	exemplar?: IExemplarOptions;
 	filter?: IEntryFilter;
 	matchDiacritics?: boolean;
+	searchFields?: number;
+	countLimit?: number;
 }
 /* eslint-enable */
