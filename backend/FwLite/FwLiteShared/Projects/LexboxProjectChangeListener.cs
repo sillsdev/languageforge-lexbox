@@ -54,6 +54,14 @@ public sealed class LexboxProjectChangeListener : IAsyncDisposable
         }
     }
 
+    public async Task RecoverListenersForTrackedProjects(CancellationToken cancellationToken = default)
+    {
+        foreach (var lexboxHubConnection in _connections.Values)
+        {
+            await lexboxHubConnection.RecoverOrReportStuck(cancellationToken);
+        }
+    }
+
     public async Task ListenForProjectChanges(ProjectData projectData, CancellationToken stoppingToken = default, bool kickReconnecting = false)
     {
         if (!options.Value.TryGetServer(projectData, out var server)) return;

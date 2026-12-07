@@ -6,6 +6,7 @@ using LcmCrdt;
 using LcmCrdt.RemoteSync;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MiniLcm.Models;
 
@@ -437,12 +438,75 @@ public class LexboxHubConnectionTests
         connection.DisposeCalls.Should().Be(1);
     }
 
+    [Fact]
+    public async Task RecoverOrReportStuck_LogsOneErrorPerOutage_WithTheLastConnectFailure()
+    {
+        var failure = new HttpRequestException("no route");
+        var logger = new RecordingLogger();
+        var factory = new FakeSignalRConnectionFactory(
+            [.. Enumerable.Range(0, 6).Select(_ => new FakeSignalRConnection { StartException = failure }),
+                new FakeSignalRConnection(),
+                .. Enumerable.Range(0, 3).Select(_ => new FakeSignalRConnection { StartException = failure })]);
+        await using var hubConnection = CreateHubConnection(factory, logger: logger);
+        await hubConnection.ListenForProjectChanges(Guid.NewGuid());
+
+        for (var i = 0; i < LexboxHubConnection.StuckAfterFailedChecks - 1; i++)
+            (await hubConnection.RecoverOrReportStuck()).Should().BeFalse();
+        logger.Errors.Should().BeEmpty();
+
+        for (var i = 0; i < 3; i++)
+            await hubConnection.RecoverOrReportStuck();
+        logger.Errors.Should().ContainSingle().Which.Should().BeSameAs(failure);
+
+        (await hubConnection.RecoverOrReportStuck()).Should().BeTrue();
+        await hubConnection.OnAuthChanged();
+        for (var i = 0; i < LexboxHubConnection.StuckAfterFailedChecks - 1; i++)
+            await hubConnection.RecoverOrReportStuck();
+        logger.Errors.Should().HaveCount(1);
+    }
+
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public async Task RecoverOrReportStuck_IsQuietWhenOfflineLoggedOutOrNothingToListenFor(
+        bool online, bool signedIn, bool hasProject)
+    {
+        var logger = new RecordingLogger();
+        var auth = new FakeHubConnectionAuth { SignedIn = signedIn };
+        var factory = new FakeSignalRConnectionFactory(
+            [.. Enumerable.Range(0, 10).Select(_ => new FakeSignalRConnection { StartException = new HttpRequestException() })]);
+        await using var hubConnection = CreateHubConnection(factory, auth, logger: logger,
+            networkStatus: new FakeNetworkStatus { IsOnline = online });
+        if (hasProject) await hubConnection.ListenForProjectChanges(Guid.NewGuid());
+
+        for (var i = 0; i < LexboxHubConnection.StuckAfterFailedChecks + 2; i++)
+            (await hubConnection.RecoverOrReportStuck()).Should().BeFalse();
+
+        logger.Errors.Should().BeEmpty();
+    }
+
+    private sealed class RecordingLogger : ILogger<LexboxHubConnection>
+    {
+        public List<Exception?> Errors { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel >= LogLevel.Error) Errors.Add(exception);
+        }
+    }
+
     private static LexboxHubConnection CreateHubConnection(
         FakeSignalRConnectionFactory factory,
         FakeHubConnectionAuth? auth = null,
         FakeSignalRConnection? initialConnection = null,
         FakeBackgroundSyncService? backgroundSyncService = null,
-        IMemoryCache? cache = null)
+        IMemoryCache? cache = null,
+        ILogger<LexboxHubConnection>? logger = null,
+        FakeNetworkStatus? networkStatus = null)
     {
         return new LexboxHubConnection(
             Server,
@@ -450,9 +514,9 @@ public class LexboxHubConnectionTests
             httpMessageHandlerFactory: null!,
             clientFactory: null!,
             backgroundSyncService ?? new FakeBackgroundSyncService(),
-            new FakeNetworkStatus(),
+            networkStatus ?? new FakeNetworkStatus(),
             cache ?? new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<LexboxHubConnection>.Instance,
+            logger ?? NullLogger<LexboxHubConnection>.Instance,
             initialConnection,
             factory,
             auth ?? new FakeHubConnectionAuth { SignedIn = true });
@@ -592,7 +656,7 @@ public class LexboxHubConnectionTests
 
     private sealed class FakeNetworkStatus : INetworkStatus
     {
-        public bool IsOnline => true;
+        public bool IsOnline { get; init; } = true;
     }
 
     private sealed class NullDisposable : IDisposable
