@@ -1,6 +1,7 @@
 using ObjCRuntime;
 using UIKit;
 using Velopack;
+using Velopack.Locators;
 
 namespace FwLiteMaui;
 public class Program
@@ -13,7 +14,12 @@ public class Program
         // that isn't in a Velopack-packed bundle, must never stop the app from starting.
         try
         {
-            VelopackApp.Build().SetArgs(args).Run();
+#pragma warning disable CA1416 // OsxVelopackLocator is marked osx-only; Velopack treats Mac Catalyst as osx
+            VelopackApp.Build()
+                .SetLocator(new OsxVelopackLocator(new PosixSpawnProcessImpl(), null))
+                .SetArgs(args)
+                .Run();
+#pragma warning restore CA1416
         }
         catch (Exception e)
         {
