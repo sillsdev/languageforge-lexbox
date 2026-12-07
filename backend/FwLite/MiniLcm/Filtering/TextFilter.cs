@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Gridify;
 using MiniLcm.Culture;
 using MiniLcm.Models;
@@ -100,14 +101,19 @@ public static class TextFilter
     {
         if (value.IsEmpty) return false;
         var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
-        for (var end = 1; end < text.Length; end++)
+        // by rune: some scripts' vowel signs are outside the BMP
+        var end = 0;
+        foreach (var rune in text.EnumerateRunes())
         {
-            if (!IsVowelSign(text[end])) continue;
-            var head = text[..end];
-            var matches = comparison is TextComparison.StartsWith
-                ? compareInfo.Compare(head, value, options) == 0
-                : compareInfo.IsSuffix(head, value, options);
-            if (matches) return true;
+            if (end > 0 && IsVowelSign(rune))
+            {
+                var head = text[..end];
+                var matches = comparison is TextComparison.StartsWith
+                    ? compareInfo.Compare(head, value, options) == 0
+                    : compareInfo.IsSuffix(head, value, options);
+                if (matches) return true;
+            }
+            end += rune.Utf16SequenceLength;
         }
         return false;
     }
@@ -115,11 +121,12 @@ public static class TextFilter
     /// <summary>
     /// A combining mark that ICU weighs as a letter of its own, unlike an accent, which only modifies its base.
     /// </summary>
-    private static bool IsVowelSign(char c)
+    private static bool IsVowelSign(Rune rune)
     {
         // Thai and Lao AM attach to their consonant like a combining mark, but are letters by category
-        if (c is '\u0E33' or '\u0EB3') return true;
-        if (char.GetUnicodeCategory(c) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark)) return false;
-        return CultureInfo.InvariantCulture.CompareInfo.Compare([c], default, CompareOptions.IgnoreNonSpace) != 0;
+        if (rune.Value is 0x0E33 or 0x0EB3) return true;
+        if (Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark)) return false;
+        Span<char> chars = stackalloc char[2];
+        return CultureInfo.InvariantCulture.CompareInfo.Compare(chars[..rune.EncodeToUtf16(chars)], default, CompareOptions.IgnoreNonSpace) != 0;
     }
 }

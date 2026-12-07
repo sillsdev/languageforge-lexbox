@@ -625,6 +625,9 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             { "#di*\u0E01", "\u0E01\u0E33\u0E25\u0E31\u0E07" },
             { "#i^\u0E01", "\u0E01\u0E33\u0E25\u0E31\u0E07" },
             { "#di^\u0E01\u0E25", null },
+            // Chakma: ka + i, a vowel sign outside the BMP
+            { "#di^\U00011107", "\U00011107\U00011128" },
+            { "#i*\U00011107", "\U00011107\U00011128" },
             // Hangul is stored as separate jamo, but a syllable is not found inside a longer one
             { "#di^가", null },
             { "#di*가", null },
@@ -665,7 +668,7 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     [MemberData(nameof(TextOperatorData))]
     public async Task CanFilterWithTextOperators(string opAndValue, string? expected)
     {
-        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम", "각자", "\u0E01\u0E33\u0E25\u0E31\u0E07");
+        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम", "각자", "\u0E01\u0E33\u0E25\u0E31\u0E07", "\U00011107\U00011128");
 
         var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : new[] { expected.Normalize(NormalizationForm.FormD) });
