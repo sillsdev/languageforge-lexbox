@@ -647,6 +647,18 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task AValueThatStartsLikeATextOperatorMustBeEscaped()
+    {
+        await CreateEntriesWithTextInEveryField("#*starred");
+
+        var act = async () => await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]=#*starred" })).ToArrayAsync();
+        await act.Should().ThrowAsync<Gridify.GridifyFilteringException>();
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = @"LexemeForm[en]=\#*starred" })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("#*starred");
+    }
+
+    [Fact]
     public async Task CanFilterExampleSentenceText()
     {
         var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "Senses.ExampleSentences.Sentence[en]=*phone" })).ToArrayAsync();
