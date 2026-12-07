@@ -2321,6 +2321,11 @@ msgstr "Chuyển đến mục"
 msgid "Go to Entry"
 msgstr ""
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr ""
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr ""
@@ -2496,6 +2501,11 @@ msgstr "Đang cài đặt bản cập nhật..."
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
+msgstr ""
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
 msgstr ""
 
 #: src/project/sync/WifiSyncSection.svelte
@@ -3220,10 +3230,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr ""
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Chưa đăng nhập"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr ""
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr ""
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3688,6 +3707,10 @@ msgstr "Dự án {0} không tìm thấy trên {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Dự án {0} trên {1} chưa được thiết lập cho FieldWorks Lite"
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr ""
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
