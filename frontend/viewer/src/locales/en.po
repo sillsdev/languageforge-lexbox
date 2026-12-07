@@ -439,6 +439,11 @@ msgstr "Add component"
 msgid "Add entry"
 msgstr "Add entry"
 
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being added
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Add entry “{0}”"
+msgstr "Add entry “{0}”"
+
 #. Button to add example sentence
 #. Adds sentence/phrase showing how a word is used in context
 #. Each example can have translation and source reference
@@ -516,6 +521,11 @@ msgstr "Add Word"
 #: src/project/dashboard/DashboardView.svelte
 msgid "Add your first entry to start building your dictionary."
 msgstr "Add your first entry to start building your dictionary."
+
+#. In a plugin's change preview, after a field path like "Sense 2 Example 1": this item is new
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "added"
+msgstr "added"
 
 #. Badge or screen-reader marker in the activity change preview: this change created the item, or added the highlighted text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -928,6 +938,11 @@ msgstr "Change anything without asking"
 msgid "Change entry"
 msgstr "Change entry"
 
+#. Heading for one step in a plugin's batch of changes awaiting approval; {0} is the headword of the entry being changed
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "Change entry “{0}”"
+msgstr "Change entry “{0}”"
+
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 msgid "Change it before adding"
 msgstr "Change it before adding"
@@ -1314,6 +1329,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "Current"
@@ -1359,6 +1376,10 @@ msgstr "Custom view"
 msgid "custom views"
 msgstr "custom views"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "Custom views are shared with everyone in this project. Each person chooses which view they use."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1399,6 +1420,8 @@ msgstr "Delete"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Delete {0}"
 
@@ -1658,6 +1681,11 @@ msgstr "e.g. th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Edit"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "Edit {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -2301,6 +2329,11 @@ msgstr "Go to entry"
 msgid "Go to Entry"
 msgstr "Go to Entry"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "Go to home page"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "Go to whole word"
@@ -2477,6 +2510,11 @@ msgstr "Installing Update..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "Internet"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "It may have been deleted from this device."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3048,10 +3086,9 @@ msgstr "No audio"
 msgid "No authors"
 msgstr "No authors"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "No custom views yet."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "No custom views yet. Create one to choose which fields and writing systems are shown."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3201,10 +3238,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "Not in this project. Try one on your data, then add it or make it your own."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Not logged in"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "Not logged in, unable to download"
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "Not logged in, unable to open file"
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3249,6 +3295,10 @@ msgstr "Now runs from an entry's menu"
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "Now uses the internet"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "Now using {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -3670,6 +3720,10 @@ msgstr "Project {0} not found on {1}"
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Project {0} on {1} is not yet set up for FieldWorks Lite"
 
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "Project not found"
+
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Projects"
@@ -3901,6 +3955,11 @@ msgstr "Remove audio"
 #: src/lib/plugins/studio/panels/DetailsPanel.svelte
 msgid "Remove from project"
 msgstr "Remove from project"
+
+#. In a plugin's change preview, after a field path like "Sense 2": this item will be deleted
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "removed"
+msgstr "removed"
 
 #. Badge or screen-reader marker in the activity change preview: this change removed the item (e.g. a component link between two entries), or the struck-through text or value
 #: src/lib/activity/ActivityChangeHeader.svelte
@@ -5257,6 +5316,15 @@ msgstr "Uploading pictures is not supported here"
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "USB Drive / Folder"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "Use"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "Use {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte

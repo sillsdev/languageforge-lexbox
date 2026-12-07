@@ -69,6 +69,11 @@ declare module 'lexicon' {
     getEntry(lexiconCode: string, id: string): Promise<IEntry | undefined>;
     getSense(lexiconCode: string, id: string): Promise<ISense | undefined>;
     /**
+     * @returns Every analysis and vernacular writing system of the lexicon, each list in the
+     *   lexicon's own order, or `undefined` when the lexicon is missing.
+     */
+    getWritingSystems(lexiconCode: string): Promise<IWritingSystems | undefined>;
+    /**
      * @returns The created entry, including any IDs minted by the lexicon, or `undefined` when the
      *   lexicon is missing. Rejects when the backend refuses the entry.
      */

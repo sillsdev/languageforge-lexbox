@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using MiniLcm.Culture;
 using MiniLcm.Exceptions;
+using MiniLcm.Filtering;
 using MiniLcm.SyncHelpers;
 using SIL.Harmony.Db;
 
@@ -207,6 +208,7 @@ public class MiniLcmRepository(
         if (options.Filter?.GridifyFilter != null)
         {
             // Do this BEFORE doing the FTS, which returns an expression that confuses the gridify query
+            EntryFilter.ThrowIfMissingWritingSystem(options.Filter.GridifyFilter, config.Value.Mapper);
             queryable = queryable.ApplyFiltering(options.Filter.GridifyFilter, config.Value.Mapper);
         }
 

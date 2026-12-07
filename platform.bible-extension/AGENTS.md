@@ -4,7 +4,7 @@ This file provides guidance to AI agents when working with code in this reposito
 
 ## What this is
 
-A Platform.Bible (aka, `paranext-core`) extension (named `lexicon`) that provides lexicon management UI for Bible translation projects. It launches and communicates with a FieldWorks Lite (FW Lite) .NET backend process via HTTP REST.
+A Paratext 10 (aka, `paranext-core`) extension (named `lexicon`) that provides lexicon management UI for Bible translation projects. It launches and communicates with a FieldWorks Lite (FW Lite) .NET backend process via HTTP REST.
 
 ## Setup
 
@@ -27,7 +27,7 @@ task build-fw-lite
 
 | Command                     | Purpose                                                       |
 | --------------------------- | ------------------------------------------------------------- |
-| `npm start`                 | Run Platform.Bible with this extension (watch + core start)   |
+| `npm start`                 | Run Paratext 10 with this extension (watch + core start)      |
 | `npm run build`             | Build once (dev)                                              |
 | `npm run watch`             | Rebuild on file changes                                       |
 | `npm run build:production`  | Production build                                              |

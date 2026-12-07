@@ -187,7 +187,7 @@ public class LocalSyncJoiner(
         }
     }
 
-    /// <summary>A 401 anywhere in the chain, including Refit's and the "likely out of date" wrapper Lexbox sync uses.</summary>
+    /// <summary>A 401 anywhere in the chain, including Refit's and the <see cref="CrdtSyncException"/> that wraps a failed changes download.</summary>
     private static bool IsUnauthorized(Exception? e)
     {
         for (; e is not null; e = e.InnerException)
