@@ -1329,6 +1329,7 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"

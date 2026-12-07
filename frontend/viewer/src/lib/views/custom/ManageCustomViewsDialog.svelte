@@ -39,13 +39,22 @@
     editOpen = true;
   }
 
-  let status = $state('');
+  let usedViewId = $state<string>();
+  // Derived, so it empties when another view becomes current (create, delete).
+  const status = $derived(
+    usedViewId === viewService.currentView.id ? $t`Now using ${viewService.currentView.name}` : '',
+  );
 
   function use(view: ICustomView, useButton: HTMLElement) {
     // The Use button is about to be replaced by the Current badge.
     useButton.closest('li')?.querySelector<HTMLElement>('[data-edit-view]')?.focus();
     viewService.selectView(view.id);
-    status = $t`Now using ${view.name}`;
+    usedViewId = view.id;
+  }
+
+  // Use hands focus to Edit, so an Enter still held down from Use would open the editor.
+  function ignoreHeldEnter(e: KeyboardEvent) {
+    if (e.repeat && e.key === 'Enter') e.preventDefault();
   }
 
   async function onCreate(result: ICustomView) {
@@ -83,7 +92,7 @@
         {#each customViews as view (view.id)}
           <li class="flex items-center gap-1 rounded-md border py-2 ps-3 pe-2">
             <div class="min-w-0 grow">
-              <div class="truncate text-sm font-medium" title={view.name}>{view.name}</div>
+              <div class="text-sm font-medium max-sm:line-clamp-2 sm:truncate" title={view.name}>{view.name}</div>
               <div class="truncate text-xs text-muted-foreground">
                 {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
               </div>
@@ -109,6 +118,7 @@
               data-edit-view
               title={$t`Edit ${view.name}`}
               aria-label={$t`Edit ${view.name}`}
+              onkeydown={ignoreHeldEnter}
               onclick={() => openEdit(view)}
             />
             <Button
