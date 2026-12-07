@@ -5,6 +5,7 @@ using System.Text;
 using LinqToDB.Interceptors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using MiniLcm.Filtering;
 using StringExtensions = MiniLcm.Culture.StringExtensions;
 
 namespace LcmCrdt.Data;
@@ -14,6 +15,7 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
     public const string ContainsFunction = "contains";
     public const string StartsWithFunction = "startsWith";
     public const string HeadwordMatchRankFunction = "headwordMatchRank";
+    public const string MatchesTextFunction = "matchesText";
 
     public void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -76,11 +78,17 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
                 str is null || value is null
                     ? StringExtensions.NoHeadwordMatch
                     : WithChars(str, value, matchDiacritics, StringExtensions.HeadwordMatchRank));
+
+        sqliteConnection.CreateFunction(MatchesTextFunction,
+            (byte[]? str, byte[]? value, int comparison, int options) =>
+                str is not null && value is not null && WithChars(str, value, (comparison, options),
+                    static (source, search, arg) =>
+                        TextFilter.Matches(source, search, (TextComparison)arg.comparison, (CompareOptions)arg.options)));
     }
 
-    private delegate T CharsFunc<out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, bool matchDiacritics);
+    private delegate T CharsFunc<in TArg, out T>(ReadOnlySpan<char> source, ReadOnlySpan<char> search, TArg arg);
 
-    private static T WithChars<T>(byte[] str, byte[] value, bool matchDiacritics, CharsFunc<T> func)
+    private static T WithChars<TArg, T>(byte[] str, byte[] value, TArg arg, CharsFunc<TArg, T> func)
     {
         const int maxStackChars = 512;
         var sourceLength = Encoding.UTF8.GetCharCount(str);
@@ -96,7 +104,7 @@ public class CustomSqliteFunctionInterceptor : IDbConnectionInterceptor, IConnec
             var search = buffer[sourceLength..length];
             Encoding.UTF8.GetChars(str, source);
             Encoding.UTF8.GetChars(value, search);
-            return func(source, search, matchDiacritics);
+            return func(source, search, arg);
         }
         finally
         {
