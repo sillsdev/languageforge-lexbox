@@ -10,9 +10,10 @@ export class EntriesListComponent {
   readonly skeletons: Locator;
   readonly selectedEntry: Locator;
   readonly searchInput: Locator;
+  readonly table: Locator;
 
   constructor(readonly page: Page) {
-    const table = page.locator('[role="table"]');
+    const table = this.table = page.locator('[role="table"]');
     this.vlist = table.locator('> div > div');
     this.entryRows = table.locator('[role="row"]');
     this.skeletons = table.locator('[data-skeleton]');
@@ -22,6 +23,12 @@ export class EntriesListComponent {
 
   async waitForSkeletonsToResolve(): Promise<void> {
     await expect(this.skeletons).toHaveCount(0, {timeout: 5000});
+  }
+
+  // The old results stay on screen while a new query loads, so skeletons alone don't show it's done.
+  async waitForResults(): Promise<void> {
+    await expect(this.table).not.toHaveAttribute('aria-busy', 'true', {timeout: 5000});
+    await this.waitForSkeletonsToResolve();
   }
 
   async getVisibleEntryTexts(maxCount = 10): Promise<string[]> {
@@ -81,13 +88,13 @@ export class EntriesListComponent {
   async filterByText(text: string): Promise<void> {
     await this.searchInput.fill(text);
     await this.page.waitForTimeout(500);
-    await this.waitForSkeletonsToResolve();
+    await this.waitForResults();
   }
 
   async clearFilter(): Promise<void> {
     await this.searchInput.clear();
     await this.page.waitForTimeout(500);
-    await this.waitForSkeletonsToResolve();
+    await this.waitForResults();
   }
 
   entryWithText(text: string): Locator {
