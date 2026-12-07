@@ -53,7 +53,7 @@ public static class GridifyFilterDocs
             Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]#di*ban,MorphType=Root`.
 
             - Fields marked `[ws]` hold text and take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.
-            - Text operators: `#*` contains, `#^` starts with, `#$` ends with, `#=` equals. They match case and diacritics. Put `i` after the `#` to ignore case, or `di` to also ignore diacritics (accents, tone marks), e.g. `#i^` or `#di=`. In a URL, write `#` as `%23`.
+            - Text operators: `#*` contains, `#^` starts with, `#$` ends with, `#=` equals. They match case and diacritics. Put `i` after the `#` to ignore case, `d` to ignore diacritics (accents, tone marks), or `di` for both, e.g. `#i^` or `#di=`. In a URL, write `#` as `%23`.
             - A text field with no value: `LexemeForm[en]=`. With a value: `LexemeForm[en]!=`.
             - Other fields: `=` equals, `!=` not equals, `^` starts with, `!^` does not start with, `<` `>` `<=` `>=`.
             - Combine with `,` (and) and `|` (or), group with `( )`.

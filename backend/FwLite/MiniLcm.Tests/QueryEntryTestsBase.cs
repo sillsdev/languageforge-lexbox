@@ -577,7 +577,16 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
             // A combining iota subscript is a diacritic
             ("#i^α", null),
             ("#i=ᾼ", "ᾳ"),
-            // di: also ignores diacritics
+            // d: ignores diacritics, not case
+            ("#d=cafe", "café"),
+            ("#d^caf", "café"),
+            ("#d*CAFE", null),
+            ("#d=LODZ", "ŁÓDŹ"),
+            ("#d=lodz", null),
+            ("#d$ODZ", "ŁÓDŹ"),
+            ("#d*ango", "Mango"),
+            ("#d*ANGO", null),
+            // di: ignores both
             ("#di=cafe", "café"),
             ("#di^CAFE", "café"),
             ("#di*AFÉ", "café"),
