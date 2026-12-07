@@ -91,7 +91,15 @@
   // Before the first load there is no count, so a few rows stand in as skeletons.
   const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
   const rowCount = $derived((results?.count ?? skeletonRowCount) + (showCreateRow ? 1 : 0));
-  const rowIndexes = $derived(Array.from({length: rowCount}, (_, index) => index));
+  // A new array per results, so virtua asks for the row keys again.
+  const rowIndexes = $derived.by(() => {
+    void results;
+    return Array.from({length: rowCount}, (_, index) => index);
+  });
+  // Keyed by entry, so a row's open menu or dialog can't end up acting on another entry after a refresh.
+  function rowKey(index: number): string {
+    return results?.entries.get(index)?.id ?? `row-${index}`;
+  }
 
   // A row without its entry loads it only after staying mounted a moment, so flinging past rows fetches nothing.
   function loadIfRowStays(index: number): Attachment {
@@ -121,9 +129,10 @@
 
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the rows on screen once rather than patch rows per entry.
-  let followSelectedOnRefresh = false;
+  // Results from a refresh newer than this include a change to the selected entry, which may have moved.
+  let followSelectedAfterRefresh: number | undefined;
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
-    if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) followSelectedOnRefresh = true;
+    if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) followSelectedAfterRefresh = entryLoader?.latestRefreshId;
     entryLoader?.refreshSoon();
   });
 
@@ -146,21 +155,24 @@
   }
 
   // After a search, filter or sort change lands, and whenever the selection changes, show the selected entry or the top.
-  watch(() => [vList, selectedEntryId, entryLoader?.loading], () => {
-    if (!vList || entryLoader?.loading !== false) return;
-    void scrollToSelectedOrTop();
+  watch(() => [vList, selectedEntryId, entryLoader?.loading] as const, ([, , loading], previous) => {
+    if (!vList || loading !== false) return;
+    void scrollToSelectedOrTop(previous?.[2] === true);
   });
 
   // After a data change the list stays where it is, unless the selected entry changed and may have moved.
   watch(() => results, () => {
-    if (!followSelectedOnRefresh) return;
-    followSelectedOnRefresh = false;
+    if (followSelectedAfterRefresh === undefined || !results || results.refreshId <= followSelectedAfterRefresh) return;
+    followSelectedAfterRefresh = undefined;
     if (selectedEntryId) void tryToScrollToEntry(selectedEntryId);
   });
+  watch(() => [selectedEntryId, entryLoader?.error], () => followSelectedAfterRefresh = undefined, {lazy: true});
 
-  async function scrollToSelectedOrTop() {
+  async function scrollToSelectedOrTop(newResults: boolean) {
     const currentId = selectedEntryId;
     if (!vList) return;
+    // Looking up the selected entry's index can take a while, and the new results shouldn't sit at the old offset meanwhile.
+    if (newResults && !(currentId && results?.indexById.has(currentId)) && vList.getScrollOffset() !== 0) vList.scrollTo(0);
     const scrolled = currentId && await tryToScrollToEntry(currentId);
     // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
     if (!scrolled && selectedEntryId === currentId && vList.getScrollOffset() !== 0) vList.scrollTo(0);
@@ -237,7 +249,7 @@
 <div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error}>
   {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
-      <div class="h-full w-2/5 bg-primary animate-indeterminate-bar"></div>
+      <div class="h-full w-2/5 bg-primary animate-indeterminate-bar motion-reduce:animate-none"></div>
     </div>
   {/if}
   {#if entryLoader?.error}
@@ -259,6 +271,7 @@
 
       <VList bind:this={vList}
             data={rowIndexes}
+            getKey={rowKey}
             class="h-full p-0.5 md:pr-3 after:h-12 after:block"
             bufferSize={BUFFER_PX}>
         {#snippet children(index: number)}

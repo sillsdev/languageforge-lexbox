@@ -25,6 +25,9 @@ export interface EntryResults {
   readonly query: EntryQuery;
   readonly count: number;
   readonly entries: ReadonlyMap<number, IEntry>;
+  readonly indexById: ReadonlyMap<string, number>;
+  /** Grows with each refresh started, so a caller can tell whether these results include a change it saw. */
+  readonly refreshId: number;
 }
 
 interface LoadedResults extends EntryResults {
@@ -62,6 +65,7 @@ export class EntryLoaderService {
 
   #refreshTimer?: ReturnType<typeof setTimeout>;
   #latestRefresh = 0;
+  #dataChangedDuringQuery = false;
 
   constructor(
     private readonly api: IMiniLcmJsInvokable,
@@ -79,6 +83,11 @@ export class EntryLoaderService {
     return this.#results;
   }
 
+  /** The `refreshId` of the newest refresh started so far. */
+  get latestRefreshId(): number {
+    return this.#latestRefresh;
+  }
+
   destroy(): void {
     clearTimeout(this.#refreshTimer);
     this.#latestRefresh++;
@@ -88,19 +97,26 @@ export class EntryLoaderService {
   refreshSoon(): void {
     // A query change that is waiting to run will pick the change up, so don't push it back.
     if (this.#refreshTimer !== undefined && this.loading) return;
+    // Restarting a running query would throw its work away, and steady changes could keep it from ever landing.
+    if (this.querying) {
+      this.#dataChangedDuringQuery = true;
+      return;
+    }
     this.#refreshAfter(DATA_CHANGE_DEBOUNCE_MS);
   }
 
-  /** Loads the batch that holds this row, unless it is loaded or loading already. */
-  loadRow(index: number): Promise<void> {
+  /** Loads the batch that holds this row, unless it is loaded or loading already. A failure shows only through `error`. */
+  async loadRow(index: number): Promise<void> {
     const results = this.#results;
-    return results ? this.#loadBatch(results, this.#batchOf(index)) : Promise.resolve();
+    if (results) await this.#loadBatch(results, this.#batchOf(index)).catch(() => undefined);
   }
 
+  /** Undefined when the list moved on to newer results while loading. */
   async getOrLoadEntryByIndex(index: number): Promise<IEntry | undefined> {
     const results = this.#results;
-    await this.loadRow(index);
-    return results?.entries.get(index);
+    if (!results) return undefined;
+    await this.#loadBatch(results, this.#batchOf(index));
+    return results === this.#results ? results.entries.get(index) : undefined;
   }
 
   /** The row index of an entry in `results`, or -1 when it isn't there. */
@@ -142,10 +158,14 @@ export class EntryLoaderService {
 
     const fetched = await this.#fetchCountAndRows(query, firstBatch * this.batchSize, batchCount * this.batchSize)
       .catch((e: unknown) => ({error: toError(e)}));
-    // Refreshes can overlap, and only the newest one counts.
-    if (refreshId !== this.#latestRefresh) return;
+    // Refreshes can overlap, and only the newest one counts. A query that changed meanwhile has its own refresh coming.
+    if (refreshId !== this.#latestRefresh || queryKey !== this.#queryKey) return;
 
     this.querying = false;
+    if (this.#dataChangedDuringQuery) {
+      this.#dataChangedDuringQuery = false;
+      this.#refreshAfter(DATA_CHANGE_DEBOUNCE_MS);
+    }
     if ('error' in fetched) {
       this.error = fetched.error;
       return;
@@ -154,6 +174,7 @@ export class EntryLoaderService {
     const results: LoadedResults = {
       query,
       queryKey,
+      refreshId,
       count: fetched.count,
       entries: new SvelteMap(),
       indexById: new SvelteMap(),
@@ -173,7 +194,9 @@ export class EntryLoaderService {
       load = this.#fetchRows(results.query, offset, this.batchSize).then(
         rows => this.#storeRows(results, offset, rows),
         (e: unknown) => {
+          results.batchLoads.delete(batch);
           if (results === this.#results) this.error = toError(e);
+          throw e;
         },
       );
       results.batchLoads.set(batch, load);
