@@ -24,16 +24,16 @@ _Avoid_: Applying collation to `ContainsDiacriticMatch`, prefix/contains predica
 Collation metadata synced from FLEx onto `WritingSystem`. Two optional fields: compiled ICU rules, or a .NET locale alias for "same as another language." No LDML at FwLite runtime.
 _Avoid_: Storing LDML, simple-rule source text, or import metadata
 
-**Legacy collation fallback**:
-When neither field is set, headword comparison uses the pre-existing FwLite behavior (`CultureInfo` from `WsId`, case-insensitive with lowercase-before-uppercase tie-break). FLEx "Default Ordering" is imported as this fallback too — FwLite does not replicate FLEx's empty-rule ICU default until we choose to.
-_Avoid_: Treating `null` and `""` as different states for `IcuCollationRules`
+**Default collation**:
+When neither field is set, headword comparison uses icu.net's collation for the writing system's own tag (`WsId`), so every platform sorts the same way. If that fails it uses ICU root, and only when ICU is unavailable the .NET fallback (`CultureInfo` from `WsId`, case-insensitive with lowercase-before-uppercase tie-break), which differs per platform. FLEx "Default Ordering" (ICU root) is imported as null too, so it gets the own-language collation here.
+_Avoid_: Treating `null` and `""` as different states for `IcuCollationRules`; calling `CompareInfo` for a writing system when ICU is available
 
 **Collation compare (imported)**:
 When `IcuCollationRules` or `SystemCollationLocale` is set, use icu.net (`RuleBasedCollator` / locale `Collator`) `Compare` with no legacy case tie-break layered on top. Matches FLEx for custom and other-language modes. Android bundles ICU natives via `Icu4c.Android.Fw.Lib`.
 _Avoid_: Applying case-insensitive or lowercase-first logic on top of imported ICU collation
 
 **Collation import (from FLEx)**:
-Populated when mapping `CoreWritingSystemDefinition` → `WritingSystem` in the FwData bridge. Custom modes: store non-empty compiled ICU rules only. Other-language: store .NET locale tag only. Default ordering (including a system collation for the writing system's own language, which liblcm assigns when none is set): leave both fields null (legacy fallback). Import-only — no write-back to fwdata LDML.
+Populated when mapping `CoreWritingSystemDefinition` → `WritingSystem` in the FwData bridge. Custom modes: store non-empty compiled ICU rules only. Other-language: store .NET locale tag only. Default ordering (including a system collation for the writing system's own language, which liblcm assigns when none is set): leave both fields null (default collation). Import-only — no write-back to fwdata LDML.
 _Avoid_: Parsing LDML in FwLite; persisting empty `IcuCollationRules` for default ordering
 
 **Collation write-back**:

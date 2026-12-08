@@ -2,7 +2,7 @@
 
 # lexicon
 
-The Platform.Bible extension for managing the lexicon for your project's target/vernacular language.
+The Paratext 10 extension for managing the lexicon for your project's target/vernacular language.
 
 <!--
 
@@ -90,8 +90,8 @@ Note: if you [update this extension from the template](#to-update-this-extension
 
 The general file structure is as follows:
 
-- `package.json` contains information about this extension's npm package. It is required for Platform.Bible to use the extension properly. It is copied into the build folder
-- `manifest.json` is the manifest file that defines the extension and important properties for Platform.Bible. It is copied into the build folder
+- `package.json` contains information about this extension's npm package. It is required for Paratext 10 to use the extension properly. It is copied into the build folder
+- `manifest.json` is the manifest file that defines the extension and important properties for Paratext 10. It is copied into the build folder
 - `src/` contains the source code for the extension
   - `src/components/` contains stand-alone (i.e., WebView- and service-independent) components
   - `src/main.ts` is the main entry file for the extension
@@ -134,15 +134,15 @@ task build-fw-lite
 
 This is a normal production build, so changes to FW Lite files will not be rebuilt automatically. If you want to do FW Lite development, look at [README.md](../backend/FwLite/README.md)
 
-### Running Platform.Bible with this extension
+### Running Paratext 10 with this extension
 
 #### Warning: you must not use `pnpm`, only `npm`.
 
-To run Platform.Bible with this extension:
+To run Paratext 10 with this extension:
 
 `npm start`
 
-Note: The built extension will be in the `dist` folder. In order for Platform.Bible to run this extension, you must provide the directory to this built extension to Platform.Bible via a command-line argument. This command-line argument is already provided in this `package.json`'s `start` script. If you want to start Platform.Bible and use this extension any other way, you must provide this command-line argument or put the `dist` folder into Platform.Bible's `extensions` folder.
+Note: The built extension will be in the `dist` folder. In order for Paratext 10 to run this extension, you must provide the directory to this built extension to Paratext 10 via a command-line argument. This command-line argument is already provided in this `package.json`'s `start` script. If you want to start Paratext 10 and use this extension any other way, you must provide this command-line argument or put the `dist` folder into Paratext 10's `extensions` folder.
 
 ### Building this extension independently
 
@@ -190,6 +190,7 @@ useEffect(() => {
 - Call any method defined in [entry-service.ts](src/services/entry-service.ts)
   - To use `lexiconService.addEntry`, also import types `IEntry` and `PartialEntry` from `'lexicon'`.
   - To use `lexiconService.getEntries`, also import types `IEntryQuery` and `PartialEntry` from `'lexicon'`.
+  - To use `lexiconService.getWritingSystems`, also import type `IWritingSystems` from `'lexicon'`.
 
 ## Sync template updates into this extension
 

@@ -161,6 +161,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
         refreshPlatformFeatures();
       },
       addCustomView: (customView: ICustomView) => customViewService.add(customView),
+      updateCustomView: (customView: ICustomView) => customViewService.update(customView),
       setProjectRole(role: UserProjectRole) {
         // The demo has no project data (so it counts as local and manageable) until a test sets a role.
         projectContext.setup({

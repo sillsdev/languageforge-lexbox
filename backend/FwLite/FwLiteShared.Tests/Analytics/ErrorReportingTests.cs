@@ -1,6 +1,7 @@
 using System.Text;
 using FwLiteShared.Analytics;
 using FwLiteShared.Services;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -127,12 +128,137 @@ public class ErrorReportingTests
 
         var props = ErrorReporting.BuildProperties("Cat", LogLevel.Error, null, exception);
 
+        props["exception_type"].Should().Be("System.InvalidOperationException");
+        props["exception_message"].Should().Be("first");
         props["inner_exceptions"].Should().BeEquivalentTo(new[]
         {
-            "System.InvalidOperationException: first",
+            "System.AggregateException: One or more errors occurred. (first) (second)",
             "System.TimeoutException: second",
             "System.IO.IOException: nested",
         }, options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public void BuildProperties_UnobservedTaskException_ReportsTheInnermostException()
+    {
+        var cause = Thrown(new IOException("disk 'C' full"));
+        var exception = new AggregateException("A Task's exception(s) were not observed",
+            new InvalidOperationException("wrapper", cause));
+
+        var props = ErrorReporting.BuildProperties("Cat", LogLevel.Error, "Unobserved task exception", exception);
+
+        props["exception_type"].Should().Be("System.IO.IOException");
+        props["exception_message"].Should().Be("disk <redacted> full");
+        props["exception_stack"].Should().BeOfType<List<string>>().Which.Should().NotBeEmpty();
+        props["inner_exceptions"].Should().BeEquivalentTo(new[]
+        {
+            "System.AggregateException: A Task's exception(s) were not observed (wrapper)",
+            "System.InvalidOperationException: wrapper",
+        }, options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public void BuildProperties_ExceptionWithoutStack_ReportsTheInnermostException()
+    {
+        var exception = new InvalidOperationException("never thrown", Thrown(new TimeoutException("cause")));
+
+        var props = ErrorReporting.BuildProperties("Cat", LogLevel.Error, null, exception);
+
+        props["exception_type"].Should().Be("System.TimeoutException");
+        props["exception_stack"].Should().BeOfType<List<string>>().Which.Should().NotBeEmpty();
+        props["inner_exceptions"].Should().BeEquivalentTo(new[] { "System.InvalidOperationException: never thrown" });
+    }
+
+    [Theory]
+    [InlineData("no such column: e.Foo", "SQLite Error 1: no such column: e.Foo")]
+    [InlineData("no such table: Entry", "SQLite Error 1: no such table: Entry")]
+    [InlineData("UNIQUE constraint failed: Sense.EntryId, Sense.Order", "SQLite Error 1: UNIQUE constraint failed: Sense.EntryId, Sense.Order")]
+    [InlineData("FOREIGN KEY constraint failed", "SQLite Error 1: FOREIGN KEY constraint failed")]
+    [InlineData("database is locked", "SQLite Error 1: database is locked")]
+    [InlineData("no such column: \"banana\"", "SQLite Error 1: no such column: <redacted>")]
+    [InlineData("no such collation sequence: NOCASE_qaa", "SQLite Error 1: no such collation sequence: <redacted>")]
+    [InlineData("fts5: syntax error near \"banana\"", "SQLite Error 1: fts5: <redacted>")]
+    [InlineData("near \"banana\": syntax error", "SQLite Error 1: <redacted>")]
+    [InlineData("unterminated string: \"banana", "SQLite Error 1: unterminated string: <redacted>")]
+    public void ScrubSqliteMessage_KeepsTheErrorKindAndSchemaNames(string sqliteText, string expected)
+    {
+        ErrorScrubber.ScrubSqliteMessage($"SQLite Error 1: '{sqliteText}'.").Should().Be(expected);
+    }
+
+    [Fact]
+    public void ScrubSqliteMessage_UnknownShapeIsScrubbedAsAnyMessage()
+    {
+        ErrorScrubber.ScrubSqliteMessage("Could not open 'secret'").Should().Be("Could not open <redacted>");
+    }
+
+    [Fact]
+    public void BuildProperties_SqliteException()
+    {
+        var exception = Thrown(new SqliteException("SQLite Error 19: 'UNIQUE constraint failed: Entry.Id'.", 19, 2067));
+
+        var props = ErrorReporting.BuildProperties("Cat", LogLevel.Error, null, exception);
+
+        props["exception_message"].Should().Be("SQLite Error 19: UNIQUE constraint failed: Entry.Id");
+        props["sqlite_error_code"].Should().Be(19);
+        props["sqlite_extended_error_code"].Should().Be(2067);
+    }
+
+    [Fact]
+    public void BuildProperties_InnerSqliteException()
+    {
+        var exception = Thrown(new InvalidOperationException("Save 'secret' failed",
+            new SqliteException("SQLite Error 5: 'database is locked'.", 5)));
+
+        var props = ErrorReporting.BuildProperties("Cat", LogLevel.Error, null, exception);
+
+        props["exception_message"].Should().Be("Save <redacted> failed");
+        props["inner_exceptions"].Should().BeEquivalentTo(new[]
+        {
+            "Microsoft.Data.Sqlite.SqliteException: SQLite Error 5: database is locked",
+        });
+        props["sqlite_error_code"].Should().Be(5);
+        props["sqlite_extended_error_code"].Should().Be(5);
+    }
+
+    [Fact]
+    public void BuildProperties_OtherExceptionsWithASqliteLookingMessageStayRedacted()
+    {
+        var exception = Thrown(new InvalidOperationException("SQLite Error 1: 'no such column: e.Foo'."));
+
+        var props = ErrorReporting.BuildProperties("Cat", LogLevel.Error, null, exception);
+
+        props["exception_message"].Should().Be("SQLite Error 1: <redacted>.");
+        props.Should().NotContainKey("sqlite_error_code");
+    }
+
+    [Theory]
+    [InlineData("Microsoft.AspNetCore.SignalR.Client.HubConnection")]
+    [InlineData("Microsoft.AspNetCore.Http.Connections.Client.HttpConnection")]
+    [InlineData("Microsoft.AspNetCore.Http.Connections.Client.Internal.WebSocketsTransport")]
+    [InlineData("Microsoft.EntityFrameworkCore.Database.Command")]
+    [InlineData("LinqToDB.Data.DataConnection")]
+    [InlineData("FwLiteShared.Auth.LoggerAdapter")]
+    public void LoggerProvider_IgnoresNoisyCategories(string category)
+    {
+        var (analytics, logger) = CreateLogger(category);
+
+        logger.LogError(new InvalidOperationException("boom"), "broken");
+
+        analytics.Verify(a => a.Track(It.IsAny<string>(), It.IsAny<IReadOnlyDictionary<string, object?>>(), It.IsAny<DateTimeOffset?>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("FwLiteShared.Auth.AuthService")]
+    [InlineData("FwLiteShared.Projects.LexboxHubConnection")]
+    [InlineData("Microsoft.EntityFrameworkCore.Query")]
+    [InlineData("Microsoft.EntityFrameworkCore.Update")]
+    public void LoggerProvider_StillReportsRelatedCategories(string category)
+    {
+        var (analytics, logger) = CreateLogger(category);
+
+        logger.LogError(new InvalidOperationException("boom"), "broken");
+
+        analytics.Verify(a => a.Track(ErrorReporting.ErrorEvent, It.IsAny<IReadOnlyDictionary<string, object?>>(), null), Times.Once);
     }
 
     [Fact]
@@ -183,6 +309,9 @@ public class ErrorReportingTests
     [InlineData("Error: boom", "Error")]
     [InlineData("BananaError: user text", "Error")]
     [InlineData("secret.wordError: user text", "Error")]
+    [InlineData("Error: https://svelte.dev/e/state_unsafe_mutation", "state_unsafe_mutation")]
+    [InlineData("Svelte error: effect_update_depth_exceeded\nMaximum update depth exceeded\nhttps://svelte.dev/e/effect_update_depth_exceeded", "effect_update_depth_exceeded")]
+    [InlineData("Error: https://svelte.dev/docs/My-Secret", "Error")]
     public void BuildProperties_ViewerError(string message, string expectedType)
     {
         var exception = new JsErrorException(message, "    at foo (http://localhost:5173/src/a.ts:1:2)");

@@ -1,9 +1,8 @@
 <script lang="ts">
   import {Icon} from '$lib/components/ui/icon';
   import EntryEditor from '$lib/entry-editor/object-editors/EntryEditor.svelte';
-  import {resource, Debounced, watch} from 'runed';
+  import {resource, watch} from 'runed';
   import {useMiniLcmApi} from '$lib/services/service-provider';
-  import {fade} from 'svelte/transition';
   import ViewPicker from './EditorViewOptions.svelte';
   import EntryMenu from './EntryMenu.svelte';
   import {ScrollArea} from '$lib/components/ui/scroll-area';
@@ -114,7 +113,6 @@
   const bestHeadword = $derived(entry ? writingSystemService.viewBestHeadword(entry, viewService.currentView) : '');
   // Plain text for the title tooltip; the heading itself renders the homograph number as a <sub>
   const headwordTitle = $derived((entry && writingSystemService.viewBestHeadwordWithHomograph(entry, viewService.currentView)) || $t`Untitled`);
-  const loadingDebounced = new Debounced(() => entryResource.loading, 50);
   // An edit typed into the outgoing entry after its commit can't be saved once the next entry arrives
   const switchingEntry = $derived(entryResource.loading && entry?.id !== entryId);
   const dictionaryPreview: DictionaryPreviewMode = $derived(
@@ -297,10 +295,9 @@
       {/if}
     </ResizablePaneGroup>
   {/if}
-  {#if loadingDebounced.current && entryResource.current?.id !== entryId}
-    <div
-      class="absolute inset-0 opacity-50 bg-background z-10"
-      transition:fade={{ duration: 150 }}>
+  {#if entryResource.loading && entryResource.current?.id !== entryId}
+    <!-- Hidden for its first 300ms, so a fast load never flashes it; gone the moment the entry arrives -->
+    <div class="absolute inset-0 opacity-50 bg-background z-10 animate-in fade-in delay-300 fill-mode-both">
       <Icon icon="i-mdi-loading" class="absolute inset-0 animate-spin m-auto size-12"></Icon>
     </div>
   {/if}

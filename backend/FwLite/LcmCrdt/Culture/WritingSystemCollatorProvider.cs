@@ -36,7 +36,40 @@ public class WritingSystemCollatorProvider(
             return TryCreateLocaleCollator(writingSystem);
         }
 
-        return new LegacyCompareInfoCollator(cultureProvider.GetCompareInfo(writingSystem));
+        return CreateDefaultCollator(writingSystem);
+    }
+
+    /// <summary>
+    /// No imported collation: ICU's collation for the writing system's own language, then ICU root, and
+    /// .NET's culture comparison only when ICU is unavailable. .NET's comparison differs per platform,
+    /// so it must stay the last resort.
+    /// </summary>
+    private ICollator CreateDefaultCollator(WritingSystem writingSystem)
+    {
+        try
+        {
+            return IcuCollator.FromLocale(writingSystem.WsId.Code);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to create ICU collator for writing system '{WsId}'; using ICU root collation",
+                writingSystem.WsId);
+        }
+
+        try
+        {
+            return IcuCollator.Root();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to create ICU root collator for writing system '{WsId}'; using .NET collation fallback",
+                writingSystem.WsId);
+            return new LegacyCompareInfoCollator(cultureProvider.GetCompareInfo(writingSystem));
+        }
     }
 
     private ICollator TryCreateLocaleCollator(WritingSystem writingSystem)
@@ -66,9 +99,9 @@ public class WritingSystemCollatorProvider(
         {
             logger.LogWarning(
                 ex,
-                "Failed to create ICU rules collator for writing system '{WsId}'; using legacy collation fallback",
+                "Failed to create ICU rules collator for writing system '{WsId}'; using default collation",
                 writingSystem.WsId);
-            return new LegacyCompareInfoCollator(cultureProvider.GetCompareInfo(writingSystem));
+            return CreateDefaultCollator(writingSystem);
         }
     }
 
