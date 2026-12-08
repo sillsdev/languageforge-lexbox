@@ -129,6 +129,7 @@
     revealMoreFields = true;
     // The pressed button is gone; focus goes to the label that took its place, not to the page.
     // It shows no focus ring: it is where reading continues from, not something to press.
+    // The label is the element the button sat in, so it is already there.
     void tick().then(() => listElement?.querySelector<HTMLElement>('[data-more-label]')?.focus({preventScroll: true}));
   }
   // Once the section has rows, bring it into view if its label sits low in the list
@@ -155,34 +156,49 @@
   const MORE_COUNT_CAP = 100;
   const autoCountMore = $derived(projectContext.projectType !== 'fwdata');
   let moreAvailable = $state<number | undefined>();
+  // a newer count is on its way; until it answers the button keeps the last one, so it does not blink out and in
+  let moreCounting = $state(false);
   watch(() => [entryLoader?.generation, entryLoader?.totalCount, supportsMoreFields, moreFields, autoCountMore] as const, () => {
-    moreAvailable = undefined;
-    if (!miniLcmApi || !autoCountMore || moreFields || !supportsMoreFields || entryLoader?.totalCount === undefined) return;
+    moreCounting = false;
+    if (moreFields) return; // the section counts for itself; the last answer stays for its label to start from
+    if (!miniLcmApi || !autoCountMore || !supportsMoreFields) { moreAvailable = undefined; return; }
+    if (entryLoader?.totalCount === undefined) return;
+    moreCounting = true;
     const forSearch = search;
     const filter = gridifyFilter;
     void miniLcmApi.countEntries(forSearch, {
       filter: filter ? {gridifyFilter: filter} : undefined, matchDiacritics, searchFields: 7, countLimit: MORE_COUNT_CAP + 1,
     }).then(count => {
       // a stale answer (the search moved on) is dropped
-      if (forSearch === search && filter === gridifyFilter) moreAvailable = count;
+      if (forSearch !== search || filter !== gridifyFilter) return;
+      moreAvailable = count;
+      moreCounting = false;
     });
   });
   // offer the action when there is something to find, or when we don't count in the background (then we can't know)
   const offerMoreFields = $derived(autoCountMore ? !!moreAvailable : true);
-  // The button's two lines: what there is, then where. Each is a whole string of its own,
-  // so neither is half a sentence for a translator.
+  // The section's results are being fetched, or what it shows belongs to an earlier search: the core results
+  // for the current one are not in yet (the section waits for them), or its own query has not answered.
+  const morePending = $derived(moreFields && supportsMoreFields && (moreLoader?.loading !== false
+    || settled.search !== search || settled.sort !== sort || settled.gridifyFilter !== gridifyFilter || settled.matchDiacritics !== matchDiacritics));
+  // The number in the row's first line. While the next one loads the last one stays, so the line never
+  // empties or says "none" before the answer is in. `capped`: it came from the background count, which stops at the cap.
+  let shownMore = $state<{count: number, capped: boolean}>();
+  watch(() => [moreFields, morePending, moreCount, moreAvailable, supportsMoreFields] as const, () => {
+    if (!supportsMoreFields) shownMore = undefined;
+    else if (!moreFields) shownMore = moreAvailable === undefined ? undefined : {count: moreAvailable, capped: true};
+    else if (!morePending && moreCount !== undefined) shownMore = {count: moreCount, capped: false};
+  });
+  // The row's two lines, the same before and after it is pressed: what there is, then where.
+  // Each is a whole string of its own, so neither is half a sentence for a translator.
   const moreWhere = $derived($t`In definitions and examples`);
-  const moreButtonTitle = $derived.by(() => {
-    if (moreAvailable === undefined) return $t`Search definitions and examples`;
-    if (moreAvailable > MORE_COUNT_CAP) return $t`Over ${MORE_COUNT_CAP} more results`;
-    return $plural(moreAvailable, {one: '# more result', other: '# more results'});
+  const moreTitle = $derived.by(() => {
+    if (!shownMore) return moreFields ? $t`Searching...` : $t`Search definitions and examples`;
+    if (shownMore.count === 0) return $t`No more results`;
+    if (shownMore.capped && shownMore.count > MORE_COUNT_CAP) return $t`Over ${MORE_COUNT_CAP} more results`;
+    return $plural(shownMore.count, {one: '# more result', other: '# more results'});
   });
-  // The open section's label: where, then how many.
-  const moreSectionCount = $derived.by(() => {
-    if (moreCount === undefined) return $t`Searching...`;
-    if (moreCount === 0) return $t`No results`;
-    return $plural(moreCount, {one: '# result', other: '# results'});
-  });
+  const moreBusy = $derived(moreFields ? morePending : moreCounting);
 
   // "Add to dictionary" is offered only for a word the dictionary does not have. Whether it has it is asked
   // separately from the list: the list may be sorted or filtered so that the word is not among the loaded rows.
@@ -252,12 +268,14 @@
   // with no results there is nothing to check; with results, wait for the check so the row never flashes
   const showCreateRow = $derived(canCreateFromSearch && (displayedEntryCount === 0 || (searchIsHeadword === false && settled.search === search)));
 
-  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-toggle' | 'more-entry' | 'more-end'};
+  type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-toggle' | 'more-entry' | 'more-skeleton' | 'more-end'};
   const showMoreFieldsRows = $derived(!!search.trim() && supportsMoreFields);
   // Off: the button, when there is something to find. Auto: the label, also while searching and for no results,
   // since the user just asked. Always on: the label only when it has results, so most searches end as they did.
+  // (Always on, a first search has no count yet: the row is there, but only fades in if the answer is slow.)
   const showMoreToggle = $derived(showMoreFieldsRows && (
-    moreFieldsMode === 'off' ? offerMoreFields : moreFieldsMode === 'auto' ? true : !!moreCount));
+    moreFieldsMode === 'off' ? offerMoreFields : moreFieldsMode === 'auto' ? true : moreCount !== 0 && settled.search.trim() !== ''));
+  const moreFirstLoad = $derived(moreFields && moreCount === undefined);
   // Without a search an empty list is one centered line. With one, the list keeps its shape:
   // a status line where the results would be, then the same rows as after any results.
   const emptySearch = $derived(entryLoader?.totalCount === 0 && !!search.trim());
@@ -275,6 +293,10 @@
       for (let i = 0; i < (moreCount ?? 0); i++) {
         entryRows.push({key: `more-${moreGeneration}-${i}`, index: i, kind: 'more-entry'});
       }
+      // nothing to show yet: placeholders, as many as are expected (3 at most), so the label is not left alone
+      if (moreCount === undefined) {
+        for (let i = 0; i < Math.min(shownMore?.count ?? 2, 3); i++) entryRows.push({key: `more-skeleton-${i}`, index: i, kind: 'more-skeleton'});
+      }
       if (moreCount) entryRows.push({key: 'more-end', index: -1, kind: 'more-end'});
     }
     return entryRows;
@@ -284,8 +306,7 @@
   const announcement = $derived.by(() => {
     if (!settled.search.trim() || settled.search !== search || entryLoader?.totalCount === undefined) return '';
     const found = $plural(displayedEntryCount, {one: '# result', other: '# results'});
-    if (showMoreToggle && !moreFields && moreAvailable) return `${found}. ${moreButtonTitle}. ${moreWhere}`;
-    if (showMoreToggle && moreFields && moreCount !== undefined) return `${found}. ${moreWhere}: ${moreSectionCount}`;
+    if (showMoreToggle && !moreBusy && shownMore) return `${found}. ${moreTitle}. ${moreWhere}`;
     return found;
   });
 
@@ -360,30 +381,41 @@
 
 </script>
 
+{#snippet moreFieldsContent()}
+  <!-- Busy for longer than a blink, the icon gives way to a spinner. Both stay in place, so nothing moves. -->
+  <span class="relative w-6 h-5 shrink-0 flex justify-center text-muted-foreground" aria-hidden="true">
+    <Icon icon="i-mdi-text-search" class={cn('size-5', moreBusy && 'late-out')} />
+    {#if moreBusy}<Icon icon="i-mdi-loading" class="size-5 absolute animate-spin late-in" />{/if}
+  </span>
+  <span class="min-w-0 grow flex flex-col">
+    <span class="text-sm font-medium">{moreTitle}</span>
+    {#if moreFields || shownMore}<span class="text-xs text-muted-foreground">{moreWhere}</span>{/if}
+  </span>
+{/snippet}
+
 {#snippet moreFieldsToggle()}
-  <!-- Under the separator: closed, a button that offers the second section; once pressed (or with the filters
-       popup's box ticked), the section's label in its place. The label does nothing, so it has no hover and no chevron. -->
-  {#if moreFields}
+  <!-- Under the separator, one row with one layout: icon, then two lines. Offered, it is a button in an outline.
+       Pressed (or with the filters popup's box ticked), the outline and the chevron go and the rest stays where
+       it is, as the label of the rows under it. The label does nothing, so it has no hover. -->
+  <div class={cn('mt-1 mb-1 border-t pt-3', moreFieldsMode === 'on' && moreFirstLoad && 'late-in')}>
     <h3 data-more-label tabindex="-1"
-      class="mt-1 mb-1 border-t pt-4 pb-2 ps-5 pe-3 flex flex-wrap items-baseline gap-x-2 text-sm outline-hidden">
-      <span class="font-medium">{moreWhere}</span>
-      <span class="text-muted-foreground">{moreSectionCount}</span>
+      class={cn('rounded-md border outline-hidden transition-[background-color,border-color,box-shadow] duration-200',
+        moreFields ? 'border-transparent' : 'border-input bg-background shadow-xs dark:bg-input/30')}>
+      {#if moreFields}
+        <div class="min-h-[54px] ps-5 pe-3 py-2 flex items-center gap-4">
+          {@render moreFieldsContent()}
+        </div>
+      {:else}
+        <button type="button" onclick={showMoreFields}
+          class={cn('group w-full min-h-[54px] ps-5 pe-3 py-2 flex items-center gap-4 rounded-[5px] text-start font-[inherit] transition-colors',
+            'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'hover:bg-accent active:bg-accent/70 dark:hover:bg-input/50')}>
+          {@render moreFieldsContent()}
+          <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+        </button>
+      {/if}
     </h3>
-  {:else}
-    <div class="mt-1 mb-1 border-t pt-3">
-      <button type="button" onclick={showMoreFields}
-        class={cn('group w-full min-h-14 ps-5 pe-3 py-2 flex items-center gap-4 rounded-md border text-start transition-colors',
-          'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
-          'border-input bg-background shadow-xs hover:bg-accent active:bg-accent/70 dark:bg-input/30 dark:hover:bg-input/50')}>
-        <span class="w-6 shrink-0 flex justify-center text-muted-foreground" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-5" /></span>
-        <span class="min-w-0 grow flex flex-col">
-          <span class="text-sm font-medium">{moreButtonTitle}</span>
-          {#if moreAvailable !== undefined}<span class="text-xs text-muted-foreground">{moreWhere}</span>{/if}
-        </span>
-        <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" />
-      </button>
-    </div>
-  {/if}
+  </div>
 {/snippet}
 
 {#snippet newEntryFromSearchRow()}
@@ -463,8 +495,11 @@
           {:else if row.kind === 'more-end'}
             <!-- room after the section's last row, so the list's end padding is not the only sign it is over -->
             <div class="h-3"></div>
+          {:else if row.kind === 'more-skeleton'}
+            <div class="pb-2 late-in"><EntryRow class="" skeleton={true}/></div>
           {:else if row.kind === 'more-entry'}
-            <div class="pb-2">
+            <!-- rows of an earlier search stay until the new ones are in, dimmed once that takes longer than a blink -->
+            <div class={cn('pb-2', morePending && 'late-dim')}>
             <Delayed
               getCached={() => moreLoader?.getCachedEntryByIndex(row.index)}
               load={() => moreLoader?.getOrLoadEntryByIndex(row.index)}
@@ -519,3 +554,13 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* Loading states that only show when loading is slow (250ms): a fast answer changes nothing on the way. */
+  :global(.late-in) { animation: late-in 150ms 250ms both; }
+  :global(.late-out) { animation: late-out 150ms 250ms both; }
+  :global(.late-dim) { animation: late-dim 150ms 250ms both; }
+  @keyframes -global-late-in { from { opacity: 0; } }
+  @keyframes -global-late-out { to { opacity: 0; } }
+  @keyframes -global-late-dim { to { opacity: 0.45; } }
+</style>
