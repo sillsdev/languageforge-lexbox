@@ -7,6 +7,8 @@
   "author": "SIL Global",
   "license": "MIT",
   "scripts": {
+    "prebuild": "ts-node ./webpack/notices-build-id.ts",
+    "prebuild:production": "ts-node ./webpack/notices-build-id.ts",
     "build:web-view": "webpack --config ./webpack/webpack.config.web-view.ts",
     "build:main": "webpack --config ./webpack/webpack.config.main.ts",
     "build": "webpack",
@@ -106,6 +108,6 @@
     }
   },
   "volta": {
-    "node": "22.23.2"
+    "node": "24.22.2"
   }
 }

@@ -81,8 +81,9 @@ public class LcmMediaService(
         if (localResource is null)
         {
             if (!downloadIfMissing) return new ReadFileResponse(ReadFileResult.NotFound);
-            // added on a device that hasn't uploaded it yet (e.g. it reached us through local sync): nothing to download
-            if (await resourceService.GetResource(fileId) is { RemoteId: null })
+            // nothing to download: deleted or unknown (null), or added on a device that hasn't uploaded it yet
+            // (e.g. it reached us through local sync)
+            if (await resourceService.GetResource(fileId) is null or { RemoteId: null })
                 return new ReadFileResponse(ReadFileResult.NotFound);
             try
             {
@@ -90,14 +91,18 @@ public class LcmMediaService(
             }
             catch
             {
-                // Did the download fail because we're offline? Return an explicit "we're offline" result
+                // Did the download fail because we're offline or logged out? Return an explicit result
                 // so that the frontend can display some appropriate UI. If we're online and yet the download
                 // failed, then that's a real error that should be rethrown.
-                if (await httpClientProvider.ConnectionStatus() == ConnectionStatus.Offline)
+                switch (await httpClientProvider.ConnectionStatus())
                 {
-                    return new ReadFileResponse(ReadFileResult.Offline);
+                    case ConnectionStatus.Offline:
+                        return new ReadFileResponse(ReadFileResult.Offline);
+                    case ConnectionStatus.NotLoggedIn:
+                        return new ReadFileResponse(ReadFileResult.NotLoggedIn);
+                    default:
+                        throw;
                 }
-                throw;
             }
         }
         //todo, consider trying to download the file again, maybe the cache was cleared
