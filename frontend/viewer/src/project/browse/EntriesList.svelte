@@ -29,6 +29,7 @@
   import {useMorphTypesService} from '$project/data/morph-types.svelte';
   import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
   import {coreMatchFields, otherMatchFields} from './entry-match-line';
+  import type {SearchMoreFieldsMode} from './SearchFilter.svelte';
 
   let {
     search = '',
@@ -40,6 +41,7 @@
     onSelectEntry,
     gridifyFilter = undefined,
     matchDiacritics = $bindable(false),
+    moreFieldsMode = $bindable('off'),
     previewDictionary = false,
     disableNewEntry = false,
     entryCount = $bindable(null),
@@ -55,6 +57,8 @@
     onSelectEntry: (entry?: IEntry) => void;
     gridifyFilter?: string;
     matchDiacritics?: boolean;
+    /** whether a search also lists the entries that match in a definition or an example; the filters popup shows and sets it too */
+    moreFieldsMode?: SearchMoreFieldsMode;
     previewDictionary?: boolean,
     disableNewEntry?: boolean,
     entryCount?: number | null,
@@ -91,11 +95,9 @@
   // PROTOTYPE (docs/dev/search-more-fields-proposal.md): a second section below the core results with the entries
   // that only match a definition, an example sentence or a translation. It is a second, independent query,
   // so the core results load exactly as before and never move.
-  let moreFields = $state(false);
+  const moreFields = $derived(moreFieldsMode !== 'off');
   // same rule as the backend (SearchQuery.SupportsExtraFields): 3 letters, combining marks not counted
   const supportsMoreFields = $derived([...search.trim().normalize('NFC')].filter(c => !/\p{Mn}/u.test(c)).length >= 3);
-  // the expansion lasts for the search: editing the query keeps it, clearing the search box ends it
-  watch(() => !search.trim(), (cleared) => { if (cleared) moreFields = false; });
   // The second section follows the core results: it asks for a search only once the core query for it has
   // answered. Nothing in the core path waits for it, and its loader drops stale answers like the first one does.
   let settled = $state.raw(untrack(() => ({search, sort, gridifyFilter, matchDiacritics})));
@@ -118,43 +120,18 @@
   onDestroy(() => moreLoader?.destroy());
   const moreCount = $derived(moreLoader?.totalCount);
 
-  // The section's heading is the same element closed and open, so focus stays on it.
+  // Showing the section is one-way: the button is replaced, in place, by the section's label. To turn it off
+  // again the user clears the search or unticks the box in the filters popup.
   let revealMoreFields = false;
   let listElement = $state<HTMLElement>();
-  function toggleMoreFields() {
-    moreFields = !moreFields;
-    revealMoreFields = moreFields;
-    if (moreFields) return;
-    // Closed, maybe from the pinned copy deep in the section: come back to the toggle and keep focus on it.
-    void tick().then(() => {
-      const index = rows.findIndex(r => r.kind === 'more-toggle');
-      if (index < 0 || !vList) return;
-      // toward the top, not the bottom edge: there the floating New button would cover its end
-      if (vList.getItemOffset(index) < vList.getScrollOffset()) vList.scrollToIndex(index, {align: 'start'});
-      // The list mounts the toggle a frame or two after the scroll, and may mount it again as it settles,
-      // so for a short while put focus back on it whenever nothing else has taken it.
-      let frames = 0;
-      const focusToggle = () => {
-        const active = document.activeElement;
-        if (!active || active === document.body) {
-          listElement?.querySelector<HTMLElement>('[data-more-toggle="list"]')?.focus({preventScroll: true});
-        }
-        if (++frames < 20) requestAnimationFrame(focusToggle);
-      };
-      requestAnimationFrame(focusToggle);
-    });
+  function showMoreFields() {
+    moreFieldsMode = 'auto';
+    revealMoreFields = true;
+    // The pressed button is gone; focus goes to the label that took its place, not to the page.
+    // It shows no focus ring: it is where reading continues from, not something to press.
+    void tick().then(() => listElement?.querySelector<HTMLElement>('[data-more-label]')?.focus({preventScroll: true}));
   }
-  // While the open section's own toggle is scrolled out of view, a copy of it is pinned to the top of the list:
-  // it says which section these rows belong to and stays the way to close it. (The rows are virtualized, so the
-  // original is usually unmounted by then; CSS sticky is not available inside the virtual list.)
-  let scrollOffset = $state(0);
-  const TOGGLE_LEAD = 17; // the separator and its spacing above the button, in px
-  const pinMoreToggle = $derived.by(() => {
-    if (!moreFields || !vList) return false;
-    const index = rows.findIndex(r => r.kind === 'more-toggle');
-    return index >= 0 && scrollOffset > vList.getItemOffset(index) + TOGGLE_LEAD;
-  });
-  // Once the opened section has rows, bring it into view if its heading sits low in the list
+  // Once the section has rows, bring it into view if its label sits low in the list
   // (on a phone it is at the bottom edge). Not before: until then there is nothing to scroll to.
   watch(() => moreCount, (count) => {
     if (!revealMoreFields || count === undefined) return;
@@ -192,15 +169,19 @@
   });
   // offer the action when there is something to find, or when we don't count in the background (then we can't know)
   const offerMoreFields = $derived(autoCountMore ? !!moreAvailable : true);
-  // The toggle's two lines, the same closed and open: what there is, then where. Each is a whole string of its own,
-  // so neither is half a sentence for a translator. Open, the section's own (uncapped) count replaces the capped one.
-  const moreLabel = $derived.by((): {title: string, where?: string} => {
-    const where = $t`In definitions and examples`;
-    const count = (moreFields ? moreCount : undefined) ?? moreAvailable;
-    if (count === undefined) return {title: moreFields ? $t`Searching definitions and examples...` : $t`Search definitions and examples`};
-    if (moreFields && count === 0) return {title: $t`No more results`, where};
-    if (!moreFields && count > MORE_COUNT_CAP) return {title: $t`Over ${MORE_COUNT_CAP} more results`, where};
-    return {title: $plural(count, {one: '# more result', other: '# more results'}), where};
+  // The button's two lines: what there is, then where. Each is a whole string of its own,
+  // so neither is half a sentence for a translator.
+  const moreWhere = $derived($t`In definitions and examples`);
+  const moreButtonTitle = $derived.by(() => {
+    if (moreAvailable === undefined) return $t`Search definitions and examples`;
+    if (moreAvailable > MORE_COUNT_CAP) return $t`Over ${MORE_COUNT_CAP} more results`;
+    return $plural(moreAvailable, {one: '# more result', other: '# more results'});
+  });
+  // The open section's label: where, then how many.
+  const moreSectionCount = $derived.by(() => {
+    if (moreCount === undefined) return $t`Searching...`;
+    if (moreCount === 0) return $t`No results`;
+    return $plural(moreCount, {one: '# result', other: '# results'});
   });
 
   // "Add to dictionary" is offered only for a word the dictionary does not have. Whether it has it is asked
@@ -273,7 +254,10 @@
 
   type ListRow = {key: string, index: number, create?: boolean, kind?: 'no-core' | 'more-toggle' | 'more-entry' | 'more-end'};
   const showMoreFieldsRows = $derived(!!search.trim() && supportsMoreFields);
-  const showMoreToggle = $derived(showMoreFieldsRows && (moreFields || offerMoreFields));
+  // Off: the button, when there is something to find. Auto: the label, also while searching and for no results,
+  // since the user just asked. Always on: the label only when it has results, so most searches end as they did.
+  const showMoreToggle = $derived(showMoreFieldsRows && (
+    moreFieldsMode === 'off' ? offerMoreFields : moreFieldsMode === 'auto' ? true : !!moreCount));
   // Without a search an empty list is one centered line. With one, the list keeps its shape:
   // a status line where the results would be, then the same rows as after any results.
   const emptySearch = $derived(entryLoader?.totalCount === 0 && !!search.trim());
@@ -300,7 +284,9 @@
   const announcement = $derived.by(() => {
     if (!settled.search.trim() || settled.search !== search || entryLoader?.totalCount === undefined) return '';
     const found = $plural(displayedEntryCount, {one: '# result', other: '# results'});
-    return showMoreToggle && !moreFields && moreAvailable ? `${found}. ${moreLabel.title}. ${moreLabel.where ?? ''}` : found;
+    if (showMoreToggle && !moreFields && moreAvailable) return `${found}. ${moreButtonTitle}. ${moreWhere}`;
+    if (showMoreToggle && moreFields && moreCount !== undefined) return `${found}. ${moreWhere}: ${moreSectionCount}`;
+    return found;
   });
 
   async function handleNewEntry(headword: string | undefined = undefined) {
@@ -374,32 +360,30 @@
 
 </script>
 
-{#snippet moreFieldsButton(pinned: boolean)}
-  <!-- Closed, an outlined button: the outline says "press me", so the text stays calm. Open, the outline,
-       fill and shadow fade out and the same element, with nothing moved, is the heading of the rows under it. -->
-  <button type="button" aria-expanded={moreFields} onclick={toggleMoreFields} data-more-toggle={pinned ? 'pinned' : 'list'}
-    class={cn('group w-full min-h-14 ps-5 pe-3 py-2 flex items-center gap-4 rounded-md border text-start',
-      'transition-[color,background-color,border-color,box-shadow] duration-200',
-      'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
-      moreFields
-        ? 'border-transparent hover:bg-accent active:bg-accent/70'
-        : 'border-input bg-background shadow-xs hover:bg-accent active:bg-accent/70 dark:bg-input/30 dark:hover:bg-input/50')}>
-    <span class="w-6 shrink-0 flex justify-center text-muted-foreground" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-5" /></span>
-    <span class="min-w-0 grow flex flex-col">
-      <span class="text-sm font-medium">{moreLabel.title}</span>
-      {#if moreLabel.where}<span class="text-xs text-muted-foreground">{moreLabel.where}</span>{/if}
-    </span>
-    <Icon icon="i-mdi-chevron-down" class={cn('size-5 shrink-0 text-muted-foreground group-hover:text-foreground transition-transform duration-200', moreFields && 'rotate-180')} />
-  </button>
-{/snippet}
-
 {#snippet moreFieldsToggle()}
-  <!-- One control for the whole second section: it offers it, heads it and closes it.
-       The same element closed and open: opening fades its outline away and turns its chevron.
-       Two lines by design (like the "Add to dictionary" row above it), so it never wraps by accident. -->
-  <h3 class="mt-1 mb-1 border-t pt-3">
-    {@render moreFieldsButton(false)}
-  </h3>
+  <!-- Under the separator: closed, a button that offers the second section; once pressed (or with the filters
+       popup's box ticked), the section's label in its place. The label does nothing, so it has no hover and no chevron. -->
+  {#if moreFields}
+    <h3 data-more-label tabindex="-1"
+      class="mt-1 mb-1 border-t pt-4 pb-2 ps-5 pe-3 flex flex-wrap items-baseline gap-x-2 text-sm outline-hidden">
+      <span class="font-medium">{moreWhere}</span>
+      <span class="text-muted-foreground">{moreSectionCount}</span>
+    </h3>
+  {:else}
+    <div class="mt-1 mb-1 border-t pt-3">
+      <button type="button" onclick={showMoreFields}
+        class={cn('group w-full min-h-14 ps-5 pe-3 py-2 flex items-center gap-4 rounded-md border text-start transition-colors',
+          'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          'border-input bg-background shadow-xs hover:bg-accent active:bg-accent/70 dark:bg-input/30 dark:hover:bg-input/50')}>
+        <span class="w-6 shrink-0 flex justify-center text-muted-foreground" aria-hidden="true"><Icon icon="i-mdi-text-search" class="size-5" /></span>
+        <span class="min-w-0 grow flex flex-col">
+          <span class="text-sm font-medium">{moreButtonTitle}</span>
+          {#if moreAvailable !== undefined}<span class="text-xs text-muted-foreground">{moreWhere}</span>{/if}
+        </span>
+        <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+      </button>
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet newEntryFromSearchRow()}
@@ -458,12 +442,6 @@
     </div>
   {:else}
     <div class="h-full relative" bind:this={listElement}>
-      {#if pinMoreToggle}
-        <!-- solid behind the button, so rows scroll under it, not through it -->
-        <div class="absolute top-0 inset-x-0.5 md:end-3 z-10 bg-background border-b shadow-sm">
-          {@render moreFieldsButton(true)}
-        </div>
-      {/if}
       {#if entryLoader?.totalCount === 0 && !emptySearch}
         <div class="flex items-center justify-center h-full px-4">
           {@render emptyStatus('text-center')}
@@ -474,7 +452,6 @@
             data={rows}
             class="h-full p-0.5 md:pr-3 after:h-24 after:block"
             getKey={(row: ListRow) => row.key}
-            onscroll={(offset: number) => scrollOffset = offset}
             bufferSize={450}>
         {#snippet children(row: ListRow)}
           {#if row.create}

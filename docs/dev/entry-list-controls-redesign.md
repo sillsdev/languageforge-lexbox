@@ -11,7 +11,8 @@ All screenshots are in [entry-list-controls-redesign/](entry-list-controls-redes
 - `hybrid-…`: the second round, after user feedback on the first. [Round 2](#round-2-user-feedback) says what changed.
 - `round3-…`: the third round. [Round 3](#round-3-user-feedback) changed only the section toggle and its spacing.
 - `round4-…`: the fourth round. [Round 4](#round-4-user-feedback) made the section toggle borderless and pinned it while scrolled.
-- `round5-…`: the current design. [Round 5](#round-5-user-feedback) gave the closed toggle its outline back and calmed its text. Everything outside the round sections describes the current design.
+- `round5-…`: the fifth round. [Round 5](#round-5-user-feedback) gave the closed toggle its outline back and calmed its text.
+- `round6-…`: the states that [Round 6](#round-6-a-one-way-reveal-and-a-visible-setting) changed: the opened section and the filters popup. For every other state the `round5-…` files are current. Everything outside the round sections describes the current design.
 
 ## Verdict
 
@@ -19,7 +20,7 @@ The list had grown four different looks for things that are not results: a tall 
 
 1. **Results** are the only cards.
 2. **"Add to dictionary"** stays where it is, at the end of the word results, as a dashed row one size smaller than a result. It is the result that is not there yet. It no longer appears when the word you typed is already a headword.
-3. **One control** offers, heads and closes the definitions-and-examples section, under a separator line. Closed, it is an outlined button with a search icon. Opening it fades the outline away and turns the chevron, and the same element, with nothing moved, is the heading of the rows under it. While its section is scrolled, it stays pinned at the top of the list. It replaces the action card, the section heading and the "Hide" button.
+3. **One button** offers the definitions-and-examples section, under a separator line: an outlined button with a search icon and a count. Pressing it replaces it, in place, with the section's label, and the results appear under it. There is no way to collapse the section in the list; whether it is shown is a checkbox in the filters popup, which the button sets. It replaces the action card, the section heading and the "Hide" button.
 
 A search with no results uses the same three things in the same order, at the top of the list, under a "No words found" line that also names any setting that is hiding results and how to undo it.
 
@@ -79,9 +80,9 @@ Searching for a word that exists is the most common search there is. Its result 
 | Its position (after the word results) | **Keep** | It answers "no headword like this exists", so it belongs where the headword results end. It is where creatable lists put "create", and it must not sink below a section that can hold thousands of rows. |
 | The centered copy of it in "No words found" | **Cut** | The list row is used there too. One component, one look. |
 | **New Word** / **New** button | **Keep, unchanged, and keep it blank** | See [New Word and the create row](#new-word-and-the-create-row). |
-| "N more in definitions and examples" action card | **Merge** into the section toggle | One control instead of three. The toggle keeps this card's outline and icon. |
-| "In definitions and examples (N)" heading | **Merge** into the section toggle | Same text closed and open, so nothing renames itself. |
-| "Hide" button | **Cut** | The toggle closes the section. Removes the collision with **New** on phones. |
+| "N more in definitions and examples" action card | **Keep**, as the section button | It keeps this card's outline and icon, with a count. |
+| "In definitions and examples (N)" heading | **Keep**, as the section label | It takes the button's place when the button is pressed. |
+| "Hide" button | **Cut** | The section does not collapse; clearing the search or the filters popup's box ends it. Removes the collision with **New** on phones. |
 | Short-search hint | **Cut** | It only ever showed for a 1 or 2 letter search with no results. The remedy is "keep typing", which the user is doing. At the third letter the toggle appears by itself. One less string to translate. |
 | "Diacritics must match exactly. Ignore diacritics" | **Keep**, under the status line | It is the model for every hint: it names a setting that is hiding results and undoes it in one tap. |
 | "Filters are on. Clear filters" | **Add**, under the status line | The same kind of hint for the other setting that empties a list. Shown only when the user changed a filter. |
@@ -109,10 +110,10 @@ flowchart TD
     C -- yes --> A["Dashed row: search text, Add to dictionary under it"]
     C -- no --> T
     A --> T{"3 or more letters, and something<br/>to find in definitions or examples?"}
-    T -- yes --> G["Separator line, then the toggle:<br/>N more results / In definitions and examples"]
+    T -- yes --> G["Separator line, then the button:<br/>N more results / In definitions and examples"]
     T -- no --> E[End of list]
-    G -- open --> M[Section results, each with its match line]
-    G -- closed --> E
+    G -- "pressed, or the filters box is on" --> M["Label in place of the button, then<br/>section results, each with its match line"]
+    G -- not pressed --> E
 ```
 
 ### State table
@@ -120,17 +121,19 @@ flowchart TD
 | State | What the list shows | Screenshots (current design) |
 |---|---|---|
 | No search | Entries. No extra rows. An empty project shows the centered "No words found". | [desktop](entry-list-controls-redesign/round5-no-search-desktop-light.png), [phone](entry-list-controls-redesign/round5-no-search-phone-dark.png) |
-| Typing (1 or 2 letters) | Results with highlights. The create row at the end if the text is not a headword. No toggle and no hint. | [desktop](entry-list-controls-redesign/round5-typing-desktop-light.png), [phone](entry-list-controls-redesign/round5-typing-phone-dark.png) |
-| Results | Results; create row; separator and toggle with a count. | [desktop light](entry-list-controls-redesign/round5-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-results-phone-light.png), [phone dark](entry-list-controls-redesign/round5-results-phone-dark.png) |
-| Few results | The same, and all of it fits on screen: the create row and the toggle read as the end of a short list, not as two more results. | [desktop](entry-list-controls-redesign/round5-few-results-desktop-light.png), [phone](entry-list-controls-redesign/round5-few-results-phone-dark.png) |
+| Typing (1 or 2 letters) | Results with highlights. The create row at the end if the text is not a headword. No section button and no hint. | [desktop](entry-list-controls-redesign/round5-typing-desktop-light.png), [phone](entry-list-controls-redesign/round5-typing-phone-dark.png) |
+| Results | Results; create row; separator and section button with a count. | [desktop light](entry-list-controls-redesign/round5-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-results-phone-light.png), [phone dark](entry-list-controls-redesign/round5-results-phone-dark.png) |
+| Few results | The same, and all of it fits on screen: the create row and the section button read as the end of a short list, not as two more results. | [desktop](entry-list-controls-redesign/round5-few-results-desktop-light.png), [phone](entry-list-controls-redesign/round5-few-results-phone-dark.png) |
 | The word exists | Results only. No create row. | [desktop](entry-list-controls-redesign/round5-word-exists-desktop-light.png), [phone](entry-list-controls-redesign/round5-word-exists-phone-dark.png) |
-| No results | "No words found" at the top; create row; toggle if there is something in definitions or examples. | [desktop light](entry-list-controls-redesign/round5-no-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-no-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-no-results-phone-light.png), [phone dark](entry-list-controls-redesign/round5-no-results-phone-dark.png) |
+| No results | "No words found" at the top; create row; section button if there is something in definitions or examples. | [desktop light](entry-list-controls-redesign/round5-no-results-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-no-results-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-no-results-phone-light.png), [phone dark](entry-list-controls-redesign/round5-no-results-phone-dark.png) |
 | Nothing anywhere | "No words found"; create row. | [desktop](entry-list-controls-redesign/round5-nothing-anywhere-desktop-light.png), [phone](entry-list-controls-redesign/round5-nothing-anywhere-phone-dark.png) |
 | No results, a setting is hiding some | The status line gains "Diacritics must match exactly. Ignore diacritics" or "Filters are on. Clear filters". | [diacritics](entry-list-controls-redesign/round5-diacritics-desktop-light.png), [diacritics, phone](entry-list-controls-redesign/round5-diacritics-phone-dark.png), [filters](entry-list-controls-redesign/round5-filters-on-desktop-light.png), [filters, phone](entry-list-controls-redesign/round5-filters-on-phone-dark.png) |
-| Extra-fields section open | The toggle stays as it is and its chevron turns up. The list scrolls it to the top when it was low on the screen. Rows follow, with match lines. | [desktop light](entry-list-controls-redesign/round5-section-open-desktop-light.png), [desktop dark](entry-list-controls-redesign/round5-section-open-desktop-dark.png), [phone light](entry-list-controls-redesign/round5-section-open-phone-light.png), [phone dark](entry-list-controls-redesign/round5-section-open-phone-dark.png) |
-| Section open, no word results | Nothing moves: the rows appear under the toggle. | [desktop](entry-list-controls-redesign/round5-no-results-section-open-desktop-light.png), [phone](entry-list-controls-redesign/round5-no-results-section-open-phone-dark.png) |
+| Extra-fields section shown | The button is replaced by the label "In definitions and examples" and a count. The list scrolls it to the top when it was low on the screen. Rows follow, with match lines. | [desktop](entry-list-controls-redesign/round6-section-open-desktop-light.png), [phone](entry-list-controls-redesign/round6-section-open-phone-dark.png) |
+| Section shown, no word results | Nothing else moves: the label and the rows take the button's place. | [desktop](entry-list-controls-redesign/round6-no-results-section-open-desktop-light.png), [phone](entry-list-controls-redesign/round6-no-results-section-open-phone-dark.png) |
+| "Also search definitions and examples" ticked | Every search of 3 letters or more shows the section when it has results, with its label and no button. With no search text the list is the plain list. | [no search](entry-list-controls-redesign/round6-always-on-no-search-desktop-light.png), [search](entry-list-controls-redesign/round6-always-on-few-results-desktop-light.png), [no word results](entry-list-controls-redesign/round6-always-on-no-results-desktop-light.png), [nothing anywhere](entry-list-controls-redesign/round6-always-on-nothing-anywhere-desktop-light.png), [phone](entry-list-controls-redesign/round6-always-on-few-results-phone-dark.png) |
+| Filters popup | The checkbox: empty, a dash (on for this search, from the button) or ticked (always). | [dash](entry-list-controls-redesign/round6-popover-auto-desktop-light.png), [ticked](entry-list-controls-redesign/round6-popover-on-desktop-light.png), [dash, phone](entry-list-controls-redesign/round6-popover-auto-phone-dark.png), [ticked, phone](entry-list-controls-redesign/round6-popover-on-phone-dark.png) |
 | Read-only | No create row, no **New Word** button. Everything else is the same. | [desktop](entry-list-controls-redesign/round5-read-only-desktop-light.png), [phone](entry-list-controls-redesign/round5-read-only-phone-dark.png) |
-| Phone | The same rows at full width. The toggle is start-aligned and has no second button, so nothing sits under the **New** button. The list ends with more empty space (96px, was 48px) so its last rows scroll clear of the button. | every `…-phone-…` file |
+| Phone | The same rows at full width. The section button is start-aligned and has no second button, so nothing sits under the **New** button. The list ends with more empty space (96px, was 48px) so its last rows scroll clear of the button. | every `…-phone-…` file |
 | Dark mode | No dark-only styles. The dashed border and the muted text use the theme's own colors. | every `…-dark` file |
 
 For comparison, every file above has a `before-…` and an `after-…` (round 1) twin with the same state and device.
@@ -161,20 +164,17 @@ Two ways to add a word, kept on purpose:
 - **New Word** stays blank even when a search is typed. It is the constant, always in the same place with the same meaning. Pre-filling it would make a permanent button do something different depending on a text box elsewhere, and would put a gloss-language search into the headword field without saying so. The row says what it will add.
 - The two do not merge into one button, because each one is where its user is looking: one is next to the navigation, the other is at the end of the results that just failed.
 
-### The section toggle
+### The section button and label
 
-One `<button>` inside an `<h3>`, with `aria-expanded`. It is the same element, in the same place and size, closed and open.
+Under a hairline that separates the section from the word results and the create row, with 12px above and below the line.
 
-- A hairline above it separates the section from the word results and the create row, with 12px above and below the line.
-- It is as wide as the rows and 56px tall, and holds the search-lines icon, two lines of text and a chevron at the end. The icon sits under the create row's plus, and the text under the create row's text.
-- The two lines are "13 more results", at 14px and medium weight in the normal text color, and, at 12px and muted, "In definitions and examples". The icon and the chevron are muted too. Two short lines by design, so the label never wraps by accident: it fits the narrowest desktop list and a phone.
-- **Closed, it is outlined** (the app's outline button: border, background, a faint shadow). The outline says "press me", so nothing in it needs color.
-- **Open, the outline, fill and shadow fade out** over 200ms and the chevron turns up. The element, its size and its text stay exactly where they were, so it reads as the box opening onto its rows, not as another control taking its place. What is left is the heading of the rows under it, and tapping it again closes the section.
-- **Hover, press and focus are the same in both states**: the whole surface tints, the chevron darkens, and keyboard focus draws the app's focus ring around it.
-- **Scrolled, it stays.** When the open section's toggle scrolls off the top, a copy of it is pinned at the top of the list, over the rows, with a line and a soft shadow under it. It says which section the rows on screen belong to, and it is still the way to close it. Closing from the pinned copy scrolls the toggle back into view, clear of the floating **New** button on a phone, and puts focus on it. The copy is drawn outside the virtual list (the list positions its rows itself, so CSS `sticky` does not work inside it); rows are not wrapped or changed.
-- **The end of the section** is the end of the list: a little extra space after its last row, then the list's end padding.
-- Opening scrolls it to the top of the list only when it sits in the lower 60% of the list, and only once the section has rows to scroll to. The scroll is not animated for users who ask for reduced motion.
-- How long it stays open is unchanged from the earlier proposal: for the search. Editing the text keeps it; clearing the search closes it; under 3 letters it is not shown.
+- **Not shown yet: a button.** Outlined (the app's outline button: border, background, a faint shadow), as wide as the rows and 56px tall. It holds the search-lines icon, two lines of text and a down chevron. The lines are "13 more results", at 14px and medium weight, and, at 12px and muted, "In definitions and examples". Two short lines by design, so the label never wraps by accident. Nothing in it is colored: the outline says "press me".
+- **Shown: a label.** Pressing the button replaces it, in place, with an `<h3>`: "In definitions and examples" at 14px and medium weight, then the count ("13 results") muted. On a narrow list the count wraps under the words. It is not a control: no outline, no chevron, no hover.
+- **It is one-way.** The list has no collapse. The section goes away when the search box is emptied, or when the box in the filters popup is unticked. See [Round 6](#round-6-a-one-way-reveal-and-a-visible-setting).
+- Pressing the button scrolls the label to the top of the list only when it sits in the lower 60% of the list, and only once the section has rows to scroll to. The scroll is not animated for users who ask for reduced motion.
+- A little extra space follows the section's last row, then the list's end padding.
+- Under 3 letters there is no button and no section.
+- The section's rows are sorted by the selected sort order, like the word results above them. The two groups are never interleaved.
 
 ## Round 2: user feedback
 
@@ -317,6 +317,45 @@ The calls made:
 
 **Fixed:** on a phone, closing the section from the pinned copy scrolled the toggle to the bottom edge of the list, where the floating **New** button covered its end. It now scrolls toward the top; since the toggle is the last row, it comes to rest above the list's end padding, clear of the button.
 
+## Round 6: a one-way reveal and a visible setting
+
+Two changes, both approved by the user.
+
+**1. The section no longer collapses.** Asked why it could, there was no good answer: the section is at the end of the list, so it is never in the way of the word results, and it already ends when the search is cleared. Pressing "N more results" is now one-way. The button is replaced in place by a plain label, "In definitions and examples" and a count, with no chevron and no hover.
+
+That removes everything that existed only to close it: the copy of the toggle pinned at the top while scrolled (each row's match line already says which field matched), the scroll back and focus restore after closing, and the open look of the button. Kept: the scroll that brings a just-opened section into view, the background count, and the separator spacing.
+
+Focus: the pressed button is gone, so focus is put on the label. It is where a keyboard or screen reader user continues from, and the next Tab reaches the first row of the section. The first row was the other candidate; it is a virtualized row that may not be mounted or loaded at that moment, and landing on it skips the label that says what the rows are.
+
+**2. Whether the section is shown is a visible setting.** Team discussion decided that hidden state confuses users, so the choice is a checkbox in the filters popup, "Also search definitions and examples". It covers definitions, example sentences and translations together; there is no picking of a subset. The extra results stay in their own section after the words, each group sorted by the selected sort order.
+
+| Box | Set by | The list | Ends |
+|---|---|---|---|
+| Empty (default) | | offers the "N more results" button | |
+| Dash | pressing that button | shows the section, with its label | when the search box is emptied |
+| Ticked | the user, in the popup | shows the section on every search of 3 letters or more | when the user unticks it |
+
+| Dash | Ticked |
+|---|---|
+| ![dash](entry-list-controls-redesign/round6-popover-auto-desktop-light.png) | ![ticked](entry-list-controls-redesign/round6-popover-on-desktop-light.png) |
+
+| Button | Pressed | Ticked, a new search |
+|---|---|---|
+| ![button](entry-list-controls-redesign/round6-no-results-desktop-light.png) | ![label](entry-list-controls-redesign/round6-no-results-section-open-desktop-light.png) | ![always on](entry-list-controls-redesign/round6-always-on-few-results-desktop-light.png) |
+
+The calls made:
+
+- **Pressing the dash ticks the box.** That is what a partly checked box does everywhere, and it is the useful direction: the user sees it on, and one press says "keep it on". A second press turns it off. Going from the dash straight to off would make the most likely wish (keep it) take two presses and surprise anyone who knows checkboxes.
+- **Ticked is remembered, per project, across sessions**, the way "Match diacritics exactly" beside it is. Someone who wants it always on should not have to tick it every day. The dash is never stored: it belongs to one search.
+- **"Clear filters" and the popup's Reset leave it alone.** It is not a filter: it adds results and never hides any, so it cannot be why a list is empty, which is what "Clear filters" is for. Reset already leaves "Match diacritics exactly" alone, for the same reason: both are how to search, not what to show. Reset does clear the search text, and that ends the dash.
+- **The funnel icon does not show it.** Filled means "the list is narrowed" (problem 5). This setting widens. Its state is visible where it acts: the list shows the section and its label.
+- **Ticked, with no search text, nothing looks different.** The list is the plain list. The section belongs to a search.
+- **Ticked, the section is left out when it has no results.** After the button was pressed the label stays, with "No results", because the user just asked. On every search it would be a line that says nothing, so most searches end as they did before.
+- **The explanation is a line under the box, not a tooltip.** The box sits in a popup that is a drawer on phones, where there is no hover. The line reads "On for this search, from "more results". Turns off when you clear the search." while the box shows a dash, and describes the setting otherwise. It is also the checkbox's accessible description.
+- **A checkbox among switches.** The other on/off controls in the popup are switches; a switch has no third state. The box and its text are aligned with the switch above it.
+
+The viewer's own `Checkbox` (bits-ui) already supports the partly checked state; nothing new was needed.
+
 ## Wording
 
 Plain ASCII punctuation throughout, as `CODING_STANDARDS.md` asks.
@@ -324,37 +363,39 @@ Plain ASCII punctuation throughout, as `CODING_STANDARDS.md` asks.
 | Where | Text | Status |
 |---|---|---|
 | Create row | `Add to dictionary`, beside the search text | existing string, unchanged |
-| Toggle, first line, count known | `# more result` / `# more results` (a `plural`, so each language picks its forms and places the number) | new |
-| Toggle, first line, over the cap of 100 | `Over 100 more results` | new |
-| Toggle, second line | `In definitions and examples` | the string of the earlier prototype's heading |
-| Toggle, no count (FieldWorks projects) | `Search definitions and examples` | unchanged |
-| Toggle, open and loading without a count | `Searching definitions and examples...` | unchanged |
-| Toggle, open, nothing found | `No more results`, over the same second line | new |
+| Button, first line, count known | `# more result` / `# more results` (a `plural`, so each language picks its forms and places the number) | new |
+| Button, first line, over the cap of 100 | `Over 100 more results` | new |
+| Button, second line; section label | `In definitions and examples` | the string of the earlier prototype's heading |
+| Button, no count (FieldWorks projects) | `Search definitions and examples` | unchanged |
+| Section label, count | `# result` / `# results` (the screen reader status string), `Searching...`, `No results` | new: the last two |
+| Filters popup | `Also search definitions and examples` | new |
+| | `Results from definitions, example sentences and translations are listed after the words. Needs 3 letters or more.` | new |
+| | `On for this search, from "more results". Turns off when you clear the search.` | new |
 | Status line | `No words found` / `No entries found` by view | existing |
 | Status hints | `Diacritics must match exactly.` + `Ignore diacritics` | existing |
 | | `Filters are on.` + `Clear filters` | new, two strings |
 | View options button | `View options` | new, accessible name and tooltip |
-| Screen reader status | `# result` / `# results`, then the toggle's text when it is offered | new |
+| Screen reader status | `# result` / `# results`, then the button's text when it is offered, or the section label and its count when the section is shown | new |
 
-Removed: `# more in definitions and examples`, `No matches in definitions or examples`, `Hide`, `Type at least 3 letters to also search definitions and examples.`
+Removed: `Searching definitions and examples...`, `No more results`, `# more in definitions and examples`, `No matches in definitions or examples`, `Hide`, `Type at least 3 letters to also search definitions and examples.`
 
 Notes for translators and layout:
 
 - The search text and "Add to dictionary" are two separate elements, not one sentence with a placeholder. The search text is in the vernacular and may be in another script or direction; keeping it out of the translated sentence avoids mixed-direction strings and lets it keep its own font.
-- The toggle's two lines are two whole strings, not one sentence cut in half, so each translates on its own. Each line wraps if a translation is long. Nothing is truncated.
+- The button's two lines are two whole strings, not one sentence cut in half, so each translates on its own. Each line wraps if a translation is long. Nothing is truncated.
 - Every new row uses logical properties (`ps-`, `text-start`), and the chevron mirrors in right-to-left layouts.
 
 ## Keyboard and accessibility
 
-- **Tab order follows the visual order**: search box, toolbar, results, create row, toggle, section results.
-- **The toggle keeps focus.** Enter or Space opens it; the same key closes it. Before, the pressed button was removed and focus fell to the page.
-- **The toggle is a heading and a button**: screen reader users can jump to the section by heading, and hear "expanded" or "collapsed".
-- **Search results are announced.** A visually hidden `role="status"` region says "5 results" when a search settles, and adds "13 more results. In definitions and examples" when the toggle is offered. It is outside the virtual list, so it is always in the document.
+- **Tab order follows the visual order**: search box, toolbar, results, create row, section button or label, section results.
+- **Focus moves to the label.** Enter or Space on the button shows the section; the button is gone, so focus is put on the label that took its place (an `<h3>` with `tabindex="-1"`). A screen reader reads it, and the next Tab goes to the section's first row. The label shows no focus ring: it is not a control.
+- **The label is a heading**: screen reader users can jump to the section by heading.
+- **The checkbox is a real three-state checkbox** (`aria-checked` true, false or mixed), described by the line under it.
+- **Search results are announced.** A visually hidden `role="status"` region says "5 results" when a search settles, and adds "13 more results. In definitions and examples" when the button is offered, or "In definitions and examples: 13 results" when the section is shown. It is outside the virtual list, so it is always in the document.
 - **The status hints are real buttons** in the tab order, as the diacritics one already was.
-- **The pinned copy is a second button** with the same name, shown only while the first is scrolled away. It is before the list in the tab order. A screen reader may find both when the original is still mounted just off screen; they do the same thing.
-- **Target sizes**: the toggle is 56px tall and as wide as the list; the create row is about 70px.
+- **Target sizes**: the button is 56px tall and as wide as the list; the create row is about 70px.
 - **Unchanged**: Ctrl+E for a new word, F to focus the search.
-- **Not fixed here**: the list is `role="table"` with `button role="row"` children, which is not valid ARIA. The new toggle and status line do not take those roles, so they do not add to the problem. Fixing the list's roles is its own change.
+- **Not fixed here**: the list is `role="table"` with `button role="row"` children, which is not valid ARIA. The new button, label and status line do not take those roles, so they do not add to the problem. Fixing the list's roles is its own change.
 
 ## Alternatives rejected
 
@@ -366,7 +407,7 @@ Notes for translators and layout:
 - **Enter in the search box creates the word when nothing is found.** Fast for some, invisible to most, and on a phone the keyboard's Go key is how people dismiss the keyboard.
 - **A plain text-and-chevron toggle when closed** (round 1). It did not read as something to tap. See [Round 2](#round-2-user-feedback).
 - **A button that turns into a heading when opened** (round 2). The change of shape felt wrong. See [Round 3](#round-3-user-feedback).
-- **Keep the closed toggle and the open heading as two elements** (the starting point). Focus is lost and the text renames itself. One element can look like a button closed and a heading open.
+- **A section that collapses again** (rounds 1 to 5). It needed a control that is both a button and a heading, a pinned copy while scrolled, and a scroll back on closing, for something that is at the end of the list and ends with the search anyway. See [Round 6](#round-6-a-one-way-reveal-and-a-visible-setting).
 - **A one-line create row** (round 1). Too far from a result to read as "the result that is not there yet". See [Round 2](#round-2-user-feedback).
 - **Open the section automatically when there are no word results.** Rejected in the earlier proposal for good reasons (the same search would behave differently from one keystroke to the next), and the count in the toggle already tells the user there is something to open.
 - **Applied-filter chips above the list.** They are the standard answer to "why is my list short", and they are the right answer for a filter-heavy app. Here the Lite view's own preset would need a permanent chip the user never chose, the row would look like the sort chips next to it, and most users never open Filters. The truthful funnel icon plus a "Clear filters" line in the empty list covers the moments that matter with no new row. Worth revisiting if filters become a main workflow.
@@ -381,7 +422,7 @@ The earlier PRs are: search highlighting (done on this branch's base), then the 
 ```mermaid
 flowchart LR
     H[Search highlighting] --> M[Match line +<br/>search definitions and examples]
-    M --> B["Part B: section toggle"]
+    M --> B["Part B: section button, label<br/>and filters checkbox"]
     D[develop] --> A["Part A: create row, empty state,<br/>filter icon, labels, announcement"]
     A -.-> B
 ```
@@ -397,7 +438,7 @@ flowchart LR
 
 **Part B needs the search-more-fields work** (the second query, the capped count, the match line):
 
-- the section toggle, which replaces that PR's action row, heading and "Hide"
+- the section button and label, and the checkbox in the filters popup, which replace that PR's action row, heading and "Hide"
 - the scroll-into-view fix
 - the "N more" sentence in the announcement
 
@@ -421,9 +462,10 @@ Prototype shortcuts to redo for a real change: the exact-headword check always r
 
 - **Hiding the create row for an existing headword removes the one-tap way to add a homograph.** It moves to **New Word**. If homograph entry turns out to be common search-then-add work, the cheap fix is to show the row again with different words ("Add another"), not to bring back the old behavior.
 - **The exact-headword check is one more query per search**, of 5 rows. It runs after the results are shown and its answer is dropped if the search moved on. On FieldWorks projects a search is a scan, so there the real change should read the loaded rows when the sort is Best match.
-- **Open, the toggle has no box and no color.** That it closes the section is said by the up chevron at its end, the hover or press tint, and the fact that the user just pressed it there. It is the convention of an accordion header, and worth watching in a usability test.
-- **Closed, the toggle is again an outlined box under a dashed box**, with a line between them. This is the trade the user chose for a control that reads as an action.
-- **The pinned toggle covers 56px of the list** while the open section is scrolled. On a short phone screen that is most of one row.
+- **A dash in a checkbox is a small signal.** The line under the box says what it means, and it is only seen by someone who opens the popup. A user who never opens it loses nothing: the section still ends when they clear the search.
+- **Always on costs a second query per search**, and on FieldWorks projects that query is a scan. It is the user's choice, and the word results never wait for it.
+- **Always on, a search can end with nothing after the words** where it used to end with a button. The section is left out when it has no results, so that most searches look as before; the cost is that nothing says "definitions were searched too".
+- **The section button is an outlined box under a dashed box**, with a line between them. This is the trade the user chose for a control that reads as an action.
 - **"Filters are on" counts the unread-comments toggle and a changed morph type** as filters, and "Clear filters" resets all of them. That is what the Filters popup's Reset does, minus clearing the search text.
 - **The funnel icon changes for every Lite user** from filled to outline. That is the fix, but it is a visible change with no action on their part.
 - **Not verified**: right-to-left layout, a screen reader, WebKit, and real devices. The prototype was checked in Chromium at desktop and phone widths, light and dark.

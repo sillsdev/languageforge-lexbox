@@ -1,3 +1,12 @@
+<script lang="ts" module>
+  /**
+   * Whether a search also looks in definitions, example sentences and translations.
+   * 'auto': turned on from the list's "more results" button, for the current search only.
+   * 'on': the user's own choice, for every search.
+   */
+  export type SearchMoreFieldsMode = 'off' | 'auto' | 'on';
+</script>
+
 <script lang="ts">
   import * as Sidebar from '$lib/components/ui/sidebar';
   import {ComposableInput} from '$lib/components/ui/input';
@@ -24,6 +33,7 @@
   import Label from '$lib/components/ui/label/label.svelte';
   import type {ISemanticDomain, IPartOfSpeech, IPublication} from '$lib/dotnet-types';
   import {Switch} from '$lib/components/ui/switch';
+  import {CheckboxItem} from '$lib/components/ui/checkbox';
   import ResponsivePopup from '$lib/components/responsive-popup/responsive-popup.svelte';
   import {IsMobile} from '$lib/hooks/is-mobile.svelte';
   import {Button, XButton} from '$lib/components/ui/button';
@@ -39,6 +49,7 @@
   let {
     search = $bindable(),
     matchDiacritics = $bindable(false),
+    moreFieldsMode = $bindable('off'),
     gridifyFilter = $bindable(undefined),
     semanticDomain = $bindable(),
     partOfSpeech = $bindable(),
@@ -48,6 +59,7 @@
   }: {
     search: string;
     matchDiacritics?: boolean;
+    moreFieldsMode?: SearchMoreFieldsMode;
     gridifyFilter?: string;
     semanticDomain?: ISemanticDomain;
     partOfSpeech?: IPartOfSpeech;
@@ -233,6 +245,24 @@
             <Switch bind:checked={matchDiacritics} label={$t`Match diacritics exactly`} aria-describedby="{uid}-diacritics-hint" />
             <!-- ps-12 lines the hint up with the switch's label text -->
             <p id="{uid}-diacritics-hint" class="ps-12 max-md:-mt-2 text-xs text-muted-foreground">{$t`When off, a, á, à and ã count as the same letter.`}</p>
+          </div>
+          <div class="flex flex-col gap-1">
+            <!-- Three states: off, on for this search (set from the list, shown as a dash), and always on.
+                 Pressing the dash keeps it on, as a partly checked box does everywhere. -->
+            <CheckboxItem
+              class="mx-2 md:mx-3 data-[state=indeterminate]:border-primary data-[state=indeterminate]:text-primary"
+              bind:checked={() => moreFieldsMode === 'on', (checked) => moreFieldsMode = checked ? 'on' : 'off'}
+              bind:indeterminate={() => moreFieldsMode === 'auto', () => {}}
+              label={$t`Also search definitions and examples`}
+              aria-describedby="{uid}-more-fields-hint" />
+            <!-- a visible line, not a tooltip: it has to be readable on a phone. The box's margins and ps-12 line both up with the switch above -->
+            <p id="{uid}-more-fields-hint" class="ps-12 max-md:-mt-2 text-xs text-muted-foreground">
+              {#if moreFieldsMode === 'auto'}
+                {$t`On for this search, from "more results". Turns off when you clear the search.`}
+              {:else}
+                {$t`Results from definitions, example sentences and translations are listed after the words. Needs 3 letters or more.`}
+              {/if}
+            </p>
           </div>
           <div class="flex flex-col">
             <Label id="{uid}-morph-type-label" class="p-2">{$t`Morph type`}</Label>
