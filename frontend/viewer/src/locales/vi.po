@@ -8,7 +8,7 @@ msgstr ""
 "Language: vi\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-02 14:25\n"
+"PO-Revision-Date: 2026-12-08 08:03\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -1334,6 +1334,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Nhấn Ctrl+Enter hoặc Cmd+Enter để chuyển trạng thái của mục được đánh dấu và đóng danh sách"
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "Hiện tại"
@@ -1379,6 +1381,10 @@ msgstr "Chế độ xem tùy chỉnh"
 msgid "custom views"
 msgstr "các chế độ xem tùy chỉnh"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "Các chế độ xem tùy chỉnh được chia sẻ với tất cả mọi người trong dự án này. Mỗi người sẽ tự chọn chế độ xem mà mình muốn sử dụng."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1425,8 @@ msgstr "Xóa"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Xóa {0}"
 
@@ -1678,6 +1686,11 @@ msgstr "ví dụ: th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Chỉnh sửa"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "Chỉnh sửa {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -2321,6 +2334,11 @@ msgstr "Chuyển đến mục"
 msgid "Go to Entry"
 msgstr "Chuyển đến mục nhập"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "Trở về trang chủ"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "Chuyển sang chế độ \"toàn từ\""
@@ -2497,6 +2515,11 @@ msgstr "Đang cài đặt bản cập nhật..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "Internet"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "Có thể nó đã bị xóa khỏi thiết bị này."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3067,10 +3090,9 @@ msgstr "Không có âm thanh"
 msgid "No authors"
 msgstr "Không có tác giả"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "Chưa có chế độ xem tùy chỉnh nào."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "Hiện chưa có chế độ xem tùy chỉnh nào. Hãy tạo một chế độ xem để chọn các trường và hệ thống chữ viết sẽ được hiển thị."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3220,10 +3242,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "Không có trong dự án này. Hãy thử áp dụng một phương pháp cho dữ liệu của bạn, sau đó thêm nó vào hoặc tùy chỉnh theo ý mình."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Chưa đăng nhập"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "Chưa đăng nhập, không thể tải xuống"
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "Chưa đăng nhập, không thể mở tệp"
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3268,6 +3299,10 @@ msgstr "Hiện được thực hiện từ menu của mục đó"
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "Hiện nay đã sử dụng internet"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "Hiện đang sử dụng {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -3688,6 +3723,10 @@ msgstr "Dự án {0} không tìm thấy trên {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Dự án {0} trên {1} chưa được thiết lập cho FieldWorks Lite"
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "Không tìm thấy dự án"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
@@ -5281,6 +5320,15 @@ msgstr "Tính năng tải ảnh lên không được hỗ trợ tại đây"
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "Ổ USB / Thư mục"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "Sử dụng"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "Sử dụng {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
