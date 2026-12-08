@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Net.Http.Headers;
 using System.Text;
 using LexBoxApi.Auth.Attributes;
 using LexBoxApi.Auth.Requirements;
@@ -362,17 +361,8 @@ public static class AuthKernel
     {
         jwt = null;
         if (!request.Headers.TryGetValue("Authorization", out var authHeader)) return false;
-        if (!AuthenticationHeaderValue.TryParse(authHeader.ToString(), out var header))
+        if (!BasicAuthHeader.TryParse(authHeader.ToString(), Encoding.UTF8, out var username, out var password))
             return false;
-        if (!header.Scheme.Equals("basic", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(header.Parameter)) return false;
-        var basicAuth = Encoding.UTF8.GetString(Convert.FromBase64String(header.Parameter));
-        var (username, password) = basicAuth.Split(':') switch
-        {
-            ["", ""] => (null, null),
-            [var u, var p] => (u, p),
-            _ => (null, null)
-        };
-        if (username is null || password is null) return false;
         if (!username.Equals(JwtOverBasicAuthUsername, StringComparison.OrdinalIgnoreCase)) return false;
         jwt = password;
         return true;
