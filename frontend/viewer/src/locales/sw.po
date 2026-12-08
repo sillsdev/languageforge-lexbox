@@ -8,7 +8,7 @@ msgstr ""
 "Language: sw\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-02 14:25\n"
+"PO-Revision-Date: 2026-12-08 08:03\n"
 "Last-Translator: \n"
 "Language-Team: Swahili\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -1334,6 +1334,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Enter au Cmd+Enter huwasha au kuzima kipengee kilichochaguliwa na kufunga orodha."
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "Sasa"
@@ -1379,6 +1381,10 @@ msgstr "Mtazamo maalum"
 msgid "custom views"
 msgstr "Mitazamo maalum"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "Mitazamo maalum inashirikiwa na kila mtu katika mradi huu. Kila mtu huchagua mtazamo anaotumia."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1425,8 @@ msgstr "Futa"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Futa {0}"
 
@@ -1678,6 +1686,11 @@ msgstr "mfano: th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Hariri"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "Hariri {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -2321,6 +2334,11 @@ msgstr "Nenda kwenye ingizo"
 msgid "Go to Entry"
 msgstr "Nenda kwenye Ingizo"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "Nenda kwenye ukurasa wa nyumbani"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "Nenda kwenye neno zima"
@@ -2497,6 +2515,11 @@ msgstr "Inasakinisha Sasisho..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "Intaneti"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "Huenda imefutwa kutoka kwenye kifaa hiki."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3067,10 +3090,9 @@ msgstr "Hakuna sauti"
 msgid "No authors"
 msgstr "Hakuna waandishi"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "Hakuna mitazamo maalum bado."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "Hakuna maoni maalum bado. Tengeneza moja ili uchague ni nyanja gani na mifumo gani ya uandishi yanaonyeshwa."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3220,10 +3242,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "Sio katika mradi huu. Jaribu moja kwenye data yako, kisha uiongeze au uifanye yako mwenyewe."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Haijaingia"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "Haujaingia, huwezi kupakua"
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "Haujaingia, huwezi kufungua faili"
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3268,6 +3299,10 @@ msgstr "Sasa inaendeshwa kutoka kwenye menyu ya kuingia."
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "Sasa inatumia intaneti"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "Sasa kwa kutumia {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -3688,6 +3723,10 @@ msgstr "Mradi {0} haipatikani kwenye {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Mradi {0} kwenye {1} haujajajengwa kwa FieldWorks Lite"
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "Mradi haukupatikana"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
@@ -5281,6 +5320,15 @@ msgstr "Kupakia picha hakutumiki hapa"
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "Diski ya USB / Folda"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "Tumia"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "Tumia {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
