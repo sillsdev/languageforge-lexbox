@@ -335,7 +335,31 @@ public class SeedingData(
                 new Uri("https://thecombine.app/v1/auth/oauth-callback") // Production environment
             }
         },
-        LexiconApp("lexicon-site-generator", "Lexicon site generator (prototype)"),
+        new OpenIddictApplicationDescriptor
+        {
+            ClientId = "webonary",
+            ClientType = OpenIddictConstants.ClientTypes.Public,
+            ApplicationType = OpenIddictConstants.ApplicationTypes.Web, //web requires the redirect uri to match exactly
+            DisplayName = "Webonary",
+            ConsentType = OpenIddictConstants.ConsentTypes.Explicit,
+            Permissions =
+            {
+                OpenIddictConstants.Permissions.Endpoints.Authorization,
+                OpenIddictConstants.Permissions.Endpoints.Token,
+                OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode,
+                OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
+                OpenIddictConstants.Permissions.ResponseTypes.Code,
+                OpenIddictConstants.Permissions.Scopes.Email,
+                OpenIddictConstants.Permissions.Scopes.Profile,
+                //covers Send/Receive and listing the user's projects (api/crdt/listProjects)
+                OpenIddictConstants.Permissions.Prefixes.Scope + LexboxAuthScope.SendAndReceive.ToString().ToLower()
+            },
+            RedirectUris = {
+                new Uri("http://localhost:5173/api/auth/callback"), // dev
+                new Uri("https://new.webonary.org/api/auth/callback"),
+            }
+        },
+        LexiconApp("lexicon-site-generator","Lexicon site generator (prototype)"),
         LexiconApp("lexicon-viewer", "Lexicon viewer (prototype)"),
         LexiconApp("lexicon-mcp-server", "Lexicon MCP server (prototype)"),
         LexiconApp("lexicon-lift-tool", "Lexicon LIFT tool (prototype)", canWrite: true),
