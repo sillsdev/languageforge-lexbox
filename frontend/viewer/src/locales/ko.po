@@ -8,7 +8,7 @@ msgstr ""
 "Language: ko\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-02 14:25\n"
+"PO-Revision-Date: 2026-12-08 08:03\n"
 "Last-Translator: \n"
 "Language-Team: Korean\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -1334,6 +1334,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Enter 또는 Cmd+Enter를 누르면 선택된 항목을 선택/선택 해제하고 목록을 닫습니다."
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "현재"
@@ -1379,6 +1381,10 @@ msgstr "사용자 지정 보기"
 msgid "custom views"
 msgstr "사용자 정의 보기"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "사용자 지정 보기는 이 프로젝트의 모든 구성원과 공유됩니다. 각 사용자는 자신이 사용할 보기를 직접 선택합니다."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1425,8 @@ msgstr "삭제"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "삭제 {0}"
 
@@ -1678,6 +1686,11 @@ msgstr "예: th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "편집"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "편집 {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -2321,6 +2334,11 @@ msgstr "항목으로 이동"
 msgid "Go to Entry"
 msgstr "항목으로 이동"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "홈페이지로 이동"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "전체 단어로 이동"
@@ -2497,6 +2515,11 @@ msgstr "업데이트 설치 중..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "인터넷"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "이 기기에서 삭제되었을 수도 있습니다."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3067,10 +3090,9 @@ msgstr "오디오 없음"
 msgid "No authors"
 msgstr "저자 없음"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "아직 사용자 지정 보기가 없습니다."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "아직 사용자 정의 보기가 없습니다. 표시할 필드와 문자 체계를 선택하려면 사용자 정의 보기를 생성하세요."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3220,10 +3242,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "이 프로젝트에서는 사용할 수 없습니다. 여러분의 데이터에 적용해 본 다음, 이를 추가하거나 직접 수정해 보세요."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "로그인하지 않음"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "로그인하지 않았으므로 파일을 다운로드할 수 없습니다."
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "로그인하지 않았으므로 파일을 열 수 없습니다."
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3268,6 +3299,10 @@ msgstr "이제 항목의 메뉴에서 실행됩니다"
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "이제 인터넷을 사용합니다"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "현재 사용 중인 {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -3688,6 +3723,10 @@ msgstr "프로젝트 {0} {1}에서 찾을 수 없음"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "{1} 의 프로젝트 {0} 는 아직 FieldWorks Lite용으로 설정되지 않았습니다."
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "프로젝트를 찾을 수 없습니다."
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
@@ -5281,6 +5320,15 @@ msgstr "이곳에서는 사진 업로드가 지원되지 않습니다."
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "USB 드라이브 / 폴더"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "사용법"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "사용법 {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
