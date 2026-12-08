@@ -196,14 +196,19 @@
   async function startRecording(maxSeconds: number): Promise<void> {
     const thisTake = ++take;
     await handingOver;
+    if (thisTake !== take) return;
     recorderMounted = true;
     await tick();
+    if (thisTake !== take) return;
     try {
       await recorder!.start();
     } catch (error) {
-      if (thisTake === take) recorderMounted = false;
+      if (thisTake !== take) return;
+      recorderMounted = false;
       throw error;
     }
+    // A discard during the start unmounts the recorder, which lets go of the microphone.
+    if (thisTake !== take) return;
     recording = {startedAt: Date.now(), maxSeconds, stop: () => plugin.adapter.stopActiveRecording('user')};
   }
   async function stopRecording(): Promise<File> {
@@ -287,7 +292,8 @@
     return () => endRun(adapter);
   });
   $effect(() => {
-    if (stopped) endRun(plugin.adapter);
+    // Only the adapter live now: a reload swaps it before `stopped` is cleared.
+    if (stopped) untrack(() => endRun(plugin.adapter));
   });
   $effect(() => on(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') plugin.adapter.stopActiveRecording('hidden');
@@ -379,6 +385,6 @@
   <PluginPhotoDialog bind:open={photoDialogOpen} {pluginName} label={request.label} onPicked={(file) => finishPhoto(request, file)} />
 {/if}
 {#if recorderMounted}
-  <PluginRecorder bind:this={recorder} />
+  <PluginRecorder bind:this={recorder} onEnded={() => plugin.adapter.stopActiveRecording('user')} />
 {/if}
 <span class="sr-only" aria-live="polite">{recording ? $t`Recording started` : ''}</span>

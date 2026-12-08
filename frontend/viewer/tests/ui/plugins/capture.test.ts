@@ -41,6 +41,7 @@ const captureHtml = pluginHtml(PLUGIN, {
 <button id="next-take">Next take</button>
 <button id="attach-audio">Attach audio</button>
 <button id="attach-photo">Attach photo</button>
+<button id="poke">Poke</button>
 <div id="status" data-testid="status">idle</div>
 <div id="caps" data-testid="caps"></div>
 <div id="events" data-testid="events"></div>
@@ -80,6 +81,14 @@ const captureHtml = pluginHtml(PLUGIN, {
       var media = await fwlite.getMedia(ref);
       show('attached:' + ref + ':' + (media ? media.data.byteLength : 0));
     }
+    on('poke', function () {
+      return (async function () {
+        var before = await fwlite.getEntry(entry.id);
+        var after = JSON.parse(JSON.stringify(before));
+        after.lexemeForm.seh = (after.lexemeForm.seh || '') + 'x';
+        await fwlite.updateEntry(before, after);
+      })();
+    });
     on('attach-audio', function () {
       return attach(function (after) { after.lexemeForm['${AUDIO_WS}'] = capture.id; },
         function (updated) { return updated.lexemeForm['${AUDIO_WS}']; });
@@ -293,4 +302,20 @@ test('Back closes a capture dialog and stays in the plugin', async ({page}) => {
   await expect(dialog).toBeHidden();
   await expect(frame.getByTestId('status')).toHaveText('cancelled');
   await expect(page.locator(`iframe[title="${PLUGIN}"]`)).toBeVisible();
+});
+
+test('reloading a plugin the app stopped gives the fresh run working captures', async ({page}) => {
+  const frame = await runCapturePlugin(page);
+  for (let denied = 0; denied < 3; denied++) {
+    await frame.getByRole('button', {name: 'Poke', exact: true}).click();
+    await page.getByRole('alertdialog').getByRole('button', {name: 'Don\'t allow'}).click();
+  }
+  await expect(page.getByText('Plugin stopped')).toBeVisible();
+
+  await page.getByRole('button', {name: 'Reload plugin'}).click();
+  const reloaded = page.frameLocator(`iframe[title="${PLUGIN}"]`);
+  await expect(reloaded.getByTestId('entry')).not.toBeEmpty({timeout: 15000});
+  await reloaded.getByRole('button', {name: 'Start', exact: true}).click();
+  await expect(reloaded.getByTestId('status')).toHaveText('recording');
+  await expect(page.getByTestId('plugin-recording')).toBeVisible();
 });

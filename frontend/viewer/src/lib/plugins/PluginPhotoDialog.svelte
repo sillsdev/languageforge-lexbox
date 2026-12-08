@@ -33,7 +33,9 @@
     busy = true;
     error = undefined;
     try {
-      const converted = await convertPicture(picture);
+      // convertPicture has already told the user why it failed.
+      const converted = await convertPicture(picture).catch(() => undefined);
+      if (!converted) return;
       // Caught here, while the user can still pick another, rather than after they approve the write.
       if (converted.size > MAX_PICTURE_BYTES) {
         error = tooBigPictureMessage(converted);
@@ -54,7 +56,13 @@
   }
 
   async function takePicture() {
-    const result = await platformFeatures.service.captureImage();
+    busy = true;
+    let result;
+    try {
+      result = await platformFeatures.service.captureImage();
+    } finally {
+      busy = false;
+    }
     if (result) await use(new File([await result.image.arrayBuffer()], result.fileName, {type: result.contentType}));
   }
 </script>

@@ -63,7 +63,13 @@
 
       // Not using any browser recording features (e.g. echoCancellation, noiseSuppression, autoGainControl)
       // because ffmpeg can do that better
-      await recorder.startRecording();
+      const starting = recorder;
+      await starting.startRecording();
+      // A reset during the await can't stop a mic that isn't open yet, so this start closes it.
+      if (recorder !== starting) {
+        starting.stopMic();
+        throw new Error('The recorder was closed');
+      }
       recording = true;
       onRecordingStart?.();
 

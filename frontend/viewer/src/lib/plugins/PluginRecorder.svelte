@@ -4,6 +4,8 @@
   import type {RecorderRootStateProps} from '$lib/components/audio/recorder/recorder.svelte';
   import {recordingToFile} from '$lib/components/audio/recording-file';
 
+  let {onEnded}: {onEnded?: () => void} = $props();
+
   let container = $state<HTMLElement>();
   let controls = $state<RecorderRootStateProps>();
   // The recorder can end a take on its own (e.g. the microphone goes away), before stop() asks.
@@ -12,7 +14,10 @@
 
   function onComplete(blob: Blob) {
     if (waiting) waiting.resolve(blob);
-    else ended = blob;
+    else {
+      ended = blob;
+      onEnded?.();
+    }
     waiting = undefined;
   }
 

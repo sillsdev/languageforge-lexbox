@@ -62,8 +62,11 @@ export class FFmpegApi {
     console.log('Loading FFmpeg...');
     FFmpegApi.holders++;
     try {
-      FFmpegApi.loadingPromise ??= loadFFmpegInternal();
-      const ffmpeg = await FFmpegApi.loadingPromise;
+      const loading = (FFmpegApi.loadingPromise ??= loadFFmpegInternal());
+      loading.catch(() => {
+        if (FFmpegApi.loadingPromise === loading) FFmpegApi.loadingPromise = null;
+      });
+      const ffmpeg = await loading;
       await ensureLoaded(ffmpeg);
       console.log('FFmpeg loaded:', ffmpeg);
       return new FFmpegApi(ffmpeg);

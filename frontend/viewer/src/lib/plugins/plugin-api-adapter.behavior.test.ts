@@ -658,6 +658,22 @@ describe('startRecording and stopRecording', () => {
       .rejects.toThrow(/expired/);
     expect(api.saveFile).not.toHaveBeenCalled();
   });
+
+  it('closing the view while the app is still starting leaves no timer or recording behind', async () => {
+    vi.useFakeTimers();
+    const capture = makeCaptureCallbacks();
+    let finishStart!: () => void;
+    capture.startRecording.mockReturnValue(new Promise<void>(resolve => finishStart = resolve));
+    const adapter = makeAdapter({permissions: ['microphone'], capture});
+    const started = adapter.handle('startRecording', [{}]);
+    await vi.waitFor(() => expect(capture.startRecording).toHaveBeenCalled());
+    adapter.dispose();
+    finishStart();
+    await started;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(capture.recordingStopped).not.toHaveBeenCalled();
+    expect(capture.stopRecording).not.toHaveBeenCalled();
+  });
 });
 
 describe('writes that attach a pending capture', () => {
@@ -721,6 +737,46 @@ describe('writes that attach a pending capture', () => {
     const api = makeApi();
     const adapter = makeAdapter({api, confirmWrite});
     await expect(async () => await adapter.handle('createEntry', [{lexemeForm: {[AUDIO_WS]: 'pending-capture:audio:made-up'}}]))
+      .rejects.toMatchObject({code: 'invalid-args'});
+    expect(confirmWrite).not.toHaveBeenCalled();
+    expect(api.saveFile).not.toHaveBeenCalled();
+  });
+
+  it('applies nothing when a later operation\'s upload fails, and a retry uploads again', async () => {
+    const saveFile = vi.fn()
+      .mockResolvedValueOnce({result: UploadFileResult.SavedLocally, mediaUri: 'saved/first'})
+      .mockResolvedValueOnce({result: UploadFileResult.TooBig})
+      .mockResolvedValue({result: UploadFileResult.SavedLocally, mediaUri: 'saved/second'});
+    const {api, adapter, audio} = await adapterWithCapture({api: makeApi({saveFile})});
+    const photo = await adapter.handle('capturePhoto', [{}]) as PendingCapture;
+    const batch = [[
+      {type: 'createEntry', entry: {lexemeForm: {seh: 'a', [AUDIO_WS]: audio.id}}},
+      {type: 'createEntry', entry: {lexemeForm: {seh: 'b'}, senses: [{pictures: [{mediaUri: photo.id, caption: {}}]}]}},
+    ]];
+    await expect(async () => await adapter.handle('applyChanges', batch)).rejects.toMatchObject({code: 'invalid-args'});
+    expect(api.createEntry).not.toHaveBeenCalled();
+
+    await adapter.handle('applyChanges', batch);
+    expect(saveFile).toHaveBeenCalledTimes(3);
+    expect(api.createEntry.mock.calls.map(([entry]) => entry.lexemeForm[AUDIO_WS])).toEqual(['saved/first', undefined]);
+    expect(api.createEntry.mock.calls[1][0].senses[0].pictures[0].mediaUri).toBe('saved/second');
+  });
+
+  it('still serves a capture through getMedia after it was saved', async () => {
+    const getFileStream = vi.fn(() => Promise.resolve({stream: {arrayBuffer: () => Promise.resolve(new ArrayBuffer(3))}, fileName: 'x.flac'}));
+    const {adapter, audio} = await adapterWithCapture({api: makeApi({getFileStream})});
+    await adapter.handle('createEntry', [{lexemeForm: {[AUDIO_WS]: audio.id}}]);
+    await expect(adapter.handle('getMedia', [audio.id])).resolves.toMatchObject({mimeType: 'audio/flac'});
+    expect(getFileStream).toHaveBeenCalledWith(`saved/${DIALOG_TAKE.name}`, true);
+  });
+
+  it('rejects a picture used as audio and a recording used as a picture', async () => {
+    const confirmWrite = vi.fn(() => Promise.resolve(true));
+    const {api, adapter, audio} = await adapterWithCapture({confirmWrite});
+    const photo = await adapter.handle('capturePhoto', [{}]) as PendingCapture;
+    await expect(async () => await adapter.handle('createEntry', [{lexemeForm: {[AUDIO_WS]: photo.id}}]))
+      .rejects.toMatchObject({code: 'invalid-args'});
+    await expect(async () => await adapter.handle('createEntry', [{lexemeForm: {seh: 'x'}, senses: [{pictures: [{mediaUri: audio.id, caption: {}}]}]}]))
       .rejects.toMatchObject({code: 'invalid-args'});
     expect(confirmWrite).not.toHaveBeenCalled();
     expect(api.saveFile).not.toHaveBeenCalled();

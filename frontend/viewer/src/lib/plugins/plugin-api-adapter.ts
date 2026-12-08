@@ -62,6 +62,14 @@ const PENDING_CAPTURE_PREFIX = 'pending-capture:';
 
 type CaptureKind = 'audio' | 'picture';
 
+interface PendingCaptureEntry {
+  kind: CaptureKind;
+  /** Dropped once the upload succeeds. */
+  file?: File;
+  upload?: Promise<string>;
+  mediaUri?: string;
+}
+
 interface RecordingSession {
   started: Promise<void>;
   timer?: ReturnType<typeof setTimeout>;
@@ -187,8 +195,7 @@ export class PluginApiAdapter implements PluginApiMethods {
   ) {}
 
   /** Captures by id, dropped with the plugin view. Saved only by an approved write that references them. */
-  #pendingCaptures = new Map<string, File>();
-  #captureUploads = new Map<string, Promise<string>>();
+  #captures = new Map<string, PendingCaptureEntry>();
   #recording?: RecordingSession;
   #captureDialogOpen = false;
   #disposed = false;
@@ -241,8 +248,9 @@ export class PluginApiAdapter implements PluginApiMethods {
    */
   async getMedia(mediaUri: string): Promise<{data: ArrayBuffer; fileName?: string; mimeType?: string} | null> {
     if (mediaUri.startsWith(PENDING_CAPTURE_PREFIX)) {
-      const capture = this.#pendingCapture(mediaUri);
-      return {data: await capture.arrayBuffer(), fileName: capture.name, mimeType: capture.type || undefined};
+      const {file, mediaUri: saved} = this.#pendingCapture(mediaUri);
+      if (file) return {data: await file.arrayBuffer(), fileName: file.name, mimeType: file.type || undefined};
+      mediaUri = saved!;
     }
     const file = await this.api.getFileStream(mediaUri, true);
     if (!file.stream) return null;
@@ -273,7 +281,7 @@ export class PluginApiAdapter implements PluginApiMethods {
     this.#requireEditPermission();
     const prepared = await this.prepareCreate(input);
     await this.#confirm(prepared.operation, 'The user declined this change');
-    return prepared.apply();
+    return prepared.apply(await this.#saveCaptures(prepared.captures));
   }
 
   async updateEntry(beforeInput: unknown, afterInput: unknown): Promise<PluginEntry> {
@@ -281,7 +289,7 @@ export class PluginApiAdapter implements PluginApiMethods {
     const prepared = await this.prepareUpdate(beforeInput, afterInput);
     if (!prepared) return (await this.withHeadwords([stripHeadword(afterInput as IEntry)]))[0]; // nothing changed
     await this.#confirm(prepared.operation, 'The user declined this change');
-    return prepared.apply();
+    return prepared.apply(await this.#saveCaptures(prepared.captures));
   }
 
   /** Applies several creates/updates behind a SINGLE approval dialog, then runs them in order. */
@@ -308,8 +316,10 @@ export class PluginApiAdapter implements PluginApiMethods {
         headword: computeHeadword(p.identifiedBy, vernacular, morphTokens),
       }))),
     }, 'The user declined these changes');
+    // Every upload happens before the first write, so a failed upload leaves the entries untouched.
+    const saved = await this.#saveCaptures(prepared.flatMap(p => p.captures));
     const results: PluginEntry[] = [];
-    for (const p of prepared) results.push(await p.apply());
+    for (const p of prepared) results.push(await p.apply(saved));
     return results;
   }
 
@@ -391,8 +401,7 @@ export class PluginApiAdapter implements PluginApiMethods {
       clearTimeout(session.timer);
       this.callbacks.discardRecording();
     }
-    this.#pendingCaptures.clear();
-    this.#captureUploads.clear();
+    this.#captures.clear();
   }
 
   getCommentThreads(input: unknown): Promise<unknown> {
@@ -518,52 +527,62 @@ export class PluginApiAdapter implements PluginApiMethods {
     const session = this.#recording;
     if (!session?.result) return;
     this.#recording = undefined;
-    if (!session.collected) session.result.then(capture => this.#pendingCaptures.delete(capture.id), () => undefined);
+    if (!session.collected) session.result.then(capture => this.#captures.delete(capture.id), () => undefined);
   }
 
   #addPendingCapture(file: File, kind: CaptureKind): PendingCapture {
     if (this.#disposed) throw new PluginApiException('invalid-state', 'The plugin was closed');
     const id = `${PENDING_CAPTURE_PREFIX}${kind}:${crypto.randomUUID()}`;
-    this.#pendingCaptures.set(id, file);
+    this.#captures.set(id, {kind, file});
     return {id, mimeType: file.type, data: file};
   }
 
-  #pendingCapture(id: string): File {
-    const file = this.#pendingCaptures.get(id);
-    if (!file) {
+  #pendingCapture(id: string): PendingCaptureEntry {
+    const capture = this.#captures.get(id);
+    if (!capture) {
       throw new PluginApiException('invalid-args',
         `Unknown or expired capture: ${id}. Captures are kept only while the plugin stays open.`);
     }
-    return file;
+    return capture;
   }
 
-  /** Every capture id the value refers to; throws on one this plugin view doesn't hold. */
+  /**
+   * Every capture id the value refers to; throws on one this plugin view doesn't hold, or one
+   * used as the wrong kind: a picture's `mediaUri` takes a picture, anywhere else only audio fits.
+   */
   #referencedCaptures(value: unknown): string[] {
     const ids = new Set<string>();
-    collectStrings(value, text => {
+    collectStrings(value, (text, key) => {
       if (!text.startsWith(PENDING_CAPTURE_PREFIX)) return;
-      this.#pendingCapture(text);
+      const expected: CaptureKind = key === 'mediaUri' ? 'picture' : 'audio';
+      if (this.#pendingCapture(text).kind !== expected) {
+        throw new PluginApiException('invalid-args', `${text} is a ${expected === 'audio' ? 'picture' : 'recording'} and can't be used here`);
+      }
       ids.add(text);
     });
     return [...ids];
   }
 
-  /** Saves each referenced capture (once, however many writes use it) and puts its media reference in its place. */
-  async #withSavedCaptures<T>(value: T, ids: string[]): Promise<T> {
-    if (ids.length === 0) return value;
-    const mediaUris = new Map(await Promise.all(ids.map(async id => [id, await this.#saveCapture(id)] as const)));
-    return replaceStrings(value, mediaUris);
+  /** Saves each capture (once, however many writes use it), and returns the media references that replace their ids. */
+  async #saveCaptures(ids: string[]): Promise<ReadonlyMap<string, string>> {
+    return new Map(await Promise.all([...new Set(ids)].map(async id => [id, await this.#saveCapture(id)] as const)));
   }
 
   #saveCapture(id: string): Promise<string> {
-    let upload = this.#captureUploads.get(id);
-    if (!upload) {
-      const file = this.#pendingCapture(id);
-      upload = this.saveFile(file, {filename: file.name, mimeType: file.type || 'application/octet-stream'}).then(mediaUriFromUpload);
-      this.#captureUploads.set(id, upload);
-      upload.catch(() => this.#captureUploads.delete(id));
+    const capture = this.#pendingCapture(id);
+    if (capture.mediaUri) return Promise.resolve(capture.mediaUri);
+    if (!capture.upload) {
+      const file = capture.file!;
+      const upload = this.saveFile(file, {filename: file.name, mimeType: file.type || 'application/octet-stream'}).then(mediaUriFromUpload);
+      capture.upload = upload;
+      upload.then(mediaUri => {
+        capture.mediaUri = mediaUri;
+        capture.file = undefined;
+      }, () => {
+        capture.upload = undefined;
+      });
     }
-    return upload;
+    return capture.upload;
   }
 
   get #isPreview(): boolean {
@@ -649,8 +668,9 @@ export class PluginApiAdapter implements PluginApiMethods {
     return {
       operation: {kind: 'createEntry', entry, summary: describeEntry(resolvePartsOfSpeech(entry, posNames))},
       identifiedBy: entry,
-      apply: async () => (await this.withHeadwords([
-        await this.api.createEntry(await this.#withSavedCaptures(entry, captures), {includeComplexFormsAndComponents: false, autoAddMainPublication: true}),
+      captures,
+      apply: async saved => (await this.withHeadwords([
+        await this.api.createEntry(replaceStrings(entry, saved), {includeComplexFormsAndComponents: false, autoAddMainPublication: true}),
       ]))[0],
     };
   }
@@ -683,7 +703,8 @@ export class PluginApiAdapter implements PluginApiMethods {
     return {
       operation: {kind: 'updateEntry', before, after, summary},
       identifiedBy: current,
-      apply: async () => (await this.withHeadwords([await this.api.updateEntry(before, await this.#withSavedCaptures(after, captures))]))[0],
+      captures,
+      apply: async saved => (await this.withHeadwords([await this.api.updateEntry(before, replaceStrings(after, saved))]))[0],
     };
   }
 }
@@ -701,7 +722,9 @@ interface PreparedWrite {
   operation: PluginWriteOperation;
   /** Names the entry in a batch summary: the stored entry for updates, so a plugin can't relabel it. */
   identifiedBy: IEntry;
-  apply: () => Promise<PluginEntry>;
+  /** Capture ids the write references; the caller uploads them and passes the media references to apply. */
+  captures: string[];
+  apply: (saved: ReadonlyMap<string, string>) => Promise<PluginEntry>;
 }
 
 /** headword = citationForm (undecorated), else lexemeForm with the morph type's affix tokens. */
@@ -756,16 +779,22 @@ function mediaUriFromUpload(response: IUploadFileResponse): string {
   }
 }
 
-function collectStrings(value: unknown, visit: (text: string) => void): void {
-  if (typeof value === 'string') visit(value);
-  else if (Array.isArray(value)) value.forEach(item => collectStrings(item, visit));
-  else if (typeof value === 'object' && value !== null) Object.values(value).forEach(item => collectStrings(item, visit));
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function collectStrings(value: unknown, visit: (text: string, key?: string) => void, key?: string): void {
+  if (typeof value === 'string') visit(value, key);
+  else if (Array.isArray(value)) value.forEach(item => collectStrings(item, visit, key));
+  else if (isPlainObject(value)) Object.entries(value).forEach(([k, item]) => collectStrings(item, visit, k));
 }
 
 function replaceStrings<T>(value: T, replacements: ReadonlyMap<string, string>): T {
   if (typeof value === 'string') return (replacements.get(value) ?? value) as T;
   if (Array.isArray(value)) return value.map((item: unknown) => replaceStrings(item, replacements)) as T;
-  if (typeof value === 'object' && value !== null) {
+  if (isPlainObject(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceStrings(item, replacements)])) as T;
   }
   return value;
