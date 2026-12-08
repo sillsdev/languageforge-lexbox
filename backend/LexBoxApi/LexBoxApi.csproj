@@ -3,12 +3,12 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <UserSecretsId>7392cddf-9b3b-441c-9316-203bb5c4a6bc</UserSecretsId>
     <GarbageCollectionAdaptationMode>1</GarbageCollectionAdaptationMode>
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Testing" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="CrystalQuartz.AspNetCore" />
     <PackageReference Include="DataAnnotatedModelValidations" />
     <PackageReference Include="HotChocolate.Types.Analyzers">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -43,11 +43,10 @@
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.Quartz" />
     <PackageReference Include="Polly" />
     <PackageReference Include="Polly.Extensions" />
-    <PackageReference Include="Quartz.AspNetCore" />
-    <PackageReference Include="Quartz.Serialization.SystemTextJson" />
+    <PackageReference Include="Quartz" />
+    <PackageReference Include="Quartz.Dashboard" />
     <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="System.Linq.Async" />
     <PackageReference Include="tusdotnet" />

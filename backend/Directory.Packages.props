@@ -7,11 +7,10 @@
     <HotChocolateVersion>15.1.21</HotChocolateVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL" Version="0.5.2" />
+    <PackageVersion Include="AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL" Version="0.6.3" />
     <PackageVersion Include="BeaKona.AutoInterfaceGenerator" Version="1.0.46" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="CrystalQuartz.AspNetCore" Version="7.3.0" />
     <PackageVersion Include="DataAnnotatedModelValidations" Version="10.0.1" />
     <!-- 8.x is under the Xceed community license (free for open-source projects). Before 8.10 its
          BeEquivalentTo was far slower on large collections (pushed FwLite CI past 60 min); watch the
@@ -92,18 +91,16 @@
     <PackageVersion Include="NReco.Logging.File" Version="1.4.0" />
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.0" />
-    <!-- 7.7+ requires Quartz 4 on net10+; stays here until Quartz moves to 4.x. -->
-    <PackageVersion Include="OpenIddict.Quartz" Version="7.5.0" />
+    <PackageVersion Include="OpenIddict.Quartz" Version="7.10.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Quartz" Version="1.15.1-beta.1" />
     <PackageVersion Include="Polly" Version="8.9.1" />
     <PackageVersion Include="Polly.Extensions" Version="8.9.1" />
-    <PackageVersion Include="Quartz.AspNetCore" Version="3.18.1" />
-    <PackageVersion Include="Quartz.Serialization.SystemTextJson" Version="3.18.1" />
+    <PackageVersion Include="Quartz" Version="4.7.3" />
+    <PackageVersion Include="Quartz.Dashboard" Version="4.7.3" />
     <PackageVersion Include="Refit" Version="10.2.0" />
     <PackageVersion Include="Refit.HttpClientFactory" Version="10.2.0" />
     <PackageVersion Include="Reinforced.Typings" Version="1.6.7" />
