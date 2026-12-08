@@ -8,7 +8,7 @@ msgstr ""
 "Language: fr\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-02 14:25\n"
+"PO-Revision-Date: 2026-12-08 08:02\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
@@ -1334,6 +1334,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Entrée ou Cmd+Entrée active l'élément en surbrillance et ferme la liste"
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "Actuel"
@@ -1379,6 +1381,10 @@ msgstr "Vue personnalisée"
 msgid "custom views"
 msgstr "vues personnalisées"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "Les vues personnalisées sont partagées avec tout le monde dans ce projet. Chaque personne choisit la vue qu'elle utilise."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1425,8 @@ msgstr "Supprimer"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Supprimer {0}"
 
@@ -1678,6 +1686,11 @@ msgstr "par exemple th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Modifier"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "Modifier {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -2321,6 +2334,11 @@ msgstr "Aller à l'entrée"
 msgid "Go to Entry"
 msgstr "Aller à l'entrée"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "Aller à la page d'accueil"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "Aller au mot entier"
@@ -2497,6 +2515,11 @@ msgstr "Installation de la mise à jour..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "Internet"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "Il est possible qu'il ait été supprimé de cet appareil."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3067,10 +3090,9 @@ msgstr "Aucun contenu audio"
 msgid "No authors"
 msgstr "Aucun auteur"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "Aucune vue personnalisée pour le moment."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "Pas encore de vues personnalisées. Créez-en une pour choisir quels champs et systèmes d'écriture sont affichés."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3220,10 +3242,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "Pas dans ce projet. Essayez-en une sur vos données, puis ajoutez-la ou faites-la vous-même."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Non connecté"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "Non connecté, impossible de télécharger"
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "Non connecté, impossible d'ouvrir le fichier"
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3268,6 +3299,10 @@ msgstr "Exécute maintenant à partir du menu d'une entrée"
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "Maintenant utilise Internet"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "Maintenant en utilisant {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -3688,6 +3723,10 @@ msgstr "Projet {0} introuvable sur {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Le projet {0} sur {1} n'est pas encore configuré pour FieldWorks Lite"
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "Projet introuvable"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
@@ -5281,6 +5320,15 @@ msgstr "L'envoi d'images n'est pas pris en charge ici"
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "Disque USB / Dossier"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "Utiliser"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "Utiliser {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
