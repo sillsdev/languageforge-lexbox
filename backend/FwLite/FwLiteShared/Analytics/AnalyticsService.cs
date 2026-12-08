@@ -143,7 +143,7 @@ public class AnalyticsService(
                 return;
             var fwLite = config.Value;
             var analytics = analyticsConfig.Value;
-            var token = MixpanelAnalytics.SelectToken(environment.IsDevelopment(), analytics);
+            var token = MixpanelAnalytics.SelectToken(environment.IsDevelopment(), fwLite.AppVersion, analytics);
             if (token is null)
                 return;
 

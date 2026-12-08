@@ -53,7 +53,7 @@ public class QueryEntryTests(ITestOutputHelper outputHelper) : QueryEntryTestsBa
         //"tes" matches only ~0.1% of the generated names, so the timing below measures the cost of
         //scanning every entry rather than of materializing results
         var searchString = "tes";
-        var expectedResultCount = entries.Count(e => e.LexemeForm["en"].ContainsDiacriticMatch(searchString));
+        var expectedResultCount = entries.Count(e => e.LexemeForm["en"].ContainsDiacriticMatch(searchString, false));
 
         //warmup: the first SearchEntries call after a project opens pays a fixed ~500ms cost
         //for linq2db query-compilation, JIT, SQLite page-cache loading, etc.

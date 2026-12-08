@@ -14,7 +14,15 @@
   import CommandSeparator from '../ui/command/command-separator.svelte';
   import ReadonlyField from './readonly-field.svelte';
   import OptionIndicator from '../ui/select/option-indicator.svelte';
-  import {LONG_LIST, OPTION_ROW, tabWithinFilter, trackActiveDescendant} from '../ui/select/select-list';
+  import LoadMoreTrigger from '../ui/select/load-more-trigger.svelte';
+  import {
+    LONG_LIST,
+    OPEN_CHEVRON,
+    OPEN_TRIGGER,
+    OPTION_ROW,
+    tabWithinFilter,
+    trackActiveDescendant,
+  } from '../ui/select/select-list';
 
   type Value = ReadonlyDeep<MutableValue>;
 
@@ -83,6 +91,7 @@
     () => open,
     () => {
       filterValue = '';
+      extraPages = 0;
       if (open && value) {
         const current = itemValue(value);
         // After mount: the command list highlights its first item once the items register
@@ -138,15 +147,24 @@
       .map((result) => result.option);
   });
 
-  const RENDER_LIMIT = 100;
-  // Without a filter, the window shifts so the current value is rendered and can be highlighted.
-  const renderStart = $derived.by(() => {
-    if (filterValue || !value) return 0;
+  // Without a filter, the window starts a little above the current value so it's rendered and can be highlighted.
+  const PAGE_SIZE = 30;
+  const ROWS_ABOVE_VALUE = 20;
+  let extraPages = $state(0);
+  watch(
+    () => filterValue,
+    () => {
+      extraPages = 0;
+    },
+  );
+  const valueIndex = $derived.by(() => {
+    if (filterValue || !value) return -1;
     const currentId = getId(value);
-    const index = filteredOptions.findIndex((option) => getId(option) === currentId);
-    return index < RENDER_LIMIT ? 0 : Math.min(index - RENDER_LIMIT / 2, filteredOptions.length - RENDER_LIMIT);
+    return filteredOptions.findIndex((option) => getId(option) === currentId);
   });
-  const renderedOptions = $derived(filteredOptions.slice(renderStart, renderStart + RENDER_LIMIT));
+  const renderStart = $derived(Math.max(0, valueIndex - ROWS_ABOVE_VALUE));
+  const renderEnd = $derived(valueIndex + 1 + PAGE_SIZE * (1 + extraPages));
+  const renderedOptions = $derived(filteredOptions.slice(renderStart, renderEnd));
   const renderedGroups = $derived.by(() => {
     if (!groupSelector) return [{heading: undefined, options: renderedOptions}];
     const groups: {heading: string; options: Value[]}[] = [];
@@ -183,7 +201,7 @@
       {...props}
       role="combobox"
       aria-expanded={open}
-      class={cn('w-full h-auto min-h-10 px-3 justify-between active:scale-100', className)}
+      class={cn('w-full h-auto min-h-10 px-3 justify-between active:scale-100', OPEN_TRIGGER, className)}
     >
       {@render valueText()}
     </Button>
@@ -195,7 +213,10 @@
           class={cn('pointer-events-auto bg-transparent', value || 'invisible')}
         />
       {/if}
-      <Icon icon="i-mdi-chevron-down" class="mr-3 size-5 shrink-0 opacity-50" />
+      <Icon
+        icon="i-mdi-chevron-down"
+        class={cn('mr-3 size-5 shrink-0 opacity-50', OPEN_CHEVRON, open && 'rotate-180')}
+      />
     </div>
   </div>
 {/snippet}
@@ -264,10 +285,8 @@
               <OptionIndicator state={selected} />
             </CommandItem>
           {/each}
-          {#if g === renderedGroups.length - 1 && renderStart + renderedOptions.length < filteredOptions.length}
-            <div class="text-muted-foreground text-sm px-2 py-1.5">
-              {$t`Refine your filter to see more...`}
-            </div>
+          {#if g === renderedGroups.length - 1 && renderEnd < filteredOptions.length}
+            <LoadMoreTrigger root={listRef} rendered={extraPages} bind:highlighted onLoadMore={() => extraPages++} />
           {/if}
         </CommandGroup>
       {/each}

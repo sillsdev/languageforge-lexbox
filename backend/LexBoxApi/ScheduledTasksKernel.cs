@@ -1,3 +1,4 @@
+using System.Data.Common;
 using AppAny.Quartz.EntityFrameworkCore.Migrations;
 using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
 using CrystalQuartz.Application;
@@ -6,6 +7,7 @@ using CrystalQuartz.AspNetCore;
 using LexBoxApi.Jobs;
 using LexData;
 using LexData.Configuration;
+using Npgsql;
 using Quartz;
 using Quartz.AspNetCore;
 using Quartz.Impl.AdoJobStore;
@@ -16,19 +18,25 @@ public static class ScheduledTasksKernel
 {
     public static void AddScheduledTasks(this IServiceCollection services, IConfiguration configuration)
     {
+        var connectionString = configuration.GetSection(nameof(DbConfig))
+            .GetValue<string>(nameof(DbConfig.LexBoxConnectionString));
+        ArgumentNullException.ThrowIfNull(connectionString);
+        const string tablePrefix = "quartz." + AdoConstants.DefaultTablePrefix;
+        //own data source so the scheduler's constant polling of its tables stays out of our telemetry
+        services.AddSingleton<DbDataSource>(_ => new NpgsqlDataSourceBuilder(connectionString)
+            .ConfigureTracing(tracing => tracing.ConfigureCommandFilter(command => !command.CommandText.Contains(tablePrefix)))
+            .Build());
         services.AddQuartz(q =>
         {
+            q.AddDataSourceProvider();
             q.UsePersistentStore(options =>
             {
                 options.UseProperties = true;
                 options.UseSystemTextJsonSerializer();
-                var connectionString = configuration.GetSection(nameof(DbConfig))
-                    .GetValue<string>(nameof(DbConfig.LexBoxConnectionString));
-                ArgumentNullException.ThrowIfNull(connectionString);
                 options.UsePostgres(dbOptions =>
                 {
-                    dbOptions.ConnectionString = connectionString;
-                    dbOptions.TablePrefix = "quartz." + AdoConstants.DefaultTablePrefix;
+                    dbOptions.UseDataSourceConnectionProvider();
+                    dbOptions.TablePrefix = tablePrefix;
                 });
             });
 
