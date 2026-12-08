@@ -6,6 +6,7 @@ using LexBoxApi;
 using LexBoxApi.Auth;
 using LexBoxApi.Cloudflare;
 using LexBoxApi.Auth.Attributes;
+using Quartz;
 using LexBoxApi.ErrorHandling;
 using LexBoxApi.Hub;
 using LexBoxApi.Otel;
@@ -167,7 +168,7 @@ app.MapGraphQLSchema("/api/graphql/schema.graphql").AllowAnonymous();
 app.MapGraphQLHttp("/api/graphql");
 app.MapLexboxOpenApi().AllowAnonymous();
 
-app.MapQuartzUI("/api/quartz").RequireAuthorization(new AdminRequiredAttribute());
+app.MapQuartzDashboard("/api/quartz").RequireAuthorization(new AdminRequiredAttribute());
 app.MapControllers();
 app.MapLfClassicApi().WithGroupName(LexboxOpenApi.OpenApiPublicDocumentName)
     .RequireAuthorization(policyBuilder => policyBuilder.RequireAuthenticatedUser().AddRequirements(new UserHasAccessToProjectRequirement()));

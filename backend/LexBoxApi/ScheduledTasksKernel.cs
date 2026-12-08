@@ -1,3 +1,4 @@
+using System.Data.Common;
 using AppAny.Quartz.EntityFrameworkCore.Migrations;
 using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
 using LexBoxApi.Auth;
@@ -7,6 +8,7 @@ using LexData;
 using LexData.Configuration;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using Quartz;
 using Quartz.Impl.AdoJobStore;
 
@@ -14,8 +16,18 @@ namespace LexBoxApi;
 
 public static class ScheduledTasksKernel
 {
+    private const string QuartzDataSourceKey = "quartz";
+
     public static void AddScheduledTasks(this IServiceCollection services, IConfiguration configuration)
     {
+        var connectionString = configuration.GetSection(nameof(DbConfig))
+            .GetValue<string>(nameof(DbConfig.LexBoxConnectionString));
+        ArgumentNullException.ThrowIfNull(connectionString);
+        const string tablePrefix = "quartz." + AdoConstants.DefaultTablePrefix;
+        //own data source so the scheduler's constant polling of its tables stays out of our telemetry
+        services.AddKeyedSingleton<DbDataSource>(QuartzDataSourceKey, (_, _) => new NpgsqlDataSourceBuilder(connectionString)
+            .ConfigureTracing(tracing => tracing.ConfigureCommandFilter(command => !command.CommandText.Contains(tablePrefix)))
+            .Build());
         services.AddQuartz(q =>
         {
             q.UsePersistentStore(options =>
@@ -23,15 +35,12 @@ public static class ScheduledTasksKernel
                 options.ConfigureStore(store =>
                 {
                     store.StoreJobDataAsStrings = true;
-                    store.TablePrefix = "quartz." + AdoConstants.DefaultTablePrefix;
+                    store.TablePrefix = tablePrefix;
                 });
                 options.UseSystemTextJsonSerializer();
-                var connectionString = configuration.GetSection(nameof(DbConfig))
-                    .GetValue<string>(nameof(DbConfig.LexBoxConnectionString));
-                ArgumentNullException.ThrowIfNull(connectionString);
                 options.UsePostgres(dbOptions =>
                 {
-                    dbOptions.ConnectionString = connectionString;
+                    dbOptions.DataSourceServiceKey = QuartzDataSourceKey;
                 });
             });
 
@@ -49,18 +58,14 @@ public static class ScheduledTasksKernel
                 .WithCronSchedule("0 0 2 ? * 1", builder => builder.WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
         });
         services.AddQuartzHostedService();
+        services.AddHealthChecks().AddQuartz();
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<CircuitHandler, DashboardCircuitExpiryHandler>();
         services.AddQuartzDashboard(options =>
         {
-            // Also covers the Blazor circuit and hub, which RequireAuthorization on the mapping may not reach
+            // Applies the admin policy to the dashboard's Blazor circuit and static assets as well as its pages
             options.AuthorizationPolicy = AdminRequiredAttribute.PolicyName;
             options.IsJobTypeAllowed = typeName => typeName.StartsWith(typeof(LexJob).Namespace + ".", StringComparison.Ordinal);
         });
-    }
-
-    public static IEndpointConventionBuilder MapQuartzUI(this IEndpointRouteBuilder endpoints, string path)
-    {
-        return endpoints.MapQuartzDashboard(path).RequireAuthorization(new AdminRequiredAttribute());
     }
 }

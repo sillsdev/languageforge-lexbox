@@ -6,6 +6,7 @@ using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Quartz.Diagnostics;
 using SIL.Harmony.Core;
 
 namespace LexBoxApi.Otel;
@@ -83,9 +84,8 @@ public static class OtelKernel
                     };
                 })
                 .AddSource("MongoDB.Driver.Core.Extensions.DiagnosticSources")
-                .AddEntityFrameworkCoreInstrumentation()
                 .AddNpgsql()
-                .AddSource("Quartz")
+                .AddSource(QuartzInstrumentation.ActivitySourceName)
                 .AddHotChocolateInstrumentation()
             );
     }

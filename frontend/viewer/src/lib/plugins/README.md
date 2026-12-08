@@ -123,9 +123,8 @@ projects. For `fwlite` (SDK + adapter):
 5. Write previews are complete and honest: full recursive diffs against the entry's REAL current
    state (compare-and-swap), no silent truncation, bidi/control characters stripped.
 6. Only project managers can add/edit/delete plugins (enforced in `CrdtPluginApi`).
-7. Off on Android: the Blazor WebView bootstrap there forwards every window message to JSInterop
-   without checking its source, so a plugin frame could reach the app (#2917; see
-   `feature-service.ts`).
+7. Android needs MAUI 10.0.110 or later: older Blazor WebView bootstraps forward every window
+   message to JSInterop without checking its source, so a plugin frame could reach the app (#2917).
 
 ## Testing
 
@@ -139,6 +138,12 @@ projects. For `fwlite` (SDK + adapter):
 - `plugins.test.ts`: everything not split out yet: consent, the postMessage bridge, write
   approval/trust, preview writes, the examples shelf and the studio flows (new, customized example,
   edit with a new permission, leave guard). It also runs every example in the studio preview.
+
+Every example starts with the same pasted CSS block (tokens matching `plugin-prompt.ts`'s skeleton)
+and the same state markup the per-example test checks: `#loading` (hidden once loaded), `#error`
+(hidden), `#empty` or `#app` visible, an `<h1>` equal to its `index.ts` name, and no horizontal
+scrolling at phone width. Keep the examples and the prompt's skeleton in step: AI-written plugins copy
+their look.
 
 New tests go in the file for their aspect, or a new one (`studio`, `writes`, ...); move tests out of
 `plugins.test.ts` when you touch them. The demo project seeds two example plugins (see

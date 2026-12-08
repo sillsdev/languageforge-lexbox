@@ -1,7 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using FluentAssertions;
 using LexBoxApi.Auth;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
@@ -11,6 +13,19 @@ public class DashboardCircuitExpiryHandlerTests
 {
     private static readonly DateTimeOffset Expiry = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private readonly FakeTimeProvider _time = new(Expiry.AddMinutes(-5));
+
+    private static async Task<bool> RunActivity(DashboardCircuitExpiryHandler handler)
+    {
+        var nextCalled = false;
+        var activity = handler.CreateInboundActivityHandler(_ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        });
+        // the context has an internal constructor and the handler never reads it
+        await activity((CircuitInboundActivityContext)RuntimeHelpers.GetUninitializedObject(typeof(CircuitInboundActivityContext)));
+        return nextCalled;
+    }
 
     private async Task<DashboardCircuitExpiryHandler> OpenCircuit(params Claim[] claims)
     {
@@ -27,7 +42,7 @@ public class DashboardCircuitExpiryHandlerTests
     {
         var handler = await OpenCircuit(new Claim("exp", Expiry.ToUnixTimeSeconds().ToString()));
 
-        handler.Invoking(h => h.EnsureNotExpired()).Should().NotThrow();
+        (await RunActivity(handler)).Should().BeTrue();
     }
 
     [Fact]
@@ -36,7 +51,7 @@ public class DashboardCircuitExpiryHandlerTests
         var handler = await OpenCircuit(new Claim("exp", Expiry.ToUnixTimeSeconds().ToString()));
         _time.Advance(TimeSpan.FromMinutes(5));
 
-        handler.Invoking(h => h.EnsureNotExpired()).Should().Throw<UnauthorizedAccessException>();
+        await FluentActions.Awaiting(() => RunActivity(handler)).Should().ThrowAsync<UnauthorizedAccessException>();
     }
 
     [Fact]
@@ -44,6 +59,6 @@ public class DashboardCircuitExpiryHandlerTests
     {
         var handler = await OpenCircuit();
 
-        handler.Invoking(h => h.EnsureNotExpired()).Should().Throw<UnauthorizedAccessException>();
+        await FluentActions.Awaiting(() => RunActivity(handler)).Should().ThrowAsync<UnauthorizedAccessException>();
     }
 }

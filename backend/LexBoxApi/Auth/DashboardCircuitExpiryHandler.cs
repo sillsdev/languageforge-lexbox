@@ -30,7 +30,7 @@ public sealed class DashboardCircuitExpiryHandler(AuthenticationStateProvider au
         };
     }
 
-    internal void EnsureNotExpired()
+    private void EnsureNotExpired()
     {
         // No recorded expiry means we could not tell, so fail closed
         if (_opened && _expires is { } expires && timeProvider.GetUtcNow() < expires) return;
