@@ -8,7 +8,7 @@ msgstr ""
 "Language: ms\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-02 14:25\n"
+"PO-Revision-Date: 2026-12-08 08:03\n"
 "Last-Translator: \n"
 "Language-Team: Malay\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -1334,6 +1334,8 @@ msgid "Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list"
 msgstr "Ctrl+Enter atau Cmd+Enter menukar item yang diserlahkan dan menutup senarai."
 
 #. Read aloud by screen readers on the project switcher row of the project that is open now
+#. Also a badge in the manage custom views dialog, on the view that is in use now
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 #: src/project/ProjectDropdown.svelte
 msgid "Current"
 msgstr "Kini"
@@ -1379,6 +1381,10 @@ msgstr "Paparan tersuai"
 msgid "custom views"
 msgstr "pandangan tersuai"
 
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Custom views are shared with everyone in this project. Each person chooses which view they use."
+msgstr "Paparan tersuai dikongsi dengan semua orang dalam projek ini. Setiap orang memilih paparan yang mereka gunakan."
+
 #. Theme option
 #: src/lib/components/ThemePicker.svelte
 msgid "Dark"
@@ -1419,6 +1425,8 @@ msgstr "Hapus"
 #. Dialog title with item name
 #: src/lib/entry-editor/DeleteDialog.svelte
 #: src/lib/entry-editor/DeleteDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
 msgid "Delete {0}"
 msgstr "Hapus {0}"
 
@@ -1678,6 +1686,11 @@ msgstr "contohnya th, sw"
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Edit"
 msgstr "Sunting"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Edit {0}"
+msgstr "Sunting {0}"
 
 #: src/lib/entry-editor/comments/CommentItem.svelte
 msgid "Edit comment"
@@ -2321,6 +2334,11 @@ msgstr "Pergi ke entri"
 msgid "Go to Entry"
 msgstr "Pergi ke kemasukan"
 
+#. Button under "Project not found" that returns to the list of projects.
+#: src/DotnetProjectView.svelte
+msgid "Go to home page"
+msgstr "Pergi ke halaman utama"
+
 #: src/lib/activity/ActivityItemChangePreview.svelte
 msgid "Go to whole word"
 msgstr "Pergi ke kata penuh"
@@ -2497,6 +2515,11 @@ msgstr "Memasang Kemas Kini..."
 #: src/lib/plugins/PluginsView.svelte
 msgid "Internet"
 msgstr "Internet"
+
+#. Shown under "Project not found" when the project the app tried to open no longer exists on the device.
+#: src/DotnetProjectView.svelte
+msgid "It may have been deleted from this device."
+msgstr "Ia mungkin telah dipadamkan daripada peranti ini."
 
 #: src/project/sync/WifiSyncSection.svelte
 #: src/project/sync/WifiSyncSection.svelte
@@ -3067,10 +3090,9 @@ msgstr "Tiada audio"
 msgid "No authors"
 msgstr "Tiada pengarang"
 
-#. Empty state message in the manage custom views dialog when none exist.
 #: src/lib/views/custom/ManageCustomViewsDialog.svelte
-msgid "No custom views yet."
-msgstr "Tiada paparan tersuai lagi."
+msgid "No custom views yet. Create one to choose which fields and writing systems are shown."
+msgstr "Tiada paparan tersuai lagi. Buat satu untuk memilih medan dan sistem tulisan yang dipaparkan."
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "No devices found. Make sure you're on the same Wi-Fi network."
@@ -3220,10 +3242,19 @@ msgid "Not in this project. Try one on your data, then add it or make it your ow
 msgstr "Bukan dalam projek ini. Cuba salah satu pada data anda, kemudian tambahkan atau ubah suai mengikut kehendak anda."
 
 #. Status text in the project sidebar indicating the user is not authenticated with the sync server.
+#: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/project/ProjectSidebar.svelte
 #: src/project/sync/SyncMethodList.svelte
 msgid "Not logged in"
 msgstr "Tidak log masuk"
+
+#: src/lib/components/field-editors/audio-input.svelte
+msgid "Not logged in, unable to download"
+msgstr "Tidak log masuk, tidak dapat memuat turun"
+
+#: src/lib/media-manager/MediaFileDetail.svelte
+msgid "Not logged in, unable to open file"
+msgstr "Tidak log masuk, tidak dapat membuka fail"
 
 #. Badge label on an activity item indicating these local changes have not yet been uploaded to the server.
 #: src/lib/activity/ActivityItem.svelte
@@ -3268,6 +3299,10 @@ msgstr "Kini dijalankan daripada menu kemasukan."
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now uses the internet"
 msgstr "Kini menggunakan internet"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Now using {0}"
+msgstr "Kini menggunakan {0}"
 
 #: src/lib/admin-dialogs/GetProjectByCodeDialog.svelte
 msgid "Observer"
@@ -3688,6 +3723,10 @@ msgstr "Projek {0} tidak ditemui pada {1}"
 #: src/home/Server.svelte
 msgid "Project {0} on {1} is not yet set up for FieldWorks Lite"
 msgstr "Projek {0} pada {1} belum disediakan untuk FieldWorks Lite"
+
+#: src/DotnetProjectView.svelte
+msgid "Project not found"
+msgstr "Projek tidak ditemui"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
@@ -5281,6 +5320,15 @@ msgstr "Memuat naik gambar tidak disokong di sini."
 #: src/project/SyncDialog.svelte
 msgid "USB Drive / Folder"
 msgstr "Pemandu USB / Folder"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use"
+msgstr "Gunakan"
+
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+#: src/lib/views/custom/ManageCustomViewsDialog.svelte
+msgid "Use {0}"
+msgstr "Gunakan {0}"
 
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
