@@ -94,13 +94,9 @@ public class LexiconApiTests(LexiconProjectFixture fixture) : ApiTestBase, IClas
     public async Task SendAndReceiveToken_IsRefused()
     {
         await LoginAs("admin");
-        var tokenResponse = await HttpClient.SendAsync(new(HttpMethod.Get,
-            $"api/integration/getProjectToken?projectCode={fixture.Project.ProjectCode}")
-        {
-            Headers = { Authorization = new("Bearer", CurrJwt) }
-        });
-        tokenResponse.EnsureSuccessStatusCode();
-        var projectToken = (await tokenResponse.Content.ReadFromJsonAsync<JsonObject>())!["projectToken"]!.GetValue<string>();
+        var projectToken = await JwtHelper.GetProjectJwtForUser(
+            new SendReceiveAuth("admin", TestingEnvironmentVariables.DefaultPassword),
+            fixture.Project.ProjectCode);
 
         var (_, client) = NewHttpClient(BaseUrl, useCookies: false);
         var request = new HttpRequestMessage(HttpMethod.Get, $"{ProjectUrl}/entries/count");

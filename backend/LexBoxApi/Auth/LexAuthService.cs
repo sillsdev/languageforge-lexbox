@@ -88,14 +88,35 @@ public class LexAuthService
         return (lexAuthUser, null);
     }
 
+    /// <summary>
+    /// Tells the client its token is out of date. A browser session also gets a new cookie from the database,
+    /// any other token (OAuth, send/receive, email links) is only notified with a header, so a narrow token
+    /// never turns into a session.
+    /// </summary>
     public async Task<LexAuthUser?> RefreshUser(string updatedValue = "all")
+    {
+        return await RefreshUser(updatedValue, startSession: false);
+    }
+
+    /// <summary>
+    /// Logs the user in with a cookie whatever the scope of the token they came with.
+    /// Only for flows which are meant to end in a login, like resetting a password.
+    /// </summary>
+    public async Task<LexAuthUser?> StartSession()
+    {
+        return await RefreshUser("all", startSession: true);
+    }
+
+    private async Task<LexAuthUser?> RefreshUser(string updatedValue, bool startSession)
     {
         using var activity = LexBoxActivitySource.Get().StartActivity();
         var context = _httpContextAccessor.HttpContext;
         ArgumentNullException.ThrowIfNull(context);
-        if (context.User.Identity?.AuthenticationType == AuthKernel.OAuthAuthenticationType)
+        // calling sign in will return a token in a cookie, that's not how oauth works so don't do that here, just notify the client with a header
+        var isOAuth = LexAuthUser.IsOAuth(context.User);
+        var isSession = !isOAuth && _loggedInContext.User.HasScope(LexboxAuthScope.LexboxApi);
+        if (isOAuth || !(isSession || startSession))
         {
-            // calling sign in will return a token in a cookie, that's not how oauth works so don't do that here, just notify the client with a header
             context.Response.Headers[JwtUpdatedHeader] = updatedValue;
             activity?.AddTag("app.user.refresh", "notified");
             return _loggedInContext.User;

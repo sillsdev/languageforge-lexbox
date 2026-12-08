@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using LexCore.Auth;
@@ -11,10 +12,13 @@ public class FlexJwtTests : ApiTestBase
 {
     private async Task<string> GetFlexJwt()
     {
-        var userJwt = await JwtHelper.GetJwtForUser(new SendReceiveAuth("manager",
+        return await JwtHelper.GetFlexRefreshToken(await GetLoginJwt(), TestingEnvironmentVariables.ProjectCode);
+    }
+
+    private async Task<string> GetLoginJwt()
+    {
+        return await JwtHelper.GetJwtForUser(new SendReceiveAuth("manager",
             TestingEnvironmentVariables.DefaultPassword));
-        //todo use the open with flex url to retrieve a flex jwt
-        return userJwt;
     }
 
     private LexAuthUser ParseUserToken(string jwt)
@@ -26,11 +30,8 @@ public class FlexJwtTests : ApiTestBase
     public async Task CanGetProjectSpecificToken()
     {
         var flexJwt = await GetFlexJwt();
-        var response = await HttpClient.SendAsync(new (HttpMethod.Get,
-            $"{BaseUrl}/api/integration/getProjectToken?projectCode={TestingEnvironmentVariables.ProjectCode}")
-        {
-            Headers = { Authorization = new("Bearer", flexJwt) }
-        });
+        ParseUserToken(flexJwt).Scopes.Should().Equal(LexboxAuthScope.SendAndReceiveRefresh);
+        var response = await JwtHelper.GetProjectToken(flexJwt, TestingEnvironmentVariables.ProjectCode);
         response.EnsureSuccessStatusCode();
         //intentionally not using the RefreshResponse class to make sure this test still fails if properties are renamed
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -48,5 +49,20 @@ public class FlexJwtTests : ApiTestBase
 
         json.GetProperty("projectTokenExpiresAt").GetDateTime().Should().NotBe(default);
         json.GetProperty("flexTokenExpiresAt").GetDateTime().Should().NotBe(default);
+    }
+
+    [Fact]
+    public async Task LoginJwtCanNotGetProjectToken()
+    {
+        var response = await JwtHelper.GetProjectToken(await GetLoginJwt(), TestingEnvironmentVariables.ProjectCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task ProjectTokenCanNotGetProjectToken()
+    {
+        var projectToken = await JwtHelper.GetProjectJwt(await GetFlexJwt(), TestingEnvironmentVariables.ProjectCode);
+        var response = await JwtHelper.GetProjectToken(projectToken, TestingEnvironmentVariables.ProjectCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

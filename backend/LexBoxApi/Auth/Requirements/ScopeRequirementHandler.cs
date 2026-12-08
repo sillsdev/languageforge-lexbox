@@ -29,7 +29,8 @@ public class ScopeRequirementHandler(ILogger<ScopeRequirementHandler> logger): A
         }
 
         //fallback to checking the audience if we didn't find a scope, matching LexAuthUser.HasScope
-        if (!scopeClaimExists)
+        //OAuth tokens always have the LexboxApi audience, they only get the scopes they were granted
+        if (!scopeClaimExists && !LexAuthUser.IsOAuth(context.User))
         {
             foreach (var claim in context.User.FindAll(LexAuthConstants.AudienceClaimType))
             {

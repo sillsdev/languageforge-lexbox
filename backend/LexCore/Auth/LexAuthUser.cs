@@ -85,10 +85,25 @@ public record LexAuthUser
         }
 
         if (!jsonObject.ContainsKey(LexAuthConstants.LocaleClaimType)) jsonObject.Add(LexAuthConstants.LocaleClaimType, "en");
+        //an OAuth token without a scope has no scopes, without this HasScope would fall back to its audience
+        if (!jsonObject.ContainsKey(LexAuthConstants.ScopeClaimType) && IsOAuth(principal))
+            jsonObject.Add(LexAuthConstants.ScopeClaimType, "");
 
         var user = jsonObject.Deserialize<LexAuthUser>();
         if (user is null) throw new Exception("Could not deserialize user");
         return user;
+    }
+
+    /// <summary>
+    /// Whether the user authenticated with a token issued by our OAuth server, rather than a cookie or jwt we minted ourselves.
+    /// </summary>
+    public static bool IsOAuth(ClaimsPrincipal principal)
+    {
+        foreach (var identity in principal.Identities)
+        {
+            if (identity.AuthenticationType == LexAuthConstants.OAuthAuthenticationType) return true;
+        }
+        return false;
     }
 
     public LexAuthUser()

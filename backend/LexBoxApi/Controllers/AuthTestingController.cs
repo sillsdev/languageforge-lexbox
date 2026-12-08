@@ -60,6 +60,15 @@ public class AuthTestingController(LoggedInContext loggedInContext) : Controller
         return Ok();
     }
 
+    [HttpGet("token-scopes")]
+    [AllowAnonymous]
+    public ActionResult<string[]> TokenScopes()
+    {
+        return User.FindAll(LexAuthConstants.ScopeClaimType)
+            .SelectMany(c => c.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .ToArray();
+    }
+
     [HttpGet("token-project-count")]
     [AllowAnonymous]
     public ActionResult<int?> TokenProjectCount()

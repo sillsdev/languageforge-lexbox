@@ -168,7 +168,7 @@ app.MapLexboxOpenApi().AllowAnonymous();
 app.MapQuartzUI("/api/quartz").RequireAuthorization(new AdminRequiredAttribute());
 app.MapControllers();
 app.MapLfClassicApi().WithGroupName(LexboxOpenApi.OpenApiPublicDocumentName)
-    .RequireAuthorization(policyBuilder => policyBuilder.RequireAuthenticatedUser().AddRequirements(new UserHasAccessToProjectRequirement()));
+    .RequireAuthorization(AuthKernel.LfClassicPolicy);
 app.MapTus("/api/tus-test",
         async context => await context.RequestServices.GetRequiredService<TusService>().GetTestConfig(context))
     .RequireAuthorization(new AdminRequiredAttribute());

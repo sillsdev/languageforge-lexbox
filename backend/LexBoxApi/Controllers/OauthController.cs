@@ -48,7 +48,7 @@ public class OauthController(
 
         if (IsAcceptRequest())
         {
-            return await FinishSignIn(User, request);
+            return await FinishSignIn(User, request, isTokenRequest: false);
         }
 
         // Retrieve the user principal stored in the authentication cookie.
@@ -119,7 +119,7 @@ public class OauthController(
             case OpenIddictConstants.ConsentTypes.External when authorizations.Count is not 0:
             case OpenIddictConstants.ConsentTypes.Explicit when authorizations.Count is not 0 && !request.HasPromptValue(OpenIddictConstants.PromptValues.Consent):
 
-                return await FinishSignIn(user, request, applicationId, authorizations);
+                return await FinishSignIn(user, request, applicationId, authorizations, isTokenRequest: false);
 
             // If the consent is external (e.g when authorizations are granted by a sysadmin),
             // immediately return an error if no authorization can be found in the database.
@@ -194,10 +194,10 @@ public class OauthController(
                 }));
         }
 
-        return await FinishSignIn(result.Principal, request);
+        return await FinishSignIn(result.Principal, request, isTokenRequest: true);
     }
 
-    private async Task<ActionResult> FinishSignIn(ClaimsPrincipal user, OpenIddictRequest request)
+    private async Task<ActionResult> FinishSignIn(ClaimsPrincipal user, OpenIddictRequest request, bool isTokenRequest)
     {
         AssertOAuthSetup();
         var requestClientId = request.ClientId;
@@ -248,9 +248,9 @@ public class OauthController(
                 }));
         }
 
-        return await FinishSignIn(user, request, applicationId, authorizations);
+        return await FinishSignIn(user, request, applicationId, authorizations, isTokenRequest);
     }
-    private async Task<ActionResult> FinishSignIn(ClaimsPrincipal user, OpenIddictRequest request, string applicationId, List<object> authorizations)
+    private async Task<ActionResult> FinishSignIn(ClaimsPrincipal user, OpenIddictRequest request, string applicationId, List<object> authorizations, bool isTokenRequest)
     {
         AssertOAuthSetup();
         var userId = GetUserId(user);
@@ -266,33 +266,7 @@ public class OauthController(
                 }));
         }
 
-        List<Claim> lexAuthClaims = [
-            .. lexAuthUser.GetClaims(),
-            // MSAL derives IAccount.Username from preferred_username. Without it, most platforms fall back to the
-            // name claim, but MSAL on iOS falls back to the literal "Missing from the token response", and FwLite
-            // then persists that as the commit author. Emit the same value other platforms end up with.
-            new Claim(OpenIddictConstants.Claims.PreferredUsername, lexAuthUser.Name),
-        ];
-        IEnumerable<Claim> allClaims = [
-            .. lexAuthClaims,
-            // include claims the oauth client sent / is expecting that we don't already have
-            .. user.Claims.Where(claim => !lexAuthClaims.Any(c => c.Type == claim.Type))
-        ];
-
-        // Create the claims-based identity that will be used by OpenIddict to generate tokens.
-        var identity = new ClaimsIdentity(
-            authenticationType: AuthKernel.OAuthAuthenticationType,
-            claims: allClaims,
-            nameType: OpenIddictConstants.Claims.Name,
-            roleType: OpenIddictConstants.Claims.Role);
-
-        // Note: in this sample, the granted scopes match the requested scope
-        // but you may want to allow the user to uncheck specific scopes.
-        // For that, simply restrict the list of scopes before calling SetScopes.
-        // request scope may be null when exchanging tokens, so we want to keep the existing scopes
-        if (!string.IsNullOrEmpty(request.Scope))
-            identity.SetScopes(request.GetScopes());
-        identity.SetAudiences(LexboxAudience.LexboxApi.ToString());
+        var identity = CreateIdentity(lexAuthUser, user, request, isTokenRequest);
         // identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
 
         // Automatically create a permanent authorization to avoid requiring explicit consent
@@ -310,6 +284,50 @@ public class OauthController(
 
         // Returning a SignInResult will ask OpenIddict to issue the appropriate access/identity tokens.
         return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>
+    /// Creates the claims-based identity that will be used by OpenIddict to generate tokens.
+    /// </summary>
+    /// <param name="lexAuthUser">the user as it is in the database right now</param>
+    /// <param name="user">who is signing in: the cookie session at the authorization endpoint,
+    /// or the principal stored in the authorization code/refresh token at the token endpoint</param>
+    /// <param name="request">the authorization or token request</param>
+    /// <param name="isTokenRequest">true at the token endpoint, false at the authorization endpoint</param>
+    internal static ClaimsIdentity CreateIdentity(LexAuthUser lexAuthUser, ClaimsPrincipal user, OpenIddictRequest request, bool isTokenRequest)
+    {
+        List<Claim> lexAuthClaims = [
+            .. lexAuthUser.GetClaims(),
+            // MSAL derives IAccount.Username from preferred_username. Without it, most platforms fall back to the
+            // name claim, but MSAL on iOS falls back to the literal "Missing from the token response", and FwLite
+            // then persists that as the commit author. Emit the same value other platforms end up with.
+            new Claim(OpenIddictConstants.Claims.PreferredUsername, lexAuthUser.Name),
+        ];
+        IEnumerable<Claim> allClaims = [
+            .. lexAuthClaims,
+            // OpenIddict keeps what it needs to know about the grant (scopes, authorization, ...) in private claims
+            // of the principal stored in the authorization code/refresh token, those must survive the exchange.
+            // Nothing else is carried over: the session cookie's own scope, exp, iss etc. say nothing about this grant.
+            .. isTokenRequest
+                ? user.Claims.Where(claim => claim.Type.StartsWith(OpenIddictConstants.Claims.Prefixes.Private) &&
+                                             !lexAuthClaims.Any(c => c.Type == claim.Type))
+                : []
+        ];
+
+        var identity = new ClaimsIdentity(
+            authenticationType: AuthKernel.OAuthAuthenticationType,
+            claims: allClaims,
+            nameType: OpenIddictConstants.Claims.Name,
+            roleType: OpenIddictConstants.Claims.Role);
+
+        // Note: in this sample, the granted scopes match the requested scope
+        // but you may want to allow the user to uncheck specific scopes.
+        // For that, simply restrict the list of scopes before calling SetScopes.
+        // request scope may be null when exchanging tokens, so we want to keep the existing scopes
+        if (!string.IsNullOrEmpty(request.Scope))
+            identity.SetScopes(request.GetScopes());
+        identity.SetAudiences(LexboxAudience.LexboxApi.ToString());
+        return identity;
     }
 
     private static Guid GetUserId(ClaimsPrincipal? principal)

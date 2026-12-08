@@ -272,7 +272,7 @@ public class LoginController(
         await emailService.SendPasswordChangedEmail(user);
         //the old jwt is only valid for calling forgot password endpoints, we need to generate a new one
         if (!lexAuthUser.HasScope(LexboxAuthScope.LexboxApi))
-            await RefreshJwt();
+            await lexAuthService.StartSession();
         return Ok();
     }
 }

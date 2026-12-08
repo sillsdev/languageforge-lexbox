@@ -113,16 +113,7 @@ public class ApiTestBase
     public async Task<string> GetSendAndReceiveJwt()
     {
         CurrJwt.Should().NotBeNullOrEmpty("we should be logged in already");
-        var response = await HttpClient.SendAsync(new(HttpMethod.Get,
-            $"{BaseUrl}/api/integration/getProjectToken?projectCode={TestingEnvironmentVariables.ProjectCode}")
-        {
-            Headers = { Authorization = new("Bearer", CurrJwt) }
-        });
-        response.EnsureSuccessStatusCode();
-        //intentionally not using the RefreshResponse class to make sure this test still fails if properties are renamed
-        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
-        var projectToken = json.GetProperty("projectToken").GetString();
-        projectToken.Should().NotBeNullOrEmpty();
-        return projectToken;
+        var flexRefreshToken = await JwtHelper.GetFlexRefreshToken(CurrJwt, TestingEnvironmentVariables.ProjectCode);
+        return await JwtHelper.GetProjectJwt(flexRefreshToken, TestingEnvironmentVariables.ProjectCode);
     }
 }

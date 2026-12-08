@@ -82,7 +82,6 @@ public class SyncController(
     /// </param>
     [HttpPost("regenerate-snapshot/{projectId}")]
     [AdminRequired]
-    [RequireScope(LexboxAuthScope.SendAndReceive, exclusive: false)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -115,7 +114,6 @@ public class SyncController(
 
     [HttpPost("block")]
     [AdminRequired]
-    [RequireScope(LexboxAuthScope.SendAndReceive, exclusive: false)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -136,7 +134,6 @@ public class SyncController(
 
     [HttpPost("unblock")]
     [AdminRequired]
-    [RequireScope(LexboxAuthScope.SendAndReceive, exclusive: false)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
