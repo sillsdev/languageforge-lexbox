@@ -23,8 +23,7 @@
 
   type Props = {
     open: boolean;
-    /** stacked: whether another layer is open besides this one */
-    children?: Snippet<[stacked: boolean]>;
+    children?: Snippet;
   };
 
   let {open, children}: Props = $props();
@@ -36,8 +35,6 @@
   const portalHost = document.createElement('div');
   portalHost.dataset.slot = 'layer-host';
   portalHost.style.display = 'contents';
-
-  const stacked = $derived(openLayers.some((l) => l !== portalHost));
 
   // pre: the host has to be in place before the opened content renders into it
   watch.pre(
@@ -81,5 +78,5 @@
 </script>
 
 <BitsConfig defaultPortalTo={portalHost}>
-  {@render children?.(stacked)}
+  {@render children?.()}
 </BitsConfig>

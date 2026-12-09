@@ -4,7 +4,7 @@
   import {watch} from 'runed';
   import {tick} from 'svelte';
   import {Drawer as DrawerPrimitive} from 'vaul-svelte';
-  import DialogSharedRoot from '../dialog-shared/dialog-shared-root.svelte';
+  import DialogSharedRoot, {getOpenDialogCount} from '../dialog-shared/dialog-shared-root.svelte';
 
   let {
     shouldScaleBackground = true,
@@ -17,6 +17,13 @@
   } = $props();
 
   const snapPoints = $derived(restProps.snapPoints);
+
+  // vaul puts back the body style it found when it opened, 500ms after it closes. Over another layer that is the other
+  // layer's scroll lock, which would then outlive both. Decided when it opens: vaul only saves the style if it opened un-nested.
+  let nested = $state(getOpenDialogCount() > 0);
+  $effect.pre(() => {
+    if (!open) nested = getOpenDialogCount() > 0;
+  });
 
   useBackHandler({
     addToStack: () => open && IsMobile.value && !disableBackHandler,
@@ -42,9 +49,5 @@
 </script>
 
 <DialogSharedRoot {open}>
-  {#snippet children(stacked)}
-    <!-- nested: vaul puts back the body style it found when it opened, 500ms after it closes. Over another layer that is
-      the other layer's scroll lock, which would then outlive both and leave the page dead. -->
-    <DrawerPrimitive.Root {shouldScaleBackground} nested={stacked} bind:open bind:activeSnapPoint {...restProps} />
-  {/snippet}
+  <DrawerPrimitive.Root {shouldScaleBackground} {nested} bind:open bind:activeSnapPoint {...restProps} />
 </DialogSharedRoot>
