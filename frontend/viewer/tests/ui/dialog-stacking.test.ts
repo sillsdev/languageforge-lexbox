@@ -35,6 +35,9 @@ async function touchDrag(page: Page, locator: Locator, offsets: number[]) {
     await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y + dy}]});
     await page.waitForTimeout(16);
   }
+  // Hold still before lifting: a release while moving flings, and Chrome spends the next tap on stopping the fling
+  await page.waitForTimeout(150);
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y + offsets.at(-1)!}]});
   await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
 }
 
@@ -129,7 +132,9 @@ test.describe('Dialog stacking', () => {
   test('a delete prompt covers the dialog it was opened from and hands focus back', async ({page}) => {
     const {manage, trash} = await openManageCustomViews(page);
     expect(await isCovered(trash)).toBe(false);
-    await trash.click();
+    // Keyboard, not click: WebKit doesn't focus a clicked button, so there would be no focus to hand back
+    await trash.focus();
+    await page.keyboard.press('Enter');
     const alert = page.getByRole('alertdialog');
     await expect(alert).toBeVisible();
     await expect.poll(() => isCovered(trash)).toBe(true);
