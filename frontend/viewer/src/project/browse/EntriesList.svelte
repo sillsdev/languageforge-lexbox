@@ -25,8 +25,6 @@
   import {pt} from '$lib/views/view-text';
   import {useFeatures} from '$lib/services/feature-service';
   import {highlightSearchMatches} from '$lib/utils/search-highlight';
-  import {useMorphTypesService} from '$project/data/morph-types.svelte';
-  import {stripSearchMorphTokens} from '$project/data/morph-type-markers';
 
   let {
     search = '',
@@ -62,13 +60,6 @@
   const viewService = useViewService();
   const writingSystemService = useWritingSystemService();
   const features = useFeatures();
-  const morphTypesService = useMorphTypesService();
-
-  // Like the backend, which matches lexeme forms with the morph tokens stripped: "-ing" also finds (and highlights) "ing"
-  const highlightQueries = $derived.by(() => {
-    const query = search.trim();
-    return [query, stripSearchMorphTokens(query, morphTypesService.current)];
-  });
 
   // The closures maybe need to be created OUTSIDE untrack so they maintain reactivity
   const deps = {
@@ -284,7 +275,7 @@
                               onclick={() => onSelectEntry(entry)}
                               sortWs={sort?.writingSystem}
                               {previewDictionary}
-                              {@attach highlightSearchMatches(highlightQueries, {matchDiacritics})}/>
+                              {@attach highlightSearchMatches(search, {matchDiacritics})}/>
                   </EntryMenu>
                 {/if}
               {/snippet}

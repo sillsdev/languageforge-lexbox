@@ -26,7 +26,7 @@ function sharedHighlight(): Highlight | undefined {
  * A Range for each occurrence of `search` in the text under `root`. Each text node is searched on
  * its own, so a match never spans two elements (e.g. the end of a gloss and the start of a definition).
  */
-export function findSearchMatchRanges(root: Node, search: string | readonly string[], options: TextMatchOptions = {}): Range[] {
+export function findSearchMatchRanges(root: Node, search: string, options: TextMatchOptions = {}): Range[] {
   const ranges: Range[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -46,22 +46,21 @@ export function findSearchMatchRanges(root: Node, search: string | readonly stri
  * Highlights every occurrence of `search` in the element's text using the CSS Custom Highlight
  * API, which paints ranges without touching the (Svelte-owned) DOM. Follows later changes to the
  * element's content, and removes its ranges when the element goes away.
- * Several searches (e.g. the query with and without morph tokens) are highlighted together.
  *
  * Usage: `{@attach highlightSearchMatches(search, {matchDiacritics})}`
  */
-export function highlightSearchMatches(search: string | readonly string[] | undefined, options: TextMatchOptions = {}): Attachment {
+export function highlightSearchMatches(search: string | undefined, options: TextMatchOptions = {}): Attachment {
   // the search box value: surrounding whitespace is not part of what the user is looking for
-  const queries = (typeof search === 'string' ? [search] : search ?? []).map(query => query.trim()).filter(query => !!query);
+  const query = search?.trim();
   return (element) => {
-    if (!queries.length) return;
+    if (!query) return;
     const highlight = sharedHighlight();
     if (!highlight) return;
-    return keepHighlighted(element, highlight, queries, options);
+    return keepHighlighted(element, highlight, query, options);
   };
 }
 
-function keepHighlighted(element: Element, highlight: Highlight, queries: readonly string[], options: TextMatchOptions): () => void {
+function keepHighlighted(element: Element, highlight: Highlight, query: string, options: TextMatchOptions): () => void {
   let ranges: Range[] = [];
   function clear() {
     for (const range of ranges) highlight.delete(range);
@@ -69,7 +68,7 @@ function keepHighlighted(element: Element, highlight: Highlight, queries: readon
   }
   function update() {
     clear();
-    ranges = findSearchMatchRanges(element, queries, options);
+    ranges = findSearchMatchRanges(element, query, options);
     for (const range of ranges) highlight.add(range);
   }
 

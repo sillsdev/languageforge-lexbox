@@ -82,13 +82,6 @@ describe('highlightSearchMatches', () => {
       expect(highlighted()).toEqual([]);
     });
 
-    it('highlights several searches together', () => {
-      const element = render('<strong>-ing</strong> <span>singing</span>');
-      const cleanup = highlightSearchMatches(['-ing', 'ing', ' '])(element);
-      expect(highlighted()).toEqual(['-ing', 'ing', 'ing']);
-      cleanup?.();
-    });
-
     it('does nothing for an empty search', () => {
       const element = render('<span>banana</span>');
       expect(highlightSearchMatches('  ')(element)).toBeUndefined();

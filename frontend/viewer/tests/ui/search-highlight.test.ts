@@ -1,5 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 
+import {MorphTypeKind} from '$lib/dotnet-types/generated-types/MiniLcm/Models/MorphTypeKind';
+
 import {DemoProjectPage} from './demo-project.page';
 
 /** The text each range of the search highlight currently covers (CSS Custom Highlight API). */
@@ -44,14 +46,14 @@ test('Search matches are highlighted in the entry list', async ({page}) => {
     await expect.poll(() => highlightedTexts(page)).toEqual(['kabán']);
   });
 
-  await test.step('A search with a morph token also highlights the bare form', async () => {
+  await test.step('A morph token is highlighted in the headword it decorates', async () => {
     await page.getByRole('button', {name: 'Toggle filters'}).click();
     await page.getByRole('switch', {name: 'Match diacritics exactly'}).click();
     await page.keyboard.press('Escape');
-    // "-" marks a suffix; lexeme forms are stored without it, so "kabana" matches too
+    await projectPage.api.createEntryWithForms({seh: 'bana'}, MorphTypeKind.Suffix);
     await searchInput.fill('-bana');
-    await expect(entryRows.filter({hasText: 'kabana'})).toHaveCount(1);
-    await expect.poll(async () => (await highlightedTexts(page)).sort()).toEqual(['bana', 'báná'].sort());
+    await expect(entryRows.filter({hasText: '-bana'})).toHaveCount(1);
+    await expect.poll(() => highlightedTexts(page)).toEqual(['-bana']);
   });
 
   await test.step('Clearing the search removes the highlights', async () => {
