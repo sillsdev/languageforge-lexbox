@@ -360,6 +360,16 @@ describe('SelectedEntryFollower', () => {
       expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
     });
 
+    it('does not let an unrelated change hold back following a move', async () => {
+      const {follower, list, select, startRefresh} = await setup();
+      await select('e3');
+      follower.onDataChange(true);
+      const landRefreshWithMove = startRefresh();
+      follower.onDataChange(false);
+      await landRefreshWithMove({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']});
+      expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
+    });
+
     it('stays put when the selected entry moved while scrolled off screen', async () => {
       const {follower, list, select, userScrollTo, dataChange} = await setup();
       await select('e3');

@@ -49,7 +49,7 @@ export class SelectedEntryFollower {
   /** Bumped by a selection change and a load start, which make a pending lookup stale. */
   #epoch = 0;
   #userInputCount = 0;
-  /** Results with a `refreshId` above `afterRefreshId` include the change. */
+  /** Results with a `refreshId` above `afterRefreshId` include the change, or the last one that may have moved the entry. */
   #pendingDataChange: {afterRefreshId: number, epoch: number, selectedMayHaveMoved: boolean} | undefined;
 
   readonly #selectedPosition = $derived.by(() => {
@@ -106,10 +106,12 @@ export class SelectedEntryFollower {
     const loader = this.#deps.loader();
     if (!loader) return;
     const pending = this.#pendingDataChange;
+    const pendingMove = pending?.epoch === this.#epoch && pending.selectedMayHaveMoved;
     this.#pendingDataChange = {
-      afterRefreshId: loader.latestRefreshId,
+      // an unrelated change must not hold back following a move that a refresh already under way includes
+      afterRefreshId: pendingMove && !selectedMayHaveMoved ? pending.afterRefreshId : loader.latestRefreshId,
       epoch: this.#epoch,
-      selectedMayHaveMoved: selectedMayHaveMoved || (pending?.epoch === this.#epoch && pending.selectedMayHaveMoved),
+      selectedMayHaveMoved: selectedMayHaveMoved || pendingMove,
     };
   }
 
