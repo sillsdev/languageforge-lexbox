@@ -54,7 +54,7 @@ public readonly record struct WritingSystemId: ISpanFormattable, ISpanParsable<W
     public WritingSystemId(string code)
     {
         ArgumentException.ThrowIfNullOrEmpty(code);
-        //__key is used by the LfClassicMiniLcmApi to smuggle non guid ids with possibilitie lists
+        //__key was used by the since-removed LfClassicMiniLcmApi to smuggle non guid ids with possibility lists
         if (code == "default" || code == "__key")
         {
             Code = code;
