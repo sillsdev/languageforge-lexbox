@@ -14,7 +14,7 @@ public record UpdateWritingSystemProxy : WritingSystem
     {
         _lcmWritingSystem = lcmWritingSystem;
         base.Abbreviation = Abbreviation = _lcmWritingSystem.Abbreviation ?? "";
-        base.Name = Name = _lcmWritingSystem.LanguageNameOrCode();
+        base.Name = Name = _lcmWritingSystem.LanguageName ?? "";
         base.Font = Font = _lcmWritingSystem.DefaultFontName ?? "";
     }
 
@@ -26,7 +26,7 @@ public record UpdateWritingSystemProxy : WritingSystem
 
     public override required string Name
     {
-        get => _lcmWritingSystem.LanguageNameOrCode();
+        get => _lcmWritingSystem.LanguageName;
         set { } // Silently do nothing; name should be derived from WsId at all times, so if the name should change then so should the WsId
     }
 
