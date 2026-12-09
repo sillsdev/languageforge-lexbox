@@ -321,6 +321,20 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
         results.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("#*tsec", false)]
+    [InlineData("#i*TSEC", false)]
+    [InlineData("#di*tsec", false)]
+    [InlineData("#$first", true)]
+    [InlineData("#i^SECOND", true)]
+    [InlineData("#di=second", true)]
+    public async Task CanFilterTranslationText_TextOperatorsMatchOneTranslationAtATime(string opAndValue, bool matches)
+    {
+        await CreateEntryWithExamples("TwoTranslations", ExampleWith("first", "second"));
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "Senses.ExampleSentences.Translations.Text[en]" + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(matches ? ["TwoTranslations"] : Array.Empty<string>());
+    }
+
     [Fact]
     public async Task CanFilterTranslationText_WithTwoTranslationsOnOneExample()
     {
@@ -518,6 +532,290 @@ public abstract class QueryEntryTestsBase : MiniLcmTestBase
     {
         var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]=*a/i, ComplexFormTypes=null" })).ToArrayAsync();
         results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(Apple, Banana);
+    }
+
+    public static TheoryData<string, string?> TextOperatorData()
+    {
+        return new()
+        {
+            // no flag: case and diacritics must match
+            { "#*ango", "Mango" },
+            { "#*ANGO", null },
+            { "#^Man", "Mango" },
+            { "#^man", null },
+            { "#$ngo", "Mango" },
+            { "#$NGO", null },
+            { "#=Mango", "Mango" },
+            { "#=mango", null },
+            { "#*кола", "Школа" },
+            { "#*школ", null },
+            { "#=café", "café" },
+            // each comparison is anchored where it says
+            { "#^ango", null },
+            { "#$Man", null },
+            { "#=Mang", null },
+            { "#=ango", null },
+            { "#i$MAN", null },
+            { "#di^ANGO", null },
+            { "#di=caf", null },
+            // An accent in decomposed text is part of its letter
+            { "#^caf", "café" },
+            { "#^cafe", null },
+            { "#*cafe", null },
+            // i: ignores case in any script
+            { "#i=школа", "Школа" },
+            { "#i*школ", "Школа" },
+            { "#i=łódź", "ŁÓDŹ" },
+            { "#i*łód", "ŁÓDŹ" },
+            { "#i=lodz", null },
+            { "#i*lod", null },
+            { "#i*ANGO", "Mango" },
+            { "#i^man", "Mango" },
+            { "#i$NGO", "Mango" },
+            { "#i^cafe", null },
+            { "#i*cafe", null },
+            { "#i^CAFÉ", "café" },
+            // Final sigma: "Σ" is the capital of both "σ" and "ς"
+            { "#i*Σ", "φως" },
+            { "#i$Σ", "φως" },
+            { "#i=ΦΩΣ", "φως" },
+            // Capital sharp S
+            { "#i*STRAẞE", "STRAẞE" },
+            { "#i=straße", "STRAẞE" },
+            { "#i*strasse", null },
+            // A combining iota subscript is a diacritic
+            { "#i^α", null },
+            { "#i=αι", null },
+            { "#i=ᾼ", "ᾳ" },
+            // like search, i also ignores variants such as the IPA aspiration mark
+            { "#i=PHA", "pha" },
+            { "#i=pʰa", "pha" },
+            { "#=pʰa", null },
+            // d: ignores diacritics, not case
+            { "#d=cafe", "café" },
+            { "#d^caf", "café" },
+            { "#d*CAFE", null },
+            { "#d=LODZ", "ŁÓDŹ" },
+            { "#d=lodz", null },
+            { "#d$ODZ", "ŁÓDŹ" },
+            { "#d*ango", "Mango" },
+            { "#d*ANGO", null },
+            { "#d*afe", "café" },
+            { "#d^LOD", "ŁÓDŹ" },
+            // di: ignores both
+            { "#di=cafe", "café" },
+            { "#di^CAFE", "café" },
+            { "#di*AFÉ", "café" },
+            { "#di=lodz", "ŁÓDŹ" },
+            { "#di*lod", "ŁÓDŹ" },
+            { "#di$odz", "ŁÓDŹ" },
+            { "#di*школ", "Школа" },
+            { "#di=mango", "Mango" },
+            { "#di^α", "ᾳ" },
+            { "#di*xyz", null },
+            // a vowel sign is a letter of its own, so its consonant can be found without it
+            { "#^क", "काम" },
+            { "#*क", "काम" },
+            { "#i*क", "काम" },
+            { "#d^क", "काम" },
+            { "#di^क", "काम" },
+            { "#di*क", "काम" },
+            { "#di=क", null },
+            // Thai: ko kai + sara am, which is a letter by category
+            { "#di*\u0E01", "\u0E01\u0E33\u0E25\u0E31\u0E07" },
+            { "#i^\u0E01", "\u0E01\u0E33\u0E25\u0E31\u0E07" },
+            { "#di^\u0E01\u0E25", null },
+            // Chakma: ka + i, a vowel sign outside the BMP
+            { "#di^\U00011107", "\U00011107\U00011128" },
+            { "#i*\U00011107", "\U00011107\U00011128" },
+            // Hangul is stored as separate jamo, but a syllable is not found inside a longer one
+            { "#di^가", null },
+            { "#di*가", null },
+            { "#i^각", "각자" },
+            // an accent is part of its letter, which can't be found without it unless diacritics are ignored
+            { "#i*fe", null },
+            { "#i^CAF", "caf\u00e9" },
+            // an accent in the value is matched like any other part of it
+            { "#*e\u0301", "caf\u00e9" },
+            { "#i*FE\u0301", "caf\u00e9" },
+        };
+    }
+
+    private async Task CreateEntriesWithTextInEveryField(params string[] words)
+    {
+        foreach (var word in words)
+        {
+            await Api.CreateEntry(new Entry()
+            {
+                LexemeForm = { { "en", word } },
+                CitationForm = { { "en", word } },
+                LiteralMeaning = { { "en", new RichString(word) } },
+                Note = { { "en", new RichString(word) } },
+                Senses =
+                [
+                    new()
+                    {
+                        Gloss = { { "en", word } },
+                        Definition = { { "en", new RichString(word) } },
+                        ExampleSentences = [new() { Sentence = { { "en", new RichString(word) } } }]
+                    }
+                ]
+            });
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(TextOperatorData))]
+    public async Task CanFilterWithTextOperators(string opAndValue, string? expected)
+    {
+        await CreateEntriesWithTextInEveryField("Школа", "ŁÓDŹ", "Mango", "φως", "STRAẞE", "café", "pha", "ᾳ", "काम", "각자", "\u0E01\u0E33\u0E25\u0E31\u0E07", "\U00011107\U00011128");
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(expected is null ? [] : new[] { expected.Normalize(NormalizationForm.FormD) });
+    }
+
+    [Theory]
+    [InlineData("LexemeForm[en]")]
+    [InlineData("CitationForm[en]")]
+    [InlineData("LiteralMeaning[en]")]
+    [InlineData("Note[en]")]
+    [InlineData("Senses.Gloss[en]")]
+    [InlineData("Senses.Definition[en]")]
+    [InlineData("Senses.ExampleSentences.Sentence[en]")]
+    public async Task CanUseTextOperatorsOnEveryTextField(string field)
+    {
+        await CreateEntriesWithTextInEveryField("Mango", "café");
+
+        async Task<string[]> Filter(string opAndValue)
+        {
+            var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = field + opAndValue })).ToArrayAsync();
+            return [.. results.Select(e => e.LexemeForm["en"])];
+        }
+
+        (await Filter("#di^CAFE")).Should().BeEquivalentTo("café".Normalize(NormalizationForm.FormD));
+        (await Filter("#i=mango")).Should().BeEquivalentTo("Mango");
+        (await Filter("#=mango")).Should().BeEmpty();
+    }
+
+    [Theory]
+    // Hebrew: shalom, without and with points
+    [InlineData("\u05E9\u05DC\u05D5\u05DD", "\u05E9\u05B8\u05C1\u05DC\u05D5\u05B9\u05DD")]
+    // Arabic: kitab, without and with vowel marks
+    [InlineData("\u0643\u062A\u0627\u0628", "\u0643\u0650\u062A\u064E\u0627\u0628")]
+    public async Task IgnoringDiacriticsCoversPointedScripts(string plain, string pointed)
+    {
+        await CreateEntriesWithTextInEveryField(plain, pointed);
+        string[] both = [plain.Normalize(NormalizationForm.FormD), pointed.Normalize(NormalizationForm.FormD)];
+
+        async Task<string[]> Filter(string opAndValue)
+        {
+            var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
+            return [.. results.Select(e => e.LexemeForm["en"])];
+        }
+
+        (await Filter("#d*" + plain)).Should().BeEquivalentTo(both);
+        (await Filter("#d*" + pointed)).Should().BeEquivalentTo(both);
+        (await Filter("#di=" + plain)).Should().BeEquivalentTo(both);
+        (await Filter("#*" + plain)).Should().BeEquivalentTo([both[0]]);
+        (await Filter("#i=" + pointed)).Should().BeEquivalentTo([both[1]]);
+    }
+
+    [Theory]
+    [InlineData("#di^\u0915", true)]
+    [InlineData("#di^\u0915\u093C", true)]
+    [InlineData("#di*\u0915", true)]
+    [InlineData("#d^\u0915", true)]
+    [InlineData("#i^\u0915\u093C", true)]
+    [InlineData("#i^\u0915", false)]
+    [InlineData("#*\u0915", false)]
+    public async Task AnAccentBeforeAVowelSignFollowsTheDiacriticsFlag(string opAndValue, bool found)
+    {
+        // qanun: ka + nukta (an accent) + aa (a vowel sign)
+        var word = "\u0915\u093C\u093E\u0928\u0942\u0928";
+        await CreateEntriesWithTextInEveryField(word);
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]" + opAndValue })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(found ? new[] { word.Normalize(NormalizationForm.FormD) } : []);
+    }
+
+    [Fact]
+    public async Task TextOperatorsMatchAnySense()
+    {
+        await Api.CreateEntry(new Entry()
+        {
+            LexemeForm = { { "en", "two senses" } },
+            Senses = [new() { Gloss = { { "en", "first" } } }, new() { Gloss = { { "en", "second" } } }]
+        });
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = "Senses.Gloss[en]#i=SECOND" })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("two senses");
+    }
+
+    [Theory]
+    [InlineData("(LexemeForm[fr]#di*)")]
+    [InlineData("(LexemeForm[fr]#=)")]
+    [InlineData("(Senses.Gloss[fr]#i^)")]
+    public async Task TextOperatorsNeverMatchAFieldWithNoValue(string filter)
+    {
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = filter })).ToArrayAsync();
+        results.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("MorphType#=Root")]
+    [InlineData("Senses.PartOfSpeechId#i*a")]
+    [InlineData("PublishIn.Id#=a")]
+    [InlineData("Senses.SemanticDomains.Code#^1")]
+    public async Task TextOperatorOnAFieldThatIsNotTextIsRejected(string filter)
+    {
+        var act = async () => await Api.GetEntries(new(Filter: new() { GridifyFilter = filter })).ToArrayAsync();
+        (await act.Should().ThrowAsync<FluentValidation.ValidationException>()).WithMessage("*only works on text fields*");
+    }
+
+    [Theory]
+    [InlineData("=PL", @"LexemeForm[en]#i*\=pl")]
+    [InlineData("<archaic>", @"LexemeForm[en]#^\<arch")]
+    [InlineData("*kata", @"LexemeForm[en]=\*kata")]
+    public async Task CanFilterForAValueThatStartsLikeAnOperator(string word, string filter)
+    {
+        await CreateEntriesWithTextInEveryField(word, "kata");
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = filter })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo(word);
+    }
+
+    [Fact]
+    public async Task CanCombineTextOperators()
+    {
+        await CreateEntriesWithTextInEveryField("Школа", "Mango", "café");
+
+        var results = await Api.GetEntries(new(Filter: new()
+        {
+            GridifyFilter = "(LexemeForm[en]#di*CAFE|LexemeForm[en]#i*школа),Senses.Gloss[en]#^c"
+        })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("café".Normalize(NormalizationForm.FormD));
+    }
+
+    [Fact]
+    public async Task CanFilterForAValueThatStartsLikeATextOperator()
+    {
+        await CreateEntriesWithTextInEveryField("#*starred", "starred");
+
+        // Gridify skips the space, so the # still sits where an operator could start
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = @"LexemeForm[en]#^ \#*star" })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("#*starred");
+    }
+
+    [Fact]
+    public async Task AValueThatStartsLikeATextOperatorMustBeEscaped()
+    {
+        await CreateEntriesWithTextInEveryField("#*starred");
+
+        var act = async () => await Api.GetEntries(new(Filter: new() { GridifyFilter = "LexemeForm[en]=#*starred" })).ToArrayAsync();
+        await act.Should().ThrowAsync<Gridify.GridifyFilteringException>();
+
+        var results = await Api.GetEntries(new(Filter: new() { GridifyFilter = @"LexemeForm[en]=\#*starred" })).ToArrayAsync();
+        results.Select(e => e.LexemeForm["en"]).Should().BeEquivalentTo("#*starred");
     }
 
     [Fact]
