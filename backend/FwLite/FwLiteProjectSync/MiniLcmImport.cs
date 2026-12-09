@@ -9,6 +9,7 @@ using MiniLcm;
 using MiniLcm.Import;
 using MiniLcm.Models;
 using MiniLcm.Project;
+using MiniLcm.Validators;
 
 namespace FwLiteProjectSync;
 
@@ -16,7 +17,8 @@ public class MiniLcmImport(
     ILogger<MiniLcmImport> logger,
     FwDataFactory fwDataFactory,
     CrdtProjectsService crdtProjectsService,
-    ProjectImporter projectImporter
+    ProjectImporter projectImporter,
+    MiniLcmApiValidationWrapperFactory validationWrapperFactory
     ) : IProjectImport
 {
     public async Task<IProjectIdentifier> Import(IProjectIdentifier project)
@@ -31,7 +33,7 @@ public class MiniLcmImport(
                 FwProjectId: fwDataApi.ProjectId,
                 AfterCreate: async (provider, _) =>
                 {
-                    var crdtApi = provider.GetRequiredService<IMiniLcmApi>();
+                    var crdtApi = validationWrapperFactory.Create(provider.GetRequiredService<IMiniLcmApi>());
                     await ImportProject(crdtApi, fwDataApi, fwDataApi.EntryCount);
                 }));
             var timeSpent = Stopwatch.GetElapsedTime(startTime);
