@@ -11,6 +11,7 @@ export class EntriesListComponent {
   readonly selectedEntry: Locator;
   readonly searchInput: Locator;
   readonly table: Locator;
+  readonly showSelectedButton: Locator;
 
   constructor(readonly page: Page) {
     const table = this.table = page.locator('[role="table"]');
@@ -19,6 +20,7 @@ export class EntriesListComponent {
     this.skeletons = table.locator('[data-skeleton]');
     this.selectedEntry = table.locator('[role="row"][aria-selected="true"]');
     this.searchInput = page.locator('input.real-input').first();
+    this.showSelectedButton = page.getByRole('button', {name: 'Show selected'});
   }
 
   async waitForSkeletonsToResolve(): Promise<void> {
@@ -56,6 +58,13 @@ export class EntriesListComponent {
     await this.page.waitForTimeout(300);
   }
 
+  /** Scrolls like a user would (setting scrollTop directly doesn't count as user scrolling). */
+  async wheelScroll(deltaY: number): Promise<void> {
+    await this.vlist.hover();
+    await this.page.mouse.wheel(0, deltaY);
+    await this.page.waitForTimeout(500);
+  }
+
   async scrollToPercent(percent: number): Promise<void> {
     const scrollHeight = await this.vlist.evaluate((el) => el.scrollHeight);
     await this.scrollToPixels(scrollHeight * percent);
@@ -83,6 +92,20 @@ export class EntriesListComponent {
     const text = await entry.textContent();
     await entry.click();
     return text?.trim() ?? '';
+  }
+
+  /** Rendered rows include an off-screen buffer, so pick by position rather than by nth(). */
+  async selectFirstFullyVisibleEntry(): Promise<string> {
+    const index = await this.vlist.evaluate((list) => {
+      const listRect = list.getBoundingClientRect();
+      const rows = [...list.querySelectorAll('[role="row"]')];
+      return rows.findIndex(row => {
+        const rect = row.getBoundingClientRect();
+        return rect.top >= listRect.top && rect.bottom <= listRect.bottom;
+      });
+    });
+    if (index < 0) throw new Error('No fully visible entry row');
+    return this.selectEntryByIndex(index);
   }
 
   async filterByText(text: string): Promise<void> {

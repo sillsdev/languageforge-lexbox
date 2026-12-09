@@ -35,6 +35,7 @@ interface LoadedResults extends EntryResults {
   readonly entries: SvelteMap<number, IEntry>;
   readonly indexById: SvelteMap<string, number>;
   readonly batchLoads: SvelteMap<number, Promise<void>>;
+  readonly indexLookups: Map<string, Promise<number>>;
 }
 
 interface EntryLoaderOptions {
@@ -126,8 +127,18 @@ export class EntryLoaderService {
     const known = results.indexById.get(id);
     if (known !== undefined) return known;
 
-    const index = await this.api.getEntryIndex(id, results.query.search || undefined, this.#queryOptions(results.query, 0, 0));
-    results.indexById.set(id, index);
+    // getEntryIndex filters and sorts the whole entry set, so concurrent callers share one call
+    let lookup = results.indexLookups.get(id);
+    if (!lookup) {
+      lookup = this.api.getEntryIndex(id, results.query.search || undefined, this.#queryOptions(results.query, 0, 0))
+        .then(index => {
+          results.indexById.set(id, index);
+          return index;
+        })
+        .finally(() => results.indexLookups.delete(id));
+      results.indexLookups.set(id, lookup);
+    }
+    const index = await lookup;
     // The list may have moved on to newer results while we asked.
     return results === this.#results ? index : -1;
   }
@@ -179,6 +190,7 @@ export class EntryLoaderService {
       entries: new SvelteMap(),
       indexById: new SvelteMap(),
       batchLoads: new SvelteMap(),
+      indexLookups: new Map(),
     };
     this.#storeRows(results, firstBatch * this.batchSize, fetched.rows);
     for (let i = 0; i < batchCount; i++) results.batchLoads.set(firstBatch + i, Promise.resolve());

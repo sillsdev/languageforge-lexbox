@@ -4422,6 +4422,11 @@ msgstr ""
 msgid "Show or hide captions"
 msgstr "Tampilkan atau sembunyikan keterangan"
 
+#. Floating button over the entries list, shown when the selected entry is off screen. Scrolls back to it.
+#: src/project/browse/ShowSelectedButton.svelte
+msgid "Show selected"
+msgstr ""
+
 #. Button in the activity view's change preview. It also shows the fields that this change did not modify
 #: src/lib/entry-editor/diff-view/DiffCollapsed.svelte
 msgid "Show unchanged fields"

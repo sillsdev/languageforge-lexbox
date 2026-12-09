@@ -43,3 +43,4 @@ flowchart TD
 - A data change that arrives while a query runs doesn't restart it: one more refresh runs after it lands, since it may have missed the change.
 - A failed `loadRow` shows only through `error` and can be retried. `getOrLoadEntryByIndex` rejects instead.
 - Lazy batches are fetched with `results.query`, not the live query, so they always match the rows around them.
+- Concurrent `getOrLoadEntryIndex` calls for one entry and one `results` share a single `getEntryIndex` query (it filters and sorts the whole entry set).

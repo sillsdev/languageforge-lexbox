@@ -1014,7 +1014,7 @@ public class FwDataMiniLcmApi(
         if (predicate is not null) entries = entries.Where(predicate);
         if (!string.IsNullOrEmpty(options.Filter?.GridifyFilter))
         {
-            EntryFilter.ThrowIfMissingWritingSystem(options.Filter.GridifyFilter, config.Value.Mapper);
+            EntryFilter.ThrowIfInvalid(options.Filter.GridifyFilter, config.Value.Mapper);
             var query = new GridifyQuery() { Filter = options.Filter.GridifyFilter };
             var filter = query.GetFilteringExpression(config.Value.Mapper).Compile();
             entries = entries.Where(filter);

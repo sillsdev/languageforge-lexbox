@@ -25,6 +25,8 @@
   import {useWritingSystemService} from '$project/data';
   import {useFeatures} from '$lib/services/feature-service';
   import {useDelayedIndicator} from '$lib/utils/delayed-indicator.svelte';
+  import {SelectedEntryFollower} from './selected-entry-follower.svelte';
+  import ShowSelectedButton from './ShowSelectedButton.svelte';
 
   let {
     search = '',
@@ -127,19 +129,38 @@
   // The bar may outlast the query by its minimum time; the dimming ends as soon as results land.
   const dimResults = $derived(progressBar.visible && replacingResults);
 
+  let tableElem = $state<HTMLElement>();
+  const follower = new SelectedEntryFollower({
+    list: () => vList,
+    loader: () => entryLoader,
+    selectedEntryId: () => selectedEntryId,
+    searchKey: () => search.trim() ? `${search}|${matchDiacritics}` : '',
+  });
+
+  $effect(() => {
+    if (tableElem) return follower.listenForUserScrollInput(tableElem);
+  });
+
+  const showSelectedDirection = $derived(entryLoader?.loading ? undefined : follower.showSelectedDirection);
+
+  export function showSelected(): Promise<boolean> {
+    return follower.showSelected();
+  }
+
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the rows on screen once rather than patch rows per entry.
-  // Results from a refresh newer than this include a change to the selected entry, which may have moved.
-  let followSelectedAfterRefresh: number | undefined;
   projectEventBus.onEntriesChanged(({changedEntryIds}) => {
-    if (selectedEntryId && changedEntryIds.includes(selectedEntryId)) followSelectedAfterRefresh = entryLoader?.latestRefreshId;
-    entryLoader?.refreshSoon();
+    if (!entryLoader) return;
+    follower.onDataChange(!!selectedEntryId && changedEntryIds.includes(selectedEntryId));
+    entryLoader.refreshSoon();
   });
 
   // Only a comment-filtered list can change on a comment event.
   projectEventBus.onCommentsChanged(() => {
-    if (!gridifyFilter?.includes('Comment')) return;
-    entryLoader?.refreshSoon();
+    if (!entryLoader || !gridifyFilter?.includes('Comment')) return;
+    // a comment can move the selected entry into or out of the results
+    follower.onDataChange(true);
+    entryLoader.refreshSoon();
   });
 
   async function handleNewEntry(headword: string | undefined = undefined) {
@@ -152,54 +173,6 @@
     });
     if (!entry) return;
     onSelectEntry(entry);
-  }
-
-  // After a search, filter or sort change lands, and whenever the selection changes, show the selected entry or the top.
-  watch(() => [vList, selectedEntryId, entryLoader?.loading] as const, ([, , loading], previous) => {
-    if (!vList || loading !== false) return;
-    void scrollToSelectedOrTop(previous?.[2] === true);
-  });
-
-  // After a data change the list stays where it is, unless the selected entry changed and may have moved.
-  watch(() => results, () => {
-    if (followSelectedAfterRefresh === undefined || !results || results.refreshId <= followSelectedAfterRefresh) return;
-    followSelectedAfterRefresh = undefined;
-    if (selectedEntryId) void tryToScrollToEntry(selectedEntryId);
-  });
-  watch(() => [selectedEntryId, entryLoader?.error], () => followSelectedAfterRefresh = undefined, {lazy: true});
-
-  async function scrollToSelectedOrTop(newResults: boolean) {
-    const currentId = selectedEntryId;
-    if (!vList) return;
-    // Looking up the selected entry's index can take a while, and the new results shouldn't sit at the old offset meanwhile.
-    if (newResults && !(currentId && results?.indexById.has(currentId)) && vList.getScrollOffset() !== 0) vList.scrollTo(0);
-    const scrolled = currentId && await tryToScrollToEntry(currentId);
-    // virtua applies scrollTo late enough to undo a scroll the user starts right after a load, so skip it when it's a no-op.
-    if (!scrolled && selectedEntryId === currentId && vList.getScrollOffset() !== 0) vList.scrollTo(0);
-  }
-
-  /** Returns false when the entry isn't in the list or the selection moved on while looking it up. */
-  export async function tryToScrollToEntry(entryId: string): Promise<boolean> {
-    if (!entryLoader || !vList) return false;
-
-    const index = await entryLoader.getOrLoadEntryIndex(entryId);
-    if (entryId !== selectedEntryId) return false;
-    if (index < 0) return false;
-    if (!vList) return false; // may have unmounted during the await
-
-    if (!isRowFullyVisible(vList, index)) {
-      //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
-      vList.scrollToIndex(index, { align: 'center' });
-    }
-    return true;
-  }
-
-  function isRowFullyVisible(list: VListHandle, index: number): boolean {
-    const visibleStart = list.getScrollOffset();
-    const visibleEnd = visibleStart + list.getViewportSize();
-    const rowStart = list.getItemOffset(index);
-    const rowEnd = rowStart + list.getItemSize(index);
-    return rowStart >= visibleStart && rowEnd <= visibleEnd;
   }
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
@@ -241,12 +214,18 @@
       onclick={() => entryLoader?.refreshSoon()}
     />
   </DevContent>
+  {#if showSelectedDirection}
+    <ShowSelectedButton
+      direction={showSelectedDirection}
+      onShow={showSelected}
+      findSelectedRow={() => tableElem?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]')} />
+  {/if}
   {#if !disableNewEntry}
     <PrimaryNewEntryButton onclick={() => handleNewEntry()} shortForm />
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error}>
+<div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error} bind:this={tableElem}>
   {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
       <div class="h-full w-2/5 bg-primary animate-indeterminate-bar motion-reduce:animate-none"></div>
@@ -272,7 +251,10 @@
       <VList bind:this={vList}
             data={rowIndexes}
             getKey={rowKey}
-            class="h-full p-0.5 md:pr-3 after:h-12 after:block"
+            class="h-full p-0.5 md:pr-3 after:h-36 after:block"
+            onscroll={() => follower.onLayoutChange()}
+            onresize={() => follower.onLayoutChange()}
+            onscrollend={() => follower.onScrollEnd()}
             bufferSize={BUFFER_PX}>
         {#snippet children(index: number)}
           {@const entry = results?.entries.get(index)}
