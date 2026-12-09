@@ -66,6 +66,8 @@
     sort: () => sort,
     gridifyFilter: () => gridifyFilter,
     matchDiacritics: () => matchDiacritics,
+    // the sort writing system can default to the view's first vernacular, which isn't known until these load
+    ready: () => writingSystemService.loaded,
   };
 
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));

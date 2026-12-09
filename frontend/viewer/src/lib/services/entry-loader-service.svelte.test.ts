@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {EntryLoaderService, ignoreDebounceCancelled} from '$lib/services/entry-loader-service.svelte';
-import type {IEntry} from '$lib/dotnet-types';
+import {SortField, type IEntry} from '$lib/dotnet-types';
 import type {IMiniLcmJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IMiniLcmJsInvokable';
 import {defaultEntry} from '$lib/utils';
 
@@ -342,6 +342,40 @@ describe('EntryLoaderService', () => {
       // First may be undefined (stale), second and third should have data
       expect(results[1]?.id).toBe('v0');
       expect(results[2]?.id).toBe('v0');
+    });
+
+    it('waits for ready before the first load, then loads once with the settled deps', async () => {
+      const entries = makeEntries(3);
+      const api = createMiniLcmApi(entries);
+
+      let service!: EntryLoaderService;
+      let ready = $state(false);
+      let sortWs = $state<string | undefined>(undefined);
+      cleanups.push($effect.root(() => {
+        service = new EntryLoaderService(api, {
+          search: () => '',
+          sort: () => ({field: SortField.Headword, dir: 'asc', writingSystem: sortWs}),
+          gridifyFilter: () => undefined,
+          matchDiacritics: () => false,
+          ready: () => ready,
+        }, BATCH_SIZE);
+        return () => service.destroy();
+      }));
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(api.countEntries).not.toHaveBeenCalled();
+      expect(service.loading).toBe(true);
+
+      sortWs = 'seh';
+      ready = true;
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      await service.getOrLoadEntryByIndex(0);
+      // give a wrongly scheduled second reset time to fire
+      await new Promise(resolve => setTimeout(resolve, 400));
+
+      expect(api.countEntries).toHaveBeenCalledOnce();
+      expect(api.getEntries).toHaveBeenCalledOnce();
+      expect(api.getEntries.mock.calls[0][0]).toMatchObject({order: {writingSystem: 'seh'}});
     });
 
     it('refetches count when filters become ready during the initial reset', async () => {

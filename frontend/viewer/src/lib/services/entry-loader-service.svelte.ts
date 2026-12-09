@@ -19,6 +19,8 @@ interface QueryDeps {
   sort: () => SortConfig | undefined;
   gridifyFilter: () => string | undefined;
   matchDiacritics: () => boolean;
+  /** Holds back the first load until the other deps have settled, so it isn't thrown away. */
+  ready?: () => boolean;
 }
 
 const EVENT_DEBOUNCE_MS = 600;
@@ -52,16 +54,21 @@ export class EntryLoaderService {
   #debouncedEventReset = useDebounce(() => this.#executeReset(true), EVENT_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
   #filterResetInFlight?: Promise<void>;
   #eventPendingAfterFilterReset = false;
+  #initialLoadStarted = false;
 
   constructor(private readonly api: IMiniLcmJsInvokable, private readonly deps: QueryDeps, private readonly batchSize = 50) {
     this.#cache = new EntryCache(batchSize);
 
     watch(
-      () => [deps.search(), deps.sort(), deps.gridifyFilter(), deps.matchDiacritics()],
-      (_, prev) => {
-        // initial load (inside the watch so we've waited a tick for deps to get set)
-        // I don't entirely understand it, but without setTimeout tests hang with "effect_update_depth_exceeded"
-        if (!prev) setTimeout(() => void this.#executeReset(false));
+      () => [deps.ready?.() ?? true, deps.search(), deps.sort(), deps.gridifyFilter(), deps.matchDiacritics()] as const,
+      ([ready]) => {
+        if (!ready) return;
+        if (!this.#initialLoadStarted) {
+          this.#initialLoadStarted = true;
+          // initial load (inside the watch so we've waited a tick for deps to get set)
+          // I don't entirely understand it, but without setTimeout tests hang with "effect_update_depth_exceeded"
+          setTimeout(() => void this.#executeReset(false));
+        }
         // an update/change in the deps
         else void this.#scheduleFilterReset();
       }
