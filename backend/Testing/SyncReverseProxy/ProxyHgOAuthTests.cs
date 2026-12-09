@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -30,7 +29,7 @@ public class ProxyHgOAuthTests
     /// <summary>
     /// Signs in as the user and runs the authorization code flow with PKCE, accepting the consent prompt.
     /// </summary>
-    private static async Task<string> GetOAuthAccessToken(string username)
+    private static async Task<string> GetOAuthAccessToken(string username, string scopes = Scopes)
     {
         var (handler, client) = ApiTestBase.NewHttpClient(TestingEnvironmentVariables.ServerBaseUrl, retry: false);
         //the authorization response is a redirect to the client, the code is in its url
@@ -45,7 +44,7 @@ public class ProxyHgOAuthTests
                 ["client_id"] = ClientId,
                 ["redirect_uri"] = RedirectUri,
                 ["response_type"] = "code",
-                ["scope"] = Scopes,
+                ["scope"] = scopes,
                 ["code_challenge"] = codeChallenge,
                 ["code_challenge_method"] = "S256",
                 ["submit.accept"] = "true",
@@ -74,10 +73,9 @@ public class ProxyHgOAuthTests
 
     private static HttpRequestMessage HgRequest(string url, string accessToken, string? hgArgs = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, url)
-        {
-            Headers = { Authorization = new AuthenticationHeaderValue("Bearer", accessToken) }
-        };
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        //not validated, so the tests can send tokens and headers no well-behaved client would
+        request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {accessToken}");
         if (hgArgs is not null) request.Headers.Add("x-hgarg-1", hgArgs);
         return request;
     }
@@ -126,14 +124,38 @@ public class ProxyHgOAuthTests
         response.StatusCode.Should().BeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
     }
 
-    [Theory]
-    //shaped like a JWT, with characters that aren't base64
-    [InlineData("aaa.bbb-ccc.ddd_eee")]
-    [InlineData("nonsense")]
-    public async Task InvalidToken_IsUnauthorized(string token)
+    [Fact]
+    public async Task TokenWithoutSendAndReceiveScope_IsRefused()
     {
-        var response = await Client.SendAsync(HgRequest($"{_projectUrl}?cmd=capabilities", token));
+        var accessToken = await GetOAuthAccessToken("manager", "profile openid");
+
+        var response = await Client.SendAsync(HgRequest($"{_projectUrl}?cmd=capabilities", accessToken));
+
+        response.StatusCode.Should().BeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    //shaped like a JWT, with characters that aren't base64, this used to be a 500
+    [InlineData("Bearer aaa.bbb-ccc.ddd_eee")]
+    [InlineData("Bearer nonsense")]
+    [InlineData("Bearer")]
+    [InlineData("Basic")]
+    [InlineData("Basic not_base64!")]
+    [InlineData("Basic bm8gY29sb24=")] //"no colon"
+    [InlineData("Basic Og==")] //":"
+    [InlineData("Basic YTpiOmM=")] //"a:b:c"
+    [InlineData("Basic YmVhcmVyOmFhYS5iYmItY2NjLmRkZF9lZWU=")] //"bearer:aaa.bbb-ccc.ddd_eee", an invalid JWT over Basic
+    [InlineData("Negotiate abc")]
+    [InlineData("nonsense")]
+    public async Task InvalidAuthorizationHeader_IsUnauthorized(string authorization)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{_projectUrl}?cmd=capabilities");
+        request.Headers.TryAddWithoutValidation("Authorization", authorization);
+
+        var response = await Client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        //the Basic realm part is required by the HG client, otherwise it won't request again with a basic auth header
+        response.Headers.WwwAuthenticate.ToString().Should().Contain("Basic realm=\"");
     }
 }
