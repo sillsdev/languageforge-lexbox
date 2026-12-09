@@ -3,10 +3,6 @@ import {randomId} from '$lib/utils';
 // Names for files FW Lite creates itself (recordings, camera captures). Never put vernacular text
 // in them: field ids and ws tags are plain ASCII, so the result needs no sanitizing.
 // e.g. lexemeForm_sen_20260928-1357_a7f3c91d.webm
-// The random suffix is load-bearing, not decoration: both save paths treat the filename as the
-// file's identity and return the existing file when the name is already taken
-// (FwDataMiniLcmApi.SaveFile, LcmMediaService.SaveFile), so a collision silently attaches the
-// older recording instead of the new one.
 export function generatedMediaFilename(
   {field, ws}: {field?: string; ws?: string},
   extension: string,
