@@ -25,12 +25,20 @@
   import UnreadCommentBadge from '$project/browse/filter/UnreadCommentBadge.svelte';
   import {QueryParamStateBool} from '$lib/utils/url.svelte';
   import {watch} from 'runed';
+  import {useWritingSystemService} from '$project/data';
 
   const projectContext = useProjectContext();
   const viewService = useViewService();
+  const writingSystemService = useWritingSystemService();
   const dialogsService = useDialogsService();
   const features = useFeatures();
-  const entryListViewMode = useProjectStorage().entryListViewMode;
+  const projectStorage = useProjectStorage();
+  const entryListViewMode = projectStorage.entryListViewMode;
+  const matchDiacriticsStorage = projectStorage.searchMatchDiacritics;
+  const matchDiacritics = $derived(matchDiacriticsStorage.current === 'true');
+  function setMatchDiacritics(value: boolean) {
+    void matchDiacriticsStorage.set(value ? 'true' : '');
+  }
 
   let selectedId = $state('');
   let search = $state('');
@@ -49,9 +57,14 @@
   }, false);
   let sort = $state<SortConfig>();
   // Writing system to sort/display by, chosen separately from the sort field/direction.
-  // Undefined = the default vernacular (how it works today).
+  // Undefined = the current view's first vernacular.
   let sortWs = $state<string>();
-  const sortWithWs = $derived<SortConfig | undefined>(sort ? {...sort, writingSystem: sortWs} : undefined);
+  // The user's pick is kept, but only applies while the current view shows that writing system.
+  const effectiveSortWs = $derived.by(() => {
+    const viewWritingSystems = writingSystemService.viewVernacularNoAudio(viewService.currentView);
+    return viewWritingSystems.find(ws => ws.wsId === sortWs)?.wsId ?? viewWritingSystems[0]?.wsId;
+  });
+  const sortWithWs = $derived<SortConfig | undefined>(sort ? {...sort, writingSystem: effectiveSortWs} : undefined);
   const entryMode: EntryListViewMode = $derived(entryListViewMode.current === 'preview' ? 'preview' : 'simple');
 
   // Turning the filter on means the comments are what the user came for, so open the
@@ -94,11 +107,11 @@
     {#snippet master({selectedId: masterSelectedId, select})}
       <div class="flex flex-col h-full p-2 md:p-4 md:pr-0">
         <div class="md:mr-3">
-          <SearchFilter bind:search bind:gridifyFilter bind:publication bind:semanticDomain bind:partOfSpeech bind:unreadComments />
+          <SearchFilter bind:search bind:matchDiacritics={() => matchDiacritics, setMatchDiacritics} bind:gridifyFilter bind:publication bind:semanticDomain bind:partOfSpeech bind:unreadComments />
           <div class="my-2 flex items-center gap-2">
             <SortMenu bind:value={sort}
               autoSelector={() => search ? SortField.SearchRelevance : SortField.Headword} />
-            <SortWritingSystemMenu bind:value={sortWs} />
+            <SortWritingSystemMenu bind:value={() => effectiveSortWs, (v) => sortWs = v} />
             {#if features.comments}
               <UnreadCommentBadge bind:unreadComments/>
             {/if}
@@ -112,6 +125,7 @@
                      selectedEntryId={masterSelectedId}
                      sort={sortWithWs}
                      {gridifyFilter}
+                     bind:matchDiacritics={() => matchDiacritics, setMatchDiacritics}
                      {publication}
                      {partOfSpeech}
                      {semanticDomain}

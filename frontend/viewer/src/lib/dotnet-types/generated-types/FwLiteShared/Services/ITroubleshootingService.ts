@@ -8,8 +8,15 @@ export interface ITroubleshootingService
 	getCanShare() : Promise<boolean>;
 	tryOpenDataDirectory() : Promise<boolean>;
 	getDataDirectory() : Promise<string>;
+	getAppDirectory() : Promise<string | undefined>;
+	tryOpenAppDirectory() : Promise<boolean>;
 	openLogFile() : Promise<void>;
 	shareLogFile() : Promise<void>;
+	getCanManageSettingsFile() : Promise<boolean>;
+	getVerboseLogging() : Promise<boolean>;
+	setVerboseLogging(enabled: boolean) : Promise<void>;
+	getSettingsFile() : Promise<string>;
+	setSettingsFile(contents: string) : Promise<void>;
 	shareCrdtProject(projectCode: string) : Promise<void>;
 	regenerateHarmonySnapshots(projectCode: string) : Promise<void>;
 	regenerateEntrySearchTable(projectCode: string) : Promise<void>;

@@ -54,12 +54,16 @@
   import {formatDuration, normalizeDuration} from '$lib/components/ui/format';
   import {t} from 'svelte-i18n-lingui';
   import {ReadFileResult} from '$lib/dotnet-types/generated-types/MiniLcm/Media/ReadFileResult';
+  import {guessMimeType} from '$lib/media-manager/media-file-utils';
+  import {createMediaUrl} from '$lib/components/audio/media-url';
+  import {saveFile} from '$lib/utils/save-file';
   import * as ResponsiveMenu from '$lib/components/responsive-menu';
   import AudioDialog from '$lib/components/audio/AudioDialog.svelte';
   import {tryUseFieldBody} from '$lib/components/editor/field/field-root.svelte';
   import {useSubjectContext} from '$lib/entry-editor/object-editors/subject-context';
   import LexiconEditorPrimitive from '$lib/entry-editor/object-editors/LexiconEditorPrimitive.svelte';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
+  import ReadonlyField from './readonly-field.svelte';
 
   let {
     loader = defaultLoader,
@@ -93,10 +97,13 @@
     if (!file.stream) {
       switch (file.result) {
         case ReadFileResult.NotFound:
-          AppNotification.display($t`File not found`, 'warning');
+          AppNotification.display($t`File not found`, {type: 'warning', timeout: 'long'});
           break;
         case ReadFileResult.Offline:
-          AppNotification.display($t`Offline, unable to download`, 'warning');
+          AppNotification.display($t`Offline, unable to download`, {type: 'warning', timeout: 'long'});
+          break;
+        case ReadFileResult.NotLoggedIn:
+          AppNotification.display($t`Not logged in, unable to download`, {type: 'warning', timeout: 'long'});
           break;
         default:
           AppNotification.error($t`Unknown error ${file.errorMessage ?? file.result}`);
@@ -118,10 +125,18 @@
         AppNotification.error(`Failed to load audio ${audioId}`);
         return;
       }
-      let blob = await new Response(result.stream).blob();
+      // Response(stream).blob() drops Content-Type, and WebKit refuses to play an untyped blob (NotSupportedError)
+      const headers = result.filename ? {'Content-Type': guessMimeType(result.filename)} : undefined;
+      let blob = await new Response(result.stream, {headers}).blob();
+      const url = await createMediaUrl(blob);
+      if (!audio) {
+        URL.revokeObjectURL(url);
+        return false;
+      }
       if (audio.src) URL.revokeObjectURL(audio.src);
       loadedAudioId = undefined;
-      audio.src = URL.createObjectURL(blob);
+      audio.src = url;
+      loadedBlob = blob;
       filename = result.filename;
       loadedAudioId = audioId;
       return true;
@@ -204,6 +219,7 @@
 
   let loadedAudioId = $state<string>();
   let filename = $state('');
+  let loadedBlob: Blob | undefined;
   let audio = $state<HTMLAudioElement>();
   let audioRuned = $derived(audio ? new AudioRuned(audio) : null);
   useEventListener(
@@ -261,13 +277,8 @@
   }
 
   async function onSaveAs() {
-    if (!audio) return;
-    await load();
-    //todo sadly this only works on desktop, not mobile, but it's the same with save as with the audio editor.
-    const a = document.createElement('a');
-    a.href = audio.src;
-    a.download = filename;
-    a.click();
+    if (!audio || !(await load()) || !loadedBlob) return;
+    await saveFile(loadedBlob, filename);
   }
 
   function onAudioError(event: Event) {
@@ -320,9 +331,7 @@
         {$t`Add audio`}
       </Button>
     {:else}
-      <div class="text-muted-foreground p-1">
-        {$t`No audio`}
-      </div>
+      <ReadonlyField placeholder={$t`No audio`} />
     {/if}
   {:else if isNotFoundAudioId(audioId)}
     <div class="text-muted-foreground p-1">
@@ -354,7 +363,7 @@
             audioRuned.currentTime = sliderValue = value;
           }}
           {onDraggingChange}
-          max={audioRuned?.duration}
+          max={Number.isFinite(audioRuned.duration) ? audioRuned.duration : 0}
           step={0.01}
         />
         <span class="break-keep text-nowrap flex flex-nowrap gap-1">

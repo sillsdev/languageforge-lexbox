@@ -1,4 +1,5 @@
-import type {IMiniLcmFeatures} from '$lib/dotnet-types';
+import {type IMiniLcmFeatures} from '$lib/dotnet-types';
+import {hasFlag} from '$lib/feature-flags/feature-flags.svelte';
 import {useProjectContext} from '$project/project-context.svelte';
 
 export type LexboxFeatures = IMiniLcmFeatures;
@@ -28,8 +29,17 @@ export function useFeatures(): LexboxFeatures {
     get comments() {
       return !!context.features.comments;
     },
+    get commentWrite() {
+      return !!context.features.commentWrite;
+    },
     get customViews() {
       return !!context.features.customViews;
+    },
+    get fieldWorksSync() {
+      return !!context.features.fieldWorksSync;
+    },
+    get plugins() {
+      return !!context.features.plugins && hasFlag('plugins');
     },
   } satisfies Required<IMiniLcmFeatures>;
 }

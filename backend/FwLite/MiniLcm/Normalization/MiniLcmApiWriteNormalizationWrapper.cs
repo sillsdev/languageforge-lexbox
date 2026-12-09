@@ -527,6 +527,11 @@ public partial class MiniLcmApiWriteNormalizationWrapper(IMiniLcmApi api) : IMin
         return await _api.CreatePicture(entryId, senseId, NormalizePicture(picture), position);
     }
 
+    public async Task SubmitCreatePicture(Guid entryId, Guid senseId, Picture picture, BetweenPosition? position = null)
+    {
+        await _api.SubmitCreatePicture(entryId, senseId, NormalizePicture(picture), position);
+    }
+
     public Task<Picture> UpdatePicture(Guid entryId, Guid senseId, Guid pictureId, UpdateObjectInput<Picture> update)
     {
         return _api.UpdatePicture(entryId, senseId, pictureId, NormalizePatch(update));
@@ -542,9 +547,14 @@ public partial class MiniLcmApiWriteNormalizationWrapper(IMiniLcmApi api) : IMin
         return await _api.UpdatePicture(entryId, senseId, NormalizePicture(before), NormalizePicture(after), api);
     }
 
-    public Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position)
+    public async Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder)
     {
-        return _api.MovePicture(entryId, senseId, pictureId, position);
+        await _api.MovePicture(entryId, senseId, pictureId, position, kind);
+    }
+
+    public async Task SubmitMovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder)
+    {
+        await _api.SubmitMovePicture(entryId, senseId, pictureId, position, kind);
     }
 
     public Task DeletePicture(Guid entryId, Guid senseId, Guid pictureId)
@@ -599,6 +609,26 @@ public partial class MiniLcmApiWriteNormalizationWrapper(IMiniLcmApi api) : IMin
     public Task DeleteCustomView(Guid id)
     {
         return _api.DeleteCustomView(id);
+    }
+
+    #endregion
+
+    #region Plugin
+
+    // Plugin metadata (name, description, manifest tokens) is not user-entered linguistic text, so no normalization is applied.
+    public async Task<Plugin> CreatePlugin(Plugin plugin)
+    {
+        return await _api.CreatePlugin(plugin);
+    }
+
+    public async Task<Plugin> UpdatePlugin(Plugin plugin)
+    {
+        return await _api.UpdatePlugin(plugin);
+    }
+
+    public Task DeletePlugin(Guid id)
+    {
+        return _api.DeletePlugin(id);
     }
 
     #endregion
@@ -671,6 +701,11 @@ public partial class MiniLcmApiWriteNormalizationWrapper(IMiniLcmApi api) : IMin
     {
         // File metadata is not user-entered text, so don't normalize
         return _api.SaveFile(stream, metadata);
+    }
+
+    public Task DeleteFile(MediaUri mediaUri)
+    {
+        return _api.DeleteFile(mediaUri);
     }
 
     #endregion

@@ -39,6 +39,14 @@ public partial class MiniLcmApiValidationWrapper(
     public async Task<WritingSystem> UpdateWritingSystem(WritingSystemId id, WritingSystemType type, UpdateObjectInput<WritingSystem> update)
     {
         await validators.ValidateAndThrow(update);
+        // The patch alone can't show cross-field rules (e.g. collation rules vs. locale), so validate the patched result
+        var current = await ReadApi.GetWritingSystem(id, type);
+        if (current is not null)
+        {
+            var patched = current.Copy();
+            update.Apply(patched);
+            await validators.ValidateAndThrow(patched);
+        }
         return await _api.UpdateWritingSystem(id, type, update);
     }
 
@@ -445,14 +453,21 @@ public partial class MiniLcmApiValidationWrapper(
         return _api.CreatePicture(entryId, senseId, picture, position);
     }
 
-    public Task<Picture> UpdatePicture(Guid entryId, Guid senseId, Guid pictureId, UpdateObjectInput<Picture> update)
+    public async Task SubmitCreatePicture(Guid entryId, Guid senseId, Picture picture, BetweenPosition? position = null)
     {
-        return _api.UpdatePicture(entryId, senseId, pictureId, update);
+        await _api.SubmitCreatePicture(entryId, senseId, picture, position);
     }
 
-    public Task SubmitUpdatePicture(Guid entryId, Guid senseId, Guid pictureId, UpdateObjectInput<Picture> update)
+    public async Task<Picture> UpdatePicture(Guid entryId, Guid senseId, Guid pictureId, UpdateObjectInput<Picture> update)
     {
-        return _api.SubmitUpdatePicture(entryId, senseId, pictureId, update);
+        await validators.ValidateAndThrow(update);
+        return await _api.UpdatePicture(entryId, senseId, pictureId, update);
+    }
+
+    public async Task SubmitUpdatePicture(Guid entryId, Guid senseId, Guid pictureId, UpdateObjectInput<Picture> update)
+    {
+        await validators.ValidateAndThrow(update);
+        await _api.SubmitUpdatePicture(entryId, senseId, pictureId, update);
     }
 
     public Task<Picture> UpdatePicture(Guid entryId, Guid senseId, Picture before, Picture after, IMiniLcmApi? api = null)
@@ -460,9 +475,14 @@ public partial class MiniLcmApiValidationWrapper(
         return _api.UpdatePicture(entryId, senseId, before, after, api ?? this);
     }
 
-    public Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position)
+    public async Task MovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder)
     {
-        return _api.MovePicture(entryId, senseId, pictureId, position);
+        await _api.MovePicture(entryId, senseId, pictureId, position, kind);
+    }
+
+    public async Task SubmitMovePicture(Guid entryId, Guid senseId, Guid pictureId, BetweenPosition position, MoveKind kind = MoveKind.Reorder)
+    {
+        await _api.SubmitMovePicture(entryId, senseId, pictureId, position, kind);
     }
 
     public Task DeletePicture(Guid entryId, Guid senseId, Guid pictureId)
@@ -503,6 +523,27 @@ public partial class MiniLcmApiValidationWrapper(
     public Task DeleteCustomView(Guid id)
     {
         return _api.DeleteCustomView(id);
+    }
+
+    #endregion
+
+    #region Plugin
+
+    public async Task<Plugin> CreatePlugin(Plugin plugin)
+    {
+        await validators.ValidateAndThrow(plugin);
+        return await _api.CreatePlugin(plugin);
+    }
+
+    public async Task<Plugin> UpdatePlugin(Plugin plugin)
+    {
+        await validators.ValidateAndThrow(plugin);
+        return await _api.UpdatePlugin(plugin);
+    }
+
+    public Task DeletePlugin(Guid id)
+    {
+        return _api.DeletePlugin(id);
     }
 
     #endregion
@@ -567,6 +608,11 @@ public partial class MiniLcmApiValidationWrapper(
     {
         await validators.ValidateAndThrow(metadata);
         return await _api.SaveFile(stream, metadata);
+    }
+
+    public Task DeleteFile(MediaUri mediaUri)
+    {
+        return _api.DeleteFile(mediaUri);
     }
 
     #endregion

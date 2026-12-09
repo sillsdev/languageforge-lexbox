@@ -16,7 +16,6 @@
     ALL_CHANGE_TYPES,
     applyMultiSelectValue,
     authorFilterKey,
-    compareActivityAuthors,
     createDefaultActivityFilters,
     isAllFilterSelection,
     resolveFilterKeys,
@@ -25,27 +24,25 @@
     type MultiFilterSelection,
   } from './utils';
   import AuthorLabel from './AuthorLabel.svelte';
+  import {useAuthorColors} from './author-color-service.svelte';
+  import type {Snippet} from 'svelte';
 
   type Props = {
     filters?: ActivityFilters;
+    /** Optional right-aligned content rendered on the same row as the sort menu (e.g. the list-mode icon). */
+    trailing?: Snippet;
   };
 
-  let {filters = $bindable(createDefaultActivityFilters())}: Props = $props();
+  let {filters = $bindable(createDefaultActivityFilters()), trailing}: Props = $props();
 
   const historyService = useHistoryService();
 
-  const authors = resource(
-    () => historyService.loaded,
-    async (loaded) => {
-      if (!loaded) return [];
-      const data = await historyService.listActivityAuthors();
-      if (Array.isArray(data)) {
-        return data.sort(compareActivityAuthors);
-      }
-      return [];
-    },
-    {initialValue: []},
-  );
+  // Reloaded on every mount, so authors from new commits show up
+  const authorList = useAuthorColors();
+  $effect(() => {
+    if (historyService.loaded) void authorList.refresh();
+  });
+  const authors = $derived(authorList.authors);
 
   const changeTypes = resource(
     () => historyService.loaded,
@@ -57,7 +54,7 @@
     {initialValue: []},
   );
 
-  const authorKeys = $derived(authors.current.map(authorFilterKey));
+  const authorKeys = $derived(authors.map(authorFilterKey));
   const changeTypeKeys = $derived(changeTypes.current.map(ct => ct.key));
 
   const authorSelectValue = $derived(resolveFilterKeys(filters.authorFilterKeys, authorKeys));
@@ -80,14 +77,13 @@
   function authorKeyToLabel(key: string): string {
     const wellKnownLabel = wellKnownAuthorKeyToLabel(key);
     if (wellKnownLabel) return wellKnownLabel;
-    const author = authors.current.find(a => authorFilterKey(a) === key);
+    const author = authors.find(a => authorFilterKey(a) === key);
     return author?.authorName ?? key;
   }
 
-  function allSelectionIcon(selected: MultiFilterSelection, allKeys: string[]): IconClass | undefined {
-    if (selected === 'all' || isAllFilterSelection(selected, allKeys)) return 'i-mdi-check';
-    if (selected.length === 0) return undefined;
-    return 'i-mdi-minus';
+  function allCheckState(selected: MultiFilterSelection, allKeys: string[]): boolean | 'some' {
+    if (selected === 'all' || isAllFilterSelection(selected, allKeys)) return true;
+    return selected.length > 0 && 'some';
   }
 
   function onAuthorValueChange(value: string[]) {
@@ -104,29 +100,25 @@
     <SidebarTrigger icon="i-mdi-menu" class="aspect-square p-0 shrink-0" />
 
     <Select.Root type="multiple" value={authorSelectValue} onValueChange={onAuthorValueChange}>
-      <Select.Trigger class="w-32 max-w-full grow">
+      <Select.Trigger multiple class="w-32 max-w-full grow">
         {#if isAllFilterSelection(filters.authorFilterKeys, authorKeys)}
           {$t`All authors`}
         {:else if filters.authorFilterKeys.length === 0}
           {$t`No authors`}
         {:else if filters.authorFilterKeys.length === 1}
-          {@const selectedAuthor = authors.current.find(a => authorFilterKey(a) === filters.authorFilterKeys[0])}
+          {@const selectedAuthor = authors.find(a => authorFilterKey(a) === filters.authorFilterKeys[0])}
           <AuthorLabel authorId={selectedAuthor?.authorId} authorName={selectedAuthor?.authorName} />
         {:else}
           {$t`${filters.authorFilterKeys.length} authors`}
         {/if}
       </Select.Trigger>
       <Select.Content>
-        <Select.Item value={ALL_AUTHORS} label={$t`All authors`}>
-          {#snippet selectedIndicator()}
-            {@const icon = allSelectionIcon(filters.authorFilterKeys, authorKeys)}
-            {#if icon}
-              <Icon {icon} class="size-4" />
-            {/if}
-          {/snippet}
-          <span class="font-bold">{$t`All authors`}</span>
+        <Select.Item value={ALL_AUTHORS} label={$t`All authors`}
+          checkState={allCheckState(filters.authorFilterKeys, authorKeys)}>
+          <span class="font-semibold">{$t`All authors`}</span>
         </Select.Item>
-        {#each authors.current as author (authorFilterKey(author))}
+        <Select.Separator />
+        {#each authors as author (authorFilterKey(author))}
           {@const key = authorFilterKey(author)}
           <Select.Item value={key} label={authorKeyToLabel(key)}>
             <AuthorLabel authorId={author.authorId} authorName={author.authorName} />
@@ -137,7 +129,7 @@
     </Select.Root>
 
     <Select.Root type="multiple" value={changeTypeSelectValue} onValueChange={onChangeTypeValueChange}>
-      <Select.Trigger class="w-44 max-w-full grow">
+      <Select.Trigger multiple class="w-44 max-w-full grow">
         {#if isAllFilterSelection(filters.changeTypeFilterKeys, changeTypeKeys)}
           {$t`All activity types`}
         {:else if filters.changeTypeFilterKeys.length === 0}
@@ -149,15 +141,11 @@
         {/if}
       </Select.Trigger>
       <Select.Content>
-        <Select.Item value={ALL_CHANGE_TYPES} label={$t`All activity types`}>
-          {#snippet selectedIndicator()}
-            {@const icon = allSelectionIcon(filters.changeTypeFilterKeys, changeTypeKeys)}
-            {#if icon}
-              <Icon {icon} class="size-4" />
-            {/if}
-          {/snippet}
-          <span class="font-bold">{$t`All activity types`}</span>
+        <Select.Item value={ALL_CHANGE_TYPES} label={$t`All activity types`}
+          checkState={allCheckState(filters.changeTypeFilterKeys, changeTypeKeys)}>
+          <span class="font-semibold">{$t`All activity types`}</span>
         </Select.Item>
+        <Select.Separator />
         {#each changeTypes.current as changeType (changeType.key)}
           <Select.Item value={changeType.key} label={changeType.label}>
             {changeType.label}
@@ -168,23 +156,28 @@
     </Select.Root>
   </div>
 
-  <ResponsiveMenu.Root>
-    <ResponsiveMenu.Trigger class={cn(buttonVariants({variant: 'secondary', size: 'xs'}), badgeVariants({variant: 'secondary'}), 'border-none h-7')}>
-      {#snippet child({props})}
-        <Button {...props} icon={sortIcons[filters.sort]} iconProps={{class: 'size-4'}}>
-          {sortLabels[filters.sort]}
-        </Button>
-      {/snippet}
-    </ResponsiveMenu.Trigger>
-    <ResponsiveMenu.Content align="start">
-      {#each Object.values(ActivitySort) as sortOption (sortOption)}
-        <ResponsiveMenu.Item
-          onSelect={() => filters.sort = sortOption}
-          class={cn(filters.sort === sortOption && 'bg-muted')}>
-          <Icon icon={sortIcons[sortOption]} />
-          {sortLabels[sortOption]}
-        </ResponsiveMenu.Item>
-      {/each}
-    </ResponsiveMenu.Content>
-  </ResponsiveMenu.Root>
+  <!-- Sort menu on the left, optional trailing element (list-mode icon) on the right — mirrors the entry
+       browser layout (SortMenu ↔ EntryListViewOptions) so the two views feel consistent. -->
+  <div class="flex items-center justify-between gap-2">
+    <ResponsiveMenu.Root>
+      <ResponsiveMenu.Trigger class={cn(buttonVariants({variant: 'secondary', size: 'xs'}), badgeVariants({variant: 'secondary'}), 'border-none h-7')}>
+        {#snippet child({props})}
+          <Button {...props} icon={sortIcons[filters.sort]} iconProps={{class: 'size-4'}}>
+            {sortLabels[filters.sort]}
+          </Button>
+        {/snippet}
+      </ResponsiveMenu.Trigger>
+      <ResponsiveMenu.Content align="start">
+        {#each Object.values(ActivitySort) as sortOption (sortOption)}
+          <ResponsiveMenu.Item
+            onSelect={() => filters.sort = sortOption}
+            class={cn(filters.sort === sortOption && 'bg-muted')}>
+            <Icon icon={sortIcons[sortOption]} />
+            {sortLabels[sortOption]}
+          </ResponsiveMenu.Item>
+        {/each}
+      </ResponsiveMenu.Content>
+    </ResponsiveMenu.Root>
+    {#if trailing}{@render trailing()}{/if}
+  </div>
 </div>

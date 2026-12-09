@@ -5,6 +5,9 @@
     <GarbageCollectionAdaptationMode>1</GarbageCollectionAdaptationMode>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Testing" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="CrystalQuartz.AspNetCore" />
     <PackageReference Include="DataAnnotatedModelValidations" />
     <PackageReference Include="HotChocolate.Types.Analyzers">
@@ -39,7 +42,6 @@
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
-    <PackageReference Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Quartz" />
     <PackageReference Include="Polly" />
@@ -54,11 +56,9 @@
   <Import Project="$(MSBuildThisFileDirectory)..\Harmony.Core.References.props" />
   <ItemGroup>
     <ProjectReference Include="..\LexCore\LexCore.csproj" />
+    <ProjectReference Include="..\FwLite\MiniLcmWeb\MiniLcmWeb.csproj" />
     <ProjectReference Include="..\LexData\LexData.csproj" />
     <ProjectReference Include="..\LfClassicData\LfClassicData.csproj" />
     <ProjectReference Include="..\SyncReverseProxy\SyncReverseProxy.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="Services\HgEmptyRepo\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

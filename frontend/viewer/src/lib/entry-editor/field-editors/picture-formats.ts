@@ -33,8 +33,8 @@ export function pictureExtension(contentType: string, filename: string): string 
   return PICTURE_EXTENSION_BY_TYPE[contentType.toLowerCase()] ?? /\.([^.\\/]+)$/.exec(filename)?.[1] ?? 'jpg';
 }
 
-// iOS WebKit names every photo taken from the file picker's "Take Photo" option `image.jpg`, and
-// saved files are deduplicated by filename, so a second photo would silently reuse the first one.
+// iOS WebKit names every photo taken from the file picker's "Take Photo" option `image.jpg`, which
+// tells nobody anything, so give it a generated name instead.
 export function uniqueUploadFilename(filename: string): string {
   const match = /^image\.(jpe?g)$/i.exec(filename);
   return match ? generatedPictureFilename(match[1]) : filename;

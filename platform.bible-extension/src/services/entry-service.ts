@@ -1,5 +1,12 @@
 import { logger } from '@papi/backend';
-import type { IEntry, IEntryQuery, IEntryService, ISense, PartialEntry } from 'lexicon';
+import type {
+  IEntry,
+  IEntryQuery,
+  IEntryService,
+  ISense,
+  IWritingSystems,
+  PartialEntry,
+} from 'lexicon';
 import { FwLiteApi } from '../utils/fw-lite-api';
 import { HttpStatusError } from '../utils/http-status-error';
 
@@ -11,8 +18,8 @@ import { HttpStatusError } from '../utils/http-status-error';
  * else is left to reject, since the answer is then unknown rather than "no", and swallowing it
  * would report an empty lexicon where there is a fault.
  *
- * The backend also answers a missing entry or sense with `null` rather than a 404, so a nullish
- * result becomes `undefined` too and callers can trust the one absent value the types declare.
+ * A missing entry or sense is a 404 as well. A nullish result still becomes `undefined`, so callers
+ * can trust the one absent value the types declare.
  */
 async function readingLexicon<T>(
   read: () => Promise<T | null | undefined>,
@@ -57,6 +64,11 @@ export class EntryService implements IEntryService {
   async getSense(lexiconCode: string, id: string): Promise<ISense | undefined> {
     if (!lexiconCode || !id) return;
     return readingLexicon(() => this.fwLiteApi.getSense(id, lexiconCode));
+  }
+
+  async getWritingSystems(lexiconCode: string): Promise<IWritingSystems | undefined> {
+    if (!lexiconCode) return;
+    return readingLexicon(() => this.fwLiteApi.getWritingSystems(lexiconCode));
   }
 
   async addEntry(lexiconCode: string, entry: PartialEntry): Promise<IEntry | undefined> {

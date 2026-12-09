@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Text;
+using FluentValidation;
 using Gridify;
 using Gridify.Syntax;
 using MiniLcm.Models;
@@ -22,6 +23,7 @@ public class EntryFilter
         mapper.AddMap($"{nameof(Entry.Senses)}.{nameof(Sense.ExampleSentences)}", provider.EntrySensesExampleSentences, NormalizeEmptyToNull<ExampleSentence>);
         mapper.AddMap($"{nameof(Entry.Senses)}.{nameof(Sense.ExampleSentences)}.{nameof(ExampleSentence.Sentence)}", provider.EntrySensesExampleSentencesSentence!);
         mapper.AddMap($"{nameof(Entry.Senses)}.{nameof(Sense.ExampleSentences)}.{nameof(ExampleSentence.Translations)}", provider.EntrySensesExampleSentencesTranslations, provider.EntrySensesExampleSentencesTranslationsConverter);
+        mapper.AddMap($"{nameof(Entry.Senses)}.{nameof(Sense.ExampleSentences)}.{nameof(ExampleSentence.Translations)}.{nameof(Translation.Text)}", provider.EntrySensesExampleSentencesTranslationsText!);
 
         mapper.AddMap(nameof(Entry.Note), provider.EntryNote!);
         mapper.AddMap(nameof(Entry.LexemeForm), provider.EntryLexemeForm!);
@@ -45,7 +47,7 @@ public class EntryFilter
         // i.e. it always ignores the returned value and we can't do anything about that.
         // Throw because IsNullOrDefault won't work as expected
         if (value is "") throw new Exception("To filter for empty collections use [] or null.");
-        throw new Exception($"Invalid value {value} for {typeof(T).Name}");
+        throw new Exception($"Invalid value '{value}' for {typeof(T).Name}");
     }
 
     //used by the database for non-json collections
@@ -58,7 +60,29 @@ public class EntryFilter
         // In this case it would actually work, because null is what the expression needs,
         // but throwing makes it consistent with json collections where we can't support ""/IsNullOrDefault.
         if (value is "") throw new Exception("To filter for empty collections use [] or null.");
-        throw new Exception($"Invalid value {value} for {typeof(T).Name}");
+        throw new Exception($"Invalid value '{value}' for {typeof(T).Name}");
+    }
+
+    /// <summary>
+    /// Gridify leaves a map's writing-system parameter unbound when the filter has no [ws] indexer,
+    /// which only fails later, deep in query translation.
+    /// </summary>
+    public static void ThrowIfMissingWritingSystem<T>(string filter, IGridifyMapper<T> mapper)
+    {
+        var root = SyntaxTree.Parse(filter, GridifyGlobalConfiguration.CustomOperators.Operators).Root;
+        foreach (var field in Descendants(root).OfType<FieldExpressionSyntax>())
+        {
+            if (!string.IsNullOrEmpty(field.Indexer)) continue;
+            var name = field.FieldToken.Text;
+            if (mapper.HasMap(name) && mapper.GetGMap(name)?.To.Parameters.Count == 2)
+                throw new ValidationException($"Filter field '{name}' needs a writing system, like '{name}[en]'.");
+        }
+    }
+
+    private static IEnumerable<ISyntaxNode> Descendants(ISyntaxNode node)
+    {
+        yield return node;
+        foreach (var descendant in node.GetChildren().SelectMany(Descendants)) yield return descendant;
     }
 
     public string? GridifyFilter { get; set; }

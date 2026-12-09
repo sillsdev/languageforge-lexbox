@@ -36,10 +36,16 @@ export class ProjectStorage {
   readonly currentView: ProjectStorageProp;
   readonly entryListViewMode: ProjectStorageProp;
   readonly dictionaryPreview: ProjectStorageProp;
+  readonly recentTasks: ProjectStorageProp;
+  readonly tasksHelpDismissed: ProjectStorageProp;
+  readonly searchMatchDiacritics: ProjectStorageProp;
 
   constructor(projectCode: string, backend: IPreferencesService) {
     this.currentView = new ProjectStorageProp(projectCode, 'currentView', backend);
     this.entryListViewMode = new ProjectStorageProp(projectCode, 'entryListViewMode', backend);
     this.dictionaryPreview = new ProjectStorageProp(projectCode, 'dictionaryPreview', backend);
+    this.recentTasks = new ProjectStorageProp(projectCode, 'recentTasks', backend);
+    this.tasksHelpDismissed = new ProjectStorageProp(projectCode, 'tasksHelpDismissed', backend);
+    this.searchMatchDiacritics = new ProjectStorageProp(projectCode, 'searchMatchDiacritics', backend);
   }
 }

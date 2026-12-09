@@ -5,6 +5,7 @@ using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using LcmCrdt.Culture;
 using LinqToDB.Interceptors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,10 @@ using SQLitePCL;
 
 namespace LcmCrdt.Data;
 
-public class SetupCollationInterceptor(IMemoryCache cache, IMiniLcmCultureProvider cultureProvider, IOptions<HarmonyConfig> harmonyConfig)
+public class SetupCollationInterceptor(
+    IMemoryCache cache,
+    IWritingSystemCollatorProvider collatorProvider,
+    IOptions<HarmonyConfig> harmonyConfig)
     : IDbConnectionInterceptor, ISaveChangesInterceptor, IConnectionInterceptor, IProjectedEntityInterceptor
 {
     private static string? WsTableName = null;
@@ -70,6 +74,7 @@ public class SetupCollationInterceptor(IMemoryCache cache, IMiniLcmCultureProvid
                 WsTableName ??= localContext.Model.FindRuntimeEntityType(typeof(WritingSystem))?.GetTableName() ?? "WritingSystem";
                 if (!HasTable(localContext, WsTableName))
                 {
+                    // Schema not migrated yet — don't cache so a later open can register collations.
                     return [];
                 }
 
@@ -262,12 +267,29 @@ public class SetupCollationInterceptor(IMemoryCache cache, IMiniLcmCultureProvid
 
     private void SetupCollation(SqliteConnection connection, WritingSystem writingSystem)
     {
-        var compareInfo = cultureProvider.GetCompareInfo(writingSystem);
+        var name = SqlSortingExtensions.CollationName(writingSystem.WsId);
+        var collator = collatorProvider.GetCollator(writingSystem);
+        if (collator is IcuCollator icuCollator)
+        {
+            // SQLite hands the callback UTF-8, which ICU compares as is.
+            CreateUtf8Collation(connection, name, icuCollator);
+            return;
+        }
 
-        //todo use custom comparison based on the writing system
-        CreateSpanCollation(connection, SqlSortingExtensions.CollationName(writingSystem.WsId),
-            compareInfo,
-            CompareIgnoreCaseLowerFirst);
+        // ICollator only compares strings, so this allocates per comparison.
+        CreateSpanCollation(connection, name, collator,
+            static (collator, x, y) => collator.Compare(x.ToString(), y.ToString()));
+    }
+
+    private static void CreateUtf8Collation(SqliteConnection connection, string name, IcuCollator collator)
+    {
+        if (connection.State != ConnectionState.Open)
+            throw new InvalidOperationException("Unable to create custom collation Connection must be open.");
+        var rc = SQLitePCL.raw.sqlite3__create_collation_utf8(connection.Handle,
+            name,
+            collator,
+            static (s, x, y) => ((IcuCollator)s).CompareUtf8(x, y));
+        SqliteException.ThrowExceptionForRC(rc, connection.Handle);
     }
 
     private static int CompareIgnoreCaseLowerFirst(CompareInfo compareInfo, ReadOnlySpan<char> x, ReadOnlySpan<char> y)

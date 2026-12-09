@@ -8,6 +8,9 @@ import type {IProjectModel} from './IProjectModel';
 import type {DownloadProjectByCodeResult} from './DownloadProjectByCodeResult';
 import type {ILexboxServer} from '../Auth/ILexboxServer';
 import type {UserProjectRole} from '../../LcmCrdt/UserProjectRole';
+import type {IOpenFromFolderResult} from '../LocalSync/IOpenFromFolderResult';
+import type {IFolderSyncSummary} from '../LocalSync/IFolderSyncSummary';
+import type {IServerStatus} from '../Auth/IServerStatus';
 
 export interface ICombinedProjectsService
 {
@@ -17,8 +20,12 @@ export interface ICombinedProjectsService
 	localProjects() : Promise<IProjectModel[]>;
 	downloadProjectByCode(code: string, server: ILexboxServer, userRole?: UserProjectRole) : Promise<DownloadProjectByCodeResult>;
 	downloadProject(project: IProjectModel) : Promise<void>;
-	createProject(name: string, code: string, vernacularWs: string, analysisWs?: string) : Promise<void>;
+	openFromFolder(path: string) : Promise<IOpenFromFolderResult>;
+	syncProjectWithFolder(projectCode: string, path: string) : Promise<IFolderSyncSummary>;
+	createProject(name: string, code: string, vernacularWs: string, authorServer?: ILexboxServer, analysisWs?: string) : Promise<void>;
+	knownLexboxAccount() : Promise<IServerStatus | undefined>;
 	createDemoProject(name: string) : Promise<void>;
 	deleteProject(code: string) : Promise<void>;
+	uploadCrdtProject(server: ILexboxServer, code: string) : Promise<void>;
 }
 /* eslint-enable */

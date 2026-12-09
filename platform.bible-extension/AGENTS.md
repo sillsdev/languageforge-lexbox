@@ -4,7 +4,7 @@ This file provides guidance to AI agents when working with code in this reposito
 
 ## What this is
 
-A Platform.Bible (aka, `paranext-core`) extension (named `lexicon`) that provides lexicon management UI for Bible translation projects. It launches and communicates with a FieldWorks Lite (FW Lite) .NET backend process via HTTP REST.
+A Paratext 10 (aka, `paranext-core`) extension (named `lexicon`) that provides lexicon management UI for Bible translation projects. It launches and communicates with a FieldWorks Lite (FW Lite) .NET backend process via HTTP REST.
 
 ## Setup
 
@@ -27,7 +27,7 @@ task build-fw-lite
 
 | Command                     | Purpose                                                       |
 | --------------------------- | ------------------------------------------------------------- |
-| `npm start`                 | Run Platform.Bible with this extension (watch + core start)   |
+| `npm start`                 | Run Paratext 10 with this extension (watch + core start)      |
 | `npm run build`             | Build once (dev)                                              |
 | `npm run watch`             | Rebuild on file changes                                       |
 | `npm run build:production`  | Production build                                              |
@@ -36,6 +36,8 @@ task build-fw-lite
 | `npm run lint-fix`          | Format + lint with auto-fix                                   |
 | `npm run format`            | Prettier format                                               |
 | `npm run core:copy-package` | Copy built package to paranext-core (for cross-extension dev) |
+
+Release zips are built by the `package-extension` job in `.github/workflows/fw-lite.yaml`, which stamps FW Lite's build-date version (`YYYY.M.D`, the same one the other editions carry) into `package.json` and `manifest.json`; the committed `0.0.1` is a placeholder, never bumped by hand. The zip bundles FW Lite for Windows and Linux only.
 
 > **Warning:** Use `npm`, not `pnpm`.
 

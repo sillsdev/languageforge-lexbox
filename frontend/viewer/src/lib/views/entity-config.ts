@@ -1,4 +1,5 @@
 import {msg} from 'svelte-i18n-lingui';
+import type {IEntry, IExampleSentence, ISense} from '$lib/dotnet-types';
 import {vt, type ViewText} from './view-text';
 
 interface FieldData {
@@ -17,12 +18,29 @@ export const helpDocRoot = 'https://downloads.languagetechnology.org/fieldworks/
 
 export const helpBaseUrl = `${helpDocRoot}index.htm#t=`;
 
+type EntityModels = {entry: IEntry; sense: ISense; example: IExampleSentence};
+
+// Model fields with no editor field. A new model field has to be added here or to entityConfig, so it can't be forgotten.
+type NotEditorFields = {
+  // homographNumber isn't shown anywhere yet
+  entry: 'id' | 'deletedAt' | 'senses' | 'homographNumber';
+  sense: 'id' | 'deletedAt' | 'entryId' | 'partOfSpeech' | 'exampleSentences';
+  example: 'id' | 'deletedAt' | 'senseId';
+};
+
+type EditorFields<E extends keyof EntityModels> = {$label: ViewText} &
+  Record<Exclude<keyof EntityModels[E], NotEditorFields[E]>, FieldData>;
+
 export const entityConfig = {
   entry: {
     $label: vt(msg`Entry`, msg`Word`),
     lexemeForm: {
       label: vt(msg`Lexeme form`, msg`Word`),
       helpId: 'User_Interface/Field_Descriptions/Lexicon/Lexicon_Edit_fields/Entry_level_fields/Lexeme_Form_field.htm',
+    },
+    morphType: {
+      label: msg`Morph type`,
+      helpId: 'User_Interface/Field_Descriptions/Lexicon/Lexicon_Edit_fields/Alternate_Forms_level_flds/Morph_type_fld_allomorph.htm',
     },
     citationForm: {
       label: vt(msg`Citation form`, msg`Display as`),
@@ -91,7 +109,7 @@ export const entityConfig = {
       helpId: 'User_Interface/Field_Descriptions/Lexicon/Lexicon_Edit_fields/Sense_level_fields/Reference_field.htm',
     },
   },
-} as const satisfies Record<string, EntityData>;
+} as const satisfies {[E in keyof EntityModels]: EditorFields<E>};
 
 export type EntityType = keyof typeof entityConfig;
 export type EntityFields<T extends EntityType> = Exclude<keyof (typeof entityConfig[T]), '$label'> & string;

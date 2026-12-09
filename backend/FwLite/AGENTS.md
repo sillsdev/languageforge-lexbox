@@ -23,12 +23,45 @@ Lightweight FieldWorks application for dictionary editing with CRDT-based sync.
 # Run FwLite Web (typical workflow)
 task fw-lite-web   # from repo root
 
-# Run all FwLite tests (slow — prefer targeted runs, see root AGENTS.md Testing section)
-dotnet test FwLiteOnly.slnf
-
-# Build MAUI app (Windows)
-dotnet build FwLiteMaui/FwLiteMaui.csproj --framework net10.0-windows10.0.19041.0
+# Fast inner loop: FwLiteShared builds in seconds and regenerates the viewer's TS types
+dotnet build backend/FwLite/FwLiteShared/FwLiteShared.csproj
+# One MAUI head (~40 s Windows, ~80 s Android). BuildAndroid=false skips restoring the Android TFM.
+dotnet build backend/FwLite/FwLiteMaui/FwLiteMaui.csproj -f net11.0-windows10.0.19041.0 -p:BuildAndroid=false -clp:ErrorsOnly
+dotnet build backend/FwLite/FwLiteMaui/FwLiteMaui.csproj -f net11.0-android -clp:ErrorsOnly
 ```
+
+Batch edits before a head build. `dotnet build` takes one project: build the csproj, never the folder.
+
+### Test timings
+
+Observed in agent sessions; plan around them.
+
+| Run | Minutes |
+|---|---|
+| `LcmCrdt.Tests` whole project (~720 tests) | 4 to 9 |
+| `Sena3SyncTests` whole class (filter to one or two tests instead) | 9 to 20 |
+| `BulkCreateEntriesTest.BulkCreateEntriesPerformance` | ~3.5 |
+| One test class, already built, `--no-build` | under 1 |
+
+- Build the test csproj once, then `dotnet test <csproj> --no-build --filter ...` per iteration.
+- Anything over 2 minutes goes in `run_in_background`; tell the user it is running.
+- `Console.Error` is swallowed under xUnit. Log through `ITestOutputHelper`, or add `--logger "console;verbosity=detailed"`.
+
+### Logs & diagnostics
+
+| App | Log |
+|---|---|
+| MAUI Windows, MSIX-installed | `%LOCALAPPDATA%\Packages\<PFN>\LocalState\app.log` (+ `app1.log`) |
+| MAUI Windows, Debug or portable (unpackaged) | `app.log` in the working directory, or next to the exe when launched from System32 |
+| Any MAUI | override the folder with env `FwLiteMaui__BaseDataDir` (`FwLiteMauiConfig.cs`) |
+| FwLiteWeb | `./fw-lite-web.log` in its working directory (`FwLiteWeb:LogFileName`) |
+| Android | `adb logcat -d -t 200 \| grep DOTNET` (console logging lands under the `DOTNET` tag) |
+
+To read a log file, open `tools/log-browser.html` in a browser and drop the file(s) on it: filter by level and category, per-day summary, text search.
+
+Two MAUI data folders (`FwLiteMauiConfig.cs`): `BaseDataDir` holds app-local state only (logs, auth cache, settings file) and is deleted when an MSIX install is uninstalled. Projects, media and failed syncs live in the folder `FwLiteMauiConfig.ResolveProjectDataDir()` returns (override with env `FwLiteMaui__OverrideProjectDataDir`), which is `C:\ProgramData\SIL\FieldWorks Lite\<profile folder>\` on MSIX (the `C:\Users\<name>` folder name, which survives account renames) and `BaseDataDir` elsewhere. In code, read the folder in use from `LcmCrdtConfig.ProjectPath`, not `ResolveProjectDataDir()`: a failed migration falls back to `BaseDataDir`.
+
+Isolated Windows launch (scripted QA, no real data): `FwLiteMaui.exe --start-url /` skips the saved last page; env `FwDataBridge__ProjectsFolder` replaces the registry FieldWorks projects folder.
 
 ## Testing on Android (agents)
 
@@ -46,7 +79,9 @@ dotnet build backend/FwLite/FwLiteShared/FwLiteShared.csproj
 task fw-lite:has-stale-generated-types
 ```
 
-The configuration for this lives in `FwLiteShared/TypeGen/ReinforcedFwLiteTypingConfig.cs` and `FwLiteShared/Reinforced.Typings.settings.xml`.
+The configuration for this lives in `FwLiteShared/TypeGen/ReinforcedFwLiteTypingConfig.cs` and `FwLiteShared/Reinforced.Typings.settings.xml`. The `index.ts` barrels under `generated-types/` are hand-maintained: add an export when you add an event or service. A new `[JSInvokable]` method on `MiniLcmJsInvokable` also needs a stub in `frontend/viewer/src/project/demo/in-memory-demo-api.ts`, or svelte-check fails late.
+
+> **.NET 11 preview note:** Reinforced.Typings 1.6.7 has no net11 tool, so `FwLiteShared.csproj` forces its net10 `rtcli` and patches the tool's runtimeconfig to run on the net11 runtime (`_RtPatchToolRuntimeConfig` target). It's self-contained — no env vars needed. Delete `RtForceTargetFramework` + that target once the package ships a net11 tool.
 
 ⚠️ **`[JSInvokable]` methods must not have optional/defaulted parameters (nor a `CancellationToken`).** The generated TS marks them optional (`arg?`), but that's a lie: Blazor JSInterop requires JS to pass every parameter, and can't marshal a `CancellationToken` — so JS callers break at runtime. If a server-side (REST) caller needs cancellation or an extra arg, add a separate **non-`[JSInvokable]`** overload for it (see `AuthService.SignInWebView`).
 
@@ -122,6 +157,8 @@ When adding a new field/property to the model (Entry, Sense, etc.):
    - `LcmCrdt.Tests/` - CRDT-specific tests
    - `FwLiteProjectSync.Tests/` - Sync round-trip tests
 
+A whole new entity type (like `Sense` or `ExampleSentence`) is major work: follow the pattern of `Sense` through every step above, plus Create/Update changes in `LcmCrdt/Changes/`, API methods on both `IMiniLcmApi` implementations, and a sync helper in `MiniLcm/SyncHelpers/`.
+
 ### ⚠️ Performance Warning
 
 CRDT change classes can cause **multiple database hits per change**. If adding complex operations:
@@ -155,13 +192,11 @@ flowchart LR
     SERVER --> CLIENTS[Other clients]
 ```
 
-### Testing Sync
-
-1. **Unit tests**: `dotnet test LcmCrdt.Tests`
-2. **Integration tests**: `dotnet test FwLiteProjectSync.Tests`
-3. **Manual testing**: Use two browser windows, edit in both, verify sync
-
 ---
+
+**User docs promise:** device ↔ Lexbox sync runs by itself (after each edit, on project open, on server push), and a field edited on both sides keeps the FieldWorks Classic value. Change either? Update `docs/site/fw-lite/how-sync-works.mdx`, `docs/site/src/components/SyncExplainer/syncScenarios.ts`, `docs/site/lexbox/fw-lite.md` and `docs/site/technical/sync/` in the same PR.
+
+Sync triggers: local edit (`MiniLcmJsInvokable.OnDataChanged`), project open (`ProjectServicesProvider`), `OnProjectUpdated` push and listener (re)connect (`LexboxHubConnection`), listener restart after a successful sync (`SyncService.ExecuteSync`), 5-minute `PushListenerRecoveryService`. `BackgroundSyncService` runs them one at a time with no dedup. `SafeExecuteSync` swallows exceptions; statuses are `NoServer`, `NotLoggedIn` (reported before `Offline`), `Offline`, `UnknownError`.
 
 ## 🔴 CRITICAL AREA: FwData ↔ CRDT Sync
 
@@ -201,6 +236,19 @@ This orchestrates the bidirectional sync:
    - `fwdataApi.Save()` must be called after changes
    - Missing this = data loss
 
+### FLEx reparents objects, guid-intact
+
+Assume any object owned by an entry or sense can show up under a different parent with the same id. Sync must apply that as a move, never a delete plus create. FLEx features that do it:
+
+- **Merge Sense into...**: the merged sense's examples, pictures and subsenses move to the surviving sense.
+- **Merge with entry...**: senses move to the surviving entry.
+- **Move Sense to a New Entry**, promote/demote: senses move.
+- Drag-and-drop in the entry editor moves an item of an owning sequence to another owner of the same field (`SliceTreeNode.OnDragDrop` → `MoveOwnSeq`), so likely examples and pictures too.
+
+Sync supports moving senses, examples and pictures. A moved translation still throws `MoveNotSupportedException` (`SyncContext.VerifyNoUnsupportedMoves`), but FLEx can't move one: `Translations` is an owning collection, so a drag-and-drop move fails, and no merge or LIFT import re-owns a translation (Chorus merge and Bulk Edit unchecked).
+
+On CRDT a picture is part of its sense's row, so a picture move is a remove plus a same-id create carrying the data as of the sync. An edit or delete another client made to the picture under its old sense doesn't follow it, and two concurrent moves leave it in both senses. Fixing that needs one change that edits both senses (harmony#48); FW Lite can't reparent a picture yet, so it can't happen today.
+
 ### Concurrency model: CRDT forgives, FwData doesn't
 
 Sync applies a diff of the stale last-synced snapshot vs current FwData onto CRDT, but a diff of live FwData vs live CRDT onto FwData. So a change reaching CRDT can be invalid (another client deleted or reparented its target since the snapshot), while a change reaching FwData is never stale. That's the point of a CRDT: it merges conflicting intent (delete-wins, etc.); FwData has no conflict resolution and must not fake one.
@@ -211,11 +259,13 @@ So: add a `Submit*` only when the plain path throws on concurrency, route sync t
 
 ### Testing Sync
 
-The gold standard is `FwLiteProjectSync.Tests/Sena3SyncTests.cs` which uses a real FwData project.
+The gold standard is `FwLiteProjectSync.Tests/Sena3SyncTests.cs` which uses a real FwData project. Run the one or two tests that cover your change, in the background, once the work is done; the whole class takes 9 to 20 min.
 
 ```bash
-dotnet test FwLiteProjectSync.Tests --filter "Sena3"
+dotnet test backend/FwLite/FwLiteProjectSync.Tests/FwLiteProjectSync.Tests.csproj --filter "FullyQualifiedName~Sena3SyncTests.DryRunSync_MakesNoChanges"
 ```
+
+To debug a sync bug: reproduce it in `FwLiteProjectSync.Tests/`, then run a dry-run sync (`SyncDryRun`/`ImportDryRun`, recorded via `RecordingMiniLcmApi`) to see the changes it would make before stepping through `CrdtFwdataProjectSyncService.Sync()`.
 
 ---
 
@@ -228,9 +278,9 @@ dotnet test FwLiteProjectSync.Tests --filter "Sena3"
    - See `CreateComplexFormType.cs` for create example
    - See `JsonPatchChange.cs` for simple field updates
 
-2. Register in `LcmCrdt/LcmCrdtKernel.cs` → `ConfigureCrdt()`
+2. Register it by listing it in a new model version in `LcmCrdt/LcmCrdtKernel.cs` → `ConfigureCrdt()` (never edit a released version)
    ```csharp
-   config.AddChangeEntity<MyNewChange>()
+   .Add(3, "My feature", v => v.Change<MyNewChange>())
    ```
 
 3. Add test in `LcmCrdt.Tests/Changes/UseChangesTests.cs`
@@ -274,19 +324,15 @@ linq2db wraps every SQLite timestamp comparison in `strftime('...%f', ...)` — 
 
 Imperative validation in `MiniLcmApiValidationWrapper` (rules that need an async lookup, so they can't be FluentValidation rules) must throw `FluentValidation.ValidationException` — the same type the validators throw — not `InvalidOperationException`. Otherwise the same rule reports different exception types per code path. Reserve `InvalidOperationException` for genuine "can't happen" data-integrity guards, not user-input validation.
 
----
+## Exception messages and error logs
 
-## Important Files Quick Reference
+Error logs and their exceptions are sent to Mixpanel as error reports (`FwLiteShared/Analytics/ErrorScrubber.cs`). The scrubber can only redact what it can recognize:
 
-| File | Purpose | Risk Level |
-|------|---------|------------|
-| `MiniLcm/IMiniLcmApi.cs` | Core API interface | 🔴 High |
-| `MiniLcm/Models/Entry.cs` | Entry model | 🔴 High |
-| `MiniLcm/SyncHelpers/EntrySync.cs` | Entry diff/sync | 🔴 High |
-| `LcmCrdt/CrdtMiniLcmApi.cs` | CRDT implementation | 🔴 High |
-| `LcmCrdt/LcmCrdtKernel.cs` | CRDT registration | 🟡 Medium |
-| `FwDataMiniLcmBridge/Api/FwDataMiniLcmApi.cs` | FwData bridge | 🔴 High |
-| `FwLiteProjectSync/CrdtFwdataProjectSyncService.cs` | Sync orchestration | 🔴 High |
+- Quote user data in exception messages with single quotes: `$"Project '{code}' not found"`. That covers project names and codes, entry text, writing system codes and filter values. Quoted values, paths, URLs and emails are redacted; anything else is sent as-is.
+- In log calls, pass user data as template arguments: `logger.LogError(e, "Failed to open {Project}", code)`. Only the template is sent, never the argument values.
+- Not reported (`AnalyticsErrorLoggerProvider.ExcludedCategoryPrefixes`): SignalR client logs, EF `Database.Command`, linq2db `DataConnection`, MSAL's `LoggerAdapter`. A failed SQL command shows up only through its exception, so a `catch` that swallows one must `LogError` it to be seen. A push listener that stays down is only in the local log (`LexboxHubConnection` warnings).
+- `SqliteException` messages keep the error kind and table/column/constraint names (`ErrorScrubber.ScrubSqliteMessage`), plus `sqlite_error_code` properties. Never put user data in a table, column or constraint name.
+- Builds whose version isn't `vYYYY-MM-DD-<sha>` (local builds) send to the debug Mixpanel project, whatever the environment.
 
 ---
 
@@ -312,40 +358,21 @@ For model additions, add to the `*TestsBase.cs` pattern:
 - Implementations in both `LcmCrdt.Tests/MiniLcmTests/` and `FwDataMiniLcmBridge.Tests/`
 - This ensures both implementations behave the same
 
----
+### Verify snapshots
 
-## Common Tasks
+Tests tagged `Category=Verified` (`task fw-lite:test-verified`) compare against committed `*.verified.*` fixtures and write a `*.received.*` sibling on mismatch. `task fw-lite:accept-snapshots` lists every received file with a diff stat; `-- --apply` promotes them. Review the diff first: a changed fixture is a format change shipped to users.
 
-### "Add a new field to Entry"
+| Fixture | Regenerated by |
+|---|---|
+| `LcmCrdt.Tests/Data/MigrationTests_FromScriptedDb.{v1,v2}.*` | `MigrationTests.VerifyAfterMigrationFromScriptedDb` |
+| `LcmCrdt.Tests/{Changes/Change,Data/Snapshot}DeserializationRegressionData.{latest,legacy}` | `RegressionDataUpToDate` in `ChangeSerializationTests` / `SnapshotDeserializationTests` |
+| `LcmCrdt.Tests/DataModelSnapshotTests.VerifyDbModel` (+ 3 siblings) | `DataModelSnapshotTests` |
+| `FwLiteProjectSync.Tests/sena-3-live.verified.sqlite` + `sena-3-live_snapshot` | `Sena3SyncTests.LiveSena3Sync` (writes `sena-3-live.received.sqlite` when CRDT changes) |
 
-1. `MiniLcm/Models/Entry.cs` - add property
-2. `MiniLcm/Models/Entry.cs` - add to `Copy()`
-3. `LcmCrdt/Objects/Entry.cs` - mirror property
-4. `MiniLcm/SyncHelpers/EntrySync.cs` - add to `EntryDiffToUpdate()`
-5. `FwDataMiniLcmBridge/Api/FwDataMiniLcmApi.cs` - map to/from LCM
-6. Tests in all three test projects
+`sena-3-live.verified.sqlite` stores applied migration ids in `__EFMigrationsHistory`. When it already records a migration, keep that migration's id and patch the fixture; renaming or re-adding the migration breaks the fixture.
 
-### "Add a new entity type (like Sense, ExampleSentence)"
+## Further reading
 
-This is major work. Follow the pattern of `Sense`:
-1. Model in `MiniLcm/Models/`
-2. CRDT entity in `LcmCrdt/Objects/`
-3. Create/Update changes in `LcmCrdt/Changes/`
-4. API methods in interfaces and both implementations
-5. Sync helper in `MiniLcm/SyncHelpers/`
-6. Full test coverage
+- `FwLiteMaui/Platforms/README.md`: verified Windows (MSIX, restart) and Android (Play in-app update) API gotchas.
+- `backend/FwLite/testing/README.md`: end-to-end Windows auto-update test harness (`task fw-lite:test-update`).
 
-### "Fix a sync bug"
-
-1. Reproduce with a test in `FwLiteProjectSync.Tests/`
-2. Use a dry-run sync (`SyncDryRun`/`ImportDryRun`, which record via `RecordingMiniLcmApi`) to see what changes would be made
-3. Debug through `CrdtFwdataProjectSyncService.Sync()`
-4. Check `ProjectSnapshot` handling
-
----
-
-## Getting Help
-
-- Existing sync tests are the best documentation
-- `Sena3SyncTests.cs` uses real FwData - study it
-- When in doubt, add more logging and test with real data

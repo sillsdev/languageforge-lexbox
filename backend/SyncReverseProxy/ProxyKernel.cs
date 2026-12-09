@@ -40,7 +40,12 @@ public static class ProxyKernel
             UseProxy = false,
             UseCookies = false,
             ActivityHeadersPropagator = new ReverseProxyPropagator(DistributedContextPropagator.Current),
-            ConnectTimeout = TimeSpan.FromSeconds(15)
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+            // Must stay below every upstream's keep-alive timeout: hgweb's Apache KeepAliveTimeout
+            // (hgweb/httpd.conf, 120s) and Kestrel's 130s default for hgresume and fw-headless.
+            // A request sent on a pooled connection just as the upstream closes it fails, and a
+            // streamed push body can't be retried, so the client sees a 502.
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(60)
         }));
     }
 
@@ -88,7 +93,6 @@ public static class ProxyKernel
         var httpClient = context.RequestServices.GetRequiredService<HttpMessageInvoker>();
         var forwarder = context.RequestServices.GetRequiredService<IHttpForwarder>();
         var eventsService = context.RequestServices.GetRequiredService<ProxyEventsService>();
-        var hgService = context.RequestServices.GetRequiredService<IHgService>();
         var transformer = context.RequestServices.GetRequiredService<HgRequestTransformer>();
         var lexProxyService = context.RequestServices.GetRequiredService<ILexProxyService>();
         var sendReceiveService = context.RequestServices.GetRequiredService<ISendReceiveService>();
@@ -111,9 +115,6 @@ public static class ProxyKernel
                     await eventsService.OnResumableRequest(context);
                     break;
             }
-
-            if (hgService.HasAbandonedTransactions(projectCode))
-                Activity.Current?.AddTag("app.abandoned_transaction_detected", true);
         }
         catch (Exception e)
         {

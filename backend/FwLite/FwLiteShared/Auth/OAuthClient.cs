@@ -33,6 +33,7 @@ public class OAuthClient
     // prevents using same refresh token twice, logging in and out simulteneously etc.
     private readonly SemaphoreSlim _authSemaphore = new(1, 1);
     private AuthenticationResult? _authResult;
+    public static string MsalVersion { get; } = typeof(IPublicClientApplication).Assembly.GetName().Version?.ToString() ?? "Unknown";
 
     public OAuthClient(LoggerAdapter loggerAdapter,
         IHttpMessageHandlerFactory httpMessageHandlerFactory,
@@ -41,6 +42,7 @@ public class OAuthClient
         LexboxServer lexboxServer,
         ILogger<OAuthClient> logger,
         GlobalEventBus globalEventBus,
+        IOptions<FwLiteConfig> fwLiteConfig,
         IHostEnvironment? hostEnvironment = null,
         IRedirectUrlProvider? redirectUrlProvider = null
             )
@@ -58,6 +60,8 @@ public class OAuthClient
         //https://github.com/AzureAD/microsoft-authentication-extensions-for-dotnet/wiki/Cross-platform-Token-Cache
         var builder = PublicClientApplicationBuilder.Create(options.Value.ClientId)
             .WithExperimentalFeatures()
+            .WithClientName(LoggerAdapter.MsalClientName)
+            .WithClientVersion(fwLiteConfig.Value.AppVersion)
             .WithLogging(loggerAdapter, hostEnvironment?.IsDevelopment() ?? false)
             .WithHttpClientFactory(new HttpClientFactoryAdapter(httpMessageHandlerFactory))
             .WithParentActivityOrWindow(() => options.Value.GetParentActivityOrWindow?.Invoke())
@@ -125,10 +129,15 @@ public class OAuthClient
 
     private async ValueTask ConfigureCache()
     {
+        if (_cacheConfigured) return;
+        if (_options.TokenCacheStore is { } store)
+        {
+            UseTokenCacheStore(store);
+            return;
+        }
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) &&
             !RuntimeInformation.IsOSPlatform(OSPlatform.Linux) &&
             !RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) return;
-        if (_cacheConfigured) return;
         try
         {
             await _cacheConfiguredSemaphore.WaitAsync();
@@ -142,6 +151,43 @@ public class OAuthClient
             _cacheConfiguredSemaphore.Release();
         }
 
+    }
+
+    //one OAuthClient per server, all sharing one store: held from before to after each cache access so they
+    //don't overwrite each other's changes, like MsalCacheHelper's file lock
+    private static readonly SemaphoreSlim TokenCacheStoreLock = new(1, 1);
+
+    private void UseTokenCacheStore(ITokenCacheStore store)
+    {
+        //like MsalCacheHelper: a storage failure costs the saved login, it must not break sign-in
+        _application.UserTokenCache.SetBeforeAccessAsync(async args =>
+        {
+            await TokenCacheStoreLock.WaitAsync();
+            try
+            {
+                args.TokenCache.DeserializeMsalV3(store.Read(), shouldClearExistingCache: true);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to read the saved login");
+            }
+        });
+        _application.UserTokenCache.SetAfterAccess(args =>
+        {
+            try
+            {
+                if (args.HasStateChanged) store.Write(args.TokenCache.SerializeMsalV3());
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to save the login");
+            }
+            finally
+            {
+                TokenCacheStoreLock.Release();
+            }
+        });
+        _cacheConfigured = true;
     }
 
     private class HttpClientFactoryAdapter(IHttpMessageHandlerFactory httpMessageHandlerFactory)
@@ -323,6 +369,16 @@ public class OAuthClient
     {
         var auth = await GetAuth();
         return auth?.Account.Username is null ? null : new LexboxUser(auth.Account.Username, auth.Account.HomeAccountId.ObjectId);
+    }
+
+    /// <summary>
+    /// The signed-in account from the token cache. Needs no usable token, so it still works offline after the token expires.
+    /// </summary>
+    public async Task<LexboxUser?> GetCachedUser()
+    {
+        await ConfigureCache();
+        var account = (await _application.GetAccountsAsync()).FirstOrDefault();
+        return account?.HomeAccountId?.ObjectId is { } id ? new LexboxUser(account.Username, id) : null;
     }
 
     public async ValueTask<string?> GetCurrentToken()

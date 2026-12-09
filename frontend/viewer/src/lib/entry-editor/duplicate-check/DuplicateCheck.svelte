@@ -29,6 +29,7 @@
   import {Icon} from '$lib/components/ui/icon';
   import {Button} from '$lib/components/ui/button';
   import DictionaryEntry from '$lib/components/dictionary/DictionaryEntry.svelte';
+  import {homographSubscript} from '$lib/components/dictionary/HomographNumber.svelte';
   import Loading from '$lib/components/Loading.svelte';
   import {useMiniLcmApi} from '$lib/services/service-provider';
   import {useWritingSystemService} from '$project/data';
@@ -40,7 +41,6 @@
     classifyDuplicateCheckResults,
     getDuplicateCheckQueries,
     mergeSearchResults,
-    trapEnter,
     type DuplicateCheckMatch,
     type DuplicateCheckQueries,
   } from './duplicate-check';
@@ -96,12 +96,12 @@
       _prev,
       {signal},
     ): Promise<{candidates: IEntry[]; queries: DuplicateCheckQueries; capped: boolean} | undefined> => {
-      // query.bare / analysis texts are already diacritic-stripped (see getDuplicateEntryQueries):
-      // the backend only matches accent-insensitively for a diacritic-free query, and stripping
-      // there is what surfaces accent variants for the client to classify. Each query is searched
+      // These searches leave matchDiacritics unset, so the backend ignores diacritics and accent
+      // variants come back for the client to classify. Vernacular text keeps its diacritics so an
+      // identical headword ranks above accent variants and stays within FETCH_COUNT. Each query is searched
       // sorted by the writing system it was typed in, so that WS's headword matches sort first.
       const searches = [
-        ...queries.vernacular.map((query) => ({text: query.bare, writingSystem: query.wsId})),
+        ...queries.vernacular.map((query) => ({text: query.exact, writingSystem: query.wsId})),
         ...queries.analysis.map((text) => ({text, writingSystem: 'default'})),
       ];
       if (!searches.length) return undefined;
@@ -127,7 +127,13 @@
   });
   const hasExactWordMatch = $derived(!!matches?.some((match) => match.kind === 'same-word'));
   const previewHeadwords = $derived(
-    [...new Set((matches ?? []).map((match) => writingSystemService.headword(match.entry)).filter(Boolean))].join(', '),
+    // Display only; the subscript keeps homographs apart instead of collapsing them into one name
+    [...new Set((matches ?? [])
+      .map((match) => {
+        const headword = writingSystemService.firstHeadword(match.entry);
+        return headword && headword + homographSubscript(match.entry.homographNumber);
+      })
+      .filter(Boolean))].join(', '),
   );
   const summaryMessage = $derived.by(() => {
     if (hasExactWordMatch)
@@ -227,7 +233,6 @@
         class={cn('rounded-md border', duplicateResultContainerClass(hasExactWordMatch))}>
         <Collapsible.Trigger
           class="w-full flex items-center gap-2 px-3 py-2 text-sm cursor-pointer"
-          onkeydown={trapEnter}
         >
           {#if hasExactWordMatch}
             <Icon icon="i-mdi-alert-circle-outline" class="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -259,11 +264,11 @@
                     ? 'rounded-t'
                     : 'rounded'} hover:bg-accent px-2.5 py-2 text-start"
                   aria-expanded={isExpanded}
-                  onkeydown={trapEnter}
                   onclick={() => (expandedEntryId = isExpanded ? undefined : match.entry.id)}
                 >
                   <div class="grow min-w-0 text-sm {isExpanded ? '' : 'line-clamp-1'}">
-                    <DictionaryEntry entry={match.entry} inline={!isExpanded} hideExamples={!isExpanded} />
+                    <!-- Matches are found across all writing systems, so hiding any could hide the evidence -->
+                    <DictionaryEntry entry={match.entry} inline={!isExpanded} hideExamples={!isExpanded} respectView={false} />
                   </div>
                   <Badge
                     variant="outline"
@@ -284,7 +289,6 @@
                       variant="default"
                       size="sm"
                       icon="i-mdi-book-arrow-right-outline"
-                      onkeydown={trapEnter}
                       onclick={() => openEntry(match.entry)}
                     >
                       {pt($t`Go to entry`, $t`Go to word`, viewService.currentView)}
@@ -302,7 +306,6 @@
                 variant="ghost"
                 size="sm"
                 class="w-full text-muted-foreground"
-                onkeydown={trapEnter}
                 onclick={() => (displayCount = matches.length)}
               >
                 {$plural(matches.length - displayedMatches.length, {one: 'Show # more...', other: 'Show # more...'})}

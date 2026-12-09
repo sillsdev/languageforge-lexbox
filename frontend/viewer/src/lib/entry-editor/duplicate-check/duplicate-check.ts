@@ -27,9 +27,9 @@ export interface DuplicateCheckMatch {
 }
 
 export interface VernacularDuplicateCheckQuery {
-  /** Diacritic-stripped, case-folded for most forgiving backend results. */
+  /** Diacritic-stripped, case-folded, for the loose similar-word comparison. */
   bare: string;
-  /** Case-folded, with diacritics kept, used to decide the exact same-word match. */
+  /** With diacritics kept: the search text, and used to decide the exact same-word match. */
   exact: string;
   /** The writing system the text was typed in — used to rank that WS's headword matches first */
   wsId: string;
@@ -40,11 +40,6 @@ export interface DuplicateCheckQueries {
   vernacular: VernacularDuplicateCheckQuery[];
   /** Texts the user typed into gloss fields */
   analysis: string[];
-}
-
-/** Hosts submit on Enter; interacting with duplicate UI must never also create the entry. */
-export function trapEnter(event: KeyboardEvent): void {
-  if (event.key === 'Enter') event.stopPropagation();
 }
 
 const MAX_SIMILAR_LENGTH_DELTA = 3;

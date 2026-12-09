@@ -3,20 +3,28 @@
 </script>
 
 <script lang="ts">
-  import type {IProjectSyncStatus} from '$lib/dotnet-types/generated-types/LexCore/Sync/IProjectSyncStatus';
-  import {plural, t} from 'svelte-i18n-lingui';
-  import {AppNotification} from '$lib/notifications/notifications';
+  import {t} from 'svelte-i18n-lingui';
   import {QueryParamStateBool} from '$lib/utils/url.svelte';
   import {useSyncStatusService} from '$lib/services/sync-status-service';
   import {watch} from 'runed';
-  import {delay} from '$lib/utils/time';
   import {useFeatures} from '$lib/services/feature-service';
   import {SyncStatus} from '$lib/dotnet-types/generated-types/LexCore/Sync/SyncStatus';
-  import type {IPendingCommits} from '$lib/dotnet-types/generated-types/FwLiteShared/Sync/IPendingCommits';
   import {useProjectContext} from '$project/project-context.svelte';
-  import SyncStatusPrimitive from './sync/SyncStatusPrimitive.svelte';
-  import ResponsiveDialog from '$lib/components/responsive-dialog/responsive-dialog.svelte';
+  import UploadToLexboxDialog from './sync/UploadToLexboxDialog.svelte';
   import {useProjectEventBus} from '$lib/services/event-bus';
+  import ResponsiveDialog from '$lib/components/responsive-dialog/responsive-dialog.svelte';
+  import {Button} from '$lib/components/ui/button';
+  import IfOnce from '$lib/components/if-once/if-once.svelte';
+  import FwLiteSyncView from './sync/FwLiteSyncView.svelte';
+  import FwClassicSyncView from './sync/FwClassicSyncView.svelte';
+  import FolderSyncSection from './sync/FolderSyncSection.svelte';
+  import WifiSyncSection from './sync/WifiSyncSection.svelte';
+  import SyncMethodList from './sync/SyncMethodList.svelte';
+  import {usePlatformFeaturesService} from '$lib/services/platform-features-service';
+  import type {SyncMethod, SyncTarget} from './sync/sync-target';
+  import {featureFlags, hasFlag} from '$lib/feature-flags/feature-flags.svelte';
+  import {useBackHandler} from '$lib/utils/back-handler.svelte';
+  import {flushSync} from 'svelte';
 
   const {
     syncStatus = SyncStatus.Success
@@ -25,137 +33,126 @@
   const projectContext = useProjectContext();
   const service = useSyncStatusService();
   const features = useFeatures();
-  const projectEventBus = useProjectEventBus();
-  let remoteStatus = $state<IProjectSyncStatus>();
-  let localStatus = $state<IPendingCommits>();
   let server = $derived(projectContext.server);
+  const showClassic = $derived(!!server && !!features.fieldWorksSync);
+  const platformFeatures = usePlatformFeaturesService();
+  const showFolder = $derived(platformFeatures.features.supportsFolderSync && hasFlag('folder-sync'));
+  const showNearby = $derived(platformFeatures.features.supportsWifiSync && hasFlag('nearby-sync'));
   const openQueryParam = new QueryParamStateBool(
     { key: SYNC_DIALOG_QUERY_PARAM, replaceOnDefaultValue: true, allowBack: true },
     false,
   );
-  let latestSyncedCommitDate = $state<string>();
+  // undefined = the list of sync methods
+  let method = $state<SyncMethod>();
+  // focused when going back to the list
+  let lastMethod = $state<SyncMethod>();
+  // With only one method there's nothing to choose
+  const hasChoice = $derived(showClassic || showFolder || showNearby || featureFlags.isDev);
+  const shown = $derived<SyncMethod | undefined>(hasChoice ? method : 'lite');
+  // System and browser back go from a method's view to the list before they close the dialog
+  useBackHandler({addToStack: () => openQueryParam.current && !!method, onBack: () => method = undefined, key: 'sync-method'});
+  let syncing = $state<SyncTarget>();
+  // Any sync (from this dialog or in the background) changes every view's status, so they reload when this changes
+  let syncCount = $state(0);
+  useProjectEventBus().onSync(e => {
+    if (e.status === SyncStatus.Success) syncCount++;
+  });
 
-  watch(() => openQueryParam.current, (newValue) => {
-    if (newValue) void onOpen();
+  const methodTitles = $derived<Record<SyncMethod, string>>({
+    lite: $t`Other FieldWorks Lite users`,
+    classic: $t`FieldWorks Classic (in Lexbox)`,
+    folder: $t`USB Drive / Folder`,
+    nearby: 'Nearby devices',
+  });
+  let uploadDialog = $state<UploadToLexboxDialog>();
+
+  // The dialog's content unmounts on close, so each view loads its own status when it's first shown
+  watch(() => openQueryParam.current, (open, wasOpen) => {
+    if (!open || wasOpen) return;
+    method = lastMethod = undefined;
+    void service.getCurrentServer().then(s => server = s);
   });
 
   export function open(): void {
     openQueryParam.current = true;
   }
 
-  let pendingRefresh: Promise<unknown> | undefined;
-  let rerunAfterPending = false;
-
-  // Catch background syncs (e.g. another client pushing changes) that onOpen alone wouldn't see.
-  // forceFresh: an in-flight refresh started before the sync may return pre-sync data, so queue a follow-up.
-  // Must follow pendingRefresh — onSync invokes the callback synchronously with a cached event.
-  projectEventBus.onSync(e => {
-    if (openQueryParam.current && e.status === SyncStatus.Success) void refreshStatus({forceFresh: true});
-  });
-
-  function refreshStatus(opts?: {forceFresh?: boolean}) {
-    if (pendingRefresh) {
-      if (opts?.forceFresh) rerunAfterPending = true;
-      return pendingRefresh;
-    }
-    pendingRefresh = Promise.all([
-      service.getLocalStatus().then(s => localStatus = s),
-      service.getStatus().then(s => remoteStatus = s),
-      service.getLatestSyncedCommitDate().then(s => latestSyncedCommitDate = s),
-    ]).finally(() => {
-      pendingRefresh = undefined;
-      if (rerunAfterPending) {
-        rerunAfterPending = false;
-        void refreshStatus();
-      }
-    });
-    return pendingRefresh;
+  function close() {
+    // The method view's history entry sits above the dialog's, so it has to be popped first
+    method = undefined;
+    flushSync();
+    openQueryParam.current = false;
   }
 
-  async function onOpen(): Promise<void> {
-    await Promise.all([
-      refreshStatus(),
-      service.getCurrentServer().then(s => server = s),
-    ]);
-  }
-
-  async function syncLexboxToFlex() {
-    let safeToCloseDialog = false;
-
-    const syncPromise = service.triggerFwHeadlessSync();
-    AppNotification.promise(syncPromise, {
-      loading: $t`Synchronizing FieldWorks Lite and FieldWorks Classic...`,
-      success: (result) => {
-        const fwdataChangesText = $plural(result.syncResult?.fwdataChanges ?? 0, {one: '# change', other: '# changes'});
-        const crdtChangesText = $plural(result.syncResult?.crdtChanges ?? 0, {one: '# change', other: '# changes'});
-        return $t`Sync complete. ${fwdataChangesText} were applied to FieldWorks Classic. ${crdtChangesText} were applied to FieldWorks Lite.`;
-      },
-      // TODO: Custom component that can expand or collapse the stacktrace
-    });
-
-    try {
-      await syncPromise;
-      safeToCloseDialog = true;
-      if (remoteStatus) {
-        // Optimistically update status, then query it
-        remoteStatus.pendingCrdtChanges = 0;
-        remoteStatus.pendingMercurialChanges = 0;
-      }
-    } catch (error) {
-      safeToCloseDialog = false;
-      void service.getStatus().then(s => remoteStatus = s);
-      throw error;
-    }
-
-    // Auto-close dialog after successful FieldWorks sync
-    await Promise.all([
-      service.getStatus().then(s => remoteStatus = s),
-      delay(750)
-    ]);
-    if (safeToCloseDialog && remoteStatus?.pendingMercurialChanges === 0 && remoteStatus?.pendingCrdtChanges === 0) {
-      openQueryParam.current = false;
-    }
-  }
-
-
-  async function syncLexboxToLocal() {
+  async function onLoginStatusChange(status: 'logged-in' | 'logged-out') {
+    if (status !== 'logged-in') return;
     const result = await service.triggerCrdtSync();
-    if (!result.isSynced) {
-      // Couldn't sync (offline, server unreachable, or not logged in): the backend has already published the
-      // real sync status, which re-renders this dialog, so give gentle feedback instead of optimistically
-      // zeroing the counts.
-      AppNotification.display($t`Couldn't sync right now — your local changes are safe.`, {type: 'warning', timeout: 'short'});
-      await refreshStatus();
-      return;
-    }
-    // Optimistically update status, then query it
-    if (localStatus) {
-      localStatus.remote = 0;
-      localStatus.local = 0;
-    }
-    await refreshStatus();
+    // The sync event fires before the sync date is saved, so reload again now that the sync is done
+    if (result.isSynced) syncCount++;
   }
 
-  function onLoginStatusChange(status: 'logged-in' | 'logged-out') {
-    if (status === 'logged-in') {
-      void syncLexboxToLocal();
-    }
+  async function onUploaded() {
+    server = await service.getCurrentServer();
+    syncCount++;
   }
 </script>
 
-<ResponsiveDialog bind:open={openQueryParam.current} disableBackHandler title={$t`Sync Changes`}
+<ResponsiveDialog bind:open={() => openQueryParam.current, (open) => open ? openQueryParam.current = true : close()} disableBackHandler title={$t`Sync Changes`} hideTitleOnMobile hideTitle={!!shown && hasChoice}
   contentProps={{ class: 'sm:min-w-140 grid-rows-[auto_1fr] items-center' }}>
-  <SyncStatusPrimitive
-    {syncStatus}
-    {remoteStatus}
-    {localStatus}
-    {server}
-    projectCode={projectContext.projectData?.code}
-    serverId={projectContext.projectData?.serverId}
-    latestSyncedCommitDate={latestSyncedCommitDate}
-    canSyncLexboxToFlex={features?.write}
-    {syncLexboxToFlex}
-    {syncLexboxToLocal}
-    {onLoginStatusChange}
-  />
+  <div>
+    {#if !shown}
+      <SyncMethodList {syncStatus} {showClassic} {showFolder} {showNearby} {syncCount} titles={methodTitles} focus={lastMethod}
+        onChoose={m => method = lastMethod = m} />
+    {:else if hasChoice}
+      <div class="flex items-center gap-1 mb-4 -ms-2 -mt-2 pe-10">
+        <Button variant="ghost" size="icon" icon="i-mdi-arrow-left" iconProps={{class: 'rtl:rotate-180'}}
+          title={$t`Back`} autofocus onclick={() => method = undefined} />
+        <h3 class="text-lg leading-tight font-semibold">{methodTitles[shown]}</h3>
+      </div>
+    {/if}
+    <!-- Views stay mounted after they're first shown, so going back and forth doesn't reload their status -->
+    <IfOnce show={shown === 'lite'}>
+      <FwLiteSyncView
+        {syncStatus}
+        {server}
+        serverId={projectContext.projectData?.serverId}
+        projectCode={projectContext.projectData?.code}
+        bind:syncing
+        {syncCount}
+        explainFieldWorksSync={!!server && !features.fieldWorksSync}
+        showHeading={!hasChoice}
+        {onLoginStatusChange}
+        onUploadClick={() => uploadDialog?.openDialog()} />
+    </IfOnce>
+    {#if showClassic}
+      <IfOnce show={shown === 'classic'}>
+        <FwClassicSyncView
+          {syncStatus}
+          {server}
+          bind:syncing
+          {syncCount}
+          canSync={features?.write}
+          {onLoginStatusChange}
+          onSyncedAndUpToDate={close} />
+      </IfOnce>
+    {/if}
+    {#if showFolder}
+      <IfOnce show={shown === 'folder'}>
+        <FolderSyncSection bind:syncing onSynced={() => syncCount++} />
+      </IfOnce>
+    {/if}
+    {#if showNearby}
+      <IfOnce show={shown === 'nearby'}>
+        <WifiSyncSection bind:syncing onSynced={() => syncCount++} />
+      </IfOnce>
+    {/if}
+  </div>
 </ResponsiveDialog>
+{#if projectContext.projectData && featureFlags.isDev}
+  <UploadToLexboxDialog
+    bind:this={uploadDialog}
+    projectCode={projectContext.projectData.code}
+    projectId={projectContext.projectData.id}
+    projectName={projectContext.projectData.name}
+    refresh={onUploaded} />
+{/if}

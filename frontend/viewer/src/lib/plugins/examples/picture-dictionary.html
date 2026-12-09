@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture Dictionary</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-alt: #f4f4f5;
+    --border: #e4e4e7;
+    --text: #09090b;
+    --text-muted: #71717a;
+    --accent: #005de1;
+    --accent-soft: #e8f0fd;
+    --accent-fg: #ffffff;
+    --accent-fill: #005de1;
+    --good: #15803d;
+    --good-soft: #e7f6ec;
+    --warn: #b45309;
+    --warn-soft: #fdf3e2;
+    --bad: #dc2626;
+    --bad-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 3px rgba(9, 9, 11, 0.06);
+    --radius: 10px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --vern-font: var(--font);
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-alt: #27272a;
+    --border: #2e2e33;
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --accent: #3b82f6;
+    --accent-soft: #172a4d;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
+    --good: #4ade80;
+    --good-soft: #13301f;
+    --warn: #fbbf24;
+    --warn-soft: #3a2a0c;
+    --bad: #f87171;
+    --bad-soft: #3d1717;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden], .hidden { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); }
+  .wrap { width: 100%; max-width: 1100px; margin: 0 auto; padding: 20px 24px 32px; }
+  .wrap.narrow { max-width: 640px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .wrap.full { max-width: none; }
+  .canvas { position: fixed; inset: 0; overflow: hidden; }
+  h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .subtitle { color: var(--text-muted); margin: 0 0 16px; }
+  .vern { font-family: var(--vern-font); }
+  .muted { color: var(--text-muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { background: var(--surface-alt); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--surface-alt); }
+  .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input, select, textarea {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; max-width: 100%;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select { min-height: 44px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px;
+    background: var(--surface-alt); color: var(--text-muted); font-size: 0.8rem; font-weight: 600;
+  }
+  .chip.accent { background: var(--accent-soft); color: var(--accent); }
+  .chip.good { background: var(--good-soft); color: var(--good); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
+  .spinner {
+    width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: var(--bad-soft); color: var(--text); border: 1px solid var(--bad); border-radius: var(--radius); padding: 12px 16px; margin: 12px 0; }
+  @media (max-width: 600px) {
+    .wrap { padding: 12px 12px 24px; }
+    h1 { font-size: 1.2rem; }
+    .wrap.narrow .actions { position: sticky; bottom: 0; margin: auto -12px -24px; padding: 12px; background: var(--bg); border-top: 1px solid var(--border); }
+    .wrap.narrow .actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+  :root { --skeleton-a: #ececef; --skeleton-b: #f6f6f8; --shadow-lift: 0 8px 24px rgba(9, 9, 11, 0.16); }
+  html[data-theme="dark"] { --skeleton-a: #27272a; --skeleton-b: #323238; --shadow-lift: 0 8px 26px rgba(0, 0, 0, 0.55); }
+  .toolbar { position: sticky; top: 0; z-index: 5; margin: 0 -24px 12px; padding: 8px 24px 10px; background: var(--bg); }
+  .toolbar .field.grow { flex: 2 1 220px; }
+  .coverage { font-size: 0.85rem; color: var(--text-muted); margin: 0 2px 14px; }
+  .coverage > span { margin-left: 8px; }
+  .coverage strong { color: var(--text); }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+  .tile {
+    margin: 0; padding: 0; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+    overflow: hidden; display: flex; flex-direction: column; transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .tile:hover, .tile:focus-visible { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+  .tile:focus-visible { border-color: var(--accent); }
+  .media { position: relative; aspect-ratio: 4 / 3; background: var(--surface-alt); overflow: hidden; }
+  .media img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.25s ease; }
+  .media img.loaded { opacity: 1; }
+  .skeleton {
+    position: absolute; inset: 0; background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite;
+    background-image: linear-gradient(100deg, var(--skeleton-a) 30%, var(--skeleton-b) 50%, var(--skeleton-a) 70%);
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .broken {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; color: var(--text-muted); font-size: 0.8rem; padding: 10px; text-align: center;
+  }
+  .broken svg { width: 26px; height: 26px; opacity: 0.6; }
+  .audio-dot {
+    position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55); color: #fff; display: flex; align-items: center; justify-content: center;
+  }
+  .audio-dot svg { width: 14px; height: 14px; }
+  .tile-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .hw { font-family: var(--vern-font); font-weight: 700; font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .gloss { font-size: 0.875rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .cap { color: var(--text-muted); font-size: 0.8rem; line-height: 1.25; font-style: italic; overflow-wrap: anywhere; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(10, 12, 18, 0.72);
+  }
+  .lightbox.open { display: flex; }
+  .lb-panel {
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lift);
+    width: min(760px, 100%); max-height: calc(100dvh - 40px); overflow: auto; display: flex; flex-direction: column;
+  }
+  .lb-media { position: relative; background: var(--surface-alt); display: flex; align-items: center; justify-content: center; min-height: 200px; max-height: 60dvh; }
+  .lb-media img { max-width: 100%; max-height: 60dvh; object-fit: contain; display: block; }
+  .lb-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .lb-hw { font-family: var(--vern-font); font-weight: 700; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
+  .lb-cap { color: var(--text-muted); font-style: italic; font-size: 0.9rem; }
+  .lb-actions { margin-top: 6px; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.lb-close { position: absolute; top: 8px; right: 8px; z-index: 1; border-radius: 50%; border-color: transparent; background: rgba(0, 0, 0, 0.55); color: #fff; }
+  .btn.lb-close:hover { background: rgba(0, 0, 0, 0.75); }
+  @media (max-width: 600px) {
+    .toolbar { margin: 0 -12px 10px; padding: 8px 12px 10px; }
+    .gallery { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .lightbox { padding: 0; align-items: flex-end; }
+    .lb-panel { width: 100%; max-height: 100dvh; border-radius: var(--radius) var(--radius) 0 0; }
+    .lb-actions .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap full">
+  <h1>Picture Dictionary</h1>
+  <p class="subtitle" id="subtitle">A visual gallery of your illustrated entries.</p>
+
+  <div id="loading" class="center-state">
+    <div class="spinner"></div>
+    <div id="loading-text">Loading entries&hellip;</div>
+  </div>
+
+  <div id="empty" class="center-state" hidden>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+    <div class="title" id="empty-title">No pictures yet.</div>
+    <div id="empty-text">Add a picture to a sense in FW Lite, then reload.</div>
+  </div>
+
+  <div id="error" class="error-box" role="alert" hidden></div>
+
+  <main id="app" hidden>
+    <div class="toolbar">
+      <div class="field">
+        <label for="domain">Semantic domain</label>
+        <select id="domain"></select>
+      </div>
+      <div class="field grow">
+        <label for="search">Search headword or meaning</label>
+        <input id="search" type="search" placeholder="e.g. bird" autocomplete="off">
+      </div>
+    </div>
+    <div class="coverage" id="coverage"></div>
+    <div class="gallery" id="gallery"></div>
+  </main>
+</div>
+
+<!-- Lightbox overlay (inside the iframe) -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Illustrated entry">
+  <div class="lb-panel" id="lb-panel">
+    <div class="lb-media" id="lb-media">
+      <button type="button" class="btn icon lb-close" id="lb-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="lb-body">
+      <div class="lb-hw" id="lb-hw"></div>
+      <div class="lb-gloss" id="lb-gloss"></div>
+      <div class="lb-cap" id="lb-cap"></div>
+      <div class="lb-actions actions" id="lb-actions"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
+
+  var fw = window.fwlite;
+  var PAGE_SIZE = 1000;   // API max per call
+  var ENTRY_CAP = 5000;
+
+  var state = {
+    totalEntries: 0,
+    capped: false,
+    items: [],             // {entry, sense, picture, glossText, captionText, search, domainCodes}
+    illustratedEntries: 0, // distinct entries with >= 1 picture
+    analysisWs: [],        // wsIds, non-audio
+    vernacularWs: [],
+    audioWs: [],           // wsIds where isAudio
+    domains: [],           // [{code, label}] present among illustrated entries
+    filter: {domain: '', search: ''},
+  };
+
+  // mediaUri -> {status:'ok'|'null'|'error', url?}  (blob URLs cached for the session, revoked on unload)
+  var mediaCache = {};
+  var lightboxAudioUrl = null;
+  var observer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
+
+  function applyTheme() {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
+  }
+  function showError(message) {
+    $('loading').hidden = true;
+    $('app').hidden = true;
+    var box = $('error');
+    box.hidden = false;
+    box.textContent = message;
+  }
+
+  function hasText(multiString) {
+    return multiString && Object.keys(multiString).some(function (ws) { return !!multiString[ws]; });
+  }
+
+  function wsIds(list) { return (list || []).map(function (ws) { return ws.wsId; }); }
+
+  // First non-empty gloss for a sense, else across the whole entry.
+  function glossFor(entry, sense) {
+    var g = fw.firstValue(sense.gloss, state.analysisWs);
+    if (g) return g;
+    var senses = entry.senses || [];
+    for (var i = 0; i < senses.length; i++) {
+      var v = fw.firstValue(senses[i].gloss, state.analysisWs);
+      if (v) return v;
+    }
+    return '';
+  }
+
+  // Picture captions may arrive as a RichString, a plain string, or a RichMultiString.
+  // asText handles the first two; for a multistring, pick a value first.
+  function captionFor(picture) {
+    var c = picture && picture.caption;
+    if (!c) return '';
+    if (typeof c === 'string' || c.spans) return fw.asText(c);
+    var order = state.analysisWs.concat(Object.keys(c));
+    for (var i = 0; i < order.length; i++) {
+      if (c[order[i]]) return fw.asText(c[order[i]]);
+    }
+    return '';
+  }
+
+  // First audio-file reference on an entry (pronunciation etc.), or null.
+  function audioRefFor(entry) {
+    var sources = [entry.lexemeForm, entry.citationForm];
+    (entry.senses || []).forEach(function (s) { sources.push(s.gloss); });
+    for (var i = 0; i < sources.length; i++) {
+      var ms = sources[i];
+      if (!ms) continue;
+      for (var j = 0; j < state.audioWs.length; j++) {
+        var v = ms[state.audioWs[j]];
+        if (typeof v === 'string' && v) return v;
+      }
+    }
+    return null;
+  }
+
+  function entryDomainCodes(entry) {
+    var codes = {};
+    (entry.senses || []).forEach(function (s) {
+      (s.semanticDomains || []).forEach(function (d) { if (d && d.code) codes[d.code] = true; });
+    });
+    return codes;
+  }
+
+  /** Pages through getEntries until countEntries or ENTRY_CAP is reached, updating scan progress. */
+  function fetchAll(total) {
+    var target = Math.min(total, ENTRY_CAP);
+    var out = [];
+    function loadNext() {
+      if (out.length >= target) return Promise.resolve(out);
+      var limit = Math.min(PAGE_SIZE, target - out.length);
+      return fw.getEntries({limit: limit, offset: out.length}).then(function (page) {
+        out = out.concat(page);
+        $('loading-text').textContent = 'Loaded ' + out.length.toLocaleString() + ' of ' + target.toLocaleString() + ' entries';
+        if (!page.length || out.length >= target) return out;
+        return loadNext();
+      });
+    }
+    return loadNext();
+  }
+
+  // Build one gallery item per (entry, sense-picture); track distinct illustrated entries.
+  function buildItems(entries) {
+    var items = [];
+    var illustrated = 0;
+    var domainSet = {};
+    entries.forEach(function (entry) {
+      var codes = entryDomainCodes(entry);
+      var hadPicture = false;
+      var hw = fw.headword(entry) || '';
+      (entry.senses || []).forEach(function (sense) {
+        (sense.pictures || []).forEach(function (picture) {
+          if (!picture || !picture.mediaUri) return;
+          hadPicture = true;
+          var gloss = glossFor(entry, sense);
+          var caption = captionFor(picture);
+          items.push({
+            entry: entry,
+            picture: picture,
+            headword: hw,
+            gloss: gloss,
+            caption: caption,
+            domainCodes: codes,
+            search: (hw + ' ' + gloss + ' ' + caption).toLocaleLowerCase(),
+          });
+        });
+      });
+      if (hadPicture) {
+        illustrated++;
+        Object.keys(codes).forEach(function (code) { domainSet[code] = true; });
+      }
+    });
+    state.items = items;
+    state.illustratedEntries = illustrated;
+    return domainSet;
+  }
+
+  function buildDomainList(domainSet, allDomains) {
+    var byCode = {};
+    allDomains.forEach(function (d) {
+      byCode[d.code] = fw.firstValue(d.name, state.analysisWs) || Object.values(d.name || {})[0] || d.code;
+    });
+    state.domains = Object.keys(domainSet)
+      .map(function (code) { return {code: code, label: byCode[code] || code}; })
+      .sort(function (a, b) { return a.code.localeCompare(b.code, undefined, {numeric: true}); });
+  }
+
+  function fillDomainSelect() {
+    var sel = $('domain');
+    sel.innerHTML = '';
+    var all = document.createElement('option');
+    all.value = '';
+    all.textContent = 'All domains';
+    sel.appendChild(all);
+    state.domains.forEach(function (d) {
+      var opt = document.createElement('option');
+      opt.value = d.code;
+      opt.textContent = d.code + ' ' + d.label;
+      sel.appendChild(opt);
+    });
+    if (state.filter.domain && byCodeExists(state.filter.domain)) sel.value = state.filter.domain;
+    else state.filter.domain = '';
+    sel.disabled = state.domains.length === 0;
+  }
+
+  function byCodeExists(code) {
+    return state.domains.some(function (d) { return d.code === code; });
+  }
+
+  function filteredItems() {
+    var domain = state.filter.domain;
+    var search = state.filter.search.trim().toLocaleLowerCase();
+    return state.items.filter(function (item) {
+      if (domain && !item.domainCodes[domain]) return false;
+      if (search && item.search.indexOf(search) < 0) return false;
+      return true;
+    });
+  }
+
+  // --- Media loading (lazy, via IntersectionObserver) ---
+
+  function ensureObserver() {
+    if (observer || !('IntersectionObserver' in window)) return;
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          observer.unobserve(e.target);
+          loadMedia(e.target);
+        }
+      });
+    }, {rootMargin: '200px'});
+  }
+
+  function setImg(mediaEl, url, alt) {
+    if (mediaEl.dataset.done) return;
+    mediaEl.dataset.done = '1';
+    var sk = mediaEl.querySelector('.skeleton');
+    var img = document.createElement('img');
+    img.alt = alt || '';
+    img.decoding = 'async';
+    img.addEventListener('load', function () {
+      img.classList.add('loaded');
+      if (sk) sk.remove();
+    });
+    img.src = url;
+    mediaEl.insertBefore(img, mediaEl.firstChild);
+  }
+
+  function setBroken(mediaEl, message) {
+    if (mediaEl.dataset.done) return;
+    mediaEl.dataset.done = '1';
+    var sk = mediaEl.querySelector('.skeleton');
+    if (sk) sk.remove();
+    var box = document.createElement('div');
+    box.className = 'broken';
+    box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+    var text = document.createElement('span');
+    text.textContent = message || 'Image unavailable';
+    box.appendChild(text);
+    mediaEl.insertBefore(box, mediaEl.firstChild);
+  }
+
+  function loadMedia(mediaEl) {
+    var uri = mediaEl.dataset.uri;
+    var alt = mediaEl.dataset.alt || '';
+    var cached = mediaCache[uri];
+    if (cached) {
+      if (cached.status === 'ok') setImg(mediaEl, cached.url, alt);
+      else setBroken(mediaEl, cached.status === 'null' ? 'Not available offline' : 'Could not load image');
+      return;
+    }
+    fw.getMedia(uri).then(function (media) {
+      if (!media || !media.data) {
+        mediaCache[uri] = {status: 'null'};
+        // The lightbox reuses one element; skip if it has since moved to another picture.
+        if (mediaEl.dataset.uri === uri) setBroken(mediaEl, 'Not available offline');
+        return;
+      }
+      var url = URL.createObjectURL(new Blob([media.data], {type: media.mimeType || ''}));
+      mediaCache[uri] = {status: 'ok', url: url};
+      if (mediaEl.dataset.uri === uri) setImg(mediaEl, url, alt);
+    }).catch(function () {
+      mediaCache[uri] = {status: 'error'};
+      if (mediaEl.dataset.uri === uri) setBroken(mediaEl, 'Could not load image');
+    });
+  }
+
+  // --- Rendering ---
+
+  var ICON_AUDIO = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 9v6h4l5 5V4L9 9H5z"/></svg>';
+
+  function makeCard(item) {
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'tile';
+    card.setAttribute('aria-label', 'Open ' + (item.headword || 'entry'));
+
+    var media = document.createElement('div');
+    media.className = 'media';
+    media.dataset.uri = item.picture.mediaUri;
+    media.dataset.alt = item.headword;
+    var sk = document.createElement('div');
+    sk.className = 'skeleton';
+    media.appendChild(sk);
+    if (audioRefFor(item.entry)) {
+      var dot = document.createElement('span');
+      dot.className = 'audio-dot';
+      dot.title = 'Has audio';
+      dot.innerHTML = ICON_AUDIO;
+      media.appendChild(dot);
+    }
+    card.appendChild(media);
+
+    var body = document.createElement('div');
+    body.className = 'tile-body';
+    var hw = document.createElement('div');
+    hw.className = 'hw';
+    hw.textContent = item.headword || '—';
+    body.appendChild(hw);
+    if (item.gloss) {
+      var gloss = document.createElement('div');
+      gloss.className = 'gloss';
+      gloss.textContent = item.gloss;
+      body.appendChild(gloss);
+    }
+    if (item.caption) {
+      var cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.textContent = item.caption;
+      body.appendChild(cap);
+    }
+    card.appendChild(body);
+
+    card.addEventListener('click', function () { openLightbox(item, card); });
+
+    // Lazy-load the image; fall back to eager load if IntersectionObserver is unavailable.
+    if (observer) observer.observe(media);
+    else loadMedia(media);
+
+    return card;
+  }
+
+  function updateCoverage(shown) {
+    var cov = $('coverage');
+    cov.innerHTML = '';
+    var strong1 = document.createElement('strong');
+    strong1.textContent = state.illustratedEntries.toLocaleString();
+    var strong2 = document.createElement('strong');
+    strong2.textContent = state.totalEntries.toLocaleString();
+    cov.appendChild(strong1);
+    cov.appendChild(document.createTextNode(' of '));
+    cov.appendChild(strong2);
+    cov.appendChild(document.createTextNode(
+      ' entr' + (state.totalEntries === 1 ? 'y is' : 'ies are') + ' illustrated'));
+
+    var showing = document.createElement('span');
+    showing.textContent = '· showing ' + shown.toLocaleString() + ' picture' + (shown === 1 ? '' : 's');
+    cov.appendChild(showing);
+
+    if (state.capped) {
+      var cap = document.createElement('span');
+      cap.className = 'chip warn';
+      cap.textContent = 'scanned first ' + ENTRY_CAP.toLocaleString() + ' entries only';
+      cov.appendChild(cap);
+    }
+  }
+
+  function render() {
+    var gallery = $('gallery');
+    gallery.innerHTML = '';
+    var list = filteredItems();
+    updateCoverage(list.length);
+
+    if (!list.length) {
+      var msg = document.createElement('div');
+      msg.className = 'center-state';
+      msg.style.gridColumn = '1 / -1';
+      var q = state.filter.search.trim();
+      var title = msg.appendChild(document.createElement('div'));
+      title.className = 'title';
+      if (!q && !state.filter.domain) {
+        title.textContent = 'No pictures yet.';
+        gallery.appendChild(msg);
+        return;
+      }
+      title.textContent = q ? 'No pictures match “' + q + '”' + (state.filter.domain ? ' in this domain.' : '.') : 'No pictures in this domain.';
+      var clearBtn = msg.appendChild(document.createElement('button'));
+      clearBtn.type = 'button';
+      clearBtn.className = 'btn';
+      clearBtn.textContent = 'Clear filters';
+      clearBtn.addEventListener('click', function () {
+        state.filter.domain = state.filter.search = '';
+        $('domain').value = $('search').value = '';
+        persistFilter();
+        render();
+      });
+      gallery.appendChild(msg);
+      return;
+    }
+
+    ensureObserver();
+    var frag = document.createDocumentFragment();
+    list.forEach(function (item) { frag.appendChild(makeCard(item)); });
+    gallery.appendChild(frag);
+  }
+
+  // --- Lightbox ---
+
+  var ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+
+  function lightboxMediaFor(item) {
+    var mediaBox = $('lb-media');
+    // Clear everything except the close button.
+    Array.prototype.slice.call(mediaBox.querySelectorAll(':scope > :not(#lb-close)')).forEach(function (n) { n.remove(); });
+    mediaBox.dataset.uri = item.picture.mediaUri;
+    mediaBox.dataset.alt = item.headword;
+    delete mediaBox.dataset.done;
+    var cached = mediaCache[item.picture.mediaUri];
+    if (cached && cached.status === 'ok') { setImg(mediaBox, cached.url, item.headword); return; }
+    if (cached) { setBroken(mediaBox, cached.status === 'null' ? 'Not available offline' : 'Could not load image'); return; }
+    var sk = document.createElement('div');
+    sk.className = 'skeleton';
+    mediaBox.appendChild(sk);
+    loadMedia(mediaBox);
+  }
+
+  var lightboxOpener = null;
+  function openLightbox(item, opener) {
+    lightboxOpener = opener || null;
+    lightboxMediaFor(item);
+    $('lb-hw').textContent = item.headword || '—';
+    var gloss = $('lb-gloss');
+    gloss.textContent = item.gloss || '';
+    gloss.style.display = item.gloss ? '' : 'none';
+    var cap = $('lb-cap');
+    cap.textContent = item.caption || '';
+    cap.style.display = item.caption ? '' : 'none';
+
+    var actions = $('lb-actions');
+    actions.innerHTML = '';
+
+    var audioRef = audioRefFor(item.entry);
+    if (audioRef) actions.appendChild(makeAudioButton(audioRef));
+
+    var view = document.createElement('button');
+    view.type = 'button';
+    view.className = 'btn';
+    view.innerHTML = ICON_EYE;
+    view.appendChild(document.createTextNode('View'));
+    view.addEventListener('click', function () {
+      openEntry(item.entry.id, 'view');
+    });
+    actions.appendChild(view);
+
+    var caps = fw.capabilities;
+    var canEdit = !caps || !caps.openEntryModes || caps.openEntryModes.indexOf('edit') >= 0;
+    if (canEdit) {
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn primary';
+      edit.innerHTML = ICON_EDIT;
+      edit.appendChild(document.createTextNode('Edit'));
+      edit.addEventListener('click', function () {
+        openEntry(item.entry.id, 'edit');
+      });
+      actions.appendChild(edit);
+    }
+
+    var lb = $('lightbox');
+    lb.classList.add('open');
+    $('lb-close').focus();
+  }
+
+  function makeAudioButton(audioRef) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.innerHTML = ICON_AUDIO;
+    btn.appendChild(document.createTextNode('Play audio'));
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      var label = btn.lastChild;
+      label.textContent = 'Loading…';
+      fw.getMedia(audioRef).then(function (media) {
+        if (!media || !media.data) {
+          fw.notify('Audio is not available offline.');
+          btn.disabled = false;
+          label.textContent = 'Play audio';
+          return;
+        }
+        if (lightboxAudioUrl) URL.revokeObjectURL(lightboxAudioUrl);
+        lightboxAudioUrl = URL.createObjectURL(new Blob([media.data], {type: media.mimeType || 'audio/*'}));
+        var audio = new Audio(lightboxAudioUrl);
+        audio.addEventListener('ended', function () { btn.disabled = false; label.textContent = 'Play audio'; });
+        audio.play().then(function () { label.textContent = 'Playing…'; }).catch(function () {
+          btn.disabled = false;
+          label.textContent = 'Play audio';
+        });
+      }).catch(function () {
+        fw.notify('Could not load the audio.');
+        btn.disabled = false;
+        label.textContent = 'Play audio';
+      });
+    });
+    return btn;
+  }
+
+  function closeLightbox() {
+    $('lightbox').classList.remove('open');
+    if (lightboxOpener) { lightboxOpener.focus(); lightboxOpener = null; }
+    if (lightboxAudioUrl) { URL.revokeObjectURL(lightboxAudioUrl); lightboxAudioUrl = null; }
+  }
+
+  // --- Persistence & events ---
+
+  function persistFilter() {
+    fw.storage.set('filter', state.filter).catch(function () {});
+  }
+
+  function wireEvents() {
+    $('domain').addEventListener('change', function () {
+      state.filter.domain = this.value;
+      persistFilter();
+      render();
+    });
+    var timer = null;
+    $('search').addEventListener('input', function () {
+      state.filter.search = this.value;
+      clearTimeout(timer);
+      timer = setTimeout(function () { persistFilter(); render(); }, 150);
+    });
+    $('lb-close').addEventListener('click', closeLightbox);
+    $('lightbox').addEventListener('click', function (e) {
+      if (e.target === $('lightbox')) closeLightbox();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('lightbox').classList.contains('open')) closeLightbox();
+    });
+    window.addEventListener('pagehide', function () {
+      Object.keys(mediaCache).forEach(function (uri) {
+        if (mediaCache[uri].url) URL.revokeObjectURL(mediaCache[uri].url);
+      });
+      if (lightboxAudioUrl) URL.revokeObjectURL(lightboxAudioUrl);
+    });
+  }
+
+  function init(context) {
+    applyTheme();
+    $('subtitle').textContent = 'A visual gallery of illustrated entries in ' + context.project.projectName + '.';
+
+    Promise.all([
+      fw.getWritingSystems(),
+      fw.getSemanticDomains(),
+      fw.countEntries({}),
+      fw.storage.get('filter'),
+    ]).then(function (results) {
+      var ws = results[0];
+      var allDomains = results[1] || [];
+      var total = results[2];
+      var savedFilter = results[3];
+
+      state.totalEntries = total;
+      state.vernacularWs = wsIds((ws.vernacular || []).filter(function (w) { return !w.isAudio; }));
+      state.analysisWs = wsIds((ws.analysis || []).filter(function (w) { return !w.isAudio; }));
+      state.audioWs = wsIds((ws.vernacular || []).concat(ws.analysis || []).filter(function (w) { return w.isAudio; }));
+
+      setVernFont((ws.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
+
+      if (savedFilter && typeof savedFilter === 'object') {
+        state.filter.domain = typeof savedFilter.domain === 'string' ? savedFilter.domain : '';
+        state.filter.search = typeof savedFilter.search === 'string' ? savedFilter.search : '';
+      }
+
+      if (total === 0) {
+        $('loading').hidden = true;
+        $('empty').hidden = false;
+        $('empty-title').textContent = 'No entries yet.';
+        $('empty-text').textContent = 'Add some in FW Lite, then reload.';
+        return;
+      }
+      state.capped = total > ENTRY_CAP;
+
+      return fetchAll(total).then(function (entries) {
+        var domainSet = buildItems(entries);
+
+        if (!state.items.length) {
+          $('loading').hidden = true;
+          $('empty').hidden = false;
+          return;
+        }
+
+        buildDomainList(domainSet, allDomains);
+        ensureObserver();
+        fillDomainSelect();
+        $('search').value = state.filter.search;
+        wireEvents();
+
+        $('loading').hidden = true;
+        $('app').hidden = false;
+        render();
+      });
+    }).catch(function (err) {
+      showError('Could not build the picture dictionary: ' + (err && err.message ? err.message : String(err)));
+    });
+  }
+
+  fw.ready.then(init);
+})();
+</script>
+</body>
+</html>
