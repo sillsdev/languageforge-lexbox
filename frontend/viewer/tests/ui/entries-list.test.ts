@@ -346,6 +346,24 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.selectedEntry).not.toBeAttached();
     });
 
+    test('deleting the selected entry while it is scrolled off screen keeps the list where it is', async ({page}) => {
+      await projectPage.entriesList.selectEntryByIndex(1);
+      await projectPage.entryView.waitForEntryLoaded();
+      await projectPage.entriesList.scrollToPixels(4000);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      const scrollTop = await projectPage.entriesList.getScrollTop();
+      expect(scrollTop).toBeGreaterThan(3500);
+
+      await projectPage.entryView.menuButton.first().click();
+      await page.getByRole('menuitem', {name: /Delete (Word|Entry)/}).click();
+      await page.getByRole('alertdialog').getByRole('button', {name: /Delete/}).click();
+      await expect(page.getByText(/This (word|entry) was deleted/)).toBeVisible();
+
+      // past the list's debounced refresh
+      await page.waitForTimeout(1000);
+      expect(await projectPage.entriesList.getScrollTop()).toBeCloseTo(scrollTop, -2);
+    });
+
     test('deleting entry not in cache triggers reset but maintains position', async () => {
       // Scroll to middle
       await projectPage.entriesList.scrollToPercent(0.5);
