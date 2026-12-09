@@ -1,3 +1,5 @@
+using MiniLcm.SyncHelpers;
+
 namespace MiniLcm.Tests;
 
 /// <summary>
@@ -123,6 +125,8 @@ public abstract class SearchExtraFieldsTestsBase : MiniLcmTestBase
         (await Api.CountEntries(Query, options with { CountLimit = 2 })).Should().Be(2);
         (await Api.CountEntries(Query, options with { CountLimit = 10 })).Should().Be(3);
         (await Api.CountEntries("zzqxj", options with { CountLimit = 1 })).Should().Be(0);
+        var negative = () => options with { CountLimit = -1 };
+        negative.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
@@ -173,5 +177,50 @@ public abstract class SearchExtraFieldsTestsBase : MiniLcmTestBase
 
         await Api.CreateExampleSentence(entry.Id, sense.Id, new ExampleSentence { Sentence = { ["en"] = new RichString("a new zungu") } });
         (await Search("zungu", ExtraSearchFields.Examples)).Should().Equal(Example);
+    }
+
+    [Fact]
+    public async Task MovingAnExampleToAnotherEntry_MovesWhatSearchFinds()
+    {
+        var from = await Api.SearchEntries(Example).SingleAsync();
+        var to = await Api.SearchEntries(Gloss).SingleAsync();
+        (await Search("kuno", ExtraSearchFields.Examples)).Should().Equal(Example);
+
+        await Api.MoveExampleSentence(to.Id, to.Senses[0].Id, from.Senses[1].ExampleSentences[1].Id, new BetweenPosition(null, null), MoveKind.Reparent);
+
+        (await Search("kuno", ExtraSearchFields.Examples)).Should().Equal(Gloss);
+    }
+
+    [Fact]
+    public async Task MovingASenseToAnotherEntry_MovesWhatSearchFinds()
+    {
+        var from = await Api.SearchEntries(Definition).SingleAsync();
+        var to = await Api.SearchEntries(Headword).SingleAsync();
+        (await Search("dance called", ExtraSearchFields.Definition)).Should().Equal(Definition);
+
+        await Api.MoveSense(to.Id, from.Senses[0].Id, new BetweenPosition(null, null), MoveKind.Reparent);
+
+        (await Search("dance called", ExtraSearchFields.Definition)).Should().Equal(Headword);
+    }
+
+    [Fact]
+    public async Task CoreOrder_IsTheSameWithExtraFields()
+    {
+        // a second gloss match whose examples repeat the query must not overtake the first because of them
+        await Api.CreateEntry(new Entry
+        {
+            LexemeForm = { ["en"] = "aab-gloss" },
+            Senses =
+            [
+                new()
+                {
+                    Gloss = { ["en"] = "a tamba song" },
+                    ExampleSentences = [new() { Sentence = { ["en"] = new RichString("tamba tamba tamba tamba") } }]
+                }
+            ]
+        });
+        var core = await Search(Query, ExtraSearchFields.None);
+        core.Should().HaveCount(3);
+        (await Search(Query, ExtraSearchFields.All)).Should().StartWith(core);
     }
 }

@@ -117,7 +117,7 @@ public record FilterQueryOptions(
     /// </summary>
     public ExtraSearchFields SearchFields { get; init; } = ExtraSearchFields.None;
     /// <summary>CountEntries stops counting at this number (a capped count, e.g. to show "100+")</summary>
-    public int? CountLimit { get; init; }
+    public int? CountLimit { get; init => field = value is < 0 ? throw new ArgumentOutOfRangeException(nameof(CountLimit), value, "must not be negative") : value; }
     public bool HasFilter => Filter is { GridifyFilter.Length: > 0 } || Exemplar is { Value.Length: > 0 };
     public virtual FilterQueryOptions Normalized(NormalizationForm form)
     {

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
+using LcmCrdt.Changes;
 using SIL.Harmony.Db;
 
 namespace LcmCrdt.FullTextSearch;
@@ -51,6 +52,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 exampleSenseIds.Add(example.SenseId);
             }
         }
+        await AddPreviousParents(dbContext, batch, entryIdsToUpdate, exampleSenseIds);
         if (exampleSenseIds.Count > 0)
         {
             // a sense that is gone was deleted in this batch too, so its own change already queued the entry
@@ -82,6 +84,31 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // added in this batch; no separate newWritingSystems list is needed (unlike the EF path below,
         // which runs before SaveChanges commits).
         await EntrySearchService.UpdateEntrySearchTable(toUpdate, entryIdsToRemove, [], dbContext);
+    }
+
+    /// <summary>
+    /// A moved sense or example must also be dropped from its old entry's record. The projection has already
+    /// overwritten the old parent, so it is read from the entity's other snapshots (only for move changes, which are rare).
+    /// </summary>
+    private static async Task AddPreviousParents(LcmCrdtDbContext dbContext, ProjectedEntityBatch batch,
+        HashSet<Guid> entryIdsToUpdate, HashSet<Guid> exampleSenseIds)
+    {
+        var moved = batch.Changes
+            .Where(c => c.Kind == ProjectedChangeKind.Upsert && c.Snapshot.Commit.ChangeEntities.Any(ce =>
+                ce.EntityId == c.EntityId && ce.Change is MoveSenseToEntryChange or MoveExampleSentenceToSenseChange))
+            .ToArray();
+        if (moved.Length == 0) return;
+        var movedIds = moved.Select(c => c.EntityId).ToArray();
+        var currentSnapshotIds = moved.Select(c => c.Snapshot.Id).ToArray();
+        var earlier = await ((ICrdtDbContext)dbContext).Snapshots.AsNoTracking()
+            .Where(s => movedIds.Contains(s.EntityId) && !currentSnapshotIds.Contains(s.Id))
+            .Select(s => s.Entity)
+            .ToArrayAsync();
+        foreach (var entity in earlier)
+        {
+            if (entity.DbObject is Sense sense) entryIdsToUpdate.Add(sense.EntryId);
+            else if (entity.DbObject is ExampleSentence example) exampleSenseIds.Add(example.SenseId);
+        }
     }
 
     private bool EntryTableNeedsRegeneration { get; set; } = false;
