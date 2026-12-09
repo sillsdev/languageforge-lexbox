@@ -97,6 +97,7 @@ public class MediaFileService(LexBoxDbContext dbContext, IOptions<FwHeadlessConf
             .Where(f => f.ProjectId == projectId && spellings.Contains(f.Filename.Replace("\\", "/")))
             .AsEnumerable()
             .OrderBy(f => MediaFilePath.Normalize(f.Filename) == relativePath ? 0 : 1)
+            .ThenBy(f => f.Filename.IsNormalized(NormalizationForm.FormD) ? 0 : 1)
             .FirstOrDefault();
     }
 
