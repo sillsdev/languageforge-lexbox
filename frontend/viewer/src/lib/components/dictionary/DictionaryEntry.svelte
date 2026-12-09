@@ -99,10 +99,10 @@
           'group-hover/sense:opacity-100 group-hover/sense:visible transition-all',
           'size-4 align-sub',
         )}
-      /><span class="ml-[2px]">{index + 1}</span>
+      /><span class="ml-[2px]" data-no-search-highlight>{index + 1}</span>
     </a>
   {:else}
-    <span class="font-bold">{index + 1}</span>
+    <span class="font-bold" data-no-search-highlight>{index + 1}</span>
   {/if}
   <!-- eslint-disable-next-line svelte/no-useless-mustaches This mustache is not useless, it preserves whitespace -->
   {' · '}
@@ -127,7 +127,7 @@
         {@render senseNumber(i)}
       {/if}
       {#if sense.partOfSpeech}
-        <i>{sense.partOfSpeech}</i>
+        <i data-no-search-highlight>{sense.partOfSpeech}</i>
       {/if}
       <span>
         {#each sense.glossesAndDefs as glossAndDef (glossAndDef.wsId)}
