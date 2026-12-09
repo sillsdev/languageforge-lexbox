@@ -79,11 +79,11 @@
 
   let importing = $state('');
 
-  async function importFwDataProject(name: string) {
+  async function importFwDataProject(code: string) {
     if (importing) return;
-    importing = name;
+    importing = code;
     try {
-      await importFwdataService.import(name);
+      await importFwdataService.import(code);
       await refreshProjects();
     } finally {
       importing = '';
@@ -260,7 +260,7 @@
                     {/snippet}
                     {#snippet actions()}
                       <DevContent invisible>
-                        <Button loading={importing === project.name}
+                        <Button loading={importing === project.code}
                                 icon="i-mdi-book-arrow-left-outline"
                                 size="icon"
                                 variant="ghost"
@@ -268,7 +268,7 @@
                                 disabled={!!importing}
                                 onclick={async (e) => {
                           e.preventDefault();
-                          await importFwDataProject(project.name);
+                          await importFwDataProject(project.code);
                         }} class="hover:bg-primary/20"></Button>
                       </DevContent>
                     {/snippet}
