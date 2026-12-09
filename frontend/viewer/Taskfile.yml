@@ -23,7 +23,7 @@ tasks:
     cmd: pnpm run build
   watch:
     deps: [ install ]
-    cmd: pnpm run build --watch
+    cmd: pnpm run build --watch --sourcemap
 
   i18n:
     cmd: pnpm i18n:extract

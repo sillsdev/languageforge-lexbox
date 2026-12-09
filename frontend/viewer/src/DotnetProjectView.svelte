@@ -1,5 +1,6 @@
 <script lang="ts">
   import ProjectView from './ProjectView.svelte';
+  import {markFirstScreenReady} from '$lib/first-screen';
   import {onDestroy, onMount, untrack} from 'svelte';
   import {DotnetService} from '$lib/dotnet-types';
   import {useProjectServicesProvider} from '$lib/services/service-provider';
@@ -17,6 +18,9 @@
   import type {IMediaFilesServiceJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IMediaFilesServiceJsInvokable';
   import {AppNotification, type LoadingNotification} from '$lib/notifications/notifications';
   import {t} from 'svelte-i18n-lingui';
+  import {navigate} from 'svelte-routing';
+  import {Button} from '$lib/components/ui/button';
+  import {Icon} from '$lib/components/ui/icon';
 
   const projectServicesProvider = useProjectServicesProvider();
 
@@ -38,25 +42,35 @@
   let projectName = $state<string>(code);
   let projectScope: IProjectScope;
   let serviceLoaded = $state(false);
+  // e.g. the saved last page points at a project that was deleted
+  let notFound = $state(false);
   let destroyed = false;
   let endOpeningNotice: (() => void) | undefined;
   onMount(async () => {
     console.debug('ProjectView mounted');
+    //the project view has its own loading UI
+    markFirstScreenReady();
     projectContext.projectCode = code;
     projectContext.projectType = projectType;
+    let openedScope: IProjectScope | undefined;
     if (projectType === 'crdt') {
       endOpeningNotice = showOpeningNotice();
       try {
         const maybeProjectName = await projectServicesProvider.tryGetCrdtProjectName(code);
         projectName = maybeProjectName ? maybeProjectName : code;
-        projectScope = await projectServicesProvider.openCrdtProject(code);
+        openedScope = await projectServicesProvider.openCrdtProject(code);
       } finally {
         endOpeningNotice();
       }
     } else {
       projectName = code;
-      projectScope = await projectServicesProvider.openFwDataProject(code);
+      openedScope = await projectServicesProvider.openFwDataProject(code);
     }
+    if (!openedScope) {
+      notFound = true;
+      return;
+    }
+    projectScope = openedScope;
     if (destroyed) {
       cleanup();
       return;
@@ -118,6 +132,19 @@
 </script>
 
 
-<ProjectView data-paratext={paratext}/>
+{#if notFound}
+  <div class="h-full grid place-items-center p-4">
+    <div class="text-center space-y-3 max-w-md">
+      <Icon icon="i-mdi-book-cancel-outline" class="size-10 text-muted-foreground" />
+      <div class="font-medium">{$t`Project not found`}</div>
+      <p class="text-sm text-muted-foreground">{$t`It may have been deleted from this device.`}</p>
+      {#if !paratext}
+        <Button variant="outline" onclick={() => navigate('/')}>{$t`Go to home page`}</Button>
+      {/if}
+    </div>
+  </div>
+{:else}
+  <ProjectView data-paratext={paratext}/>
+{/if}
 
 

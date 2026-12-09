@@ -95,7 +95,7 @@
      * updateEntry(before, after): 'before' must match the entry's CURRENT state — if someone
      * edited it since you fetched it, the call rejects with code 'conflict'; re-fetch and retry.
      * While a plugin is being previewed, writes (and saveFile) are shown but not saved, and reject
-     * with code 'preview'; treat it like a declined change.
+     * with code 'preview'; tell the user nothing was saved (it is not a decline).
      */
     createEntry: function (entry) { return call('createEntry', [entry]); },
     updateEntry: function (before, after) { return call('updateEntry', [before, after]); },

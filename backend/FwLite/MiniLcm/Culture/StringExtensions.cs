@@ -7,21 +7,21 @@ public static class StringExtensions
 {
     /// <summary>
     /// Checks if <paramref name="str"/> contains <paramref name="search"/>, ignoring case.
-    /// Diacritics are also ignored unless the search string itself contains diacritics.
+    /// Diacritics are also ignored unless <paramref name="matchDiacritics"/> is set.
     /// </summary>
-    public static bool ContainsDiacriticMatch(this string str, string search)
+    public static bool ContainsDiacriticMatch(this string str, string search, bool matchDiacritics)
     {
-        var options = DiacriticMatchOptions(search);
+        var options = DiacriticMatchOptions(matchDiacritics);
         return CultureInfo.InvariantCulture.CompareInfo.Contains(str, search, options);
     }
 
     /// <summary>
     /// Checks if <paramref name="str"/> starts with <paramref name="search"/>, ignoring case.
-    /// Diacritics are also ignored unless the search string itself contains diacritics.
+    /// Diacritics are also ignored unless <paramref name="matchDiacritics"/> is set.
     /// </summary>
-    public static bool StartsWithDiacriticMatch(this string str, string search)
+    public static bool StartsWithDiacriticMatch(this string str, string search, bool matchDiacritics)
     {
-        var options = DiacriticMatchOptions(search);
+        var options = DiacriticMatchOptions(matchDiacritics);
         return CultureInfo.InvariantCulture.CompareInfo.IsPrefix(str, search, options);
     }
 
@@ -30,25 +30,32 @@ public static class StringExtensions
         return compareInfo.IndexOf(source, value, options) >= 0;
     }
 
-    private static CompareOptions DiacriticMatchOptions(string search)
+    public const int NoHeadwordMatch = 5;
+
+    /// <summary>
+    /// Search relevance of a headword, lower is better: prefix matches before other matches, and
+    /// within each, exact diacritic matches first. One value so sorts need a single key.
+    /// </summary>
+    public static int HeadwordMatchRank(ReadOnlySpan<char> headword, ReadOnlySpan<char> search, bool matchDiacritics)
     {
-        return ContainsDiacritic(search)
-            ? CompareOptions.IgnoreCase
-            : CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
+        var options = DiacriticMatchOptions(matchDiacritics);
+        var exact = DiacriticMatchOptions(true);
+        if (compareInfo.IsPrefix(headword, search, options))
+        {
+            if (matchDiacritics || compareInfo.IsPrefix(headword, search, exact)) return 0;
+            return compareInfo.IndexOf(headword, search, exact) >= 0 ? 1 : 2;
+        }
+        if (compareInfo.IndexOf(headword, search, options) >= 0)
+            return matchDiacritics || compareInfo.IndexOf(headword, search, exact) >= 0 ? 3 : 4;
+        return NoHeadwordMatch;
     }
 
-    public static bool ContainsDiacritic(string value)
+    public static CompareOptions DiacriticMatchOptions(bool matchDiacritics)
     {
-        bool hasAccent = false;
-        foreach (var ch in value.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
-            {
-                hasAccent = true;
-                break;
-            }
-        }
-        return hasAccent;
+        return matchDiacritics
+            ? CompareOptions.IgnoreCase
+            : CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
     }
 
     public static bool Equals(this string str,

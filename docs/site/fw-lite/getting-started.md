@@ -57,12 +57,15 @@ Then press **Refresh Projects** (the circular arrow next to your name). Still mi
 
 Tap the project in the list to open it. **Browse** shows your words. Pick one and change a
 field. To add a word, use **New Word** (on a phone the button just says **New**).
+Type an affix the way FieldWorks Classic does, such as `-ed` for a suffix or `re-` for a
+prefix: FieldWorks Lite sets its morph type and saves the word without the markers.
 
 <Screenshot name="project-word-open" alt="A project open in Browse: the word list in the middle and the selected word's fields on the right" />
 
 If you are a **Viewer** or **Commenter** on the project, it opens read-only: there is a lock
-next to its name, and you can't add or change words. A Commenter can still add comments.
-Ask your project manager to make you an Editor.
+next to its name and a **Read-only** label above each word, and you can't add or change
+words (so there is no **Tasks** page). A Commenter can still add comments. Ask your project
+manager to make you an Editor.
 
 :::tip[Used FieldWorks Classic before?]
 FieldWorks Lite says *word* and *meaning* where FieldWorks Classic says *entry* and

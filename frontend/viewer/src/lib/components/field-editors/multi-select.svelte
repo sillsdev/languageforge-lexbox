@@ -1,11 +1,8 @@
 <script lang="ts" generics="MutableValue">
-  import {Badge} from '$lib/components/ui/badge';
   import {Button, XButton} from '$lib/components/ui/button';
   import {Popover, PopoverContent, PopoverTrigger} from '$lib/components/ui/popover';
   import {IsMobile} from '$lib/hooks/is-mobile.svelte';
-  import {tick} from 'svelte';
   import {t} from 'svelte-i18n-lingui';
-  import {Checkbox} from '../ui/checkbox';
   import {
     Command,
     CommandEmpty,
@@ -17,13 +14,28 @@
   } from '../ui/command';
   import {Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger} from '../ui/drawer';
   import {Icon} from '../ui/icon';
-  import SubmitOrCancel from '../SubmitOrCancel.svelte';
   import type {ConditionalKeys, Primitive, ReadonlyDeep} from 'type-fest';
   import {cn} from '$lib/utils';
   import DrawerFooter from '../ui/drawer/drawer-footer.svelte';
-  import {slide} from 'svelte/transition';
   import {watch} from 'runed';
   import {computeCommandScore} from 'bits-ui';
+  import BadgeList from './badge-list.svelte';
+  import ReadonlyField from './readonly-field.svelte';
+  import OptionIndicator from '../ui/select/option-indicator.svelte';
+  import LoadMoreTrigger from '../ui/select/load-more-trigger.svelte';
+  import {
+    DONE_LABEL,
+    LONG_LIST,
+    OPEN_TRIGGER,
+    OPTION_ROW,
+    tabWithinFilter,
+    trackActiveDescendant,
+  } from '../ui/select/select-list';
+  import {onDestroy, tick, untrack} from 'svelte';
+  import {SvelteMap, SvelteSet} from 'svelte/reactivity';
+  import {StompGuard} from '../stomp/stomp-guard.svelte';
+  import {useIdleService} from '$lib/services/idle-service';
+  import {onEditorCommit} from '../editor/editor-root.svelte';
 
   type Value = ReadonlyDeep<MutableValue>;
 
@@ -77,38 +89,80 @@
     label: string;
   };
 
+  // Like text fields: each toggle reaches the bound value at once, but onchange (the save) waits until the list closes.
+  // Unlike them, a change that arrives meanwhile is kept: only the unsaved toggles are redone on top of it.
+  const added = new SvelteMap<Primitive, Value>();
+  const removed = new SvelteSet<Primitive>();
+  const guard = new StompGuard(
+    () => values,
+    (newValues) => (values = newValues),
+    (incoming) =>
+      sorted([...incoming.filter((v) => !removed.has(getId(v)) && !added.has(getId(v))), ...added.values()]),
+  );
+
+  function commitAnyChanges() {
+    if (guard.isDirty) {
+      guard.commitAndUnlock();
+      added.clear();
+      removed.clear();
+      onchange?.(values);
+    }
+  }
+
+  const idleService = useIdleService();
+  $effect(() => {
+    if (idleService.isIdle) untrack(commitAnyChanges);
+  });
+  onDestroy(commitAnyChanges);
+  onEditorCommit(() => {
+    open = false;
+    commitAnyChanges();
+  });
+
   let open = $state(false);
-  let dirty = $state(false);
   let filterValue = $state('');
-  let decoratedValues = $derived(decorateAndSort([...values]));
-  let pendingValues = $state<DecoratedValue[]>([]);
+  let decoratedValues = $derived(decorateAndSort([...guard.value]));
   // Frozen at open so newly selected items stay in place until the picker is reopened.
   let selectedGroupSnapshot = $state<DecoratedValue[]>([]);
-  let displayValues = $derived(dirty ? pendingValues : decoratedValues);
   let triggerRef = $state<HTMLButtonElement | null>(null);
+  const hintId = $props.id();
   let commandRef = $state<HTMLElement | null>(null);
+  let filterInput = $state<HTMLInputElement | null>(null);
+
+  function clearFilter() {
+    filterValue = '';
+    filterInput?.focus();
+  }
+  let listRef = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (listRef && !isLong) return trackActiveDescendant(listRef);
+  });
 
   watch(
     () => open,
     () => {
-      dirty = false;
       filterValue = '';
-      if (open) {
-        selectedGroupSnapshot = decorateAndSort([...values]);
-      }
+      renderLimit = PAGE_SIZE;
+      if (open) selectedGroupSnapshot = decorateAndSort([...guard.value]);
+      else commitAnyChanges();
     },
   );
 
-  watch([() => open, () => decoratedValues], () => {
-    if (open && !dirty) {
-      pendingValues = [...decoratedValues];
-    }
-  });
+  watch(
+    () => readonly,
+    () => {
+      if (readonly) open = false;
+    },
+  );
 
   function decorateAndSort(values: Value[]): DecoratedValue[] {
     var decoratedValues = values.map(decorateValue);
     sortValues(decoratedValues);
     return decoratedValues;
+  }
+
+  function sorted(values: Value[]): Value[] {
+    return decorateAndSort(values).map((v) => v.value);
   }
 
   function decorateValue(value: Value): DecoratedValue {
@@ -130,33 +184,44 @@
 
   function dismiss() {
     open = false;
+    void tick().then(() => triggerRef?.focus());
   }
 
-  function submit() {
-    open = false;
-    values = pendingValues.map((p) => p.value);
-    onchange?.(values);
-    void tick().then(() => {
-      triggerRef?.focus();
-    });
-  }
-
-  function toggleSelected(value: Value, triggerSubmit: boolean = true) {
+  function toggleSelected(value: Value) {
     const id = getId(value);
-    const isSelected = pendingValues.some((v) => v.id === id);
+    const current = guard.value;
+    const selected = current.some((v) => getId(v) === id);
+    if (!selected) added.set(id, value);
+    else if (!added.delete(id)) removed.add(id);
+    guard.value = sorted(selected ? current.filter((v) => getId(v) !== id) : [...current, value]);
+  }
 
-    if (!isSelected) {
-      // add
-      pendingValues = [...pendingValues, decorateValue(value)];
-      sortValues(pendingValues);
-    } else {
-      // remove
-      const index = pendingValues.findIndex((v) => v.id === id);
-      if (index !== -1) pendingValues.splice(index, 1);
+  function itemValue(value: Value): string {
+    return getLabel(value).toLocaleLowerCase() + String(getId(value));
+  }
+
+  // Tab closes and moves on from the trigger, since the list is portalled away from the form.
+  function tabOut(e: KeyboardEvent) {
+    e.stopPropagation();
+    open = false;
+    triggerRef?.focus();
+  }
+
+  // Space toggles like Enter unless there's a filter box to type into; Ctrl+Enter toggles and closes.
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === 'Tab' && !tabWithinFilter(e)) {
+      tabOut(e);
+      return;
     }
-
-    if (triggerSubmit) submit();
-    else dirty = true;
+    const toggleAndClose = e.key === 'Enter' && (e.ctrlKey || e.metaKey);
+    if (!toggleAndClose && !(e.key === ' ' && !isLong)) return;
+    const highlighted = commandRef?.querySelector('[data-command-item][data-selected]')?.getAttribute('data-value');
+    const value = renderedOptions.find((option) => itemValue(option) === highlighted);
+    if (!value) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleSelected(value);
+    if (toggleAndClose) dismiss();
   }
 
   const filteredOptions = $derived.by(() => {
@@ -168,7 +233,12 @@
       .map((result) => result.option);
   });
 
-  const pinSelectedAtTop = $derived(showSelectedGroup && !filterValue && selectedGroupSnapshot.length > 0);
+  const isLong = $derived(options.length >= LONG_LIST);
+  // Phones always get the drawer: its Done button is the one visible way out of a list that stays open.
+  const useDrawer = $derived(IsMobile.value);
+  // The list stays open after a pick, so the open trigger says how to finish.
+  const doneCue = $derived(open && !useDrawer);
+  const pinSelectedAtTop = $derived(isLong && showSelectedGroup && !filterValue && selectedGroupSnapshot.length > 0);
 
   const orderedOptions = $derived.by(() => {
     if (!pinSelectedAtTop) return filteredOptions;
@@ -180,160 +250,145 @@
 
   const pinnedCount = $derived(pinSelectedAtTop ? selectedGroupSnapshot.length : 0);
 
-  const RENDER_LIMIT = 100;
-  const renderedOptions = $derived(orderedOptions.slice(0, RENDER_LIMIT));
+  const PAGE_SIZE = 30;
+  let renderLimit = $state(PAGE_SIZE);
+  let highlighted = $state('');
+  watch(
+    () => filterValue,
+    () => {
+      renderLimit = PAGE_SIZE;
+    },
+  );
+  const renderedOptions = $derived(orderedOptions.slice(0, renderLimit));
   const showSelectedDivider = $derived(pinSelectedAtTop && pinnedCount > 0 && pinnedCount < renderedOptions.length);
-
-  function onkeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && dirty && (e.metaKey || e.ctrlKey)) {
-      submit();
-      e.stopPropagation();
-      e.preventDefault();
-    } else if (e.key === ' ' && (e.metaKey || e.ctrlKey)) {
-      tryToggleHighlightedValue();
-      e.stopPropagation();
-      e.preventDefault();
-    }
-  }
-
-  function tryToggleHighlightedValue() {
-    const value = getHighlightedValue();
-    if (value) {
-      toggleSelected(value, false);
-    }
-  }
-
-  function getHighlightedValue(): Value | undefined {
-    const selectedItem = commandRef?.querySelector('[data-command-item][data-selected]');
-    const index = selectedItem?.getAttribute('data-value-index');
-    if (index == null || index === '') return;
-    const i = Number(index);
-    if (Number.isNaN(i) || i < 0) return;
-    return orderedOptions[i];
-  }
 </script>
 
 {#snippet displayBadges()}
-  <div class="flex flex-wrap justify-start gap-2 overflow-hidden">
-    {#each displayValues as value (value.id)}
-      <Badge>
-        {value.label || $t`Untitled`}
-      </Badge>
-    {:else}
-      <span class="text-muted-foreground x-ellipsis">
-        {placeholder ?? $t`None`}
-        <!-- ensures that:
-          1) baseline alignment works for consumers of this component
-          2) list height doesn't shrink when empty
-          -->
-        <Badge class="max-w-0 invisible">&nbsp;</Badge>
-      </span>
-    {/each}
-  </div>
+  <BadgeList items={decoratedValues} {placeholder} />
 {/snippet}
 
 {#snippet trigger({props}: {props: Record<string, unknown>})}
   <Button
-    disabled={readonly}
     bind:ref={triggerRef}
     variant="outline"
     {...props}
     role="combobox"
     aria-expanded={open}
-    class="w-full h-auto min-h-10 px-2 justify-between disabled:opacity-100 disabled:border-transparent"
+    class={cn(
+      'group w-full h-auto min-h-10 px-3 justify-between active:press-wide',
+      OPEN_TRIGGER,
+      doneCue && 'bg-primary/10 hover:bg-primary/20 dark:bg-primary/15 dark:hover:bg-primary/25',
+    )}
   >
     {@render displayBadges()}
-    {#if !readonly}
+    {#if doneCue}
+      <!-- A label on the trigger, not a button: clicking anywhere on the trigger closes the list. -->
+      <span aria-hidden="true" class={cn('flex shrink-0', DONE_LABEL)}>
+        {$t`Done`}<Icon icon="i-mdi-chevron-up" class="size-5" />
+      </span>
+    {:else}
       <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 opacity-50" />
     {/if}
   </Button>
 {/snippet}
 
 {#snippet command()}
-  <Command shouldFilter={false} bind:ref={commandRef}>
-    <CommandInput bind:value={filterValue} autofocus placeholder={filterPlaceholder ?? $t`Filter...`} {onkeydown}>
-      <div class="flex items-center gap-2 flex-nowrap">
-        {#if IsMobile.value}
-          {#if filterValue}
-            <XButton onclick={() => (filterValue = '')} aria-label={$t`clear`} />
-          {/if}
-        {:else}
-          {#if dirty}
-            <div in:slide={{axis: 'x', duration: 200}}>
-              <Button variant="default" size="xs" onclick={submit} aria-label={$t`Submit`}>
-                {$t`Submit`}
-              </Button>
-            </div>
-          {/if}
-          <XButton variant={dirty ? 'secondary' : 'ghost'} onclick={dismiss} aria-label={$t`Close`} />
+  <Command
+    shouldFilter={false}
+    bind:ref={commandRef}
+    bind:value={highlighted}
+    class="outline-none"
+    onkeydowncapture={onkeydown}
+  >
+    {#if isLong}
+      <CommandInput
+        bind:ref={filterInput}
+        bind:value={filterValue}
+        autofocus
+        aria-describedby={hintId}
+        placeholder={filterPlaceholder ?? $t`Filter...`}
+      >
+        {#if filterValue}
+          <XButton
+            onclick={clearFilter}
+            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && e.stopPropagation()}
+            aria-label={$t`Clear filter`}
+          />
         {/if}
-      </div>
-    </CommandInput>
-    <CommandList class="max-md:h-75 md:max-h-[40vh]">
+      </CommandInput>
+    {/if}
+    <span id={hintId} class="sr-only"
+      >{$t`Ctrl+Enter or Cmd+Enter toggles the highlighted item and closes the list`}</span
+    >
+    <CommandList
+      bind:ref={listRef}
+      tabindex={-1}
+      class={cn(useDrawer && isLong ? 'h-75' : 'max-h-72', 'outline-none')}
+      aria-multiselectable="true"
+      aria-describedby={hintId}
+    >
       <CommandEmpty>{emptyResultsPlaceholder ?? $t`No items found`}</CommandEmpty>
-      <CommandGroup>
-        {#if pinSelectedAtTop}
-          <div class="text-muted-foreground px-2 py-1.5 text-xs font-medium">
-            {$t`Selected`}
-          </div>
-        {/if}
-        {#each renderedOptions as value, i (getId(value))}
-          {#if showSelectedDivider && i === pinnedCount}
-            <CommandSeparator class="my-1" />
-            <div class="text-muted-foreground px-2 py-1.5 text-xs font-medium">
-              {$t`All`}
-            </div>
-          {/if}
-          {@render optionItem(value, i)}
+      {#if pinnedCount > 0}
+        <CommandGroup heading={$t`Selected`}>
+          {#each renderedOptions.slice(0, pinnedCount) as value (getId(value))}
+            {@render optionItem(value)}
+          {/each}
+        </CommandGroup>
+      {/if}
+      {#if showSelectedDivider}
+        <CommandSeparator />
+      {/if}
+      <CommandGroup heading={showSelectedDivider ? $t`All` : undefined}>
+        {#each renderedOptions.slice(pinnedCount) as value (getId(value))}
+          {@render optionItem(value)}
         {/each}
         {#if renderedOptions.length < orderedOptions.length}
-          <div class="text-muted-foreground text-sm px-2 py-1">
-            {$t`Refine your filter to see more...`}
-          </div>
+          <LoadMoreTrigger
+            root={listRef}
+            rendered={renderLimit}
+            bind:highlighted
+            onLoadMore={() => (renderLimit += PAGE_SIZE)}
+          />
         {/if}
       </CommandGroup>
     </CommandList>
   </Command>
 {/snippet}
 
-{#snippet optionItem(value: Value, index: number)}
+{#snippet optionItem(value: Value)}
   {@const label = getLabel(value)}
   {@const id = getId(value)}
-  {@const selected = pendingValues.some((v) => v.id === id)}
+  {@const selected = decoratedValues.some((v) => v.id === id)}
   <CommandItem
     keywords={[label.toLocaleLowerCase()]}
-    value={label.toLocaleLowerCase() + String(id)}
-    onSelect={() => toggleSelected(value, !dirty && !IsMobile.value)}
-    class={cn('group h-12 md:h-9', label || 'text-muted-foreground')}
-    data-value-index={index}
+    value={itemValue(value)}
+    onSelect={() => toggleSelected(value)}
+    class={cn(OPTION_ROW, label || 'text-muted-foreground')}
     aria-label={label}
+    aria-checked={selected}
   >
-    <Icon icon="i-mdi-check" class={cn('md:hidden', selected || 'invisible')} />
-    <Checkbox
-      checked={selected}
-      tabindex={-1}
-      class={cn(
-        'max-md:hidden mr-2 size-5 border-muted-foreground text-foreground! bg-transparent! group-[&:not([data-selected])]:border-transparent',
-        selected || 'not-[&:hover]:opacity-50',
-      )}
-      onclick={(e) => {
-        // prevents command item selection
-        e.stopPropagation();
-      }}
-      onpointerdown={(e) => {
-        // prevents moving focus to the checkbox when clicking on it
-        e.preventDefault();
-      }}
-      onCheckedChange={() => toggleSelected(value, false)}
-    />
-    {label || $t`Untitled`}
+    <span class="min-w-0 flex-1 break-words">{label || $t`Untitled`}</span>
+    <OptionIndicator state={selected} />
   </CommandItem>
 {/snippet}
 
-{#if IsMobile.value}
-  <Drawer bind:open dismissible={!dirty}>
+{#if readonly}
+  <ReadonlyField>
+    {@render displayBadges()}
+    <Icon icon="i-mdi-chevron-down" class="ms-auto size-5 shrink-0 opacity-25" aria-hidden="true" />
+  </ReadonlyField>
+{:else if useDrawer}
+  <Drawer bind:open>
     <DrawerTrigger child={trigger} />
-    <DrawerContent handle={true} class="overflow-hidden">
+    <DrawerContent
+      handle={true}
+      class="overflow-hidden"
+      onOpenAutoFocus={(e) => {
+        if (isLong) return;
+        e.preventDefault();
+        listRef?.focus();
+      }}
+    >
       <DrawerHeader class="text-left py-2">
         {#if drawerTitle}
           <DrawerTitle class="mb-2">{drawerTitle}</DrawerTitle>
@@ -344,7 +399,7 @@
       </DrawerHeader>
       {@render command()}
       <DrawerFooter>
-        <SubmitOrCancel canSubmit={dirty} onCancel={dismiss} onSubmit={submit} />
+        <Button onclick={dismiss}>{$t`Done`}</Button>
       </DrawerFooter>
     </DrawerContent>
   </Drawer>
@@ -352,12 +407,16 @@
   <Popover bind:open>
     <PopoverTrigger child={trigger} />
     <PopoverContent
-      class="p-0 w-96 max-w-[50vw]"
+      class="p-0 w-(--bits-popover-anchor-width) min-w-64 max-w-[min(28rem,calc(100vw-1rem))]"
       align="start"
       sticky="always"
       side="bottom"
       avoidCollisions
-      interactOutsideBehavior={dirty ? 'ignore' : 'close'}
+      onOpenAutoFocus={(e) => {
+        if (isLong) return;
+        e.preventDefault();
+        listRef?.focus();
+      }}
     >
       {@render command()}
     </PopoverContent>

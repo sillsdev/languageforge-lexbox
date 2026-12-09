@@ -226,6 +226,12 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WritingSystems'
         '403':
           description: Forbidden
           content:
@@ -244,12 +250,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WritingSystems'
   '/api/lexicon/project/{projectId}/entries':
     get:
       tags:
@@ -309,10 +309,18 @@ paths:
             format: int32
         - name: GridifyFilter
           in: query
-          description: "Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.\n\n- Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.\n- Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.\n- Escape `( ) , | \\` in values with a backslash, and `/i` at the end of a value as `\\/i`.\n- Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.\n- Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.\n- Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.\n\nFields:\n- `Senses`\n- `Senses.SemanticDomains`\n- `Senses.SemanticDomains.Code`\n- `Senses.PartOfSpeechId`\n- `Senses.Gloss[ws]`\n- `Senses.Definition[ws]`\n- `Senses.ExampleSentences`\n- `Senses.ExampleSentences.Sentence[ws]`\n- `Senses.ExampleSentences.Translations`\n- `Note[ws]`\n- `LexemeForm[ws]`\n- `CitationForm[ws]`\n- `LiteralMeaning[ws]`\n- `MorphType`\n- `ComplexFormTypes`\n- `PublishIn`\n- `PublishIn.Id`\n- `CommentThreads`\n- `OpenCommentThreads`\n- `UnreadComments`\n"
+          description: "Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.\n\n- Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.\n- Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.\n- Escape `( ) , | \\` in values with a backslash, and `/i` at the end of a value as `\\/i`.\n- Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.\n- Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.\n- Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.\n\nFields:\n- `Senses`\n- `Senses.SemanticDomains`\n- `Senses.SemanticDomains.Code`\n- `Senses.PartOfSpeechId`\n- `Senses.Gloss[ws]`\n- `Senses.Definition[ws]`\n- `Senses.ExampleSentences`\n- `Senses.ExampleSentences.Sentence[ws]`\n- `Senses.ExampleSentences.Translations`\n- `Senses.ExampleSentences.Translations.Text[ws]`\n- `Note[ws]`\n- `LexemeForm[ws]`\n- `CitationForm[ws]`\n- `LiteralMeaning[ws]`\n- `MorphType`\n- `ComplexFormTypes`\n- `PublishIn`\n- `PublishIn.Id`\n- `CommentThreads`\n- `OpenCommentThreads`\n- `UnreadComments`\n"
           schema:
             type: string
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entry'
         '403':
           description: Forbidden
           content:
@@ -331,14 +339,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Entry'
   '/api/lexicon/project/{projectId}/entries/count':
     get:
       tags:
@@ -359,10 +359,20 @@ paths:
             type: string
         - name: gridifyFilter
           in: query
-          description: "Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.\n\n- Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.\n- Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.\n- Escape `( ) , | \\` in values with a backslash, and `/i` at the end of a value as `\\/i`.\n- Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.\n- Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.\n- Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.\n\nFields:\n- `Senses`\n- `Senses.SemanticDomains`\n- `Senses.SemanticDomains.Code`\n- `Senses.PartOfSpeechId`\n- `Senses.Gloss[ws]`\n- `Senses.Definition[ws]`\n- `Senses.ExampleSentences`\n- `Senses.ExampleSentences.Sentence[ws]`\n- `Senses.ExampleSentences.Translations`\n- `Note[ws]`\n- `LexemeForm[ws]`\n- `CitationForm[ws]`\n- `LiteralMeaning[ws]`\n- `MorphType`\n- `ComplexFormTypes`\n- `PublishIn`\n- `PublishIn.Id`\n- `CommentThreads`\n- `OpenCommentThreads`\n- `UnreadComments`\n"
+          description: "Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.\n\n- Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.\n- Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.\n- Escape `( ) , | \\` in values with a backslash, and `/i` at the end of a value as `\\/i`.\n- Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.\n- Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.\n- Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.\n\nFields:\n- `Senses`\n- `Senses.SemanticDomains`\n- `Senses.SemanticDomains.Code`\n- `Senses.PartOfSpeechId`\n- `Senses.Gloss[ws]`\n- `Senses.Definition[ws]`\n- `Senses.ExampleSentences`\n- `Senses.ExampleSentences.Sentence[ws]`\n- `Senses.ExampleSentences.Translations`\n- `Senses.ExampleSentences.Translations.Text[ws]`\n- `Note[ws]`\n- `LexemeForm[ws]`\n- `CitationForm[ws]`\n- `LiteralMeaning[ws]`\n- `MorphType`\n- `ComplexFormTypes`\n- `PublishIn`\n- `PublishIn.Id`\n- `CommentThreads`\n- `OpenCommentThreads`\n- `UnreadComments`\n"
           schema:
             type: string
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                pattern: '^-?(?:0|[1-9]\d*)$'
+                anyOf:
+                  - type: integer
+                  - type: string
+                format: int32
         '403':
           description: Forbidden
           content:
@@ -381,16 +391,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                pattern: '^-?(?:0|[1-9]\d*)$'
-                anyOf:
-                  - type: integer
-                  - type: string
-                format: int32
   '/api/lexicon/project/{projectId}/entry/{id}':
     get:
       tags:
@@ -411,6 +411,12 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
         '403':
           description: Forbidden
           content:
@@ -419,18 +425,16 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
           description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
         '409':
           description: Conflict
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Entry'
     put:
       tags:
         - Lexicon
@@ -456,6 +460,18 @@ paths:
               $ref: '#/components/schemas/UpdateEntryRequest'
         required: true
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
         '403':
           description: Forbidden
           content:
@@ -470,18 +486,6 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '409':
           description: Conflict
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Entry'
-        '400':
-          description: Bad Request
           content:
             application/problem+json:
               schema:
@@ -505,6 +509,8 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
         '403':
           description: Forbidden
           content:
@@ -523,8 +529,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
   '/api/lexicon/project/{projectId}/entry/{id}/index':
     get:
       tags:
@@ -590,10 +594,20 @@ paths:
             format: int32
         - name: GridifyFilter
           in: query
-          description: "Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.\n\n- Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.\n- Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.\n- Escape `( ) , | \\` in values with a backslash, and `/i` at the end of a value as `\\/i`.\n- Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.\n- Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.\n- Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.\n\nFields:\n- `Senses`\n- `Senses.SemanticDomains`\n- `Senses.SemanticDomains.Code`\n- `Senses.PartOfSpeechId`\n- `Senses.Gloss[ws]`\n- `Senses.Definition[ws]`\n- `Senses.ExampleSentences`\n- `Senses.ExampleSentences.Sentence[ws]`\n- `Senses.ExampleSentences.Translations`\n- `Note[ws]`\n- `LexemeForm[ws]`\n- `CitationForm[ws]`\n- `LiteralMeaning[ws]`\n- `MorphType`\n- `ComplexFormTypes`\n- `PublishIn`\n- `PublishIn.Id`\n- `CommentThreads`\n- `OpenCommentThreads`\n- `UnreadComments`\n"
+          description: "Filters entries with a [Gridify](https://alirezanet.github.io/Gridify/guide/filtering) expression, e.g. `Senses.SemanticDomains.Code^5.2` or `LexemeForm[en]=*ban/i,MorphType=Root`.\n\n- Operators: `=` equals, `!=` not equals, `=*` contains, `!*` does not contain, `^` starts with, `!^` does not start with, `$` ends with, `!$` does not end with, `<` `>` `<=` `>=`.\n- Combine with `,` (and) and `|` (or), group with `( )`. Append `/i` to a value to ignore case.\n- Escape `( ) , | \\` in values with a backslash, and `/i` at the end of a value as `\\/i`.\n- Fields marked `[ws]` take a writing system id, e.g. `LexemeForm[en]` or `Senses.Gloss[fr]`.\n- Collection fields (`Senses`, `Senses.SemanticDomains`, `Senses.ExampleSentences`, `PublishIn`, …) match empty with `=null` or `=[]`, and non-empty with `!=null`.\n- Ids are GUIDs, e.g. `Senses.PartOfSpeechId=<id>` (`Senses.PartOfSpeechId=` for senses with none) or `PublishIn.Id=<id>`. `MorphType` takes a morph type name, e.g. `MorphType=Root|MorphType=Stem`.\n\nFields:\n- `Senses`\n- `Senses.SemanticDomains`\n- `Senses.SemanticDomains.Code`\n- `Senses.PartOfSpeechId`\n- `Senses.Gloss[ws]`\n- `Senses.Definition[ws]`\n- `Senses.ExampleSentences`\n- `Senses.ExampleSentences.Sentence[ws]`\n- `Senses.ExampleSentences.Translations`\n- `Senses.ExampleSentences.Translations.Text[ws]`\n- `Note[ws]`\n- `LexemeForm[ws]`\n- `CitationForm[ws]`\n- `LiteralMeaning[ws]`\n- `MorphType`\n- `ComplexFormTypes`\n- `PublishIn`\n- `PublishIn.Id`\n- `CommentThreads`\n- `OpenCommentThreads`\n- `UnreadComments`\n"
           schema:
             type: string
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                pattern: '^-?(?:0|[1-9]\d*)$'
+                anyOf:
+                  - type: integer
+                  - type: string
+                format: int32
         '403':
           description: Forbidden
           content:
@@ -612,16 +626,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                pattern: '^-?(?:0|[1-9]\d*)$'
-                anyOf:
-                  - type: integer
-                  - type: string
-                format: int32
   '/api/lexicon/project/{projectId}/sense/{id}':
     get:
       tags:
@@ -642,6 +646,12 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sense'
         '403':
           description: Forbidden
           content:
@@ -650,18 +660,16 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
           description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
         '409':
           description: Conflict
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Sense'
   '/api/lexicon/project/{projectId}/parts-of-speech':
     get:
       tags:
@@ -676,6 +684,14 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PartOfSpeech'
         '403':
           description: Forbidden
           content:
@@ -694,14 +710,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PartOfSpeech'
   '/api/lexicon/project/{projectId}/semantic-domains':
     get:
       tags:
@@ -716,6 +724,14 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SemanticDomain'
         '403':
           description: Forbidden
           content:
@@ -734,14 +750,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/SemanticDomain'
   '/api/lexicon/project/{projectId}/publications':
     get:
       tags:
@@ -756,6 +764,14 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Publication'
         '403':
           description: Forbidden
           content:
@@ -774,14 +790,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Publication'
   '/api/lexicon/project/{projectId}/complex-form-types':
     get:
       tags:
@@ -796,6 +804,14 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComplexFormType'
         '403':
           description: Forbidden
           content:
@@ -814,14 +830,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ComplexFormType'
   '/api/lexicon/project/{projectId}/morph-types':
     get:
       tags:
@@ -836,6 +844,14 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MorphType'
         '403':
           description: Forbidden
           content:
@@ -854,14 +870,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MorphType'
   '/api/lexicon/project/{projectId}/entry':
     post:
       tags:
@@ -882,6 +890,12 @@ paths:
               $ref: '#/components/schemas/Entry'
         required: true
       responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
         '403':
           description: Forbidden
           content:
@@ -900,12 +914,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Entry'
   '/api/crdt/{projectId}/get':
     get:
       tags:
@@ -1101,6 +1109,18 @@ paths:
           schema:
             type: string
       responses:
+        default:
+          description: ''
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
         '200':
           description: OK
           content:
@@ -1142,18 +1162,6 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '406':
           description: Not Acceptable
-          content:
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-            text/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-        default:
-          description: ''
           content:
             text/plain:
               schema:
@@ -1207,8 +1215,8 @@ paths:
           schema:
             type: string
       responses:
-        '404':
-          description: Not Found
+        default:
+          description: ''
           content:
             text/plain:
               schema:
@@ -1231,8 +1239,8 @@ paths:
             text/json:
               schema:
                 $ref: '#/components/schemas/FwLiteRelease'
-        default:
-          description: ''
+        '404':
+          description: Not Found
           content:
             text/plain:
               schema:
@@ -1288,18 +1296,6 @@ paths:
             type: string
             format: uuid
       responses:
-        '404':
-          description: Not Found
-          content:
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
-            text/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
         '200':
           description: OK
           content:
@@ -1312,6 +1308,18 @@ paths:
             text/json:
               schema:
                 $ref: '#/components/schemas/ProjectSyncStatus'
+        '404':
+          description: Not Found
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   '/api/fw-lite/sync/trigger/{projectId}':
     post:
       tags:
@@ -1362,6 +1370,8 @@ paths:
             type: string
             format: uuid
       responses:
+        '200':
+          description: OK
         '404':
           description: Not Found
           content:
@@ -1376,8 +1386,6 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '500':
           description: Internal Server Error
-        '200':
-          description: OK
   '/api/fw-lite/sync/regenerate-snapshot/{projectId}':
     post:
       tags:
@@ -1401,6 +1409,8 @@ paths:
             type: boolean
             default: false
       responses:
+        '200':
+          description: OK
         '404':
           description: Not Found
           content:
@@ -1415,8 +1425,6 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '500':
           description: Internal Server Error
-        '200':
-          description: OK
   '/api/fw-lite/sync/request-crdt-snapshot-rebuild/{projectId}':
     post:
       tags:
@@ -1434,6 +1442,18 @@ paths:
           schema:
             type: string
       responses:
+        '200':
+          description: OK
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/SnapshotRebuildCommit'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotRebuildCommit'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotRebuildCommit'
         '400':
           description: Bad Request
           content:
@@ -1458,18 +1478,6 @@ paths:
             text/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
-        '200':
-          description: OK
-          content:
-            text/plain:
-              schema:
-                $ref: '#/components/schemas/SnapshotRebuildCommit'
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SnapshotRebuildCommit'
-            text/json:
-              schema:
-                $ref: '#/components/schemas/SnapshotRebuildCommit'
   /api/fw-lite/sync/block:
     post:
       tags:

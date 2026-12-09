@@ -19,7 +19,7 @@ public class LcmMediaService(
     ResourceService<LcmFileMetadata> resourceService,
     CurrentProjectService currentProjectService,
     HarmonyChangeWriter changeWriter,
-    IOptions<HarmonyConfig> options,
+    IOptions<LcmCrdtConfig> config,
     IRefitHttpServiceFactory refitFactory,
     IServerHttpClientProvider httpClientProvider,
     ILogger<LcmMediaService> logger
@@ -81,20 +81,28 @@ public class LcmMediaService(
         if (localResource is null)
         {
             if (!downloadIfMissing) return new ReadFileResponse(ReadFileResult.NotFound);
+            // nothing to download: deleted or unknown (null), or added on a device that hasn't uploaded it yet
+            // (e.g. it reached us through local sync)
+            if (await resourceService.GetResource(fileId) is null or { RemoteId: null })
+                return new ReadFileResponse(ReadFileResult.NotFound);
             try
             {
                 localResource = await GetOrStartDownload(fileId);
             }
             catch
             {
-                // Did the download fail because we're offline? Return an explicit "we're offline" result
+                // Did the download fail because we're offline or logged out? Return an explicit result
                 // so that the frontend can display some appropriate UI. If we're online and yet the download
                 // failed, then that's a real error that should be rethrown.
-                if (await httpClientProvider.ConnectionStatus() == ConnectionStatus.Offline)
+                switch (await httpClientProvider.ConnectionStatus())
                 {
-                    return new ReadFileResponse(ReadFileResult.Offline);
+                    case ConnectionStatus.Offline:
+                        return new ReadFileResponse(ReadFileResult.Offline);
+                    case ConnectionStatus.NotLoggedIn:
+                        return new ReadFileResponse(ReadFileResult.NotLoggedIn);
+                    default:
+                        throw;
                 }
-                throw;
             }
         }
         //todo, consider trying to download the file again, maybe the cache was cleared
@@ -173,11 +181,20 @@ public class LcmMediaService(
                 if (stream is null) throw new FileNotFoundException(remoteId);
                 var filename = response.Content.Headers.ContentDisposition?.FileName?.Replace("\"", "");
                 filename = Path.GetFileName(filename);
-                var localPath = Path.Combine(projectResourceCachePath, filename ?? remoteId);
-                localPath = LocalMediaFiles.EnsureUnique(localPath);
-                await using var localFile = File.Create(localPath);
-                await stream.CopyToAsync(localFile);
-                return new DownloadResult(localPath);
+                var tempPath = Path.Combine(projectResourceCachePath, MediaFileNames.PartialPrefix + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    await using (var tempFile = File.Create(tempPath))
+                    {
+                        await stream.CopyToAsync(tempFile);
+                    }
+                    var targetPath = Path.Combine(projectResourceCachePath, filename ?? remoteId);
+                    return new DownloadResult(LocalMediaFiles.MoveToFreePath(tempPath, targetPath));
+                }
+                finally
+                {
+                    DeleteIfExists(tempPath);
+                }
             }
 
             var statusCode = response.StatusCode;
@@ -191,12 +208,7 @@ public class LcmMediaService(
         }
     }
 
-    public string ProjectResourceCachePath => ProjectCachePath(currentProjectService.Project, options.Value);
-
-    public static string ProjectCachePath(CrdtProject project, HarmonyConfig options)
-    {
-        return Path.Combine(options.LocalResourceCachePath, project.Name);
-    }
+    public string ProjectResourceCachePath => config.Value.ProjectResourceCachePath(currentProjectService.Project.Name);
 
     async Task<UploadResult<LcmFileMetadata>> IRemoteResourceService<LcmFileMetadata>.UploadResource(Guid resourceId, string localPath, LcmFileMetadata? metadata)
     {
@@ -301,7 +313,7 @@ public class LcmMediaService(
             {
                 await content.CopyToAsync(localFile);
             }
-            localPath = MoveToUniqueName(tempPath, Path.Combine(projectResourceCachePath, name));
+            localPath = LocalMediaFiles.MoveToFreePath(tempPath, Path.Combine(projectResourceCachePath, name));
             var recorded = await resourceService.AddLocalCopy(resourceId, localPath);
             if (Path.GetFullPath(recorded.LocalPath) == Path.GetFullPath(localPath)) return true;
             // another copy (e.g. a download) was recorded first and still has its file
@@ -317,23 +329,6 @@ public class LcmMediaService(
         finally
         {
             DeleteIfExists(tempPath);
-        }
-    }
-
-    // a download can take the same name between choosing it and moving there, so retry on a clash
-    private string MoveToUniqueName(string fromPath, string preferredPath)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            var localPath = LocalMediaFiles.EnsureUnique(preferredPath);
-            try
-            {
-                File.Move(fromPath, localPath);
-                return localPath;
-            }
-            catch (IOException) when (attempt < 5 && File.Exists(localPath))
-            {
-            }
         }
     }
 

@@ -9,6 +9,7 @@ namespace FwLiteMaui.Services;
 
 public class MauiTroubleshootingService(
     IOptions<FwLiteMauiConfig> config,
+    IOptions<LcmCrdtConfig> lcmCrdtConfig,
     ILogger<MauiTroubleshootingService> logger,
     IConfigurationRoot configuration,
     CrdtProjectsService projectsService,
@@ -20,30 +21,36 @@ public class MauiTroubleshootingService(
     private readonly IBrowser _browser = browser;
     private readonly IShare _share = share;
     private FwLiteMauiConfig Config => config.Value;
+    // projects can live outside BaseDataDir (Windows MSIX, see FwLiteMauiConfig.ResolveProjectDataDir)
+    private string DataDirectory => lcmCrdtConfig.Value.ProjectPath;
 
     [JSInvokable]
     public Task<bool> GetCanShare() => Task.FromResult(true);
 
     [JSInvokable]
-    public async Task<bool> TryOpenDataDirectory()
+    public Task<bool> TryOpenDataDirectory() => TryOpenDirectory(DataDirectory);
+
+    [JSInvokable]
+    public Task<string> GetDataDirectory() => Task.FromResult(DataDirectory);
+
+    [JSInvokable]
+    public Task<bool> TryOpenAppDirectory() => TryOpenDirectory(Config.BaseDataDir);
+
+    [JSInvokable]
+    public Task<string?> GetAppDirectory() => Task.FromResult<string?>(Config.BaseDataDir);
+
+    private async Task<bool> TryOpenDirectory(string path)
     {
         try
         {
             //obviously intended to open a url in the browser, but on windows it just opens explorer
-            await _browser.OpenAsync("file://" + Config.BaseDataDir);
-            return true;
+            return await _browser.OpenAsync("file://" + path);
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Failed to open data directory");
+            logger.LogError(e, "Failed to open directory {Path}", path);
             return false;
         }
-    }
-
-    [JSInvokable]
-    public Task<string> GetDataDirectory()
-    {
-        return Task.FromResult(Config.BaseDataDir);
     }
 
     [JSInvokable]

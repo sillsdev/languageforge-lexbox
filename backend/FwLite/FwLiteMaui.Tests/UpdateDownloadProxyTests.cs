@@ -17,13 +17,20 @@ public class UpdateDownloadProxyTests
     {
         await using var upstream = new FakeUpstream(Payload);
         long reported = 0;
-        await using var proxy = await UpdateDownloadProxy.StartAsync(upstream.Url, NullLogger.Instance, total => reported = total);
+        var fullTotalReported = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var proxy = await UpdateDownloadProxy.StartAsync(upstream.Url, NullLogger.Instance, total =>
+        {
+            Interlocked.Exchange(ref reported, total);
+            if (total >= Payload.Length) fullTotalReported.TrySetResult();
+        });
 
         using var client = new HttpClient();
         var body = await client.GetByteArrayAsync(proxy.LocalUri);
 
         body.Should().Equal(Payload);
-        reported.Should().Be(Payload.Length);
+        // The proxy reports a chunk after writing it, so the client can have the whole body before the last report.
+        await fullTotalReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Interlocked.Read(ref reported).Should().Be(Payload.Length);
     }
 
     [Fact]

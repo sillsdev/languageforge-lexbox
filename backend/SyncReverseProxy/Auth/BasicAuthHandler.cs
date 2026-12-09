@@ -49,14 +49,13 @@ public class BasicAuthHandler : AuthenticationHandler<AuthenticationSchemeOption
             return AuthenticateResult.Fail("No authorization header");
         }
 
-        var basicAuthValue = Encoding.ASCII.GetString(Convert.FromBase64String(authHeader["Basic ".Length..])).Split(":");
-        var (username, password) = basicAuthValue switch
+        //not ours (e.g. an OAuth Bearer token), the other schemes on the route get to authenticate it
+        if (!BasicAuthHeader.IsBasic(authHeader))
         {
-            ["", ""] => (null, null),
-            [var u, var p] => (u, p),
-            _ => (null, null)
-        };
-        if (username is null || password is null)
+            return AuthenticateResult.NoResult();
+        }
+
+        if (!BasicAuthHeader.TryParse(authHeader, Encoding.ASCII, out var username, out var password))
         {
             return AuthenticateResult.Fail("Invalid Request");
         }

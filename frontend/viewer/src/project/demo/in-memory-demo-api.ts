@@ -46,6 +46,7 @@ import type {IUploadFileResponse} from '$lib/dotnet-types/generated-types/MiniLc
 import {UploadFileResult} from '$lib/dotnet-types/generated-types/MiniLcm/Media/UploadFileResult';
 import {DownloadProjectByCodeResult} from '$lib/dotnet-types/generated-types/FwLiteShared/Projects/DownloadProjectByCodeResult';
 import type {IOpenFromFolderResult} from '$lib/dotnet-types/generated-types/FwLiteShared/LocalSync/IOpenFromFolderResult';
+import type {IServerStatus} from '$lib/dotnet-types/generated-types/FwLiteShared/Auth/IServerStatus';
 import type {IFolderSyncSummary} from '$lib/dotnet-types/generated-types/FwLiteShared/LocalSync/IFolderSyncSummary';
 import type {IUpdateService} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IUpdateService';
 import {type IAvailableUpdate, UpdateResult} from '$lib/dotnet-types/generated-types/FwLiteShared/AppUpdate';
@@ -91,7 +92,6 @@ export const mockFwLiteConfig: IFwLiteConfig = {
   edition: 0,
   updateCheckCondition: 0,
   updateCheckInterval: 0,
-  updateUrl: ''
 };
 
 export const mockUpdateService: IUpdateService = {
@@ -114,7 +114,7 @@ export const mockUpdateService: IUpdateService = {
 };
 
 const mockJsEventListener: IJsEventListener = {
-  nextEventAsync: () => Promise.resolve(undefined!),
+  nextEventsAsync: () => Promise.resolve([]),
   lastEvent: () => Promise.resolve(undefined)
 };
 
@@ -139,7 +139,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     const projectContext = initProjectContext();
     const eventBus = useEventBus();
     const inMemoryLexboxApi = new InMemoryDemoApi(projectContext, eventBus);
-    projectContext.setup({api: inMemoryLexboxApi, projectName: inMemoryLexboxApi.projectName, projectCode: inMemoryLexboxApi.projectName})
+    projectContext.setup({api: inMemoryLexboxApi, projectName: inMemoryLexboxApi.projectName, projectCode: inMemoryLexboxApi.projectName, projectType: 'crdt'})
     initProjectStorage(projectContext.projectCode);
     window.lexbox.ServiceProvider.setService(DotnetService.FwLiteConfig, mockFwLiteConfig);
     let hasHardwareKeyboard = true;
@@ -161,12 +161,14 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
         refreshPlatformFeatures();
       },
       addCustomView: (customView: ICustomView) => customViewService.add(customView),
+      updateCustomView: (customView: ICustomView) => customViewService.update(customView),
       setProjectRole(role: UserProjectRole) {
         // The demo has no project data (so it counts as local and manageable) until a test sets a role.
         projectContext.setup({
           api: inMemoryLexboxApi,
           projectName: inMemoryLexboxApi.projectName,
           projectCode: inMemoryLexboxApi.projectName,
+          projectType: 'crdt',
           projectData: {name: inMemoryLexboxApi.projectName, code: inMemoryLexboxApi.projectName, id: 'demo', clientId: 'demo', role},
         });
       },
@@ -196,8 +198,11 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
       downloadProjectByCode: function (_code, _server, _userRole): Promise<DownloadProjectByCodeResult> {
         return Promise.resolve(DownloadProjectByCodeResult.Success);
       },
-      createProject: function (_name: string, _code: string, _vernacularWs: string, _analysisWs?: string): Promise<void> {
+      createProject: function (): Promise<void> {
         return Promise.resolve();
+      },
+      knownLexboxAccount: function (): Promise<IServerStatus | undefined> {
+        return Promise.resolve(undefined);
       },
       createDemoProject: function (_name: string): Promise<void> {
         return Promise.resolve();
@@ -210,6 +215,9 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
       },
       syncProjectWithFolder: function (_projectCode: string, _path: string): Promise<IFolderSyncSummary> {
         return Promise.reject(new Error('Folder sync is not available in the demo'));
+      },
+      uploadCrdtProject: function (_server, _code): Promise<void> {
+        return Promise.resolve();
       }
     });
     return inMemoryLexboxApi;
@@ -491,7 +499,20 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return entries.slice(options.offset, options.offset + options.count);
   }
 
-  private filterEntries(entries: IEntry[], query: string): IEntry[] {
+  private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
+    function fold(value: string) {
+      const lower = value.normalize('NFD').toLowerCase();
+      return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
+    }
+    const foldedQuery = fold(query);
+    // "cafe" must not match the start of "café": a match can't end just before a combining mark
+    function matches(value: string) {
+      const folded = fold(value);
+      for (let i = folded.indexOf(foldedQuery); i >= 0; i = folded.indexOf(foldedQuery, i + 1)) {
+        if (!/\p{Mn}/u.test(folded.charAt(i + foldedQuery.length))) return true;
+      }
+      return false;
+    }
     return entries.filter(entry =>
       [
         ...this.#writingSystemService.vernacular.map(ws => this.#writingSystemService.headword(entry, ws.wsId)),
@@ -499,7 +520,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
         ...entry.senses.flatMap(sense => [
           ...Object.values(sense.gloss ?? {}),
         ]),
-      ].some(value => value?.toLowerCase().includes(query.toLowerCase())));
+      ].some(value => value && matches(value)));
   }
 
   private getFilteredSortedEntries(query?: string, options?: Omit<IQueryOptions, 'count' | 'offset'>): IEntry[] {
@@ -528,7 +549,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
 
   private getFilteredEntries(query?: string, options?: IFilterQueryOptions): IEntry[] {
     let entries = this._Entries();
-    if (query) entries = this.filterEntries(entries, query);
+    if (query) entries = this.filterEntries(entries, query, options?.matchDiacritics);
     if (!options) return entries;
 
     const defaultWs = writingSystems.vernacular[0].wsId;

@@ -84,14 +84,6 @@ public static class LocalMediaFiles
         }
     }
 
-    /// <summary>
-    /// Returns <paramref name="filePath"/>, or the first free "name-1.ext", "name-2.ext"… beside it.
-    /// </summary>
-    public static string EnsureUnique(string filePath)
-    {
-        return Candidates(filePath).First(candidate => !IsTaken(candidate));
-    }
-
     // NTFS and ext4 treat NFC and NFD names as different files, but media ids treat them as one
     // (LocalMediaAdapter.NewGuidV5), so either spelling takes the name.
     private static bool IsTaken(string filePath)
