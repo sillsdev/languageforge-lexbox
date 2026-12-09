@@ -159,6 +159,21 @@ test.describe('Dialog stacking', () => {
     await expect(manage).toBeVisible();
   });
 
+  test('Back closes a dialog that stays open when the window narrows to mobile', async ({page}) => {
+    await new DemoProjectPage(page).goto();
+    await page.getByRole('button', {name: 'Help & More'}).click();
+    await page.getByRole('button', {name: 'Feedback & Support'}).click();
+    const feedback = page.getByRole('dialog', {name: 'Feedback & Support'});
+    await expect(feedback).toBeVisible();
+
+    const url = page.url();
+    await page.setViewportSize({width: 390, height: 844});
+    await expect.poll(() => page.evaluate(() => (history.state as {key?: string} | null)?.key)).toBe('responsive-dialog');
+    await page.goBack();
+    await expect(feedback).toHaveCount(0);
+    await expect(page).toHaveURL(url);
+  });
+
   test('the page stays dimmed while one dialog replaces another', async ({page}) => {
     const {manage} = await openManageCustomViews(page);
     await page.waitForTimeout(400); // let the overlay finish fading in

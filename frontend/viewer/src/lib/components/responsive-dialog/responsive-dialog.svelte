@@ -7,6 +7,7 @@
   import {Icon} from '../ui/icon';
   import type {ComponentProps} from 'svelte';
   import {cn} from '$lib/utils';
+  import {useBackHandler} from '$lib/utils/back-handler.svelte';
 
   type TriggerSnippet = PopoverTriggerProps['child'];
   type ContentProps = WithoutChildren<ComponentProps<typeof Dialog.Content>>;
@@ -36,6 +37,12 @@
   let mobile = $state(IsMobile.value);
   $effect.pre(() => {
     if (!open) mobile = IsMobile.value;
+  });
+  // The drawer has a Back handler, the dialog doesn't: give it one while it stays open on a narrowed screen
+  useBackHandler({
+    addToStack: () => open && !mobile && IsMobile.value && !rest.disableBackHandler,
+    onBack: () => (open = false),
+    key: 'responsive-dialog',
   });
 </script>
 
