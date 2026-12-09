@@ -32,6 +32,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
 
         var entryIdsToRemove = new List<Guid>();
         var entryIdsToUpdate = new HashSet<Guid>();
+        var exampleSenseIds = new HashSet<Guid>();
         foreach (var change in batch.Changes)
         {
             if (change.ClrType == typeof(Entry))
@@ -44,6 +45,19 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 // A sense change (including deletion) updates its parent entry's search record.
                 entryIdsToUpdate.Add(sense.EntryId);
             }
+            else if (change.Entity is ExampleSentence example)
+            {
+                // An example change (including deletion) updates its entry's search record
+                exampleSenseIds.Add(example.SenseId);
+            }
+        }
+        if (exampleSenseIds.Count > 0)
+        {
+            // a sense that is gone was deleted in this batch too, so its own change already queued the entry
+            entryIdsToUpdate.UnionWith(await dbContext.Set<Sense>().AsNoTracking()
+                .Where(s => EF.Parameter(exampleSenseIds).Contains(s.Id))
+                .Select(s => s.EntryId)
+                .ToArrayAsync());
         }
         // A deleted entry is removed, not re-indexed, even if one of its senses also changed.
         entryIdsToUpdate.ExceptWith(entryIdsToRemove);
@@ -54,7 +68,11 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
             ? []
             : await dbContext.Set<Entry>()
                 .AsNoTracking()
-                .Include(e => e.Senses)
+                // Split, because as one query the two-level include becomes a join on a
+                // (Sense LEFT JOIN ExampleSentence) subquery, which SQLite builds in full for every call.
+                // Measured: every write went from ~5 ms to ~130 ms at 10k entries and ~830 ms at 50k.
+                .AsSplitQuery()
+                .Include(e => e.Senses).ThenInclude(s => s.ExampleSentences)
                 // EF.Parameter forces the id set to a single JSON parameter (translated with json_each)
                 // instead of one bound parameter per id, which would blow past SQLITE_MAX_VARIABLE_NUMBER
                 // on large batches (e.g. project imports).
@@ -188,7 +206,8 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 }
 
                 fullEntry = await dbContext.Set<Entry>()
-                    .Include(e => e.Senses)
+                    .AsSplitQuery()
+                    .Include(e => e.Senses).ThenInclude(s => s.ExampleSentences)
                     .FirstAsync(e => e.Id == entryId);
                 fullEntry.LexemeForm = entry.LexemeForm;
                 fullEntry.CitationForm = entry.CitationForm;
@@ -196,7 +215,8 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         }
 
         fullEntry ??= await dbContext.Set<Entry>()
-            .Include(e => e.Senses)
+            .AsSplitQuery()
+            .Include(e => e.Senses).ThenInclude(s => s.ExampleSentences)
             .FirstAsync(e => e.Id == entryId);
         fullEntry.Senses = [..fullEntry.Senses.Where(s => !sensesToRemove.Contains(s.Id) && sensesToReplace.All(sr => sr.Id != s.Id)), ..sensesToReplace];
 
