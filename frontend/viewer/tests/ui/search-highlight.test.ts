@@ -29,12 +29,14 @@ test('Search matches are highlighted in the entry list', async ({page}) => {
   await test.step('Preview list: matches are highlighted too', async () => {
     await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).click();
     await page.getByRole('tab', {name: 'Preview'}).click();
+    await page.keyboard.press('Escape');
     await expect(entryRows.filter({hasText: 'kabáná'})).toHaveCount(1);
     await expect.poll(async () => (await highlightedTexts(page)).sort()).toEqual(['kaban', 'kabán'].sort());
   });
 
   await test.step('Matching diacritics exactly narrows the highlights', async () => {
     await searchInput.fill('kabán');
+    await expect(searchInput).toHaveValue('kabán');
     await page.getByRole('button', {name: 'Toggle filters'}).click();
     await page.getByRole('switch', {name: 'Match diacritics exactly'}).click();
     await page.keyboard.press('Escape');
