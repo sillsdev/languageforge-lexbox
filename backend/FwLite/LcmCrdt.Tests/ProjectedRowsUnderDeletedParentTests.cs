@@ -16,9 +16,6 @@ namespace LcmCrdt.Tests;
 /// </summary>
 public class ProjectedRowsUnderDeletedParentTests : IAsyncLifetime
 {
-    private const string SkipReason =
-        "Fails until SIL.Harmony has sillsdev/harmony#184: the example sentence's projected row is lost. Remove this Skip with the version bump.";
-
     private readonly MiniLcmApiFixture _fixture = MiniLcmApiFixture.Create();
     private readonly Guid _oldEntryId = Guid.NewGuid();
     private readonly Guid _newEntryId = Guid.NewGuid();
@@ -55,7 +52,7 @@ public class ProjectedRowsUnderDeletedParentTests : IAsyncLifetime
         await _fixture.DisposeAsync();
     }
 
-    [Fact(Skip = SkipReason)]
+    [Fact]
     public async Task SenseMovedOffAnEntryDeletedInTheSameSync_KeepsItsExampleSentence()
     {
         await Sync(
@@ -69,7 +66,7 @@ public class ProjectedRowsUnderDeletedParentTests : IAsyncLifetime
     /// The same two commits arrive late: they sort before a commit that is already applied, so Harmony rolls the
     /// snapshots back and replays. The replay ends in the same batch of projected writes.
     /// </summary>
-    [Fact(Skip = SkipReason)]
+    [Fact]
     public async Task SenseMovedOffAnEntryDeletedByLateCommits_KeepsItsExampleSentence()
     {
         await Sync(CommitAt(_created.AddHours(3), new JsonPatchChange<Sense>(_senseId,
