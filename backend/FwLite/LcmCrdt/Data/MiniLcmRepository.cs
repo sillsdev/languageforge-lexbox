@@ -170,7 +170,18 @@ public class MiniLcmRepository(
     }
 
     //streams the list without holding all of it in memory; also the most ids one set of child queries takes
-    internal int EntryChunkSize { get; set; } = 1000;
+    internal int EntryChunkSize
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(value, MaxSqliteParameters);
+            field = value;
+        }
+    } = 1000;
+
+    private const int MaxSqliteParameters = 32766;
 
     private async Task<(IQueryable<Entry> queryable, QueryOptions options)> FilterAndSortEntries(
         string? query,
@@ -280,7 +291,7 @@ public class MiniLcmRepository(
     // child query, so every new filter/sort/search shape took 1-2 s to build. These queries have one shape each.
     private async Task LoadEntryChildren(IReadOnlyCollection<Entry> entries)
     {
-        //one id parameter per entry, SQLite allows 32766
+        //one id parameter per entry, so at most MaxSqliteParameters
         var ids = entries.Select(e => e.Id).ToArray();
         var senses = (await AsyncExtensions.ToListAsync(dbContext.Senses.ToLinqToDB()
             .LoadWith(s => s.ExampleSentences)
