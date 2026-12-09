@@ -5,15 +5,14 @@ import { formatReplacementString } from 'platform-bible-utils';
 import mainCssStyles from '../styles.css?inline';
 import tailwindCssStyles from '../tailwind.css?inline';
 import { WebViewType } from '../types/enums';
-import { LIGHT_TAB_ICON_URL } from '../utils/tab-icon-urls';
 import addWordWindow from './add-word.web-view?inline';
 import selectLexiconWindow from './select-lexicon.web-view?inline';
 import findRelatedWordsWindow from './find-related-words.web-view?inline';
 import findWordWindow from './find-word.web-view?inline';
 import mainWindow from './main.web-view?inline';
 
-// Each web view switches to the dark icon itself (useThemedTabIcon).
-const iconUrl = LIGHT_TAB_ICON_URL;
+// The reversed logo's light outline keeps it visible on both light and dark tab bars.
+const iconUrl = 'papi-extension://lexicon/assets/fieldworks-lite.svg';
 
 /* eslint-disable @typescript-eslint/require-await */
 

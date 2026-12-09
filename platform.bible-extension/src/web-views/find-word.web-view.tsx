@@ -11,17 +11,14 @@ import { LOCALIZED_STRING_KEYS } from '../types/localized-string-keys';
 import displayAddedEntry from '../utils/display-added-entry';
 import type { EntryLookupRequest } from '../utils/use-entry-lookup';
 import useEntryLookup from '../utils/use-entry-lookup';
-import useThemedTabIcon from '../utils/use-themed-tab-icon';
 
 globalThis.webViewComponent = function LexiconFindWord({
   analysisLanguage,
   lexiconCode,
   projectId,
-  updateWebViewDefinition,
   vernacularLanguage,
   word,
 }: LexiconWebViewProps) {
-  useThemedTabIcon(updateWebViewDefinition);
   const [localizedStrings] = useLocalizedStrings(LOCALIZED_STRING_KEYS);
 
   const [matchingEntries, setMatchingEntries] = useState<IEntry[] | undefined>();

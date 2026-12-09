@@ -73,12 +73,8 @@ const configMain: webpack.Configuration = merge(configBase, {
         // We want all files from the assets folder copied into the output folder under assets
         { from: 'assets', to: './assets/', noErrorOnMissing: true },
         {
-          from: '../logos/fieldworks-lite/fieldworks-lite-micro.svg',
-          to: './assets/fieldworks-lite.svg',
-        },
-        {
           from: '../logos/fieldworks-lite/fieldworks-lite-micro-reversed.svg',
-          to: './assets/fieldworks-lite-reversed.svg',
+          to: './assets/fieldworks-lite.svg',
         },
         // We want all files from the contributions folder copied into the output folder under contributions
         { from: 'contributions', to: './contributions/', noErrorOnMissing: true },

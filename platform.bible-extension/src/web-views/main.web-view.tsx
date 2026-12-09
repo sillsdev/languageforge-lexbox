@@ -1,14 +1,17 @@
+import { themes } from '@papi/frontend';
+import { useData } from '@papi/frontend/react';
 import type { BrowseWebViewProps } from 'lexicon';
-import { useRef } from 'react';
-import useThemedTabIcon from '../utils/use-themed-tab-icon';
+import { useMemo, useRef } from 'react';
 
-globalThis.webViewComponent = function LexiconMainWindow({
-  updateWebViewDefinition,
-  url,
-}: BrowseWebViewProps) {
+const DEFAULT_THEME = themes.getCurrentThemeSync();
+
+globalThis.webViewComponent = function LexiconMainWindow({ url }: BrowseWebViewProps) {
   // eslint-disable-next-line no-null/no-null
   const iframe = useRef<HTMLIFrameElement | null>(null);
-  const themeType = useThemedTabIcon(updateWebViewDefinition);
+
+  // Get the type (light vs dark) of the current theme.
+  const [theme] = useData(themes.dataProviderName).CurrentTheme(undefined, DEFAULT_THEME);
+  const themeType = useMemo(() => ('type' in theme ? theme.type : undefined), [theme]);
 
   return url ? (
     <iframe ref={iframe} src={url} style={{ colorScheme: themeType }} title="Lexicon" />

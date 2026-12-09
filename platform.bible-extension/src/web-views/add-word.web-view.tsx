@@ -4,17 +4,14 @@ import type { IEntryService, LexiconWebViewProps, PartialEntry } from 'lexicon';
 import { useCallback, useEffect, useState } from 'react';
 import AddNewEntry from '../components/add-new-entry';
 import displayAddedEntry from '../utils/display-added-entry';
-import useThemedTabIcon from '../utils/use-themed-tab-icon';
 
 globalThis.webViewComponent = function LexiconAddWord({
   analysisLanguage,
   lexiconCode,
   projectId,
-  updateWebViewDefinition,
   vernacularLanguage,
   word,
 }: LexiconWebViewProps) {
-  useThemedTabIcon(updateWebViewDefinition);
   const [lexiconNetworkObject, setLexiconNetworkObject] = useState<
     NetworkObject<IEntryService> | undefined
   >();
