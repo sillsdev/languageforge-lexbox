@@ -11,6 +11,12 @@ namespace FwDataMiniLcmBridge.Api;
 
 internal static class LcmHelpers
 {
+    // FLEx allows a private-use language (qaa-x-*) to have no name and labels it with the code instead (Subtag.ToString)
+    internal static string LanguageNameOrCode(this CoreWritingSystemDefinition ws)
+    {
+        return ws.Language?.ToString() ?? ws.Id;
+    }
+
     internal static string? LexEntryHeadword(this ILexEntry entry, int? ws = null, bool applyMorphTokens = true)
     {
         var citationFormTs =

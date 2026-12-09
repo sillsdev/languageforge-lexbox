@@ -104,6 +104,35 @@ public class WritingSystemSyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
         updatedCrdtVernacularWSs.Should().BeEquivalentTo(updatedFwVernacularWSs, options => options.WithStrictOrdering().Excluding(ws => ws.Order));
     }
 
+    [Fact]
+    public async Task Import_PrivateUseWsWithoutLanguageName_UsesCodeAsName()
+    {
+        var fixture = SyncFixture.Create();
+        await fixture.InitializeAsync();
+        // the bridge doesn't store a language name for private-use languages, so this leaves it empty
+        await fixture.FwDataApi.CreateWritingSystem(new WritingSystem()
+        {
+            Id = Guid.NewGuid(),
+            Type = WritingSystemType.Analysis,
+            WsId = new WritingSystemId("qaa-x-Ende"),
+            Name = "Ignored",
+            Abbreviation = "Ende",
+            Font = "Arial"
+        });
+        fixture.FwDataApi.Cache.ServiceLocator.WritingSystemManager.Get("qaa-x-Ende").LanguageName.Should().BeNullOrEmpty();
+
+        await fixture.SyncService.Import(fixture.CrdtApi, fixture.FwDataApi);
+        var crdtWs = await fixture.CrdtApi.GetWritingSystem("qaa-x-Ende", WritingSystemType.Analysis);
+        crdtWs!.Name.Should().Be("Ende");
+
+        var result = await fixture.SyncService.Sync(fixture.CrdtApi, fixture.FwDataApi, await fixture.RegenerateAndGetSnapshot());
+        result.CrdtChanges.Should().Be(0);
+        result.FwdataChanges.Should().Be(0);
+
+        fixture.DeleteSyncSnapshot();
+        await fixture.DisposeAsync();
+    }
+
     // In FLEx a writing system code has ONE definition shared by the vernacular and analysis lists,
     // while the CRDT stores a separate row per (code, type). The tests below assert that after a single
     // sync both sides agree on every row of a code that is in both lists. They currently fail because
