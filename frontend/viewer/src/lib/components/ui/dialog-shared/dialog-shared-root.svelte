@@ -10,7 +10,7 @@
     openLayers = layers;
   }
 
-  /** Module-level dialog count for callers outside dialog context (e.g. global hotkeys). */
+  /** Open dialogs, alert dialogs and drawers, for callers outside dialog context (e.g. global hotkeys). */
   export function getOpenDialogCount(): number {
     return openLayers.length;
   }
