@@ -98,7 +98,8 @@ public class ResumableTests : IAsyncLifetime
             logger: NullLogger<MiniLcmImport>.Instance,
             fwDataFactory: null!,
             crdtProjectsService: null!,
-            projectImporter: new ProjectImporter(NullLogger<ProjectImporter>.Instance)
+            projectImporter: new ProjectImporter(NullLogger<ProjectImporter>.Instance),
+            validationWrapperFactory: null!
         );
 
         // Act: retry until all are imported
