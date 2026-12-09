@@ -96,6 +96,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
         return
             from searchRecord in EntrySearchRecordsTable
             from entry in queryable.InnerJoin(r => r.Id == searchRecord.Id)
+            // The FTS match uses the raw query and Headword is indexed with morph tokens, so "-ing" only finds entries containing "-ing"; the stripped query only narrows the lexeme-form check.
             where Sql.Ext.SQLite().Match(searchRecord, ftsString) &&
                 (entry.LexemeForm.SearchValue(queryWithoutMorphTokens, matchDiacritics)
                 || entry.CitationForm.SearchValue(query, matchDiacritics)
