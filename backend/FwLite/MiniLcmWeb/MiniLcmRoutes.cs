@@ -90,6 +90,9 @@ public static class MiniLcmRoutes
             return api.GetWritingSystems();
         }
 
+        // Streamed, so a slow client keeps a CRDT project's read snapshot open for the whole response, which holds off
+        // WAL checkpoints (the -wal file grows during a concurrent sync). Not capped: buffering would cost memory in
+        // proportion to `count`, and callers rely on getting every entry they ask for.
         public static IAsyncEnumerable<Entry> GetEntries([FromServices] MiniLcmHolder holder,
             [FromQuery] string? search,
             [AsParameters] MiniLcmQueryOptions options)
