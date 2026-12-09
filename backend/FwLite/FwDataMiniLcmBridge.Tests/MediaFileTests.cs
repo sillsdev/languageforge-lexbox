@@ -233,7 +233,7 @@ public class MediaFileTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SaveFile_PictureIsFoundAfterLcmStoresItsReferenceAsNfd()
+    public async Task GetEntry_FindsAnNfcPictureAfterLcmStoresItsReferenceAsNfd()
     {
         var upload = await _api.SaveFile(new MemoryStream("picture"u8.ToArray()), new LcmFileMetadata($"{Nfc}.jpg", "image/jpeg"));
         var mediaUri = upload.MediaUri!.Value;
@@ -249,7 +249,7 @@ public class MediaFileTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SaveFile_AudioIsFoundAfterLcmStoresItsReferenceAsNfd()
+    public async Task GetEntry_FindsNfcAudioAfterLcmStoresItsReferenceAsNfd()
     {
         var upload = await _api.SaveFile(new MemoryStream("audio"u8.ToArray()), new LcmFileMetadata($"{Nfc}.wav", "audio/wav"));
         var mediaUri = upload.MediaUri!.Value;
@@ -261,6 +261,18 @@ public class MediaFileTests : IAsyncLifetime
         var entry = await _api.GetEntry(created.Id);
 
         entry!.CitationForm[_audioWs].Should().Be(mediaUri.ToString());
+    }
+
+    [Fact]
+    public async Task SaveFile_ReusesAnNfdFileWithTheSameContent()
+    {
+        var olderId = await StoreFileContentsAsync($"{Nfd}.wav", "same upload");
+
+        var upload = await _api.SaveFile(new MemoryStream("same upload"u8.ToArray()), new LcmFileMetadata($"{Nfc}.wav", "audio/wav"));
+
+        upload.Result.Should().Be(UploadFileResult.AlreadyExists);
+        upload.MediaUri!.Value.FileId.Should().Be(olderId);
+        File.Exists(Path.Combine(_api.Cache.LangProject.LinkedFilesRootDir, FwDataMiniLcmApi.AudioVisualFolder, $"{Nfc}-1.wav")).Should().BeFalse();
     }
 
     [Fact]

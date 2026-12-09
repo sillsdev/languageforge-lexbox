@@ -14,7 +14,7 @@ public static class MediaFilePath
 {
     public static string Normalize(string path) => path.Replace('\\', '/');
 
-    // NFC like FLEx names its files (LabeledMultiStringView.CreateNewSoundFilename).
+    // NFC like FLEx names recordings (LabeledMultiStringView.CreateNewSoundFilename); other FLEx media keeps the source spelling.
     public static string ForUpload(string subfolder, Guid fileId, string filename) =>
         Normalize(Path.Join(MediaFileController.LinkedFiles, subfolder, fileId.ToString(), filename.Normalize(NormalizationForm.FormC)));
 }
