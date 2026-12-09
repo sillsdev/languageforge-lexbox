@@ -49,7 +49,9 @@ the next time you open FieldWorks Lite.
 
 Older Mac versions can't update themselves. They offer a **Download** button instead: open
 the downloaded file and drag FieldWorks Lite into Applications, replacing the old one. After
-that one manual update, later updates install by themselves. Your projects stay on your Mac.
+that one manual update, later updates install by themselves. The new version keeps its projects
+in a different place, so **sync your projects before updating**, then log in and download them
+again afterwards.
 :::
 
 ## Is my work safe if my phone or computer breaks?
