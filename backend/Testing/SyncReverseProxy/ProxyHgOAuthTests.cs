@@ -22,7 +22,12 @@ public class ProxyHgOAuthTests
     private const string RedirectUri = "http://localhost/api/auth/oauth-callback";
     private const string Scopes = "profile openid offline_access sendandreceive";
 
+    //the hg route on the host that issued the token. A token is only valid on the host it was issued on:
+    //the OAuth server has no fixed issuer, so each host is its own issuer and the hg hostnames answer
+    //a token from the main host with 401 "The issuer associated to the specified token is not valid"
     private readonly string _projectUrl =
+        $"{TestingEnvironmentVariables.ServerBaseUrl}/hg/{TestingEnvironmentVariables.ProjectCode}";
+    private readonly string _hgHostProjectUrl =
         $"{TestingEnvironmentVariables.StandardHgBaseUrl}/hg/{TestingEnvironmentVariables.ProjectCode}";
     private static readonly HttpClient Client = ApiTestBase.NewHttpClient(useCookies: false, retry: false).Client;
 
@@ -149,7 +154,7 @@ public class ProxyHgOAuthTests
     [InlineData("nonsense")]
     public async Task InvalidAuthorizationHeader_IsUnauthorized(string authorization)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{_projectUrl}?cmd=capabilities");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{_hgHostProjectUrl}?cmd=capabilities");
         request.Headers.TryAddWithoutValidation("Authorization", authorization);
 
         var response = await Client.SendAsync(request);
