@@ -45,6 +45,21 @@
   animation: flash-highlight 1.2s ease-out;
 }
 
+/*
+Search matches, painted via the CSS Custom Highlight API (see search-highlight.ts).
+Literal colours (amber-300 / amber-600, zinc-950 text): var() in ::highlight() is unreliable in older engines.
+Dark text like a marker pen: writing-system colours fall below 4.5:1 on amber in both themes.
+*/
+::highlight(search-match) {
+  background-color: oklch(0.879 0.169 91.605 / 0.7);
+  color: oklch(0.141 0.005 285.823);
+}
+
+:is(.dark *)::highlight(search-match) {
+  background-color: oklch(0.666 0.179 58.318);
+  color: oklch(0.141 0.005 285.823);
+}
+
 :host {
   flex-grow: 1;
 }
