@@ -52,7 +52,7 @@ test('Search matches are highlighted in the entry list', async ({page}) => {
     await page.keyboard.press('Escape');
     await projectPage.api.createEntryWithForms({seh: 'bana'}, MorphTypeKind.Suffix);
     await searchInput.fill('-bana');
-    await expect(entryRows.filter({hasText: '-bana'})).toHaveCount(1);
+    await expect(entryRows.filter({hasText: '-bana'}).filter({hasNotText: 'Add to dictionary'})).toHaveCount(1);
     await expect.poll(() => highlightedTexts(page)).toEqual(['-bana']);
   });
 
