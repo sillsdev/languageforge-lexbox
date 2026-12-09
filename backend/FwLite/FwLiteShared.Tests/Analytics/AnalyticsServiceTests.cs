@@ -20,21 +20,47 @@ namespace FwLiteShared.Tests.Analytics;
 public class AnalyticsServiceTests
 {
     private static readonly DateTimeOffset FixedTime = new(2026, 8, 27, 12, 0, 0, TimeSpan.Zero);
+    private const string ReleaseVersion = "v2026-11-13-9058284e";
 
     [Fact]
     public void SelectToken_DevUsesDebugToken()
     {
-        MixpanelAnalytics.SelectToken(true, new AnalyticsConfig()).Should().Be(MixpanelAnalytics.DebugProjectToken);
+        MixpanelAnalytics.SelectToken(true, ReleaseVersion, new AnalyticsConfig()).Should().Be(MixpanelAnalytics.DebugProjectToken);
     }
 
     [Fact]
     public void SelectToken_ReleaseUsesProductionToken()
     {
         // Default config carries the production token, so release builds send by default.
-        MixpanelAnalytics.SelectToken(false, new AnalyticsConfig()).Should().Be(MixpanelAnalytics.ProductionProjectToken);
-        MixpanelAnalytics.SelectToken(false, new AnalyticsConfig { ProductionToken = "prod-token" }).Should().Be("prod-token");
-        MixpanelAnalytics.SelectToken(false, new AnalyticsConfig { ProductionToken = "  " }).Should().BeNull();
-        MixpanelAnalytics.SelectToken(false, new AnalyticsConfig { ProductionToken = null }).Should().BeNull();
+        MixpanelAnalytics.SelectToken(false, ReleaseVersion, new AnalyticsConfig()).Should().Be(MixpanelAnalytics.ProductionProjectToken);
+        MixpanelAnalytics.SelectToken(false, ReleaseVersion, new AnalyticsConfig { ProductionToken = "prod-token" }).Should().Be("prod-token");
+        MixpanelAnalytics.SelectToken(false, ReleaseVersion, new AnalyticsConfig { ProductionToken = "  " }).Should().BeNull();
+        MixpanelAnalytics.SelectToken(false, ReleaseVersion, new AnalyticsConfig { ProductionToken = null }).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("dev")]
+    [InlineData("dev-1a2b3c4d")]
+    [InlineData("0.0.0-dev")]
+    [InlineData("1.0.0")]
+    [InlineData("Unknown")]
+    [InlineData("")]
+    [InlineData("v2026-11-13-9058284e-dirty")]
+    public void SelectToken_NonReleaseVersionUsesDebugToken(string appVersion)
+    {
+        MixpanelAnalytics.SelectToken(false, appVersion, new AnalyticsConfig()).Should().Be(MixpanelAnalytics.DebugProjectToken);
+    }
+
+    [Fact]
+    public async Task TrackAsync_LocalReleaseBuild_SendsToDebugProject()
+    {
+        var handler = new CaptureHandler();
+        var service = CreateService(handler, isDevelopment: false, appVersion: "dev");
+
+        await service.TrackAsync("app_launched");
+
+        handler.LastBody.Should().Contain(MixpanelAnalytics.DebugProjectToken)
+            .And.NotContain(MixpanelAnalytics.ProductionProjectToken);
     }
 
     [Fact]
@@ -480,7 +506,7 @@ public class AnalyticsServiceTests
         handler.LastBody.Should().Contain("\"$os\":\"Windows\"");
         handler.LastBody.Should().Contain(JsonSerializer.Serialize(RuntimeInformation.OSDescription));
         handler.LastBody.Should().Contain("\"$os_version\":");
-        handler.LastBody.Should().Contain("\"$app_version_string\":\"test\"");
+        handler.LastBody.Should().Contain($"\"$app_version_string\":\"{ReleaseVersion}\"");
         handler.LastBody.Should().NotContain("distinct_id");
         handler.LastBody.Should().NotContain("\"os\":");
         handler.LastBody.Should().NotContain("\"app_version\":");
@@ -603,7 +629,8 @@ public class AnalyticsServiceTests
         IEnumerable<IAnalyticsEventEnricher>? enrichers = null,
         TimeProvider? timeProvider = null,
         string? productionToken = null,
-        bool enabled = true)
+        bool enabled = true,
+        string appVersion = ReleaseVersion)
     {
         var factory = new Mock<IHttpClientFactory>();
         factory.Setup(f => f.CreateClient(MixpanelAnalytics.HttpClientName))
@@ -616,7 +643,7 @@ public class AnalyticsServiceTests
 
         var config = new FwLiteConfig
         {
-            AppVersion = "test",
+            AppVersion = appVersion,
             Os = FwLitePlatform.Windows,
         };
 
