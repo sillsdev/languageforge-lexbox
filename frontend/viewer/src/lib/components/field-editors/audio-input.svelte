@@ -100,6 +100,9 @@
         case ReadFileResult.Offline:
           AppNotification.display($t`Offline, unable to download`, {type: 'warning', timeout: 'long'});
           break;
+        case ReadFileResult.NotLoggedIn:
+          AppNotification.display($t`Not logged in, unable to download`, {type: 'warning', timeout: 'long'});
+          break;
         default:
           AppNotification.error($t`Unknown error ${file.errorMessage ?? file.result}`);
           break;

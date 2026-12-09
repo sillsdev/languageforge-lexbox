@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Text;
+using FluentValidation;
 using Gridify;
 using Gridify.Syntax;
 using MiniLcm.Models;
@@ -8,6 +9,11 @@ namespace MiniLcm.Filtering;
 
 public class EntryFilter
 {
+    static EntryFilter()
+    {
+        TextFilter.RegisterOperators();
+    }
+
     public static GridifyMapper<T> NewMapper<T>(EntryFilterMapProvider<T> provider)
     {
         var mapper = new GridifyMapper<T>(false);
@@ -60,6 +66,41 @@ public class EntryFilter
         // but throwing makes it consistent with json collections where we can't support ""/IsNullOrDefault.
         if (value is "") throw new Exception("To filter for empty collections use [] or null.");
         throw new Exception($"Invalid value '{value}' for {typeof(T).Name}");
+    }
+
+    /// <summary>
+    /// Catches what would otherwise only fail deep in query building: a map's writing-system parameter that
+    /// Gridify leaves unbound when the filter has no [ws] indexer, and a text operator on a field that isn't text.
+    /// </summary>
+    public static void ThrowIfInvalid<T>(string filter, IGridifyMapper<T> mapper)
+    {
+        var root = SyntaxTree.Parse(filter, GridifyGlobalConfiguration.CustomOperators.Operators).Root;
+        foreach (var node in Descendants(root))
+        {
+            if (node is FieldExpressionSyntax field && string.IsNullOrEmpty(field.Indexer))
+            {
+                var name = field.FieldToken.Text;
+                if (IsTextField(mapper, name))
+                    throw new ValidationException($"Filter field '{name}' needs a writing system, like '{name}[en]'.");
+            }
+            else if (node is BinaryExpressionSyntax { OperatorToken.Kind: SyntaxKind.CustomOperator, Left: FieldExpressionSyntax operand } comparison)
+            {
+                var name = operand.FieldToken.Text;
+                if (mapper.HasMap(name) && !IsTextField(mapper, name))
+                    throw new ValidationException($"Filter operator '{comparison.OperatorToken.Text}' only works on text fields, not on '{name}'.");
+            }
+        }
+    }
+
+    private static bool IsTextField<T>(IGridifyMapper<T> mapper, string name)
+    {
+        return mapper.HasMap(name) && mapper.GetGMap(name)?.To.Parameters.Count == 2;
+    }
+
+    private static IEnumerable<ISyntaxNode> Descendants(ISyntaxNode node)
+    {
+        yield return node;
+        foreach (var descendant in node.GetChildren().SelectMany(Descendants)) yield return descendant;
     }
 
     public string? GridifyFilter { get; set; }

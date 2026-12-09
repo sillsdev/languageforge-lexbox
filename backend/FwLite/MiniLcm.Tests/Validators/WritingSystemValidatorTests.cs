@@ -24,6 +24,15 @@ public class WritingSystemValidatorTests
     }
 
     [Fact]
+    public void Fails_WithoutNameOrAbbreviation_WhenIdIsEmpty()
+    {
+        // FwData writing systems have no Id, and reading an empty Id asserts in Debug builds
+        var result = _validator.TestValidate(NewWs() with { Id = Guid.Empty, Name = "", Abbreviation = "" });
+        result.ShouldHaveValidationErrorFor(ws => ws.Name);
+        result.ShouldHaveValidationErrorFor(ws => ws.Abbreviation);
+    }
+
+    [Fact]
     public void Succeeds_WithOnlyIcuCollationRules()
     {
         _validator.TestValidate(NewWs() with { IcuCollationRules = "&b < a" }).ShouldNotHaveAnyValidationErrors();

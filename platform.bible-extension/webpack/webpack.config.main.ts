@@ -5,7 +5,8 @@ import CopyPlugin from 'copy-webpack-plugin';
 import TerserPlugin from 'terser-webpack-plugin';
 import configBase, { rootDir } from './webpack.config.base';
 import WebViewResolveWebpackPlugin from './web-view-resolve-webpack-plugin';
-import { LIBRARY_TYPE, outputFolder } from './webpack.util';
+import { EmitShippedModulesPlugin } from './emit-shipped-modules-plugin';
+import { LIBRARY_TYPE, noticesManifestFolder, outputFolder } from './webpack.util';
 
 /** Webpack configuration for building main */
 const configMain: webpack.Configuration = merge(configBase, {
@@ -73,8 +74,8 @@ const configMain: webpack.Configuration = merge(configBase, {
         // We want all files from the assets folder copied into the output folder under assets
         { from: 'assets', to: './assets/', noErrorOnMissing: true },
         {
-          from: '../logos/fieldworks-lite/png/fieldworks-lite-micro-64.png',
-          to: './assets/fieldworks-lite.png',
+          from: '../logos/fieldworks-lite/fieldworks-lite-micro-reversed.svg',
+          to: './assets/fieldworks-lite.svg',
         },
         // We want all files from the contributions folder copied into the output folder under contributions
         { from: 'contributions', to: './contributions/', noErrorOnMissing: true },
@@ -85,6 +86,11 @@ const configMain: webpack.Configuration = merge(configBase, {
         // We need to distribute the manifest.json to inform Platform.Bible about the extension
         { from: 'manifest.json', to: './' },
       ],
+    }),
+    // Lists the modules this build bundled, for third-party license notices
+    new EmitShippedModulesPlugin({
+      bundleName: 'extension-main',
+      outputDir: path.join(rootDir, noticesManifestFolder),
     }),
   ],
 });

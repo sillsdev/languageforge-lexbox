@@ -15,12 +15,20 @@ public sealed class AnalyticsErrorLoggerProvider(IServiceProvider services, Time
     /// <summary>Guards Mixpanel quota against an error loop; not meant to filter noise.</summary>
     internal const int MaxReportsPerMinute = 60;
 
-    // The analytics pipeline's own failures are logged as warnings, but never feed them back in regardless.
     private static readonly string[] ExcludedCategoryPrefixes =
     [
+        // The analytics pipeline's own failures are logged as warnings, but never feed them back in regardless.
         "FwLiteShared.Analytics",
         "LexCore.Analytics",
         "System.Net.Http.HttpClient." + MixpanelAnalytics.HttpClientName,
+        // Every dropped connection, DNS failure and timeout; the reconnect policy handles them.
+        "Microsoft.AspNetCore.SignalR.Client",
+        "Microsoft.AspNetCore.Http.Connections.Client",
+        // The failed command with no exception attached. The exception itself is reported by whoever logs it.
+        "Microsoft.EntityFrameworkCore.Database.Command",
+        "LinqToDB.Data.DataConnection",
+        // MSAL's own logs: a timestamp and correlation id in every message, so they never group.
+        "FwLiteShared.Auth.LoggerAdapter",
     ];
 
     [ThreadStatic] private static bool _reporting;

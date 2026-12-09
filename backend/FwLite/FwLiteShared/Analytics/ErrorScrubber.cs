@@ -76,6 +76,44 @@ public static partial class ErrorScrubber
         return ScrubMessage(message.AsSpan(), stackalloc char[MaxStringBytes + 1]);
     }
 
+    // SqliteException: "SQLite Error 1: 'no such column: e.Foo'."
+    [GeneratedRegex(@"^SQLite Error (\d+): '(.*)'\.$", RegexOptions.Singleline)]
+    private static partial Regex SqliteMessageRegex();
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9 _]{0,60}$")]
+    private static partial Regex SqliteKindRegex();
+
+    // "Entry.Id" or "Sense.EntryId, Sense.Order"
+    [GeneratedRegex(@"^[\w.]{1,100}(?:, [\w.]{1,100}){0,5}$")]
+    private static partial Regex SqliteSchemaNamesRegex();
+
+    /// <summary>
+    /// A <c>SqliteException</c> message quotes SQLite's whole error text, so <see cref="ScrubMessage(string?)"/>
+    /// redacts all of it. Keeps the kind of error (the text before the first colon) and, for the kinds that
+    /// name a table, column or constraint, that schema name. Everything else stays redacted: a full-text
+    /// search syntax error quotes the search term and a collation name can hold a writing system code.
+    /// </summary>
+    public static string? ScrubSqliteMessage(string? message)
+    {
+        if (message is null || SqliteMessageRegex().Match(message) is not { Success: true } match)
+            return ScrubMessage(message);
+        var text = match.Groups[2].ValueSpan;
+        var colon = text.IndexOf(':');
+        var kind = (colon < 0 ? text : text[..colon]).Trim();
+        var detail = colon < 0 ? [] : text[(colon + 1)..].Trim();
+
+        var result = $"SQLite Error {match.Groups[1].ValueSpan}: ";
+        if (!SqliteKindRegex().IsMatch(kind))
+            return result + "<redacted>";
+        result += kind.ToString();
+        if (detail.IsEmpty)
+            return result;
+        var namesSchema = kind is "no such table" or "no such column" ||
+                          kind.EndsWith("constraint failed", StringComparison.Ordinal);
+        var shown = namesSchema && SqliteSchemaNamesRegex().IsMatch(detail) ? detail : "<redacted>";
+        return Truncate($"{result}: {shown}", MaxStringBytes);
+    }
+
     private static string ScrubMessage(ReadOnlySpan<char> input, Span<char> buffer)
     {
         var writer = new BoundedWriter(buffer);

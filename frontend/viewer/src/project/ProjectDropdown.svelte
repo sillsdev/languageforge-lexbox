@@ -36,8 +36,11 @@
         }
         return [project];
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      // same order as the home screen: FW Lite projects first, then classic FieldWorks ones
+      .sort((a, b) => Number(b.crdt) - Number(a.crdt) || a.name.localeCompare(b.name));
   }, {lazy: true});
+  const crdtProjects = $derived(projectsResource.current?.filter((p) => p.crdt) ?? []);
+  const fwdataProjects = $derived(projectsResource.current?.filter((p) => !p.crdt) ?? []);
 
   let open = $state(false);
   let triggerRef = $state<HTMLButtonElement | null>(null);
@@ -89,6 +92,21 @@
   {/if}
 {/snippet}
 
+{#snippet projectItem(project: IProjectModel)}
+  <Command.Item
+    value={itemValue(project)}
+    onSelect={() => handleSelect(project)}
+    class="cursor-pointer"
+  >
+    {@render projectIcon(project.crdt)}
+    <ProjectTitle {project} />
+    {#if isCurrentProject(project)}
+      <Icon icon="i-mdi-check" class="ml-auto text-foreground" />
+      <span class="sr-only">{$t`Current`}</span>
+    {/if}
+  </Command.Item>
+{/snippet}
+
 <Popover.Root bind:open onOpenChange={handleOpen}>
   <Popover.Trigger bind:ref={triggerRef} title={projectName}>
     {#snippet child({ props })}
@@ -130,19 +148,14 @@
             </Command.Loading>
           {:else}
             <Command.Empty>{$t`No Dictionaries found`}</Command.Empty>
-            {#each projectsResource.current ?? [] as project (project)}
-              <Command.Item
-                value={itemValue(project)}
-                onSelect={() => handleSelect(project)}
-                class="cursor-pointer"
-              >
-                {@render projectIcon(project.crdt)}
-                <ProjectTitle {project} />
-                {#if isCurrentProject(project)}
-                  <Icon icon="i-mdi-check" class="ml-auto text-foreground" />
-                  <span class="sr-only">{$t`Current`}</span>
-                {/if}
-              </Command.Item>
+            {#each crdtProjects as project (project)}
+              {@render projectItem(project)}
+            {/each}
+            {#if crdtProjects.length && fwdataProjects.length}
+              <Command.Separator class="my-1" />
+            {/if}
+            {#each fwdataProjects as project (project)}
+              {@render projectItem(project)}
             {/each}
           {/if}
         </Command.List>
