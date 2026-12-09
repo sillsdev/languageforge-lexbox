@@ -91,9 +91,10 @@
 
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the visible range once rather than patch rows per entry.
-  projectEventBus.onEntriesChanged(({changedEntryIds}) => {
+  projectEventBus.onEntriesChanged(({changedEntryIds, deletedEntryIds}) => {
     if (!entryLoader) return;
-    const selectedChanged = !!selectedEntryId && changedEntryIds.includes(selectedEntryId);
+    const selectedChanged = !!selectedEntryId
+      && (changedEntryIds.includes(selectedEntryId) || deletedEntryIds.includes(selectedEntryId));
     void follower.afterQuietReset(entryLoader.quietReset(), selectedChanged);
   });
 
