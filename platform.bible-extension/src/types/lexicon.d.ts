@@ -75,8 +75,6 @@ declare module 'lexicon' {
   export interface IEntryQuery {
     /** Matches headwords, forms, and glosses in any writing system, ignoring case and diacritics. */
     readonly surfaceForm?: string;
-    /** Ignored. */
-    readonly partOfSpeech?: string;
     readonly semanticDomain?: string;
     readonly fieldFilter?: IEntryFieldFilter;
   }
