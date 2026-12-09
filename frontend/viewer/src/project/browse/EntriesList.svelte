@@ -149,9 +149,10 @@
 
   // A change can move an entry in the sort order or in/out of the current filter,
   // so we re-query the rows on screen once rather than patch rows per entry.
-  projectEventBus.onEntriesChanged(({changedEntryIds}) => {
+  projectEventBus.onEntriesChanged(({changedEntryIds, deletedEntryIds}) => {
     if (!entryLoader) return;
-    follower.onDataChange(!!selectedEntryId && changedEntryIds.includes(selectedEntryId));
+    follower.onDataChange(!!selectedEntryId
+      && (changedEntryIds.includes(selectedEntryId) || deletedEntryIds.includes(selectedEntryId)));
     entryLoader.refreshSoon();
   });
 

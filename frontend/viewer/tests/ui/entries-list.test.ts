@@ -365,6 +365,7 @@ test.describe('EntriesList', () => {
       // past the list's debounced refresh
       await page.waitForTimeout(1000);
       expect(await projectPage.entriesList.getScrollTop()).toBeCloseTo(scrollTop, -2);
+      await expect(projectPage.entriesList.showSelectedButton).toBeHidden();
     });
 
     test('deleting entry not in cache triggers reset but maintains position', async () => {
