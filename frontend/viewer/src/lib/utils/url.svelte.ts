@@ -94,7 +94,10 @@ export class QueryParamState {
           //our history change is still in progress, so we don't currently trust the url
           return;
         }
-        this.#current = this.readUrlValue();
+        // dialogs push and pop history entries, which must not look like a change to readers
+        const value = this.readUrlValue();
+        if (value === this.#current) return;
+        this.#current = value;
         update();
       });
       return () => off();

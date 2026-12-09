@@ -223,6 +223,24 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.selectedEntry).toContainText(updatedHeadword);
     });
 
+    test('changing the sort order keeps an on-screen selected entry in view', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      const selectedText = await projectPage.entriesList.selectFirstFullyVisibleEntry();
+      const scrollTop = await projectPage.entriesList.getScrollTop();
+
+      await page.getByTestId('sort-menu-trigger').click();
+      // Headword is listed ascending then descending
+      await page.getByRole('menuitem', {name: 'Headword'}).last().click();
+
+      // the entry is now about as far from the end as it was from the start
+      await expect.poll(() => projectPage.entriesList.getScrollTop()).toBeGreaterThan(scrollTop * 2);
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+      await expect(projectPage.entriesList.selectedEntry).toContainText(selectedText.slice(0, 20));
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+    });
+
     test('searching an existing entry after load shows it', async () => {
       const {headword} = await projectPage.api.getEntryWithEnglishGloss();
       expect(headword.length).toBeGreaterThan(0);
@@ -255,6 +273,32 @@ test.describe('EntriesList', () => {
       await projectPage.entriesList.searchInput.fill('zzqx-no-such-word');
       await expect(page.getByText(/No (entries|words) found/)).toBeVisible();
       await expect(page.getByText('Add to dictionary')).toHaveCount(0);
+    });
+  });
+
+  test.describe('Jump to entry on mobile', () => {
+    test.use({viewport: {width: 400, height: 800}});
+
+    test.beforeEach(async ({page}) => {
+      projectPage = new DemoProjectPage(page);
+      await projectPage.goto();
+    });
+
+    // Back closes the editor through the URL alone, so nothing asks the list to scroll.
+    test('going back from the editor returns to the list where it was', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      const scrollTop = await projectPage.entriesList.getScrollTop();
+      const selectedText = await projectPage.entriesList.selectFirstFullyVisibleEntry();
+      await expect(projectPage.entriesList.vlist).not.toBeVisible();
+
+      await page.goBack();
+
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
+      await expect(projectPage.entriesList.selectedEntry).toContainText(selectedText.slice(0, 20));
+      expect(await projectPage.entriesList.getScrollTop()).toBe(scrollTop);
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
     });
   });
 
@@ -303,6 +347,24 @@ test.describe('EntriesList', () => {
 
       await projectPage.page.waitForTimeout(300);
       await expect(projectPage.entriesList.selectedEntry).not.toBeAttached();
+    });
+
+    test('deleting the selected entry while it is scrolled off screen keeps the list where it is', async ({page}) => {
+      await projectPage.entriesList.selectEntryByIndex(1);
+      await projectPage.entryView.waitForEntryLoaded();
+      await projectPage.entriesList.scrollToPixels(4000);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      const scrollTop = await projectPage.entriesList.getScrollTop();
+      expect(scrollTop).toBeGreaterThan(3500);
+
+      await projectPage.entryView.menuButton.first().click();
+      await page.getByRole('menuitem', {name: /Delete (Word|Entry)/}).click();
+      await page.getByRole('alertdialog').getByRole('button', {name: /Delete/}).click();
+      await expect(page.getByText(/This (word|entry) was deleted/)).toBeVisible();
+
+      // past the list's debounced refresh
+      await page.waitForTimeout(1000);
+      expect(await projectPage.entriesList.getScrollTop()).toBeCloseTo(scrollTop, -2);
     });
 
     test('deleting entry not in cache triggers reset but maintains position', async () => {

@@ -30,11 +30,11 @@ function makeResults(refreshId: number, ids: string[], loadedIds: string[]): Ent
   };
 }
 
-async function setup(entryCount = 100) {
-  let ids = Array.from({length: entryCount}, (_, i) => `e${i}`);
+async function setup({search = '', selectedEntryId = undefined as string | undefined} = {}) {
+  let ids = entryIds(100);
   let scrollOffset = 0;
   let latestRefreshId = 0;
-  const state = $state({selectedEntryId: undefined as string | undefined, search: '', loading: true});
+  const state = $state({selectedEntryId, search, loading: true});
   let results = $state.raw<EntryResults>();
 
   const list = {
@@ -260,6 +260,37 @@ describe('SelectedEntryFollower', () => {
     expect(scrollOffset()).toBe(0);
     expect(list.scrollToIndex).not.toHaveBeenCalled();
     expect(follower.showSelectedDirection).toBe('below');
+  });
+
+  it('shows the selected entry when the list first loads with a search', async () => {
+    const {list} = await setup({search: 'e', selectedEntryId: 'e50'});
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(50, {align: 'center'});
+  });
+
+  it('stays at the top when a search is cleared before the entry was found in its results', async () => {
+    const {list, loader, load, select, ownScrollEnds, scrollOffset} = await setup();
+    await select('e50');
+    await ownScrollEnds();
+    list.scrollToIndex.mockClear();
+    loader.getOrLoadEntryIndex.mockReturnValueOnce(new Promise<number>(() => {}));
+    await load({search: 'e'});
+    await ownScrollEnds();
+
+    await load({search: ''});
+    expect(list.scrollToIndex).not.toHaveBeenCalled();
+    expect(scrollOffset()).toBe(0);
+  });
+
+  it('starts a new search at the top even when a lookup for the selected entry is still running', async () => {
+    const {list, loader, load, select, scrollOffset} = await setup();
+    const lookup = Promise.withResolvers<number>();
+    loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
+    await select('e50');
+    await load({search: 'e'});
+    lookup.resolve(50);
+    await settle();
+    expect(list.scrollToIndex).not.toHaveBeenCalled();
+    expect(scrollOffset()).toBe(0);
   });
 
   it('shows the entry in context when a search it was selected in is cleared', async () => {

@@ -25,7 +25,8 @@ const USER_SCROLL_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown
  * leaves it off screen, the list stays put until the user picks an entry or presses "Show selected".
  * A new search always starts at the top.
  *
- * The design: nothing tracks who scrolled. Whether the entry is on screen is read right before a change
+ * The design: nothing tracks who scrolled, with one exception: scroll input during an index lookup
+ * cancels the scroll that would follow it. Whether the entry is on screen is read right before a change
  * could move it, and that decides what happens after the change:
  * - a filter load: read when it starts (`#showAfterLoad`). When it ends, the list scrolls to the entry if it
  *   was on screen and is still in the results, else to the top. A new search goes to the top either way

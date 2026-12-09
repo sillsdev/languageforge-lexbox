@@ -58,7 +58,6 @@ export class EntriesListComponent {
     await this.page.waitForTimeout(300);
   }
 
-  /** Scrolls like a user would (setting scrollTop directly doesn't count as user scrolling). */
   async wheelScroll(deltaY: number): Promise<void> {
     await this.vlist.hover();
     await this.page.mouse.wheel(0, deltaY);
