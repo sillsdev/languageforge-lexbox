@@ -123,6 +123,12 @@ describe('findTextMatches', () => {
     });
   });
 
+  it('matches a base character before a spacing mark', () => {
+    // ा (U+093E) is a spacing vowel sign (Mc), not a diacritic
+    expect(matched('कार', 'क')).toEqual(['क']);
+    expect(matched('कार', 'क', true)).toEqual(['क']);
+  });
+
   it('handles characters outside the BMP', () => {
     const text = '𐐀𐐁 𐐨𐐩'; // Deseret capitals, then the same letters in lower case
     expect(findTextMatches(text, '𐐩')).toEqual([{start: 2, end: 4}, {start: 7, end: 9}]);

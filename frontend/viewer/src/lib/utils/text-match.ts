@@ -17,9 +17,10 @@ export interface TextMatch {
 }
 
 const NONSPACING_MARKS = /\p{Mn}/gu;
-// A code point plus the marks that follow it (or stray leading marks). Canonical reordering and
-// composition never cross these boundaries, so folding per cluster equals folding the whole string.
-const CLUSTERS = /\P{M}\p{M}*|\p{M}+/gu;
+// A code point plus the nonspacing marks that follow it (or stray leading marks). Canonical reordering
+// and composition never cross these boundaries, so folding per cluster equals folding the whole string.
+// Spacing marks (Mc, e.g. Devanagari vowel signs) start their own cluster, so "क" can match inside "का" like on the backend.
+const CLUSTERS = /\P{Mn}\p{Mn}*|\p{Mn}+/gu;
 
 /**
  * Folds text for comparison: NFD, lower-cased, nonspacing marks removed unless `matchDiacritics`.

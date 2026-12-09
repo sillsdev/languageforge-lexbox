@@ -81,7 +81,7 @@
           {sensePreview}
         </div>
         {#if partOfSpeech}
-          <Badge>
+          <Badge data-no-search-highlight>
             {partOfSpeechService.getLabel(partOfSpeech)}
           </Badge>
         {/if}
