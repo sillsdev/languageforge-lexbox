@@ -198,3 +198,26 @@ Dark text like a marker pen: writing-system colours fall below 4.5:1 on amber in
 		display: none;
   }
 }
+
+/*
+ * Stacked dialogs/drawers: every layer has its own overlay, but only the top one dims at full strength,
+ * so it looks like one overlay that sits right under the newest layer. dialog-shared-root.svelte sets data-covered.
+ * The dim is on ::before, not on the overlay itself (whose bg-black/50 this replaces): vaul puts its own transition
+ * on a drawer's overlay (in its stylesheet for snap points, inline after a drag), which would turn the change into a cut.
+ */
+[data-slot='layer-host'] > [data-slot$='overlay'] {
+  background-color: transparent;
+}
+[data-slot='layer-host'] > [data-slot$='overlay']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: rgb(0 0 0 / 0.5);
+  transition: background-color 150ms ease;
+}
+[data-slot='layer-host'][data-covered] > [data-slot$='overlay']::before {
+  background-color: rgb(0 0 0 / 0.1);
+}
+[data-slot='layer-host'][data-uncover-instantly] > [data-slot$='overlay']::before {
+  transition: none;
+}

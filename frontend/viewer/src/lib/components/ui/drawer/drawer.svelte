@@ -4,6 +4,7 @@
   import {watch} from 'runed';
   import {tick} from 'svelte';
   import {Drawer as DrawerPrimitive} from 'vaul-svelte';
+  import DialogSharedRoot, {getOpenDialogCount} from '../dialog-shared/dialog-shared-root.svelte';
   import {DotnetService} from '$lib/dotnet-types';
   import {FwLitePlatform} from '$lib/dotnet-types/generated-types/FwLiteShared/FwLitePlatform';
 
@@ -24,6 +25,13 @@
   } = $props();
 
   const snapPoints = $derived(restProps.snapPoints);
+
+  // vaul puts back the body style it found when it opened, 500ms after it closes. Over another layer that is the other
+  // layer's scroll lock, which would then outlive both. Decided when it opens: vaul only saves the style if it opened un-nested.
+  let nested = $state(getOpenDialogCount() > 0);
+  $effect.pre(() => {
+    if (!open) nested = getOpenDialogCount() > 0;
+  });
 
   useBackHandler({
     addToStack: () => open && IsMobile.value && !disableBackHandler,
@@ -48,4 +56,13 @@
   );
 </script>
 
-<DrawerPrimitive.Root {repositionInputs} {shouldScaleBackground} bind:open bind:activeSnapPoint {...restProps} />
+<DialogSharedRoot {open}>
+  <DrawerPrimitive.Root
+    {repositionInputs}
+    {shouldScaleBackground}
+    {nested}
+    bind:open
+    bind:activeSnapPoint
+    {...restProps}
+  />
+</DialogSharedRoot>
