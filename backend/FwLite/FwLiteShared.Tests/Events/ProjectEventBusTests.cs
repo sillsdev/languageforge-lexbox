@@ -29,17 +29,18 @@ public class ProjectEventBusTests
     {
         _bus.PublishEntryChanged(_project, Guid.NewGuid());
         var subscription = _bus.SubscribeToEntriesChanged();
+        var otherProject = new Project("lexicon-b", ProjectDataFormat.FwData);
         var changed = Guid.NewGuid();
         var deleted = Guid.NewGuid();
 
         _bus.PublishEntriesChanged(_project, [changed], []);
-        _bus.PublishEntriesChanged(new Project("lexicon-b", ProjectDataFormat.FwData), [], [deleted]);
+        _bus.PublishEntriesChanged(otherProject, [], [deleted]);
         subscription.Dispose();
 
         (await ReadUntilEnded(subscription)).Should().BeEquivalentTo(
             [
-                new ProjectEntriesChanged("lexicon-a", [changed], []),
-                new ProjectEntriesChanged("lexicon-b", [], [deleted]),
+                new ProjectEntriesChanged(_project.Name, [changed], []),
+                new ProjectEntriesChanged(otherProject.Name, [], [deleted]),
             ],
             options => options.WithStrictOrdering());
     }
@@ -56,7 +57,7 @@ public class ProjectEventBusTests
         subscription.Dispose();
 
         (await ReadUntilEnded(subscription)).Should().BeEquivalentTo(
-            [new ProjectEntriesChanged("lexicon-a", [changed], [])]);
+            [new ProjectEntriesChanged(_project.Name, [changed], [])]);
     }
 
     [Fact]
