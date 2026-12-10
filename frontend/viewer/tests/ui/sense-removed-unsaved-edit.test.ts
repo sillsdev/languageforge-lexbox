@@ -53,7 +53,8 @@ async function typeUnsaved(page: Page, fieldId: string, text: string) {
   return field.elementHandle();
 }
 
-// The restore can remount the field before a locator sees it gone, so watch the node itself.
+// The demo's updateEntry puts the saved object back, which can remount the field before a locator sees it
+// gone, so watch the node itself.
 async function expectRemoved(field: Awaited<ReturnType<typeof typeUnsaved>>) {
   await expect.poll(() => field.evaluate((el) => el.isConnected)).toBe(false);
 }
@@ -66,10 +67,9 @@ async function expectSavedWithoutErrors(page: Page, projectPage: DemoProjectPage
 // A sense or example deleted by a sync takes its editor with it. A field with unsaved text then committed
 // against whatever sat at the old index: nothing (a TypeError), or the next object. Chromium only: its blur
 // fires inside the update that removes the field.
-// Saving the edit restores the deleted object, so the text isn't lost.
 test.describe('Removed from outside while one of its rich-text fields has unsaved text', () => {
   for (const [name, index] of [['last', 1], ['first', 0]] as const) {
-    test(`the ${name} sense is restored with the edit`, async ({page}) => {
+    test(`the ${name} sense saves its edit to itself without an error`, async ({page}) => {
       const pageErrors = collectPageErrors(page);
       const {projectPage, entryId} = await openEntryWithTwoSenses(page);
       const definition = await typeUnsaved(page, 'definition', `definition-${index + 1}`);
@@ -82,15 +82,11 @@ test.describe('Removed from outside while one of its rich-text fields has unsave
       await expectRemoved(definition);
 
       await expectSavedWithoutErrors(page, projectPage, entryId, pageErrors, `definition-${index + 1}`);
-      const entry = await projectPage.api.getEntry(entryId) as {senses: {definition: unknown}[]};
-      expect(entry.senses).toHaveLength(2);
-      expect(JSON.stringify(entry.senses.map(s => s.definition))).toContain(`definition-${2 - index}"`);
-      await expect(page.locator('[data-field-id="definition"] [contenteditable="true"]')
-        .filter({hasText: `definition-${index + 1}-unsaved`})).toHaveCount(1);
+      expect(JSON.stringify(await projectPage.api.getEntry(entryId))).toContain(`definition-${2 - index}"`);
     });
   }
 
-  test('an example is restored with the edit', async ({page}) => {
+  test('an example saves its edit to itself without an error', async ({page}) => {
     const pageErrors = collectPageErrors(page);
     const {projectPage, entryId} = await openEntryWithTwoSenses(page);
     const sentence = await typeUnsaved(page, 'sentence', 'sentence-1');
@@ -103,7 +99,6 @@ test.describe('Removed from outside while one of its rich-text fields has unsave
     await expectRemoved(sentence);
 
     await expectSavedWithoutErrors(page, projectPage, entryId, pageErrors, 'sentence-1');
-    const entry = await projectPage.api.getEntry(entryId) as {senses: {exampleSentences: unknown[]}[]};
-    expect(entry.senses.map(s => s.exampleSentences.length)).toEqual([1, 1]);
+    expect(JSON.stringify(await projectPage.api.getEntry(entryId))).toContain('sentence-2"');
   });
 });

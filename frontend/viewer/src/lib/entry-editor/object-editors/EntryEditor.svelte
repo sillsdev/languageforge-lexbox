@@ -174,7 +174,7 @@
   }
 
   // Bound by object, not index: a sense or example removed by a sync still commits its pending edit on teardown,
-  // when its index is empty or another object's. That save restores it, so the edit isn't lost.
+  // when its index is empty or another object's.
   function replaceSense(sense: ISense) {
     entry.senses = entry.senses.map(s => s.id === sense.id ? sense : s);
   }
