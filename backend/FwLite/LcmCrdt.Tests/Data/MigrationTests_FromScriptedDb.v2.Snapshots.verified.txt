@@ -516,6 +516,7 @@
         "Name": {
           "en": "Adverb"
         },
+        "Abbreviation": {},
         "DeletedAt": null,
         "Predefined": true
       }
@@ -874,6 +875,7 @@
           "Name": {
             "en": "Adverb"
           },
+          "Abbreviation": {},
           "DeletedAt": null,
           "Predefined": true
         },

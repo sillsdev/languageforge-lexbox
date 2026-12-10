@@ -79,6 +79,7 @@
       "Name": {
         "en": "Adverb"
       },
+      "Abbreviation": {},
       "DeletedAt": null,
       "Predefined": true
     }

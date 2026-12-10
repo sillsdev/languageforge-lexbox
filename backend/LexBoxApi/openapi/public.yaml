@@ -1967,6 +1967,8 @@ components:
           format: uuid
         name:
           $ref: '#/components/schemas/MultiString'
+        abbreviation:
+          $ref: '#/components/schemas/MultiString'
         deletedAt:
           type: string
           format: date-time

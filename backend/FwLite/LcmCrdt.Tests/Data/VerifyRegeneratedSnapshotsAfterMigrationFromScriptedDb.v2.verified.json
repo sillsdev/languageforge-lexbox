@@ -413,6 +413,7 @@
         "Name": {
           "en": "Adverb"
         },
+        "Abbreviation": {},
         "Predefined": true
       }
     },
@@ -692,6 +693,7 @@
           "Name": {
             "en": "Adverb"
           },
+          "Abbreviation": {},
           "Predefined": true
         },
         "PartOfSpeechId": "Guid_36",

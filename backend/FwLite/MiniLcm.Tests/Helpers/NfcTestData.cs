@@ -51,6 +51,7 @@ public static class NfcTestData
         {
             Id = Guid.NewGuid(),
             Name = CreateNfcMultiString(),
+            Abbreviation = CreateNfcMultiString(),
             Predefined = true,
         };
     }
