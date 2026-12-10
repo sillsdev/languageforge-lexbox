@@ -16,13 +16,14 @@
 
   const key = $derived(authorFilterKey({authorId, authorName}));
   // Well-known authors (System) get a translated label; FieldWorks and people fall back to their stored name.
-  const label = $derived(wellKnownAuthorKeyToLabel(key) ?? authorName);
+  const label = $derived(wellKnownAuthorKeyToLabel(key) ?? authorName?.trim());
 </script>
 
 <!-- Icon trails the name in every case (consistent side): FieldWorks → its logo, System → a cog, a person →
      a person icon in their author colour (an at-a-glance "who"). Unknown → a muted person. -->
 <span class={cn('inline-flex items-center gap-1', className)}>
-  {#if key === UNKNOWN_AUTHOR_KEY}
+  <!-- An author id with no name (e.g. a local user who never set one) also reads as Unknown. -->
+  {#if key === UNKNOWN_AUTHOR_KEY || !label}
     <span class="italic opacity-75 truncate">{$t`Unknown`}</span>
   {:else}
     <span class="truncate">{label}</span>

@@ -38,6 +38,7 @@ flowchart TD
 
 ## Rules
 
+- Nothing loads until `ready()` is true (the list waits for writing systems, which can set the sort). The first load then runs at once.
 - One timer schedules refreshes. A query change restarts it; a data change restarts it too, unless a query change is already waiting on it.
 - Refreshes can overlap. Only the newest one swaps its results in, and only if the query hasn't changed since it started.
 - A data change that arrives while a query runs doesn't restart it: one more refresh runs after it lands, since it may have missed the change.

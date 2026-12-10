@@ -42,6 +42,8 @@ interface EntryLoaderOptions {
   query: () => EntryQuery;
   /** The first and last row index the list has on screen right now. */
   renderedRows: () => [first: number, last: number];
+  /** Holds back the first load until the query has settled, so it isn't thrown away. */
+  ready?: () => boolean;
 }
 
 // Short because the previous results stay visible until the new ones are ready, so extra queries don't flicker.
@@ -67,6 +69,7 @@ export class EntryLoaderService {
   #refreshTimer?: ReturnType<typeof setTimeout>;
   #latestRefresh = 0;
   #dataChangedDuringQuery = false;
+  #firstLoadStarted = false;
 
   constructor(
     private readonly api: IMiniLcmJsInvokable,
@@ -74,8 +77,10 @@ export class EntryLoaderService {
     private readonly batchSize = 50,
   ) {
     // Runs once for the first load, then whenever the search, filter or sort really changes.
-    watch(() => this.#queryKey, (_, previous) => {
-      this.#refreshAfter(previous === undefined ? 0 : this.#queryDebounceMs());
+    watch(() => [this.options.ready?.() ?? true, this.#queryKey] as const, ([ready]) => {
+      if (!ready) return;
+      this.#refreshAfter(this.#firstLoadStarted ? this.#queryDebounceMs() : 0);
+      this.#firstLoadStarted = true;
     });
   }
 

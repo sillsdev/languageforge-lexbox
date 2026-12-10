@@ -98,6 +98,35 @@ describe('EntryLoaderService', () => {
         'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}, matchDiacritics: false});
     });
 
+    it('waits for ready before the first load, then loads once with the settled query', async () => {
+      const api = createMiniLcmApi(makeEntries(3));
+      let service!: EntryLoaderService;
+      let ready = $state(false);
+      let sortWs = $state<string | undefined>(undefined);
+      cleanups.push($effect.root(() => {
+        service = new EntryLoaderService(api, {
+          query: () => ({search: '', sort: {field: SortField.Headword, dir: 'asc', writingSystem: sortWs}, gridifyFilter: undefined, matchDiacritics: false}),
+          renderedRows: () => [0, 0],
+          ready: () => ready,
+        }, BATCH_SIZE);
+        return () => service.destroy();
+      }));
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(api.countEntries).not.toHaveBeenCalled();
+      expect(service.loading).toBe(true);
+
+      sortWs = 'seh';
+      ready = true;
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      // give a wrongly scheduled second refresh time to fire
+      await new Promise(resolve => setTimeout(resolve, 400));
+
+      expect(api.countEntries).toHaveBeenCalledOnce();
+      expect(api.getEntries).toHaveBeenCalledOnce();
+      expect(api.getEntries.mock.calls[0][0]).toMatchObject({order: {writingSystem: 'seh'}});
+    });
+
     it('keeps the previous results, search included, until the new ones are ready', async () => {
       const entries = makeEntries(5);
       const {api, service, setQuery} = await createService(entries);

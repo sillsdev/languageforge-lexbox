@@ -27,6 +27,7 @@
   import {useDelayedIndicator} from '$lib/utils/delayed-indicator.svelte';
   import {SelectedEntryFollower} from './selected-entry-follower.svelte';
   import ShowSelectedButton from './ShowSelectedButton.svelte';
+  import {highlightSearchMatches} from '$lib/utils/search-highlight';
 
   let {
     search = '',
@@ -76,6 +77,8 @@
   const loaderOptions = {
     query: () => ({search, sort, gridifyFilter, matchDiacritics}),
     renderedRows,
+    // the sort writing system can default to the view's first vernacular, which isn't known until these load
+    ready: () => writingSystemService.loaded,
   };
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, loaderOptions)));
   watch(
@@ -266,7 +269,8 @@
                         selected={selectedEntryId === entry.id}
                         onclick={() => onSelectEntry(entry)}
                         sortWs={sort?.writingSystem}
-                        {previewDictionary}/>
+                        {previewDictionary}
+                        {@attach highlightSearchMatches(search, {matchDiacritics})}/>
             </EntryMenu>
           {:else if index === results?.count}
             {@render newEntryFromSearchRow()}

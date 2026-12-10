@@ -61,7 +61,7 @@
   }
 </script>
 {#if features.history}
-  <HistoryView bind:open={showHistoryView} id={entry.id}/>
+  <HistoryView bind:open={showHistoryView} id={entry.id} hideEntryActions/>
 {/if}
 
 <ResponsiveMenu.Root {contextMenu} bind:open>

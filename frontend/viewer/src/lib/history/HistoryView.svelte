@@ -8,15 +8,18 @@
   import {VList} from 'virtua/svelte';
   import {FormatRelativeDate} from '$lib/components/ui/format';
   import ActivityItem from '$lib/activity/ActivityItem.svelte';
+  import AuthorLabel from '$lib/activity/AuthorLabel.svelte';
 
   interface Props {
     id: string;
     open: boolean;
     selected?: {commitId: string, changeIndex: number};
+    hideEntryActions?: boolean;
   }
 
   let {
     id,
+    hideEntryActions = false,
     open = $bindable(),
     selected = $bindable(undefined)
   }: Props = $props();
@@ -84,9 +87,7 @@
                       <FormatRelativeDate date={row.timestamp}
                                           actualDateOptions={{ dateStyle: 'medium', timeStyle: 'short' }}/>
                     </span>
-                    <span>
-                      {row.metadata.authorName}
-                    </span>
+                    <AuthorLabel class="min-w-0" authorId={row.metadata.authorId} authorName={row.metadata.authorName} />
                   </div>
                 </ListItem>
               {/snippet}
@@ -95,7 +96,7 @@
         </div>
         <div class="w-full">
           {#if record}
-            <ActivityItem activity={{...record, changes: [{entity: record.change, info: {}}]}}/>
+            <ActivityItem activity={{...record, changes: [{entity: record.change, info: {}}]}} {hideEntryActions}/>
           {/if}
         </div>
       </div>

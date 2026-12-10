@@ -28,9 +28,11 @@
     info?: IActivityChangeInfo,
     /** Given for the Later changes tab: diffs the change's result against the entity as it is now */
     since?: SinceThen,
+    /** For entry history inside the entry editor, where the change's entry is already open */
+    hideEntryActions?: boolean,
   }
 
-  const { context, change, info, since }: Props = $props();
+  const { context, change, info, since, hideEntryActions = false }: Props = $props();
 
   const viewService = useViewService();
   const writingSystemService = useWritingSystemService();
@@ -87,6 +89,7 @@
   const actionsEntry = $derived(kind !== 'complexFormComponent' ? live(affectedEntry) : undefined);
 
   const actions = $derived.by(() => {
+    if (hideEntryActions) return [];
     const currentView = viewService.currentView;
     function headword(e: IEntry): string {
       return writingSystemService.viewBestHeadwordWithHomograph(e, currentView) || $t`Untitled`;

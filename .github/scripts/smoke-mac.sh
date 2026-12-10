@@ -9,7 +9,7 @@ echo "Runner CPU: $(uname -m)"
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
 EXE="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
 OUT="$RUNNER_TEMP/mac-stdout.log"
-# app.log lands in the sandbox container when the app is signed with its entitlements, else in Application Support.
+# app.log lands in the sandbox container when the app is sandboxed (the unsigned PR build), else in Application Support.
 LOG_DIRS=("$HOME/Library/Containers/$BUNDLE_ID" "$HOME/Library/Application Support/$BUNDLE_ID")
 
 # -D skip: CoreCLR's debugger transport leaves FIFOs (clr-debug-pipe-*) in the app's tmp dir, which is inside the
