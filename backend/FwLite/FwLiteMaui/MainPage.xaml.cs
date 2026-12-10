@@ -13,6 +13,12 @@ public partial class MainPage : ContentPage
     {
         _logger = logger;
         InitializeComponent();
+#if ANDROID
+        // Before Android 11 the WebView ignores the keyboard inset of our edge-to-edge window, so the keyboard
+        // covers the page. Newer versions pan the page instead, which we prefer (see PR #2714).
+        if (!OperatingSystem.IsAndroidVersionAtLeast(30))
+            SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container | SafeAreaRegions.SoftInput);
+#endif
         var lastUrlFromPrefs = preferences.Get(nameof(PreferenceKey.AppLastUrl));
         blazorWebView.BlazorWebViewInitializing += BlazorWebViewInitializing;
         blazorWebView.BlazorWebViewInitialized += BlazorWebViewInitialized;
