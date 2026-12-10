@@ -3,7 +3,7 @@
   import {Button, buttonVariants} from '$lib/components/ui/button';
   import {Checkbox} from '$lib/components/ui/checkbox';
   import {DotnetService, type IEntry, type ISense} from '$lib/dotnet-types';
-  import type {FieldId} from '$lib/views/entity-config';
+  import type {SenseFieldId} from '$lib/views/entity-config';
   import SenseEditorPrimitive from '$lib/entry-editor/object-editors/SenseEditorPrimitive.svelte';
   import {InMemoryDemoApi} from '$project/demo/in-memory-demo-api';
   import {AppNotification} from '$lib/notifications/notifications';
@@ -56,10 +56,10 @@
     return s;
   }
 
-  let senseFields: ({ id: FieldId })[] = $state([{id: 'gloss'}, {id: 'definition'}]);
+  let senseFields: ({ id: SenseFieldId })[] = $state([{id: 'gloss'}, {id: 'definition'}]);
   let overrides = $state<Partial<View>>({});
 
-  function updateFields(e: CustomEvent<{ items: ({ id: FieldId })[] }>) {
+  function updateFields(e: CustomEvent<{ items: ({ id: SenseFieldId })[] }>) {
     senseFields = e.detail.items;
   }
   let count = $state(0);
@@ -341,7 +341,7 @@
       </div>
       <svelte:boundary>
         <EditorGrid class="border p-4">
-          <OverrideFields shownFields={senseFields.map(f => f.id)} respectOrder {overrides}>
+          <OverrideFields shownFields={{sense: senseFields.map(f => f.id)}} respectOrder {overrides}>
             <SenseEditorPrimitive
               sense={makeSense({id: '1', gloss: {'en': 'Hello'}, entryId: 'e1', definition: {}, semanticDomains: [], exampleSentences: [], pictures: []})}/>
           </OverrideFields>

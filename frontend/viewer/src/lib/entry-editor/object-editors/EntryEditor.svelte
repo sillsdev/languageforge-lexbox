@@ -236,7 +236,7 @@
                 ondelete={() => deleteSense(sense)} id={sense.id} />
           </ObjectHeader>
 
-          <SenseEditorPrimitive bind:sense={entry.senses[i]} {readonly} onchange={() => onSenseChange(sense)}/>
+          <SenseEditorPrimitive bind:sense={entry.senses[i]} bind:entry {readonly} {modalMode} onchange={() => onSenseChange(sense)}/>
 
           {#if showExamples && sense.exampleSentences.length}
             <Editor.SubGrid class="border-l border-dashed pl-4 mt-4 space-y-4 rounded-lg">
@@ -304,8 +304,8 @@
     validate={validateSense}
     onsubmit={createSense}>
     {#if draftSense}
-      <!-- Pictures are saved straight to the API against an existing sense, so they can only be added once it exists -->
-      <OverrideFields overrides={{senseFields: viewService.currentView.senseFields.filter(f => f.fieldId !== 'pictures')}}>
+      <!-- Pictures and complex forms are saved against an existing sense, so they can only be added once it exists -->
+      <OverrideFields overrides={{senseFields: viewService.currentView.senseFields.filter(f => f.fieldId !== 'pictures' && f.fieldId !== 'complexForms')}}>
         <SenseEditorPrimitive bind:sense={draftSense} />
       </OverrideFields>
     {/if}

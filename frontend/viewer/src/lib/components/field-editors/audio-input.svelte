@@ -63,6 +63,8 @@
   import {useSubjectContext} from '$lib/entry-editor/object-editors/subject-context';
   import LexiconEditorPrimitive from '$lib/entry-editor/object-editors/LexiconEditorPrimitive.svelte';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
+  import type {ShownFields} from '$lib/views/view-data';
+  import {entityTypeOf} from '$lib/utils';
   import ReadonlyField from './readonly-field.svelte';
 
   let {
@@ -299,13 +301,19 @@
     fieldProps?.label && wsLabel ? `${fieldProps.label}: ${wsLabel}` : fieldProps?.label || wsLabel,
   );
   let subject = useSubjectContext();
+  const audioDialogFields = $derived.by((): ShownFields => {
+    const fieldId = fieldProps?.fieldId;
+    const object = subject?.current;
+    if (!fieldId || !object) return {};
+    return {[entityTypeOf(object)]: [fieldId]};
+  });
 </script>
 
 {#if supportsAudio}
   {#if !readonly}
     <AudioDialog title={dialogTitle} bind:open={audioDialogOpen} onSubmit={onAudioDialogSubmit}>
       {#if subject?.current}
-        <OverrideFields shownFields={fieldProps?.fieldId ? [fieldProps.fieldId] : []}>
+        <OverrideFields shownFields={audioDialogFields}>
           <LexiconEditorPrimitive object={subject.current} />
         </OverrideFields>
       {/if}
