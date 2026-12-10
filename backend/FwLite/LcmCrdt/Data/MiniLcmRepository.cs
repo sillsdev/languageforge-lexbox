@@ -289,22 +289,15 @@ public class MiniLcmRepository(
 
     public async Task<Entry[]> GetEntriesByIds(IReadOnlyCollection<Guid> ids)
     {
-        if (ids.Count == 0) return [];
         var entries = await dbContext.Database.InReadTransaction(async () =>
         {
-            var entries = new List<Entry>();
-            //same id batch size as LoadEntryChildren
-            foreach (var batch in ids.Distinct().Chunk(10_000))
-            {
-                entries.AddRange(await AsyncExtensions.ToListAsync(Entries.Where(e => batch.Contains(e.Id))));
-            }
+            var entries = await AsyncExtensions.ToListAsync(Entries.Where(e => ids.Contains(e.Id)));
             await LoadEntryChildren(entries);
             return entries;
         });
         var complexFormComparer = ComplexFormComparer(await GetWritingSystem(WritingSystemId.Default, WritingSystemType.Vernacular));
-        var entriesById = entries.ToDictionary(e => e.Id);
         foreach (var entry in entries) entry.Finalize(complexFormComparer);
-        return [..ids.Distinct().Where(entriesById.ContainsKey).Select(id => entriesById[id])];
+        return [..entries];
     }
 
     // Not LoadWith on the entry query: linq2db copies the whole filtered and sorted entry query into each LoadWith

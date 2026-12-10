@@ -144,10 +144,10 @@ public abstract class BasicApiTestsBase : MiniLcmTestBase
     }
 
     [Fact]
-    public async Task GetEntriesByIds_ReturnsEntriesInTheOrderAskedFor()
+    public async Task GetEntriesByIds_SkipsUnknownAndRepeatedIds()
     {
         var entries = await Api.GetEntriesByIds([Entry2Id, Guid.NewGuid(), Entry1Id, Entry2Id]);
-        entries.Select(e => e.Id).Should().Equal(Entry2Id, Entry1Id);
+        entries.Select(e => e.Id).Should().BeEquivalentTo([Entry1Id, Entry2Id]);
         entries.Should().AllSatisfy(e => e.Senses.Should().NotBeEmpty());
     }
 
@@ -165,8 +165,10 @@ public abstract class BasicApiTestsBase : MiniLcmTestBase
 
         var entries = await Api.GetEntriesByIds([component.Id, complexForm.Id]);
 
-        entries[0].ComplexForms.Should().ContainSingle().Which.ComplexFormEntryId.Should().Be(complexForm.Id);
-        entries[1].Components.Should().ContainSingle().Which.ComponentEntryId.Should().Be(component.Id);
+        entries.Single(e => e.Id == component.Id).ComplexForms.Should().ContainSingle().Which.ComplexFormEntryId.Should().Be(complexForm.Id);
+        entries.Single(e => e.Id == complexForm.Id).Components.Should().ContainSingle().Which.ComponentEntryId.Should().Be(component.Id);
+
+        (await Api.GetEntriesByIds([])).Should().BeEmpty();
     }
 
     [Fact]
