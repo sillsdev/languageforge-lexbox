@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Logging;
 using Microsoft.OpenApi;
@@ -252,7 +253,10 @@ public static class AuthKernel
                 {
                     context.HandleResponse();
                     Activity.Current?.SetTag("app.login_failure", context.Failure?.Message);
-                    context.Response.Redirect("/login?message=google_login_failed");
+                    var query = new Dictionary<string, string?> { ["message"] = "google_login_failed" };
+                    // keep the pending destination (e.g. an app's OAuth authorize request) for the retry
+                    if (context.Properties?.RedirectUri is { } returnUrl) query["ReturnUrl"] = returnUrl;
+                    context.Response.Redirect(QueryHelpers.AddQueryString("/login", query));
                     return Task.CompletedTask;
                 };
             });
