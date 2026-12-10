@@ -174,6 +174,30 @@ test.describe('Dialog stacking', () => {
     await expect(page).toHaveURL(url);
   });
 
+  test.describe('on a tablet', () => {
+    test.use({viewport: {width: 900, height: 1000}});
+
+    test('a dialog opened from the overlay sidebar dims the sidebar as much as the page', async ({page}) => {
+      await page.emulateMedia({colorScheme: 'dark'});
+      await new DemoProjectPage(page).goto();
+      await page.getByRole('button', {name: 'Toggle Sidebar'}).first().click();
+      const sidebar = page.locator('[data-slot=sidebar][data-overlay]');
+      await expect(sidebar).toBeVisible();
+      await sidebar.getByRole('button', {name: 'Help & More'}).click();
+      await sidebar.getByRole('button', {name: 'Feedback & Support'}).click();
+      await expect(page.getByRole('dialog', {name: 'Feedback & Support'})).toBeVisible();
+      await expect(sidebar).toBeVisible();
+
+      // The sidebar's own overlay dims only the page beside it, so it has to fade like a covered layer's
+      const sheetOverlay = page.locator('[data-slot=sheet-overlay]');
+      await expect.poll(() => sheetOverlay.evaluate((el) => {
+        const channels = getComputedStyle(el, '::before').backgroundColor.match(/[\d.]+/g) ?? [];
+        const ownAlpha = Number(getComputedStyle(el).backgroundColor.match(/[\d.]+/g)?.[3] ?? 0);
+        return Math.max(channels.length === 4 ? Number(channels[3]) : 0, ownAlpha);
+      })).toBeLessThan(0.15);
+    });
+  });
+
   test('the page stays dimmed while one dialog replaces another', async ({page}) => {
     const {manage} = await openManageCustomViews(page);
     await page.waitForTimeout(400); // let the overlay finish fading in

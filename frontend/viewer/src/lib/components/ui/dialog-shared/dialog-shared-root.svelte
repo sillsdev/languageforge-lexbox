@@ -1,5 +1,5 @@
 <script module lang="ts">
-  /** Portal hosts of the open dialogs, alert dialogs and drawers, in the order they opened. */
+  /** Portal hosts of the open dialogs, alert dialogs, drawers and sheets (the overlay sidebar), in the order they opened. */
   let openLayers = $state.raw<HTMLElement[]>([]);
   // The same list outside of Svelte, for the updates to read: onDestroy runs as a teardown, which sees state as it was
   // before the current flush's writes, so reading openLayers there could undo another layer opening or closing.
@@ -10,7 +10,7 @@
     openLayers = layers;
   }
 
-  /** Open dialogs, alert dialogs and drawers, for callers outside dialog context (e.g. global hotkeys). */
+  /** Open dialogs, alert dialogs, drawers and sheets, for callers outside dialog context (e.g. global hotkeys). */
   export function getOpenDialogCount(): number {
     return openLayers.length;
   }
