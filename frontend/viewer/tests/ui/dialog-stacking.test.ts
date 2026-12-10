@@ -132,6 +132,9 @@ test.describe('Dialog stacking', () => {
   test('a delete prompt covers the dialog it was opened from and hands focus back', async ({page}) => {
     const {manage, trash} = await openManageCustomViews(page);
     expect(await isCovered(trash)).toBe(false);
+    // The dialog autofocuses in a requestAnimationFrame, which headless Linux WebKit can run seconds late,
+    // taking focus from wherever it has moved by then
+    await expect.poll(() => manage.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     // Keyboard, not click: WebKit doesn't focus a clicked button, so there would be no focus to hand back
     await trash.focus();
     await page.keyboard.press('Enter');
