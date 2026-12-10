@@ -158,7 +158,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Entry'
+                oneOf:
+                  - enum:
+                      - null
+                    nullable: true
+                  - $ref: '#/components/schemas/Entry'
   '/api/lfclassic/{project-code}/parts-of-speech':
     get:
       tags:
@@ -2227,7 +2231,6 @@ components:
       enum:
         - Headword
         - SearchRelevance
-        - null
     SyncBlockStatus:
       type: object
       properties:
@@ -2378,8 +2381,8 @@ components:
     WritingSystemType:
       type: integer
 tags:
-  - name: MiniLcm
-  - name: Lexicon
   - name: Crdt
   - name: FwLiteRelease
+  - name: Lexicon
+  - name: MiniLcm
   - name: Sync
