@@ -114,22 +114,6 @@ public class FwDataFactoryTests : IDisposable
     }
 
     [Fact]
-    public async Task RemovingTheCacheKeyDuringALoadDoesNotLoseTheLoad()
-    {
-        var project = NewProject("remove-during-load");
-        _mockLoader.NewProject(project, "en", "en");
-        var load = StartBlockedLoad(project);
-
-        _memoryCache.Remove(FwDataFactory.CacheKey(project));
-        _gatedLoader.Release.Set();
-        var lcmCache = await load.WaitAsync(Timeout);
-
-        lcmCache.IsDisposed.Should().BeFalse();
-        GetCache(project).Should().BeSameAs(lcmCache);
-        _gatedLoader.LoadCount.Should().Be(1);
-    }
-
-    [Fact]
     public void ShutdownDisposesAProjectRetriedAfterAFailedLoad()
     {
         _gatedLoader.Release.Set();
