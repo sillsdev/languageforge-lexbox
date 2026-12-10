@@ -1,36 +1,25 @@
 <script module lang="ts">
-  import {type DialogOverlayProps, type DialogContentProps} from 'bits-ui';
+  /** Portal hosts of the open dialogs, alert dialogs, drawers and sheets (the overlay sidebar), in the order they opened. */
+  let openLayers = $state.raw<HTMLElement[]>([]);
+  // The same list outside of Svelte, for the updates to read: onDestroy runs as a teardown, which sees state as it was
+  // before the current flush's writes, so reading openLayers there could undo another layer opening or closing.
+  let currentLayers: HTMLElement[] = [];
 
-  let openDialogs = $state(0);
-
-  type DialogSharedRootStateProps = {
-    openDialogs: number;
-    index: number | undefined;
-    overlayProps: DialogOverlayProps;
-    contentProps: DialogContentProps;
-  };
-
-  const dialogSharedRootContext = new Context<DialogSharedRootStateProps>('Dialog.Shared.Root');
-
-  export function initDialogSharedRoot(props: DialogSharedRootStateProps): DialogSharedRootStateProps {
-    return dialogSharedRootContext.set(props);
+  function setOpenLayers(layers: HTMLElement[]) {
+    currentLayers = layers;
+    openLayers = layers;
   }
 
-  export function useDialogSharedRoot(): DialogSharedRootStateProps {
-    return dialogSharedRootContext.get();
-  }
-
-  /** Module-level dialog count for callers outside dialog context (e.g. global hotkeys). */
+  /** Open dialogs, alert dialogs, drawers and sheets, for callers outside dialog context (e.g. global hotkeys). */
   export function getOpenDialogCount(): number {
-    return openDialogs;
+    return openLayers.length;
   }
 </script>
 
 <script lang="ts">
-  import {cn} from '$lib/utils';
-  import {Context, watch} from 'runed';
+  import {BitsConfig} from 'bits-ui';
+  import {watch} from 'runed';
   import {onDestroy, type Snippet} from 'svelte';
-  import {AppNotification} from '$lib/notifications/notifications';
 
   type Props = {
     open: boolean;
@@ -39,81 +28,55 @@
 
   let {open, children}: Props = $props();
 
-  let index = $state<number>();
-  let trigger = $state<HTMLElement>();
+  // bits-ui portals mount when the component mounts, not when the layer opens, so without this a layer
+  // that was mounted first renders below one that was mounted later, whichever opened last.
+  // The layer and what opens from inside it (popovers, selects, menus) portal into this host instead,
+  // and the host moves to the end of <body> whenever the layer opens, so DOM order is open order.
+  const portalHost = document.createElement('div');
+  portalHost.dataset.slot = 'layer-host';
+  portalHost.style.display = 'contents';
 
-  watch(
+  // pre: the host has to be in place before the opened content renders into it
+  watch.pre(
     () => open,
-    (curr, prev) => {
-      onOpenChange(!!prev, !!curr);
-    },
+    (curr, prev) => onOpenChange(!!prev, !!curr),
   );
 
+  // app.css lightens the overlay of a covered layer, so that stacked overlays dim like one.
+  // A closing layer keeps what it had: retargeting its overlay mid-exit makes the dim jump.
+  watch.pre([() => open, () => openLayers.at(-1)], ([isOpen, top]) => {
+    if (isOpen) portalHost.toggleAttribute('data-covered', top !== portalHost);
+  });
+
+  /** Whether the layer closed during the current Svelte flush, i.e. too recently to have animated out */
+  let closedThisFlush = false;
+
   onDestroy(() => {
-    onOpenChange(!!open, false);
+    // (not `open`: a teardown sees it from before the flush too)
+    onOpenChange(currentLayers.includes(portalHost), false);
+    // Closed and unmounted in one go (e.g. inside an {#if open}): its overlay vanishes without fading out,
+    // so the layer below has to darken at once too, or the dim drops to the covered strength and fades back.
+    if (closedThisFlush) {
+      const below = currentLayers.at(-1);
+      below?.setAttribute('data-uncover-instantly', '');
+      requestAnimationFrame(() => requestAnimationFrame(() => below?.removeAttribute('data-uncover-instantly')));
+    }
+    portalHost.remove();
   });
 
   function onOpenChange(prev: boolean, curr: boolean) {
     if (curr === prev) return;
-
     if (curr) {
-      openDialogs++;
-      index = openDialogs;
-      trigger = document.activeElement as typeof trigger;
+      setOpenLayers([...currentLayers, portalHost]);
+      document.body.append(portalHost);
     } else {
-      openDialogs--;
-      index = undefined;
-      trigger = undefined;
-
-      if (openDialogs < 0) {
-        AppNotification.display('Dialog stack: Invalid state', {
-          description: new Error().stack,
-          type: 'warning',
-        });
-        openDialogs = 0;
-      }
+      setOpenLayers(currentLayers.filter((l) => l !== portalHost));
+      closedThisFlush = true;
+      queueMicrotask(() => (closedThisFlush = false));
     }
   }
-
-  const bottomDialog = $derived(index === 1);
-  const topDialog = $derived(!openDialogs || (index && index >= openDialogs));
-  const dataProps = $derived({
-    'data-dialog-index': index,
-    'data-dialog-top': topDialog,
-    'data-dialog-bottom': bottomDialog,
-  });
-  const overlayProps = $derived<DialogOverlayProps>({
-    // Only ever use the first/bottom dialog's overlay otherwise there's a flash due to transitions on the appearing/disappearing overlays
-    class: cn('z-49', bottomDialog || 'hidden'),
-    ...dataProps,
-  });
-  const contentProps = $derived<DialogContentProps>({
-    // Ensure the top dialog is above the shared overlay and any other dialog is below it
-    class: topDialog ? 'z-50' : 'z-48',
-    // The docs claim that this is the default behaviour, but it only seems to actually work if using <Dialog.Trigger>
-    onCloseAutoFocus: (event: Event) => {
-      if (trigger) {
-        trigger.focus();
-        event.preventDefault();
-      }
-    },
-    ...dataProps,
-  });
-
-  initDialogSharedRoot({
-    get openDialogs() {
-      return openDialogs;
-    },
-    get index() {
-      return index;
-    },
-    get overlayProps() {
-      return overlayProps;
-    },
-    get contentProps() {
-      return contentProps;
-    },
-  });
 </script>
 
-{@render children?.()}
+<BitsConfig defaultPortalTo={portalHost}>
+  {@render children?.()}
+</BitsConfig>

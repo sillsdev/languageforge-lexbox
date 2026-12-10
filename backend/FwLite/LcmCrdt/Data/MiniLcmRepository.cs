@@ -155,19 +155,33 @@ public class MiniLcmRepository(
         queryable = options.ApplyPaging(queryable);
         var complexFormComparer = ComplexFormComparer(await GetWritingSystem(default, WritingSystemType.Vernacular));
         await EnsureConnectionOpen();//sometimes there can be a race condition where the collations arent setup
-        //separate statements for the entries and their children, so one snapshot keeps the graph consistent for sync
-        var entries = await dbContext.Database.InReadTransaction(async () =>
+        //separate statements for the entries and their children, so one snapshot keeps the graph consistent for sync.
+        //Held while the caller consumes the stream: in WAL mode that only delays checkpoints
+        await using var readTransaction = await dbContext.Database.BeginReadTransaction();
+        await foreach (var chunk in AsyncExtensions.AsAsyncEnumerable(queryable).Chunk(EntryChunkSize))
         {
-            var page = await AsyncExtensions.ToListAsync(queryable);
-            await LoadEntryChildren(page);
-            return page;
-        });
-        foreach (var entry in entries)
-        {
-            entry.Finalize(complexFormComparer);
-            yield return entry;
+            await LoadEntryChildren(chunk);
+            foreach (var entry in chunk)
+            {
+                entry.Finalize(complexFormComparer);
+                yield return entry;
+            }
         }
     }
+
+    //streams the list without holding all of it in memory; also the most ids one set of child queries takes
+    internal int EntryChunkSize
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(value, MaxSqliteParameters);
+            field = value;
+        }
+    } = 1000;
+
+    private const int MaxSqliteParameters = 32766;
 
     private async Task<(IQueryable<Entry> queryable, QueryOptions options)> FilterAndSortEntries(
         string? query,
@@ -208,7 +222,7 @@ public class MiniLcmRepository(
         if (options.Filter?.GridifyFilter != null)
         {
             // Do this BEFORE doing the FTS, which returns an expression that confuses the gridify query
-            EntryFilter.ThrowIfMissingWritingSystem(options.Filter.GridifyFilter, config.Value.Mapper);
+            EntryFilter.ThrowIfInvalid(options.Filter.GridifyFilter, config.Value.Mapper);
             queryable = queryable.ApplyFiltering(options.Filter.GridifyFilter, config.Value.Mapper);
         }
 
@@ -277,24 +291,21 @@ public class MiniLcmRepository(
     // child query, so every new filter/sort/search shape took 1-2 s to build. These queries have one shape each.
     private async Task LoadEntryChildren(IReadOnlyCollection<Entry> entries)
     {
-        //one id parameter per entry; SQLite allows 32766, and fewer, bigger batches load the whole list faster
-        foreach (var batch in entries.Chunk(10_000))
+        //one id parameter per entry, so at most MaxSqliteParameters
+        var ids = entries.Select(e => e.Id).ToArray();
+        var senses = (await AsyncExtensions.ToListAsync(dbContext.Senses.ToLinqToDB()
+            .LoadWith(s => s.ExampleSentences)
+            .LoadWith(s => s.PartOfSpeech)
+            .Where(s => ids.Contains(s.EntryId)))).ToLookup(s => s.EntryId);
+        var components = (await AsyncExtensions.ToListAsync(dbContext.ComplexFormComponents.ToLinqToDB()
+            .Where(c => ids.Contains(c.ComplexFormEntryId)))).ToLookup(c => c.ComplexFormEntryId);
+        var complexForms = (await AsyncExtensions.ToListAsync(dbContext.ComplexFormComponents.ToLinqToDB()
+            .Where(c => ids.Contains(c.ComponentEntryId)))).ToLookup(c => c.ComponentEntryId);
+        foreach (var entry in entries)
         {
-            var ids = batch.Select(e => e.Id).ToArray();
-            var senses = (await AsyncExtensions.ToListAsync(dbContext.Senses.ToLinqToDB()
-                .LoadWith(s => s.ExampleSentences)
-                .LoadWith(s => s.PartOfSpeech)
-                .Where(s => ids.Contains(s.EntryId)))).ToLookup(s => s.EntryId);
-            var components = (await AsyncExtensions.ToListAsync(dbContext.ComplexFormComponents.ToLinqToDB()
-                .Where(c => ids.Contains(c.ComplexFormEntryId)))).ToLookup(c => c.ComplexFormEntryId);
-            var complexForms = (await AsyncExtensions.ToListAsync(dbContext.ComplexFormComponents.ToLinqToDB()
-                .Where(c => ids.Contains(c.ComponentEntryId)))).ToLookup(c => c.ComponentEntryId);
-            foreach (var entry in batch)
-            {
-                entry.Senses = [..senses[entry.Id]];
-                entry.Components = [..components[entry.Id]];
-                entry.ComplexForms = [..complexForms[entry.Id]];
-            }
+            entry.Senses = [..senses[entry.Id]];
+            entry.Components = [..components[entry.Id]];
+            entry.ComplexForms = [..complexForms[entry.Id]];
         }
     }
 

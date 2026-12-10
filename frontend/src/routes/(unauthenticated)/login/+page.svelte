@@ -58,6 +58,8 @@
       $message = $t('login.link_expired');
     } else if (code === 'account_locked') {
       $message = $t('login.your_account_is_locked');
+    } else if (code === 'google_login_failed') {
+      $message = $t('login.google_login_failed');
     }
     logout();
   });

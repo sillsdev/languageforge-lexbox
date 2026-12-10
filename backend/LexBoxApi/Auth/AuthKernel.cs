@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using LexBoxApi.Auth.Attributes;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Logging;
 using Microsoft.OpenApi;
@@ -244,6 +246,17 @@ public static class AuthKernel
                     //using context.ReturnUri and not context.Properties.RedirectUri because the latter is null
                     var redirectTo = await loginController.CompleteGoogleLogin(context.Principal, context.ReturnUri);
                     context.HttpContext.Response.Redirect(redirectTo);
+                };
+                // unhandled, a cancelled or stale sign-in (e.g. lost correlation cookie) throws and returns a 500
+                googleOptions.Events.OnRemoteFailure = context =>
+                {
+                    context.HandleResponse();
+                    Activity.Current?.SetTag("app.login_failure", context.Failure?.Message);
+                    var query = new Dictionary<string, string?> { ["message"] = "google_login_failed" };
+                    // keep the pending destination (e.g. an app's OAuth authorize request) for the retry
+                    if (context.Properties?.RedirectUri is { } returnUrl) query["ReturnUrl"] = returnUrl;
+                    context.Response.Redirect(QueryHelpers.AddQueryString("/login", query));
+                    return Task.CompletedTask;
                 };
             });
         services.AddSingleton<JwtTicketDataFormat>();

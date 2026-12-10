@@ -24,6 +24,7 @@
   import {useWritingSystemService} from '$project/data';
   import {pt} from '$lib/views/view-text';
   import {useFeatures} from '$lib/services/feature-service';
+  import {highlightSearchMatches} from '$lib/utils/search-highlight';
 
   let {
     search = '',
@@ -70,6 +71,8 @@
     sort: () => sort,
     gridifyFilter: () => gridifyFilter,
     matchDiacritics: () => matchDiacritics,
+    // the sort writing system can default to the view's first vernacular, which isn't known until these load
+    ready: () => writingSystemService.loaded,
   };
 
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));
@@ -293,7 +296,8 @@
                               selected={selectedEntryId === entry.id}
                               onclick={() => onSelectEntry(entry)}
                               sortWs={sort?.writingSystem}
-                              {previewDictionary}/>
+                              {previewDictionary}
+                              {@attach highlightSearchMatches(search, {matchDiacritics})}/>
                   </EntryMenu>
                 {/if}
               {/snippet}

@@ -30,6 +30,13 @@ public class MediaFilenameTests
         "Lpt1.tar.gz",
     ];
 
+    [Fact]
+    public void IsValid_RejectsALoneSurrogate()
+    {
+        // a [Theory] row would lose the surrogate when xUnit serializes it
+        MediaFilename.IsValid("lone\uD800surrogate.wav").Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("photo.jpg")]
     [InlineData("my photo (1).jpg")]
@@ -37,6 +44,7 @@ public class MediaFilenameTests
     [InlineData(" leading space.jpg")]
     [InlineData("ünïcode.mp3")]
     [InlineData("ሰላም.jpg")]
+    [InlineData("emoji \U0001F600.jpg")]
     [InlineData("console.wav")]
     [InlineData("com10.wav")]
     [InlineData("noextension")]

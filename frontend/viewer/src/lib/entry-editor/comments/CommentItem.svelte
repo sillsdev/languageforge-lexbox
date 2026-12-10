@@ -81,7 +81,7 @@
             >
               {$t`(edited)`}
             </button>
-            <HistoryView bind:open={showHistoryView} id={comment.id} />
+            <HistoryView bind:open={showHistoryView} id={comment.id} hideEntryActions />
           {:else}
             <span>{$t`(edited)`}</span>
           {/if}
