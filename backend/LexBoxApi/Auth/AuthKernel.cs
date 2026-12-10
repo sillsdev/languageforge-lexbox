@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Headers;
 using System.Text;
@@ -245,6 +246,14 @@ public static class AuthKernel
                     //using context.ReturnUri and not context.Properties.RedirectUri because the latter is null
                     var redirectTo = await loginController.CompleteGoogleLogin(context.Principal, context.ReturnUri);
                     context.HttpContext.Response.Redirect(redirectTo);
+                };
+                // unhandled, a cancelled or stale sign-in (e.g. lost correlation cookie) throws and returns a 500
+                googleOptions.Events.OnRemoteFailure = context =>
+                {
+                    context.HandleResponse();
+                    Activity.Current?.SetTag("app.login_failure", context.Failure?.Message);
+                    context.Response.Redirect("/login?message=google_login_failed");
+                    return Task.CompletedTask;
                 };
             });
         services.AddSingleton<JwtTicketDataFormat>();

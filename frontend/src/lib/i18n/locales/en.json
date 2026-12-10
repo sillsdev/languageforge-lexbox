@@ -170,6 +170,7 @@
     "title": "Log in",
     "password_missing": "Password missing",
     "link_expired": "The email you clicked has expired. Please request a new one.",
+    "google_login_failed": "Signing in with Google didn't work. Please try again.",
     "welcome_header": "Welcome to Lexbox",
     "welcome": "Lexbox is a hosting service for [FieldWorks](https://software.sil.org/fieldworks/), [FieldWorks Lite](https://lexbox.org/fw-lite), \
 [Language Forge](https://languageforge.org/), [OneStory Editor](https://software.sil.org/onestoryeditor) and [WeSay](https://software.sil.org/wesay/) projects. \
