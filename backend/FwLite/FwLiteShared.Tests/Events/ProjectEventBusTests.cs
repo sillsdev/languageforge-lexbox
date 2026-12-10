@@ -10,93 +10,103 @@ public class ProjectEventBusTests
 
     private readonly GlobalEventBus _globalBus = new(NullLogger<GlobalEventBus>.Instance);
     private readonly ProjectEventBus _bus;
+    private readonly Project _project = new("lexicon-a", ProjectDataFormat.Harmony);
 
     public ProjectEventBusTests()
     {
         _bus = new ProjectEventBus(_globalBus, NullLogger<ProjectEventBus>.Instance);
     }
 
-    /// <summary>Starts reading the stream, so the changes published after this are in it.</summary>
-    private async Task<(IAsyncEnumerator<ProjectEntriesChanged> reader, ValueTask<bool> next)> StartReading(
-        CancellationToken cancellationToken = default)
+    private static async Task<List<ProjectEntriesChanged>> ReadUntilEnded(EntriesChangedSubscription subscription)
     {
-        var reader = _bus.StreamEntriesChanged(cancellationToken).GetAsyncEnumerator(cancellationToken);
-        var next = reader.MoveNextAsync();
-        await Task.Yield();
-        return (reader, next);
+        var changes = new List<ProjectEntriesChanged>();
+        await foreach (var change in subscription.ReadAllAsync(CancellationToken.None)) changes.Add(change);
+        return changes;
     }
 
     [Fact]
-    public async Task StreamEntriesChanged_YieldsEachProjectsChanges_NamedByProjectCode()
+    public async Task SubscribeToEntriesChanged_YieldsEachProjectsChangesPublishedAfterSubscribing()
     {
-        var (reader, next) = await StartReading();
-        await using var _ = reader;
+        _bus.PublishEntryChanged(_project, Guid.NewGuid());
+        var subscription = _bus.SubscribeToEntriesChanged();
         var changed = Guid.NewGuid();
         var deleted = Guid.NewGuid();
 
-        _bus.PublishEntriesChanged(new Project("lexicon-a", ProjectDataFormat.Harmony), [changed], []);
+        _bus.PublishEntriesChanged(_project, [changed], []);
         _bus.PublishEntriesChanged(new Project("lexicon-b", ProjectDataFormat.FwData), [], [deleted]);
+        subscription.Dispose();
 
-        (await next).Should().BeTrue();
-        reader.Current.Should().BeEquivalentTo(new ProjectEntriesChanged("lexicon-a", [changed], []));
-        (await reader.MoveNextAsync()).Should().BeTrue();
-        reader.Current.Should().BeEquivalentTo(new ProjectEntriesChanged("lexicon-b", [], [deleted]));
+        (await ReadUntilEnded(subscription)).Should().BeEquivalentTo(
+            [
+                new ProjectEntriesChanged("lexicon-a", [changed], []),
+                new ProjectEntriesChanged("lexicon-b", [], [deleted]),
+            ],
+            options => options.WithStrictOrdering());
     }
 
     [Fact]
-    public async Task StreamEntriesChanged_SkipsOtherEvents()
+    public async Task SubscribeToEntriesChanged_SkipsOtherEvents()
     {
-        var (reader, next) = await StartReading();
-        await using var _ = reader;
-        var project = new Project("lexicon-a", ProjectDataFormat.Harmony);
+        using var subscription = _bus.SubscribeToEntriesChanged();
         var changed = Guid.NewGuid();
 
-        _bus.PublishCommentsChanged(project);
+        _bus.PublishCommentsChanged(_project);
         _globalBus.PublishEvent(new UserNotificationEvent("not an entry change"));
-        _bus.PublishEntryChanged(project, changed);
+        _bus.PublishEntryChanged(_project, changed);
+        subscription.Dispose();
 
-        (await next).Should().BeTrue();
-        reader.Current.Should().BeEquivalentTo(new ProjectEntriesChanged("lexicon-a", [changed], []));
+        (await ReadUntilEnded(subscription)).Should().BeEquivalentTo(
+            [new ProjectEntriesChanged("lexicon-a", [changed], [])]);
     }
 
     [Fact]
-    public async Task StreamEntriesChanged_Ends_WhenCancelled()
+    public async Task SubscribeToEntriesChanged_StopsReceiving_OnceDisposed()
     {
-        using var cancellation = new CancellationTokenSource();
-        var (reader, next) = await StartReading(cancellation.Token);
-        await using var _ = reader;
+        var subscription = _bus.SubscribeToEntriesChanged();
 
-        await cancellation.CancelAsync();
+        subscription.Dispose();
+        _bus.PublishEntryChanged(_project, Guid.NewGuid());
 
-        var reading = async () => await next;
-        await reading.Should().ThrowAsync<OperationCanceledException>();
+        (await ReadUntilEnded(subscription)).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task StreamEntriesChanged_Ends_WhenTheBusCompletes()
+    public async Task SubscribeToEntriesChanged_Ends_WhenTheBusCompletes()
     {
-        var (reader, next) = await StartReading();
-        await using var _ = reader;
+        using var subscription = _bus.SubscribeToEntriesChanged();
 
         _globalBus.Dispose();
 
-        (await next).Should().BeFalse();
+        (await ReadUntilEnded(subscription)).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task StreamEntriesChanged_KeepsTheNewestChanges_WhenTheReaderFallsBehind()
+    public async Task SubscribeToEntriesChanged_EndsAfterTheQueuedChanges_WhenTheReaderFallsBehind()
     {
-        var (reader, next) = await StartReading();
-        await using var _ = reader;
-        var project = new Project("lexicon-a", ProjectDataFormat.Harmony);
-        _bus.PublishEntryChanged(project, Guid.NewGuid());
-        (await next).Should().BeTrue();
+        using var subscription = _bus.SubscribeToEntriesChanged();
         var changes = Enumerable.Range(0, ProjectEventBus.MaxQueuedEntriesChanges + 2)
             .Select(_ => Guid.NewGuid()).ToArray();
 
-        foreach (var change in changes) _bus.PublishEntryChanged(project, change);
+        foreach (var change in changes) _bus.PublishEntryChanged(_project, change);
 
-        (await reader.MoveNextAsync()).Should().BeTrue();
-        reader.Current.ChangedEntryIds.Should().Equal(changes[2]);
+        (await ReadUntilEnded(subscription)).Select(c => c.ChangedEntryIds.Single())
+            .Should().Equal(changes.Take(ProjectEventBus.MaxQueuedEntriesChanges));
+    }
+
+    [Fact]
+    public async Task ReadAllAsync_Ends_WhenCancelled()
+    {
+        using var subscription = _bus.SubscribeToEntriesChanged();
+        using var cancellation = new CancellationTokenSource();
+        var reading = ReadAll(subscription, cancellation.Token);
+
+        await cancellation.CancelAsync();
+
+        await reading.Awaiting(r => r).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    private static async Task ReadAll(EntriesChangedSubscription subscription, CancellationToken cancellationToken)
+    {
+        await foreach (var _ in subscription.ReadAllAsync(cancellationToken)) { }
     }
 }

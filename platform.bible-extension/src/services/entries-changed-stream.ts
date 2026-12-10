@@ -11,26 +11,37 @@ export interface FwLiteEntriesChanged {
   deletedEntryIds: string[];
 }
 
+/** What following FW Lite's entry changes reports. */
+export interface EntriesChangedListener {
+  /** Called for each change FW Lite reports. */
+  onChange: (change: FwLiteEntriesChanged) => void;
+  /**
+   * Called each time the stream connects, since changes made before then, or while it was
+   * disconnected, were not reported.
+   */
+  onConnect: () => void;
+}
+
 /**
- * Follows FW Lite's stream of entry changes until `signal` aborts, calling `onChange` for each.
- * Reconnects whenever the stream fails or ends. Changes made while disconnected are not reported.
+ * Follows FW Lite's stream of entry changes until `signal` aborts. Reconnects whenever the stream
+ * fails or ends, as FW Lite ends it for a reader that falls behind.
  */
 export async function followEntriesChanged(
   baseUrl: string,
-  onChange: (change: FwLiteEntriesChanged) => void,
+  listener: EntriesChangedListener,
   signal: AbortSignal,
 ): Promise<void> {
   while (!signal.aborted) {
     // One connection at a time, so each is meant to finish before the next starts.
     // eslint-disable-next-line no-await-in-loop
-    await followOnce(baseUrl, onChange, signal);
+    await followOnce(baseUrl, listener, signal);
   }
 }
 
 /** Follows one connection to the stream until it fails or ends, then waits before returning. */
 async function followOnce(
   baseUrl: string,
-  onChange: (change: FwLiteEntriesChanged) => void,
+  { onChange, onConnect }: EntriesChangedListener,
   signal: AbortSignal,
 ): Promise<void> {
   try {
@@ -38,6 +49,7 @@ async function followOnce(
     if (!response.ok || !response.body) {
       throw new Error(`FW Lite answered ${response.status} ${response.statusText}`);
     }
+    onConnect();
     await readEvents(response.body, onChange);
   } catch (e) {
     if (signal.aborted) return;

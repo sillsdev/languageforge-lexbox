@@ -14,6 +14,7 @@ public static class EventRoutes
     public static void MapEventRoutes(this IEndpointRouteBuilder endpoints)
     {
         // Server-sent events, so a client outside the Blazor UI (the Platform.Bible extension) can follow changes.
+        // The stream also ends when the client falls too far behind, so a client that reconnects may have missed some.
         endpoints.MapGet("/api/events/entries-changed",
             async (ProjectEventBus bus, IHostApplicationLifetime lifetime, IOptions<JsonOptions> jsonOptions,
                 HttpContext context) =>
@@ -25,9 +26,10 @@ public static class EventRoutes
                 response.ContentType = "text/event-stream";
                 response.Headers.CacheControl = "no-cache,no-store";
                 context.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+                using var subscription = bus.SubscribeToEntriesChanged();
                 // Sends the headers now rather than with the first change, so a client knows it is subscribed.
                 await response.Body.FlushAsync(cancellation.Token);
-                var changes = bus.StreamEntriesChanged(cancellation.Token)
+                var changes = subscription.ReadAllAsync(cancellation.Token)
                     .Select(change => new SseItem<ProjectEntriesChanged>(change, EntriesChangedEventType));
                 try
                 {

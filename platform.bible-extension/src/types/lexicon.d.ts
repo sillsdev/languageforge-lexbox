@@ -29,10 +29,14 @@ declare module 'lexicon' {
 
   /**
    * Entries of one lexicon that were changed or deleted, whether through `lexicon.entryService`, in
-   * FW Lite, or by a sync.
+   * FW Lite, or by a sync with Lexbox. An FwData lexicon edited in FieldWorks reports nothing.
    */
   export interface LexiconEntriesChanged {
-    lexiconCode: string;
+    /**
+     * `undefined` when entries of any lexicon may have changed unreported, as when FW Lite was
+     * unreachable: then read again everything read, and the lists are empty.
+     */
+    lexiconCode: string | undefined;
     /** Entries added or edited, a change to one of their senses included. */
     changedEntryIds: string[];
     deletedEntryIds: string[];
@@ -260,8 +264,7 @@ declare module 'papi-shared-types' {
   export interface NetworkEvents {
     /**
      * Emitted when entries of a lexicon change, so that what was read through
-     * `lexicon.entryService` can be read again. Changes made while FW Lite is unreachable are not
-     * reported.
+     * `lexicon.entryService` can be read again.
      */
     'lexicon.onEntriesChanged': LexiconEntriesChanged;
   }

@@ -541,8 +541,16 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
   const stopFollowingEntries = new AbortController();
   followEntriesChanged(
     baseUrl,
-    ({ projectCode, changedEntryIds, deletedEntryIds }) =>
-      entriesChangedEmitter.emit({ lexiconCode: projectCode, changedEntryIds, deletedEntryIds }),
+    {
+      onChange: ({ projectCode, changedEntryIds, deletedEntryIds }) =>
+        entriesChangedEmitter.emit({ lexiconCode: projectCode, changedEntryIds, deletedEntryIds }),
+      onConnect: () =>
+        entriesChangedEmitter.emit({
+          lexiconCode: undefined,
+          changedEntryIds: [],
+          deletedEntryIds: [],
+        }),
+    },
     stopFollowingEntries.signal,
   );
   context.registrations.add(entriesChangedEmitter, async () => {
