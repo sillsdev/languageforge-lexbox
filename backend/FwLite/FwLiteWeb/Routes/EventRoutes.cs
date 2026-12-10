@@ -27,12 +27,12 @@ public static class EventRoutes
                 response.Headers.CacheControl = "no-cache,no-store";
                 context.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
                 using var subscription = bus.SubscribeToEntriesChanged();
-                // Sends the headers now rather than with the first change, so a client knows it is subscribed.
-                await response.Body.FlushAsync(cancellation.Token);
                 var changes = subscription.ReadAllAsync(cancellation.Token)
                     .Select(change => new SseItem<ProjectEntriesChanged>(change, EntriesChangedEventType));
                 try
                 {
+                    // Sends the headers now rather than with the first change, so a client knows it is subscribed.
+                    await response.Body.FlushAsync(cancellation.Token);
                     await SseFormatter.WriteAsync(changes, response.Body,
                         (item, buffer) =>
                         {
