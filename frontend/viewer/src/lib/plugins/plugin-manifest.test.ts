@@ -16,6 +16,11 @@ describe('parsePluginManifest', () => {
     expect(manifest.requires).toEqual(['comments', 'history']);
   });
 
+  it('reads the microphone permission alongside others', () => {
+    expect(parsePluginManifest(html('<meta name="fwlite-plugin-permissions" content="microphone internet">')).permissions)
+      .toEqual(['internet', 'microphone']);
+  });
+
   it('accepts comma-separated tokens', () => {
     expect(parsePluginManifest(html('<meta name="fwlite-plugin-permissions" content="internet,edit">')).permissions)
       .toEqual(['internet', 'edit']);

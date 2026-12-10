@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="fwlite-plugin-permissions" content="edit">
+<meta name="fwlite-plugin-permissions" content="edit microphone">
 <meta name="fwlite-plugin-contexts" content="entry">
 <title>Pronunciation Recorder</title>
 <style>
@@ -379,7 +379,6 @@
   }
   var fw = window.fwlite;
   var PREFS_KEY = 'pronunciation-recorder-prefs';
-  var PENDING_KEY = 'pronunciation-recorder-pending';
   var BATCH = 10;
   var HOLD_MS = 400;
   var MAX_TAKE_MS = 60000;
@@ -430,54 +429,34 @@
   }
 
   // ---- Recording adapter ----
-  // Plugins can't open the microphone (opaque-origin sandbox), so recording has to come from the host:
-  // #2920 proposes startRecording()/stopRecording() (the plugin keeps its own UI) and recordAudio() (an
-  // app dialog), both resolving to a media reference the app has already saved. The names are not final;
-  // this is the only place that touches them. The fake is for exercising the flow in the studio preview:
-  // set window.FWLITE_FAKE_RECORDER = true from devtools or a test. Its references point at no file.
+  // The app records for the plugin and hands back a pending take {id, mimeType, data}: nothing is
+  // saved until a write that uses take.id as the audio value is approved. 'live' records with this
+  // plugin's own mic button (needs the microphone permission); 'dialog' opens the app's recorder
+  // for each take. Pending takes vanish when the plugin closes, so they are saved in batches.
   var recorder = {
     mode: function () {
-      if (window.FWLITE_FAKE_RECORDER === true) return 'fake';
-      if (typeof fw.startRecording === 'function' && typeof fw.stopRecording === 'function') return 'live';
-      if (typeof fw.recordAudio === 'function') return 'dialog';
+      var caps = fw.capabilities;
+      if (caps.microphone && fw.permissions.indexOf('microphone') >= 0) return 'live';
+      if (caps.recordAudio) return 'dialog';
       return 'none';
     },
-    start: function (label) {
-      this._started = Date.now();
-      if (this.mode() === 'fake') return Promise.resolve();
-      return fw.startRecording({label: label, maxSeconds: MAX_TAKE_MS / 1000});
+    start: function () {
+      return fw.startRecording({maxSeconds: MAX_TAKE_MS / 1000});
     },
-    // Resolves to {mediaUri, blob?}; blob is only set when the take can be played without a fetch.
+    // Resolves to {mediaUri, blob}: mediaUri is the pending take's id until the save replaces it.
     stop: function () {
-      if (this.mode() === 'fake') {
-        fakeCount++;
-        return Promise.resolve({mediaUri: 'fake-recording-' + fakeCount + '.wav', blob: silentWav(Date.now() - this._started)});
-      }
-      return fw.stopRecording().then(function (res) { return {mediaUri: mediaUriOf(res)}; });
+      return fw.stopRecording().then(takeOf);
     },
+    // Resolves once the app has let go of the take, so the next one can start cleanly.
     cancel: function () {
-      if (this.mode() === 'live' && typeof fw.cancelRecording === 'function') fw.cancelRecording().catch(function () {});
-      else if (this.mode() === 'live') fw.stopRecording().catch(function () {});
+      return fw.stopRecording().then(function () {}, function () {});
     },
     // Dialog flavor: one call per take; resolves to null when the user closes the dialog.
     recordInDialog: function (label) {
-      return fw.recordAudio({label: label}).then(function (res) {
-        var uri = mediaUriOf(res);
-        return uri ? {mediaUri: uri} : null;
-      });
+      return fw.recordAudio({label: label}).then(function (capture) { return capture ? takeOf(capture) : null; });
     },
   };
-  var fakeCount = 0;
-  function mediaUriOf(res) { return typeof res === 'string' ? res : (res && res.mediaUri) || null; }
-  function silentWav(ms) {
-    var rate = 8000, n = Math.max(800, Math.min(rate * 3, Math.round(rate * ms / 1000)));
-    var buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
-    function str(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
-    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
-    v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
-    return new Blob([buf], {type: 'audio/wav'});
-  }
+  function takeOf(capture) { return {mediaUri: capture.id, blob: capture.data}; }
 
   // ---- State ----
   var state = {
@@ -494,12 +473,12 @@
     savedKeys: {},    // item key -> true, written this session
     savedCount: 0,
     last: null,       // the most recent take: {key, label, mediaUri, blob, sent}
-    blocked: '',      // '' | 'declined' | 'preview' | 'restored' | 'error': stops automatic saving
+    blocked: '',      // '' | 'declined' | 'preview' | 'error': stops automatic saving
     saving: false,
     rec: 'idle',      // 'idle' | 'starting' | 'recording' | 'stopping' | 'dialog'
     pressAt: 0,
     holdMode: false,
-    fake: false,
+    stopWhenStarted: false, // the take was ended (released, or stopped by the app) before it finished starting
   };
 
   function wsFor(kind) { return kind === 'gloss' ? state.analysisAudio : state.vernAudio; }
@@ -653,12 +632,6 @@
     for (var i = 0; i < state.entries.length; i++) if (state.entries[i].id === entry.id) { state.entries[i] = entry; return; }
   }
 
-  function persistPending() {
-    if (state.fake) return;
-    var keep = state.pending.map(function (t) { var c = Object.assign({}, t); delete c.blob; return c; });
-    fw.storage.set(PENDING_KEY, keep).catch(function () {});
-  }
-
   function hasTarget(take) {
     var entry = state.byId[take.entryId];
     if (!entry || take.kind === 'headword') return !!entry;
@@ -684,7 +657,6 @@
         state.savedCount += live.length;
         state.blocked = gone ? 'error' : '';
         state.blockedMessage = gone ? plural(gone, 'take was', 'takes were') + ' recorded for something that has since been deleted' : '';
-        persistPending();
         announce(plural(live.length, 'take', 'takes') + ' saved' + (gone ? ', ' + gone + ' not saved' : ''));
       }, function (err) {
         var outcome = writeOutcome(err);
@@ -718,7 +690,6 @@
     state.pending = [];
     state.blocked = '';
     if (state.last && keys.indexOf(state.last.key) >= 0) state.last = null;
-    persistPending();
     render();
   }
 
@@ -730,9 +701,8 @@
     if (!it || state.rec === 'stopping' || state.rec === 'dialog' || state.rec === 'starting') return;
     if (state.rec === 'recording') { stopTake(); return; }
     var mode = recorder.mode();
-    state.fake = mode === 'fake';
     setError('');
-    if (mode === 'none') { setError("Recording isn't available to plugins yet. Press Record in app to record this one in FW Lite."); return; }
+    if (mode === 'none') { setError("Recording isn't available here. Press Record in app to record this one in FW Lite."); return; }
     stopPlayback();
     if (mode === 'dialog') {
       state.rec = 'dialog';
@@ -745,17 +715,19 @@
     }
     state.pressAt = Date.now();
     state.holdMode = false;
+    state.stopWhenStarted = false;
     state.rec = 'starting';
     renderMic();
-    recorder.start(labelFor(it)).then(function () {
+    recorder.start().then(function () {
       if (state.rec !== 'starting') return;
       state.rec = 'recording';
       state.recItem = it;
       startTimer();
       renderMic();
       announce('Recording');
-      if (state.releasedEarly === 'hold') { state.releasedEarly = null; stopTake(); }
+      if (state.stopWhenStarted) stopTake();
     }, function (err) {
+      if (state.rec !== 'starting') return;
       state.rec = 'idle';
       setError(recordError(err));
       renderMic();
@@ -765,7 +737,7 @@
   function releaseMic() {
     var held = Date.now() - state.pressAt >= HOLD_MS;
     if (state.rec === 'recording' && held && !state.holdMode) stopTake();
-    else if (state.rec === 'starting' && held) state.releasedEarly = 'hold';
+    else if (state.rec === 'starting' && held) state.stopWhenStarted = true;
   }
 
   function stopTake() {
@@ -787,11 +759,14 @@
 
   function cancelTake() {
     if (state.rec !== 'recording' && state.rec !== 'starting') return;
-    recorder.cancel();
-    state.rec = 'idle';
+    state.rec = 'stopping';
     stopTimer();
     announce('Recording cancelled');
     renderMic();
+    recorder.cancel().then(function () {
+      state.rec = 'idle';
+      renderMic();
+    });
   }
 
   function recordError(err) {
@@ -808,7 +783,6 @@
     state.pending.push(take);
     state.last = {key: it.key, label: it.prompt, mediaUri: res.mediaUri, blob: res.blob || null, sent: false};
     delete state.skipped[it.key];
-    persistPending();
     var next = nextIndex(state.pos);
     announce('Recorded ' + it.prompt + (next >= 0 ? '. Next: ' + state.queue[next].prompt : ''));
     goTo(next >= 0 ? next : state.queue.length);
@@ -850,7 +824,6 @@
     var key = state.last.key, at = lastIndex();
     state.pending = state.pending.filter(function (t) { return t.key !== key; });
     state.last = null;
-    persistPending();
     announce('Take removed');
     if (at >= 0) goTo(at); else render();
   }
@@ -940,7 +913,6 @@
     show('banner', !!b && n > 0);
     if (b === 'preview') $('banner-text').textContent = WRITE_NOTE.preview;
     else if (b === 'declined') $('banner-text').textContent = WRITE_NOTE.declined + ' Keep recording; nothing more is saved until you press Save.';
-    else if (b === 'restored') $('banner-text').textContent = takes + ' from last time were not saved yet.';
     else if (b === 'error') $('banner-text').textContent = takes + ' not saved: ' + (state.blockedMessage || 'something went wrong') + '.';
     $('banner-save').disabled = !!state.saving;
 
@@ -958,8 +930,8 @@
     var mode = recorder.mode();
     show('notice', mode === 'none' || mode === 'dialog');
     $('notice-text').textContent = mode === 'none'
-      ? "Plugins can't use the microphone yet. Until they can, record this item in the app."
-      : 'This version of FW Lite records in a dialog, so each take needs an extra tap.';
+      ? "This version of FW Lite can't record for plugins. Record this item in the app instead."
+      : 'Recording opens a dialog, so each take needs an extra tap.';
     $('open-in-app').hidden = mode !== 'none' || !current();
   }
 
@@ -1193,6 +1165,11 @@
       openEntry(it.entryId, modes.indexOf('edit') >= 0 ? 'edit' : 'view');
     });
     window.addEventListener('pagehide', function () { cancelTake(); stopPlayback(); });
+    // The app ends a take at its time limit, from its Stop button, or when the plugin is hidden.
+    fw.onRecordingStopped(function () {
+      if (state.rec === 'starting') state.stopWhenStarted = true;
+      else stopTake();
+    });
   }
 
   // A press shorter than HOLD_MS leaves recording running until the next press (tap mode).
@@ -1208,7 +1185,7 @@
     applyTheme();
     wire();
     state.project = (ctx && ctx.project && ctx.project.projectName) || '';
-    return Promise.all([fw.getWritingSystems(), fw.storage.get(PREFS_KEY), fw.storage.get(PENDING_KEY)]).then(function (r) {
+    return Promise.all([fw.getWritingSystems(), fw.storage.get(PREFS_KEY)]).then(function (r) {
       var wsData = r[0] || {};
       var vern = wsData.vernacular || [], ana = wsData.analysis || [];
       function audio(list) { return list.filter(function (w) { return w.isAudio; }).map(function (w) { return {wsId: w.wsId, name: w.name || w.wsId}; }); }
@@ -1218,13 +1195,6 @@
       state.analysisText = ana.filter(function (w) { return !w.isAudio; });
       setVernFont(state.vernText[0]);
       if (r[1] && typeof r[1] === 'object') Object.assign(state.prefs, r[1], {ws: Object.assign({}, r[1].ws || {})});
-      if (Array.isArray(r[2]) && r[2].length) {
-        // Takes saved before keys named their writing system.
-        r[2].forEach(function (t) { if (t.key.indexOf('|') < 0) t.key = t.ws + '|' + t.key; });
-        state.pending = r[2];
-        state.blocked = 'restored';
-      }
-
       if (!state.vernAudio.length && !state.analysisAudio.length) {
         show('loading', false);
         show('empty', true);
@@ -1238,7 +1208,6 @@
         state.entries = res.entries;
         state.capped = res.capped;
         res.entries.forEach(function (e) { state.byId[e.id] = e; });
-        state.pending = state.pending.filter(function (t) { return state.byId[t.entryId]; });
         $('subtitle').textContent = state.project + ' · ' + res.total.toLocaleString() + ' entries' + (res.capped ? ' (first ' + CAP.toLocaleString() + ' loaded)' : '');
         buildQueue(fw.context && fw.context.entryId);
         show('loading', false);

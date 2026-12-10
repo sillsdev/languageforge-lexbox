@@ -48,7 +48,7 @@ export function pluginChangeSection(currentHtml: string, change: string): string
 
 ## The plugin as it is now
 
-This is the complete current HTML of the plugin. Change it as described below and reply with the WHOLE updated file — one complete HTML document from \`<!DOCTYPE html>\` to \`</html>\`, not a diff or an excerpt. Keep everything else working as it does now, and don't add permissions (\`internet\`, \`edit\`) or contexts the change doesn't need.
+This is the complete current HTML of the plugin. Change it as described below and reply with the WHOLE updated file — one complete HTML document from \`<!DOCTYPE html>\` to \`</html>\`, not a diff or an excerpt. Keep everything else working as it does now, and don't add permissions (\`internet\`, \`edit\`, \`microphone\`) or contexts the change doesn't need.
 
 \`\`\`\`html
 ${currentHtml}
@@ -107,6 +107,10 @@ export async function buildPluginPrompt(
     ? `6. **Read-only plugin.** Do not modify the dictionary: never call \`createEntry\`, \`updateEntry\`, or \`applyChanges\`, and do NOT declare the \`edit\` permission. Read, display, and analyze only.`
     : `6. **Writes need the \`edit\` permission and are user-approved.** Add \`<meta name="fwlite-plugin-permissions" content="edit">\` in \`<head>\` (without it, write calls are rejected outright). Every \`createEntry\`/\`updateEntry\`/\`applyChanges\` call pops up a confirmation dialog in the app showing exactly what will change. If the user declines, the promise rejects with \`error.code === 'permission-denied'\`: a normal outcome, never a crash. Classify every write failure with the \`writeOutcome\` helper under "Writing" and show its message.`;
 
+  const captureRequirement = readOnly
+    ? `**No microphone or camera**: \`getUserMedia\` fails in the sandbox, so don't build recording or photo-capture features.`
+    : `**No direct microphone or camera**: \`getUserMedia\` fails in the sandbox. Record audio and take pictures through the app instead (see "Recording audio & taking pictures").`;
+
   const writingSection = readOnly ? '' : `### Writing (each call = one user confirmation dialog)
 
 \`\`\`ts
@@ -146,6 +150,33 @@ var WRITE_NOTE = {
 - \`'declined'\`: show \`WRITE_NOTE.declined\`, keep whatever the user typed or picked so they can try again, and don't retry on your own. FW Lite stops a plugin after three declines in a row. In a batch flow, pause and let the user choose to retry, skip or stop.
 - \`'conflict'\` (updates only): re-fetch the entry and retry once yourself; if it fails again, show \`WRITE_NOTE.conflict\`.
 - \`'error'\`: say what went wrong (\`err.message\`) and keep the user's input.
+
+### Recording audio & taking pictures
+
+Your iframe can't open the microphone or camera, so the app captures for you. Every capture comes back **pending**: the app holds it, nothing is saved, and the user decides whether to keep it.
+
+\`\`\`ts
+fwlite.recordAudio({label?}): Promise<Capture | null>   // opens the app's recording dialog; null if the user closes it
+fwlite.capturePhoto({label?}): Promise<Capture | null>  // opens the app's picture dialog (choose a file, or the camera on phones)
+// label: what to record or photograph, e.g. the headword; shown in the dialog as plain text.
+
+fwlite.startRecording({maxSeconds?}): Promise<void>  // records with YOUR UI; resolves once recording has started
+fwlite.stopRecording(): Promise<Capture>             // ends it and resolves to the take
+fwlite.onRecordingStopped(callback): () => void      // callback({reason}) when the app ends a recording; returns unsubscribe
+// Capture: {id: string, mimeType: string, data: Blob}
+\`\`\`
+
+Pattern: **capture → let the user check it → attach with a normal write.**
+
+1. Capture, then play or show \`capture.data\` (\`URL.createObjectURL(capture.data)\`) so the user can check it, and offer to redo it.
+2. To keep it, put \`capture.id\` where a media reference goes in \`createEntry\`/\`updateEntry\`/\`applyChanges\`: as the value of an audio writing system (e.g. \`after.lexemeForm[audioWsId] = capture.id\`), or as a picture's \`mediaUri\` (\`sense.pictures.push({id: crypto.randomUUID(), mediaUri: capture.id, caption: {}})\`). The app saves the file only if the user approves that write, and stores the real media reference in its place. The entry you get back holds the real reference.
+3. If the write is declined or fails, the capture stays pending: let the user try the save again. Captures are thrown away when the plugin closes or reloads, so don't store \`capture.id\` in \`fwlite.storage\`.
+
+\`recordAudio\`/\`capturePhoto\` need no permission: the user acts in the app's own dialog each time. Use them for occasional captures.
+
+\`startRecording\`/\`stopRecording\` suit recording many items in a row with your own record button (tap to start and stop, or hold to record). They need \`microphone\` in the permissions meta (e.g. \`<meta name="fwlite-plugin-permissions" content="edit microphone">\`); without it they reject with \`'permission-denied'\`, as they do when the user blocks the microphone. While recording, the app shows a "Recording" badge with a Stop button. A take lasts at most \`maxSeconds\` (default and maximum 60). The app also ends a recording when the user presses its Stop button or the plugin is hidden: \`onRecordingStopped\` fires with \`reason\` \`'limit'\`, \`'user'\` or \`'hidden'\`, and \`stopRecording()\` still resolves to that take. Starting while a recording runs rejects with \`'invalid-state'\`.
+
+Feature-detect with \`fwlite.capabilities.recordAudio\`, \`fwlite.capabilities.capturePhoto\` and \`fwlite.capabilities.microphone\` (whether this device can record without a dialog), and hide what isn't there.
 
 `;
 
@@ -189,7 +220,7 @@ You are writing a **plugin** for FW Lite, a dictionary-editing app used by langu
 
 1. **Output exactly one complete HTML file** (\`<!DOCTYPE html>\` through \`</html>\`). The user will copy-paste it as-is.
 2. **Fully self-contained**: all CSS and JavaScript inline. No external scripts, stylesheets, fonts, or images (embed small images as data: URIs if needed). No build step, no modules, no frameworks.
-3. **Sandboxed environment**: the plugin runs in an opaque-origin iframe. \`localStorage\`, \`sessionStorage\`, and cookies are **unavailable** — persist data with \`fwlite.storage\` instead. \`alert\`/\`confirm\` work; popups don't. The plugin must stay on its own page: links or redirects to other sites and \`<iframe>\`s of other sites are blocked, and a plugin that navigates away is stopped. **No microphone or camera**: \`getUserMedia\` fails in the sandbox, so don't build recording or photo-capture features.
+3. **Sandboxed environment**: the plugin runs in an opaque-origin iframe. \`localStorage\`, \`sessionStorage\`, and cookies are **unavailable** — persist data with \`fwlite.storage\` instead. \`alert\`/\`confirm\` work; popups don't. The plugin must stay on its own page: links or redirects to other sites and \`<iframe>\`s of other sites are blocked, and a plugin that navigates away is stopped. ${captureRequirement}
 ${networkRequirement}
 5. A global **\`fwlite\`** API object is injected before your code runs. Data becomes available once \`fwlite.ready\` resolves — structure your code as \`fwlite.ready.then(init)\`.
 ${writesRequirement}
@@ -215,10 +246,10 @@ All methods return Promises.
 ### Reading
 
 \`\`\`ts
-fwlite.ready: Promise<{apiVersion: 1, project: {projectName, projectCode}, theme: 'light'|'dark', permissions: string[], capabilities: {openEntryModes: string[], comments: boolean, history: boolean}}>
+fwlite.ready: Promise<{apiVersion: 1, project: {projectName, projectCode}, theme: 'light'|'dark', permissions: string[], capabilities: {openEntryModes: string[], comments: boolean, history: boolean, recordAudio: boolean, microphone: boolean, capturePhoto: boolean}}>
 fwlite.project      // {projectName, projectCode} — available after ready
 fwlite.theme        // 'light' | 'dark' — the app's current theme; also respect prefers-color-scheme
-fwlite.capabilities // {openEntryModes} — what this app build supports; feature-detect before using optional modes
+fwlite.capabilities // what this app build supports; feature-detect before using optional modes and capture
 fwlite.context      // {entryId?: string} — launch context; entryId is set only when opened from an entry
 
 fwlite.getWritingSystems(): Promise<{vernacular: WritingSystem[], analysis: WritingSystem[]}>

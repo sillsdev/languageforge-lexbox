@@ -13,6 +13,7 @@
   import {computePluginHash} from './plugin-local-data';
   import PluginSandbox from './PluginSandbox.svelte';
   import PluginConsentCard from './PluginConsentCard.svelte';
+  import PluginRecordingBadge, {type ActiveRecording} from './PluginRecordingBadge.svelte';
 
   interface Props {
     pluginId: string;
@@ -109,6 +110,7 @@
 
   const docUrl = $derived(htmlState.status === 'ready' && approved ? htmlState.docUrl : undefined);
   let reloadToken = $state(0);
+  let recording = $state<ActiveRecording>();
 
   // No Fullscreen API in the Android WebView.
   const canFullscreen = document.fullscreenEnabled;
@@ -149,6 +151,9 @@
         </Badge>
       {/if}
       <div class="grow"></div>
+      {#if recording}
+        <PluginRecordingBadge {recording} />
+      {/if}
       {#if approved}
         {#if writesTrusted}
           <Button
@@ -224,11 +229,16 @@
         {reloadToken}
         {writesTrusted}
         onTrustWrites={trustWrites}
+        bind:recording
       >
         {#snippet stoppedActions()}
           <Button variant="outline" onclick={goBack}>{$t`Back to plugins`}</Button>
         {/snippet}
       </PluginSandbox>
+      {#if isFullscreen && recording}
+        <!-- Unlike the exit button, never faded: it's the only sign the microphone is on. -->
+        <PluginRecordingBadge {recording} class="absolute top-2 end-14 z-10 rounded-md bg-background p-1 shadow-md" />
+      {/if}
       {#if isFullscreen}
         <!-- The plugin owns a sandboxed iframe, so pointer events don't reach the host: an
              auto-hiding-on-mouse-move control can't work here. Keep it persistent but faded. -->

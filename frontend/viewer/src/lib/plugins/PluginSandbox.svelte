@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type {Snippet} from 'svelte';
+  import {tick, untrack, type Snippet} from 'svelte';
   import {on} from 'svelte/events';
   import {Icon} from '$lib/components/ui/icon';
   import {plural, t} from 'svelte-i18n-lingui';
@@ -17,6 +17,13 @@
   import {createMemoryStorageBackend, PluginStorage} from './plugin-local-data';
   import type {OpenEntryMode, PluginWriteMode, PluginWriteOperation} from './plugin-api-types';
   import PluginWriteConfirmDialog, {type WriteConfirmResult} from './PluginWriteConfirmDialog.svelte';
+  import AudioDialog from '$lib/components/audio/AudioDialog.svelte';
+  import {recordingSupported} from '$lib/components/audio/recorder';
+  import {convertToFlac} from '$lib/components/audio/recording-file';
+  import PluginRecorder from './PluginRecorder.svelte';
+  import PluginPhotoDialog from './PluginPhotoDialog.svelte';
+  import CaptureRequestHeading from './CaptureRequestHeading.svelte';
+  import type {ActiveRecording} from './PluginRecordingBadge.svelte';
 
   /**
    * Runs one plugin document in the sandboxed iframe and answers its API calls. Shared by the run
@@ -40,9 +47,11 @@
     onTrustWrites?: () => void;
     /** Shown under the "Plugin stopped" message, e.g. a way back. */
     stoppedActions?: Snippet;
+    /** Set while the plugin records without a dialog; the caller shows the recording badge for it. */
+    recording?: ActiveRecording;
   }
 
-  const {
+  let {
     pluginId,
     pluginName,
     docUrl,
@@ -53,6 +62,7 @@
     writesTrusted = false,
     onTrustWrites,
     stoppedActions,
+    recording = $bindable(),
   }: Props = $props();
 
   const projectContext = useProjectContext();
@@ -126,31 +136,168 @@
     }
   }
 
-  const host = $derived.by(() => {
+  // Dialogs portal to <body>, which a fullscreen plugin view hides.
+  function leaveFullscreen() {
+    if (document.fullscreenElement) void document.exitFullscreen();
+  }
+
+  type CaptureRequest = {label?: string; resolve: (file: File | null) => void};
+  let audioRequest = $state.raw<CaptureRequest>();
+  let audioDialogOpen = $state(false);
+  let photoRequest = $state.raw<CaptureRequest>();
+  let photoDialogOpen = $state(false);
+
+  function recordAudio(label: string | undefined): Promise<File | null> {
+    leaveFullscreen();
+    return new Promise(resolve => {
+      audioRequest = {label, resolve};
+      audioDialogOpen = true;
+    });
+  }
+  // Bound to its request: a dialog finishing late (e.g. a conversion after Cancel) mustn't answer a newer one.
+  function finishAudio(request: CaptureRequest | undefined, file: File | null) {
+    if (!request || request !== audioRequest) return;
+    audioRequest = undefined;
+    audioDialogOpen = false;
+    request.resolve(file);
+  }
+  $effect(() => {
+    if (!audioDialogOpen) finishAudio(audioRequest, null);
+  });
+
+  function capturePhoto(label: string | undefined): Promise<File | null> {
+    leaveFullscreen();
+    return new Promise(resolve => {
+      photoRequest = {label, resolve};
+      photoDialogOpen = true;
+    });
+  }
+  function finishPhoto(request: CaptureRequest | undefined, file: File | null) {
+    if (!request || request !== photoRequest) return;
+    photoRequest = undefined;
+    photoDialogOpen = false;
+    request.resolve(file);
+  }
+  $effect(() => {
+    if (!photoDialogOpen) finishPhoto(photoRequest, null);
+  });
+
+  function cancelCaptureDialogs() {
+    finishAudio(audioRequest, null);
+    finishPhoto(photoRequest, null);
+  }
+
+  let recorderMounted = $state(false);
+  let recorder = $state<PluginRecorder>();
+  // A plugin may start its next take while the last one is still being handed over, so each stop
+  // only unmounts the recorder if no take has started since, and a start waits for the hand-over.
+  let take = 0;
+  let handingOver: Promise<unknown> = Promise.resolve();
+  async function startRecording(maxSeconds: number): Promise<void> {
+    const thisTake = ++take;
+    await handingOver;
+    if (thisTake !== take) return;
+    recorderMounted = true;
+    await tick();
+    if (thisTake !== take) return;
+    try {
+      await recorder!.start();
+    } catch (error) {
+      if (thisTake !== take) return;
+      recorderMounted = false;
+      throw error;
+    }
+    // A discard during the start unmounts the recorder, which lets go of the microphone.
+    if (thisTake !== take) return;
+    recording = {startedAt: Date.now(), maxSeconds, stop: () => plugin.adapter.stopActiveRecording('user')};
+  }
+  async function stopRecording(): Promise<File> {
+    const thisTake = take;
+    recording = undefined;
+    const recorded = recorder!.stop();
+    handingOver = recorded.catch(() => undefined);
+    try {
+      return await convertToFlac(await recorded);
+    } finally {
+      if (thisTake === take) recorderMounted = false;
+    }
+  }
+  function discardRecording() {
+    take++;
+    recording = undefined;
+    recorderMounted = false;
+  }
+
+  // A new adapter drops the plugin's pending captures, so it's made only when one of these values
+  // changes. Their signals also fire without a change (e.g. on navigation), which mustn't count.
+  let current: {key: string; adapter: PluginApiAdapter; host: PluginHost} | undefined;
+  const plugin = $derived.by(() => {
+    const key = JSON.stringify([reloadToken, docUrl, manifest, writeMode, pluginId, entryId, !!features.comments, !!features.history]);
+    if (current?.key !== key) current = {key, ...untrack(createPlugin)};
+    return current;
+  });
+
+  function createPlugin() {
     const adapter = new PluginApiAdapter(
       projectContext.api,
       // A preview leaves no saved state behind: its storage lives as long as this host.
       new PluginStorage(projectContext.projectCode, pluginId, writeMode === 'preview' ? createMemoryStorageBackend() : undefined),
       {
         permissions: manifest.permissions,
-        capabilities: {comments: !!features.comments, history: !!features.history},
+        capabilities: {comments: !!features.comments, history: !!features.history, microphone: recordingSupported},
         writeMode,
       },
       {
         confirmWrite,
         openEntry,
         notify: (message) => AppNotification.display(message, {timeout: 'long'}),
+        recordAudio,
+        capturePhoto,
+        startRecording,
+        stopRecording,
+        discardRecording,
+        recordingStopped: (reason) => {
+          if (reason === 'limit') AppNotification.display($t`Recording stopped at its time limit`, {timeout: 'short'});
+          pluginHost.recordingStopped(reason);
+        },
       },
       projectContext.historyService,
     );
-    return new PluginHost(adapter, {
+    const pluginHost = new PluginHost(adapter, {
       projectName: projectContext.projectName,
       projectCode: projectContext.projectCode,
       permissions: manifest.permissions,
-      capabilities: {openEntryModes, comments: !!features.comments, history: !!features.history},
+      capabilities: {
+        openEntryModes,
+        comments: !!features.comments,
+        history: !!features.history,
+        recordAudio: true,
+        microphone: recordingSupported,
+        capturePhoto: true,
+      },
       entryId,
     });
+    return {adapter, host: pluginHost};
+  }
+  const host = $derived(plugin.host);
+
+  // Captures and a running recording belong to one run of the plugin: closing, reloading or
+  // stopping it throws them away unsaved.
+  function endRun(adapter: PluginApiAdapter) {
+    adapter.dispose();
+    untrack(cancelCaptureDialogs);
+  }
+  $effect(() => {
+    const adapter = plugin.adapter;
+    return () => endRun(adapter);
   });
+  $effect(() => {
+    // Only the adapter live now: a reload swaps it before `stopped` is cleared.
+    if (stopped) untrack(() => endRun(plugin.adapter));
+  });
+  $effect(() => on(document, 'visibilitychange', () => {
+    if (document.visibilityState === 'hidden') plugin.adapter.stopActiveRecording('hidden');
+  }));
 
   let iframeElement = $state<HTMLIFrameElement>();
   $effect(() => {
@@ -226,3 +373,18 @@
 
 <!-- Sibling overlay: opens over the plugin without unmounting its iframe, so plugin state survives. -->
 <EditEntryDialog bind:open={entryDialogOpen} entryId={entryDialogId} mode={entryDialogMode} />
+
+{#if audioRequest}
+  {@const request = audioRequest}
+  <AudioDialog bind:open={audioDialogOpen} onKeep={(file) => finishAudio(request, file)}>
+    <CaptureRequestHeading {pluginName} label={request.label} />
+  </AudioDialog>
+{/if}
+{#if photoRequest}
+  {@const request = photoRequest}
+  <PluginPhotoDialog bind:open={photoDialogOpen} {pluginName} label={request.label} onPicked={(file) => finishPhoto(request, file)} />
+{/if}
+{#if recorderMounted}
+  <PluginRecorder bind:this={recorder} onEnded={() => plugin.adapter.stopActiveRecording('user')} />
+{/if}
+<span class="sr-only" aria-live="polite">{recording ? $t`Recording started` : ''}</span>

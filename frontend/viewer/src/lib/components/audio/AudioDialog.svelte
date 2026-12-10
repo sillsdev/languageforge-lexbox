@@ -11,16 +11,20 @@
   import {AppNotification} from '$lib/notifications/notifications';
   import type {Snippet} from 'svelte';
   import {cn} from '$lib/utils';
+  import {recordingToFile} from './recording-file';
 
   let {
     open = $bindable(false),
     title = undefined,
     onSubmit = () => {},
+    onKeep = undefined,
     children = undefined,
   }: {
     open: boolean;
     title?: string;
     onSubmit?: (audioId: string) => void;
+    /** Hands back the finished audio instead of saving it; `onSubmit` is then not called. */
+    onKeep?: (audio: File) => void;
     children?: Snippet;
   } = $props();
   useBackHandler({addToStack: () => open, onBack: () => (open = false), key: 'audio-dialog'});
@@ -64,8 +68,12 @@
 
     submitting = true;
     try {
-      const audioId = await uploadAudio();
-      onSubmit(audioId);
+      if (onKeep) {
+        if (!finalAudio) throw new Error('No audio to keep');
+        onKeep(finalAudio);
+      } else {
+        onSubmit(await uploadAudio());
+      }
       close();
     } finally {
       submitting = false;
@@ -104,34 +112,7 @@
   }
 
   function onRecordingComplete(blob: Blob) {
-    let fileExt = mimeTypeToFileExtension(blob.type);
-    selectedFile = new File([blob], `recording-${Date.now()}.${fileExt}`, {type: blob.type});
-  }
-
-  function mimeTypeToFileExtension(mimeType: string) {
-    if (mimeType.startsWith('audio/')) {
-      const baseType = mimeType.split(';')[0];
-      switch (baseType) {
-        case 'audio/mpeg':
-        case 'audio/mp3':
-          return 'mp3';
-        case 'audio/wav':
-        case 'audio/wave':
-        case 'audio/x-wav':
-          return 'wav';
-        case 'audio/ogg':
-          return 'ogg';
-        case 'audio/webm':
-          return 'webm';
-        case 'audio/aac':
-          return 'aac';
-        case 'audio/m4a':
-          return 'm4a';
-        default:
-          return 'audio';
-      }
-    }
-    return 'bin';
+    selectedFile = recordingToFile(blob);
   }
 
   function onDiscard() {
@@ -161,7 +142,7 @@
       <Dialog.DialogFooter>
         <Button onclick={() => (open = false)} variant="secondary">{$t`Cancel`}</Button>
         <Button onclick={() => submitAudio()} disabled={tooBig || !finalAudio} loading={submitting}>
-          {$t`Save audio`}
+          {onKeep ? $t`Use this audio` : $t`Save audio`}
         </Button>
       </Dialog.DialogFooter>
     {/if}

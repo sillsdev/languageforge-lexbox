@@ -20,12 +20,13 @@ describe('example plugin registry', () => {
 
   // Badges are read from the registry before the HTML is loaded, so the registry must not lie about
   // what the plugin declares. Loads every example file; generous timeout for slow shared-CI runs.
-  it('declares internet/entry-menu capabilities that agree with each example’s HTML meta', {timeout: 30_000}, async () => {
+  it('declares internet/microphone/entry-menu capabilities that agree with each example’s HTML meta', {timeout: 30_000}, async () => {
     for (const example of examplePlugins) {
       const manifest = parsePluginManifest(await example.loadHtml());
       const capabilities = new Set(example.capabilities ?? []);
       expect(manifest.permissions.includes('internet'), `${example.key}: internet`).toBe(capabilities.has('internet'));
       expect(manifest.contexts.includes('entry'), `${example.key}: entry-menu`).toBe(capabilities.has('entry-menu'));
+      expect(manifest.permissions.includes('microphone'), `${example.key}: microphone`).toBe(capabilities.has('microphone'));
     }
   });
 

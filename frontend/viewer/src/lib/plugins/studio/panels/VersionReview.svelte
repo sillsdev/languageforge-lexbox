@@ -15,14 +15,25 @@
   const permissionWarnings: Record<PluginPermission, string> = $derived({
     internet: $t`The new version asks to use the internet`,
     edit: $t`The new version asks to change the dictionary`,
+    microphone: $t`The new version asks to record from the microphone`,
+  });
+  const nowLabels: Record<PluginPermission, string> = $derived({
+    internet: $t`Now uses the internet`,
+    edit: $t`Now can change the dictionary`,
+    microphone: $t`Now records from the microphone`,
+  });
+  const noLongerLabels: Record<PluginPermission, string> = $derived({
+    internet: $t`No longer uses the internet`,
+    edit: $t`No longer changes the dictionary`,
+    microphone: $t`No longer records from the microphone`,
   });
 
   const otherChanges = $derived.by(() => {
     const {added, removed} = review.changes;
     return [
       ...added.permissions.filter(permission => studio.keptPermissions.includes(permission))
-        .map(permission => permission === 'internet' ? $t`Now uses the internet` : $t`Now can change the dictionary`),
-      ...removed.permissions.map(permission => permission === 'internet' ? $t`No longer uses the internet` : $t`No longer changes the dictionary`),
+        .map(permission => nowLabels[permission]),
+      ...removed.permissions.map(permission => noLongerLabels[permission]),
       ...added.contexts.map(() => $t`Now runs from an entry's menu`),
       ...removed.contexts.map(() => $t`No longer runs from an entry's menu`),
       ...added.requires.map(feature => $t`Now needs ${feature}, which not every project has`),

@@ -85,6 +85,14 @@ msgstr "(수정됨)"
 msgid "(empty)"
 msgstr ""
 
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "(new picture)"
+msgstr ""
+
+#: src/lib/plugins/plugin-api-adapter.ts
+msgid "(new recording)"
+msgstr ""
+
 #. Activity-log line: placeholder shown in place of a newly created entry's name when it has no headword text yet.
 #: src/lib/activity/ChangeSummary.svelte
 #: src/lib/plugins/studio/StudioPreview.svelte
@@ -485,6 +493,10 @@ msgstr "새 단어 추가"
 msgid "Add part of"
 msgstr "의 일부를 추가합니다."
 
+#: src/lib/plugins/PluginPhotoDialog.svelte
+msgid "Add picture"
+msgstr ""
+
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 msgid "Add Picture"
 msgstr "사진 추가"
@@ -872,6 +884,7 @@ msgid "Browse view failed"
 msgstr "찾아보기 실패"
 
 #: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/plugins/PluginPhotoDialog.svelte
 #: src/lib/plugins/PluginsView.svelte
 msgid "Camera"
 msgstr "카메라"
@@ -890,6 +903,10 @@ msgstr ""
 
 #: src/lib/plugins/PluginConsentCard.svelte
 msgid "Can change your dictionary — it will ask you first"
+msgstr ""
+
+#: src/lib/plugins/PluginConsentCard.svelte
+msgid "Can record from your microphone while it's open, with a Recording badge showing"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/NewPluginAiPanel.svelte
@@ -917,6 +934,7 @@ msgstr ""
 #: src/lib/entry-editor/comments/CommentReplyInput.svelte
 #: src/lib/entry-editor/field-editors/EditPictureDialog.svelte
 #: src/lib/entry-editor/object-editors/AddObjectDialog.svelte
+#: src/lib/plugins/PluginPhotoDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 #: src/lib/views/custom/CustomViewForm.svelte
@@ -1004,6 +1022,10 @@ msgstr "업데이트 확인 중..."
 
 #: src/project/sync/FolderPicker.svelte
 msgid "Choose a folder"
+msgstr ""
+
+#: src/lib/plugins/PluginPhotoDialog.svelte
+msgid "Choose file"
 msgstr ""
 
 #. Button label
@@ -2837,6 +2859,7 @@ msgid "Media Manager"
 msgstr "미디어 매니저"
 
 #: src/lib/plugins/PluginsView.svelte
+#: src/lib/plugins/PluginsView.svelte
 msgid "Microphone"
 msgstr ""
 
@@ -3141,6 +3164,10 @@ msgid "No longer needs {0}"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "No longer records from the microphone"
+msgstr ""
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "No longer runs from an entry's menu"
 msgstr ""
 
@@ -3290,6 +3317,10 @@ msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "Now needs {0}, which not every project has"
+msgstr ""
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "Now records from the microphone"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
@@ -3888,8 +3919,20 @@ msgstr "표시 방식 기록하기"
 msgid "Record Word or Display as"
 msgstr "단어 또는 표시 방식 기록하기"
 
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Recording"
+msgstr ""
+
 #: src/lib/components/audio/audio-provider.svelte
 msgid "Recording isn't available on this device."
+msgstr ""
+
+#: src/lib/plugins/PluginSandbox.svelte
+msgid "Recording started"
+msgstr ""
+
+#: src/lib/plugins/PluginSandbox.svelte
+msgid "Recording stopped at its time limit"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/AboutPanel.svelte
@@ -4047,6 +4090,10 @@ msgstr "답글…"
 #: src/lib/about/FeedbackDialog.svelte
 msgid "Report a technical problem"
 msgstr "기술 문제 신고하기"
+
+#: src/lib/plugins/CaptureRequestHeading.svelte
+msgid "Requested by {0}"
+msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
 msgid "Require approval for edits"
@@ -4541,6 +4588,10 @@ msgstr "대화를 시작해 보세요"
 msgid "Start a conversation…"
 msgstr "대화를 시작해 보세요…"
 
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
+msgid "Start recording"
+msgstr ""
+
 #. Screen-reader-only hint on Tasks list rows that open a task straight away (instead of showing a language list).
 #: src/project/tasks/TaskList.svelte
 msgid "Starts the task"
@@ -4562,6 +4613,15 @@ msgstr ""
 #: src/lib/components/ThemePicker.svelte
 msgid "stone"
 msgstr "돌"
+
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Stop"
+msgstr ""
+
+#: src/lib/components/audio/recorder/recorder-trigger.svelte
+#: src/lib/plugins/PluginRecordingBadge.svelte
+msgid "Stop recording"
+msgstr ""
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "Stop sharing"
@@ -4757,6 +4817,10 @@ msgid "The new version asks to change the dictionary"
 msgstr ""
 
 #: src/lib/plugins/studio/panels/VersionReview.svelte
+msgid "The new version asks to record from the microphone"
+msgstr ""
+
+#: src/lib/plugins/studio/panels/VersionReview.svelte
 msgid "The new version asks to use the internet"
 msgstr ""
 
@@ -4918,11 +4982,11 @@ msgstr ""
 msgid "This lets others see which changes you made."
 msgstr ""
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try reducing the resolution and uploading again."
 msgstr "이 사진은 크기가 너무 커서 업로드할 수 없습니다. 해상도를 낮춰서 다시 업로드해 보세요."
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "This picture is too large to upload. Try saving it at a lower JPEG quality and uploading again."
 msgstr "이 사진은 크기가 너무 커서 업로드할 수 없습니다. JPEG 화질을 낮춰서 저장한 후 다시 업로드해 보세요."
 
@@ -5126,7 +5190,7 @@ msgstr ""
 msgid "Type:"
 msgstr "유형:"
 
-#: src/lib/entry-editor/field-editors/PicturesEditor.svelte
+#: src/lib/entry-editor/field-editors/picture-actions.ts
 msgid "Unable to convert captured image from {0} to a jpeg"
 msgstr "{0} 에서 캡처한 이미지를 jpeg로 변환할 수 없습니다."
 
@@ -5333,6 +5397,10 @@ msgstr ""
 #. List item under the heading "A plugin can't"; it completes that sentence.
 #: src/lib/plugins/PluginsView.svelte
 msgid "Use the internet"
+msgstr ""
+
+#: src/lib/components/audio/AudioDialog.svelte
+msgid "Use this audio"
 msgstr ""
 
 #: src/project/sync/FolderPicker.svelte

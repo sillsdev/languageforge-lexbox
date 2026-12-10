@@ -54,20 +54,34 @@ export class FFmpegFile {
 
 export class FFmpegApi {
   private static loadingPromise: Promise<FFmpeg> | null = null;
+  // Every FFmpegApi shares one worker, so it's only terminated once the last of them lets go.
+  private static holders = 0;
+  private terminated = false;
 
   public static async create(): Promise<FFmpegApi> {
     console.log('Loading FFmpeg...');
-    FFmpegApi.loadingPromise ??= loadFFmpegInternal();
-    const ffmpeg = await FFmpegApi.loadingPromise;
-    await ensureLoaded(ffmpeg);
-    console.log('FFmpeg loaded:', ffmpeg);
-    return new FFmpegApi(ffmpeg);
+    FFmpegApi.holders++;
+    try {
+      const loading = (FFmpegApi.loadingPromise ??= loadFFmpegInternal());
+      loading.catch(() => {
+        if (FFmpegApi.loadingPromise === loading) FFmpegApi.loadingPromise = null;
+      });
+      const ffmpeg = await loading;
+      await ensureLoaded(ffmpeg);
+      console.log('FFmpeg loaded:', ffmpeg);
+      return new FFmpegApi(ffmpeg);
+    } catch (error) {
+      FFmpegApi.holders--;
+      throw error;
+    }
   }
 
   private constructor(private ffmpeg: FFmpeg) {}
 
   public terminate() {
-    this.ffmpeg.terminate();
+    if (this.terminated) return;
+    this.terminated = true;
+    if (--FFmpegApi.holders === 0) this.ffmpeg.terminate();
   }
 
   private async createDir(path: string, signal: AbortSignal) {
