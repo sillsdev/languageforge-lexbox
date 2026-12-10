@@ -41,7 +41,7 @@ public class FwDataFactory(
         });
     }
 
-    private static string CacheKey(FwDataProject project) => $"{nameof(FwDataFactory)}|{project.FilePath}";
+    internal static string CacheKey(FwDataProject project) => $"{nameof(FwDataFactory)}|{project.FilePath}";
     private static string FilePathFromCacheKey(string cacheKey) => cacheKey.Split('|')[1];
 
     // Per project: how many api instances are open, and a lock that keeps a load from racing a close.
@@ -63,8 +63,9 @@ public class FwDataFactory(
             onDispose: () => Interlocked.Decrement(ref usage.OpenApis));
     }
 
-    // Concurrent: set under a project's lock, removed from the eviction callback's thread.
-    // The value is the loaded cache, so a late eviction callback can't remove a reload's registration.
+    // Every loaded cache not yet disposed, by cache key. The memory cache removes an entry before its eviction
+    // callback runs on another thread, so in between the evicted cache is only here, still holding the project's lock file.
+    // Changed only under the project's lock; the value is checked on removal so a late callback can't untrack a reload.
     private ConcurrentDictionary<string, LcmCache> _projectCacheKeys = new();
     private LcmCache GetProjectServiceCached(FwDataProject project)
     {
@@ -81,7 +82,8 @@ public class FwDataFactory(
                 entry =>
                 {
                     entry.SlidingExpiration = CacheSlidingExpiration;
-                    entry.RegisterPostEvictionCallback(OnLcmProjectCacheEviction, (logger, _projectCacheKeys));
+                    entry.RegisterPostEvictionCallback(OnLcmProjectCacheEviction);
+                    DisposeEvicted(key);
                     logger.LogInformation("Loading project {ProjectFileName}", project.FileName);
                     var projectService = projectLoader.LoadCache(project);
                     logger.LogInformation("Project {ProjectFileName} loaded", project.FileName);
@@ -100,14 +102,13 @@ public class FwDataFactory(
         return projectService;
     }
 
-    private static void OnLcmProjectCacheEviction(object keyObj, object? value, EvictionReason reason, object? state)
+    private void OnLcmProjectCacheEviction(object keyObj, object? value, EvictionReason reason, object? state)
     {
         if (value is null) return;
         // todo this could trigger when the service is still referenced elsewhere, for example in a long running task.
         // disposing of the service while it's still in use would be bad.
         // one way around this would be to return a lease object, only after a timeout and no more references to the lease object would the service be disposed.
         var lcmCache = (LcmCache)value;
-        var (logger, projectCacheKeys) = ((ILogger<FwDataFactory>, ConcurrentDictionary<string, LcmCache>))state!;
         if (keyObj.ToString() is not string key)
         {
             Debug.Fail($"Eviction callback called with null key {keyObj}");
@@ -116,13 +117,26 @@ public class FwDataFactory(
         }
         var filePath = FilePathFromCacheKey(key);
         logger.LogInformation("Evicting project {ProjectFileName} from cache", filePath);
-        projectCacheKeys.TryRemove(KeyValuePair.Create(key, lcmCache));
-        if (!lcmCache.IsDisposed)
+        lock (Usage(key).Lock)
         {
+            _projectCacheKeys.TryRemove(KeyValuePair.Create(key, lcmCache));
+            if (lcmCache.IsDisposed) return;
             lcmCache.Dispose();
-            logger.LogInformation("FW Data Project {ProjectFileName} disposed", filePath);
-            GC.Collect();
         }
+        logger.LogInformation("FW Data Project {ProjectFileName} disposed", filePath);
+        GC.Collect();
+    }
+
+    /// <summary>
+    /// Disposes a cache that was removed from the memory cache but whose eviction callback hasn't run yet.
+    /// Call under the project's lock, when the memory cache has no entry for the key.
+    /// </summary>
+    private bool DisposeEvicted(string key)
+    {
+        if (!_projectCacheKeys.TryRemove(key, out var evicted) || evicted.IsDisposed) return false;
+        evicted.Dispose();
+        logger.LogInformation("FW Data Project {ProjectFileName} disposed", FilePathFromCacheKey(key));
+        return true;
     }
 
     public void Dispose()
@@ -130,13 +144,12 @@ public class FwDataFactory(
         logger.LogInformation("Closing all projects");
         //ensure a race condition doesn't cause us to dispose of a project that's already been disposed
         var projectCacheKeys = Interlocked.Exchange(ref _projectCacheKeys, new());
-        foreach (var key in projectCacheKeys.Keys)
+        foreach (var (key, lcmCache) in projectCacheKeys)
         {
             // the project's lock keeps a close that is already running from disposing it at the same time
             lock (Usage(key).Lock)
             {
-                var lcmCache = cache.Get<LcmCache>(key);
-                if (lcmCache is null || lcmCache.IsDisposed) continue;
+                if (lcmCache.IsDisposed) continue;
                 var filePath = FilePathFromCacheKey(key);
                 lcmCache.Dispose(); //need to explicitly call dispose as that blocks, just removing from the cache does not block, meaning it will not finish disposing before the program exits.
                 logger.LogInformation("FW Data Project {ProjectFileName} disposed", filePath);
@@ -197,7 +210,7 @@ public class FwDataFactory(
     {
         var cacheKey = CacheKey(project);
         var lcmCache = cache.Get<LcmCache>(cacheKey);
-        if (lcmCache is null) return false;
+        if (lcmCache is null) return DisposeEvicted(cacheKey);
         // Dispose cache immediately so file locks are released before we return.
         // The caller assumes the project is ready to be opened somewhere else (e.g. in FieldWorks)
         // Dispose before Remove: the eviction callback then sees a disposed cache and skips its own dispose.
