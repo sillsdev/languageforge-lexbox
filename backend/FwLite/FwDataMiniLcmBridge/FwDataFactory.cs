@@ -144,15 +144,18 @@ public class FwDataFactory(
         logger.LogInformation("Closing all projects");
         //ensure a race condition doesn't cause us to dispose of a project that's already been disposed
         var projectCacheKeys = Interlocked.Exchange(ref _projectCacheKeys, new());
-        foreach (var (key, lcmCache) in projectCacheKeys)
+        foreach (var (key, tracked) in projectCacheKeys)
         {
             // the project's lock keeps a close that is already running from disposing it at the same time
             lock (Usage(key).Lock)
             {
-                if (lcmCache.IsDisposed) continue;
-                var filePath = FilePathFromCacheKey(key);
-                lcmCache.Dispose(); //need to explicitly call dispose as that blocks, just removing from the cache does not block, meaning it will not finish disposing before the program exits.
-                logger.LogInformation("FW Data Project {ProjectFileName} disposed", filePath);
+                // tracked may be evicted, and a request waiting on the lock may have loaded a replacement since
+                foreach (var lcmCache in new[] { tracked, cache.Get<LcmCache>(key) })
+                {
+                    if (lcmCache is null || lcmCache.IsDisposed) continue;
+                    lcmCache.Dispose(); //need to explicitly call dispose as that blocks, just removing from the cache does not block, meaning it will not finish disposing before the program exits.
+                    logger.LogInformation("FW Data Project {ProjectFileName} disposed", FilePathFromCacheKey(key));
+                }
                 cache.Remove(key);
             }
         }
