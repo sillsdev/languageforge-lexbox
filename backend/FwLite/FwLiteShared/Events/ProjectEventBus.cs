@@ -1,4 +1,6 @@
 using System.Reactive.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using LcmCrdt;
 using Microsoft.Extensions.Logging;
 using MiniLcm.Models;
@@ -68,6 +70,38 @@ public class ProjectEventBus : IDisposable
     public IObservable<CommentsChangedEvent> OnCommentsChanged(IProjectIdentifier project)
     {
         return OnProjectEvent<CommentsChangedEvent>(project);
+    }
+
+    internal const int MaxQueuedEntriesChanges = 100;
+
+    /// <summary>
+    /// The entry changes of every project, from the first enumeration on, until <paramref name="cancellationToken"/>
+    /// is cancelled or the bus completes. A reader that falls <see cref="MaxQueuedEntriesChanges"/> behind loses the oldest.
+    /// </summary>
+    public async IAsyncEnumerable<ProjectEntriesChanged> StreamEntriesChanged(
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var channel = Channel.CreateBounded<ProjectEntriesChanged>(
+            new BoundedChannelOptions(MaxQueuedEntriesChanges)
+            {
+                SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest
+            },
+            dropped => _logger.LogWarning("Entry change stream is full, dropped the change to {ProjectCode}",
+                dropped.ProjectCode));
+        using var subscription = _globalEventBus.OnGlobalEvent
+            .OfType<ProjectEvent>()
+            .Where(e => e.Event is EntriesChangedEvent)
+            .Subscribe(
+                e =>
+                {
+                    var changed = (EntriesChangedEvent)e.Event;
+                    channel.Writer.TryWrite(new(e.Project.Name, changed.ChangedEntryIds, changed.DeletedEntryIds));
+                },
+                () => channel.Writer.TryComplete());
+        await foreach (var change in channel.Reader.ReadAllAsync(cancellationToken))
+        {
+            yield return change;
+        }
     }
 
     public void Dispose()

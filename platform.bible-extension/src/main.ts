@@ -4,6 +4,7 @@ import { ChildProcessByStdio } from 'child_process';
 import type { BrowseWebViewOptions } from 'lexicon';
 import { getErrorMessage } from 'platform-bible-utils';
 import { Stream } from 'stream';
+import { followEntriesChanged } from './services/entries-changed-stream';
 import { EntryService } from './services/entry-service';
 import { WebViewType } from './types/enums';
 import {
@@ -77,6 +78,10 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
     'lexicon.entryService',
     new EntryService(baseUrl),
     'lexicon.IEntryService',
+  );
+
+  const entriesChangedEmitterPromise = papi.network.createNetworkEventEmitterAsync(
+    'lexicon.onEntriesChanged',
   );
 
   // A lexicon code is valid only if the backend resolves it to a project with a vernacular writing
@@ -529,6 +534,21 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
     // Services
     await entryService,
   );
+
+  /* Follow entry changes (after the registrations above, so a failure here still disposes them) */
+
+  const entriesChangedEmitter = await entriesChangedEmitterPromise;
+  const stopFollowingEntries = new AbortController();
+  followEntriesChanged(
+    baseUrl,
+    ({ projectCode, changedEntryIds, deletedEntryIds }) =>
+      entriesChangedEmitter.emit({ lexiconCode: projectCode, changedEntryIds, deletedEntryIds }),
+    stopFollowingEntries.signal,
+  );
+  context.registrations.add(entriesChangedEmitter, async () => {
+    stopFollowingEntries.abort();
+    return true;
+  });
 
   logger.info('Lexicon extension finished activating!');
 }
