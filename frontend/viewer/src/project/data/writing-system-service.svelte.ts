@@ -11,7 +11,7 @@ import type {
 } from '$lib/dotnet-types';
 import {firstTruthy} from '$lib/utils';
 import {type ProjectContext, useProjectContext} from '$project/project-context.svelte';
-import {type ResourceReturn} from 'runed';
+import type {DetachedResourceReturn} from '$project/detached-resource';
 import type {View} from '$lib/views/view-data';
 import type {ReadonlyDeep} from 'type-fest';
 import {type MorphTypesService, useMorphTypesService} from './morph-types.svelte';
@@ -36,7 +36,7 @@ export function useWritingSystemService(): WritingSystemService {
 export class WritingSystemService {
 
   private wsColors: WritingSystemColors = $derived(calcWritingSystemColors(this.writingSystems));
-  #wsResource: ResourceReturn<IWritingSystems, unknown, true>;
+  #wsResource: DetachedResourceReturn<IWritingSystems>;
   private get writingSystems(): IWritingSystems {
     return this.#wsResource.current;
   }
@@ -52,6 +52,12 @@ export class WritingSystemService {
         analysis: result.analysis
       };
     });
+  }
+
+  /** True once the fetch has finished (or failed), so callers never wait forever. Starts the fetch if needed. */
+  get loaded(): boolean {
+    void this.#wsResource.current;
+    return this.#wsResource.loaded || !!this.#wsResource.error;
   }
 
   allWritingSystems(selection: Extract<WritingSystemSelection, 'vernacular-analysis' | 'analysis-vernacular'> = 'vernacular-analysis'): IWritingSystem[] {

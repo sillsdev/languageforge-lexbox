@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 namespace MiniLcm.Media;
 
@@ -26,6 +27,18 @@ public static class MediaFilename
         return !string.IsNullOrEmpty(filename)
             && !filename.AsSpan().ContainsAny(InvalidChars)
             && !filename.EndsWith('.') && !filename.EndsWith(' ')
-            && !ReservedNames.Contains(filename.Split('.')[0]);
+            && !ReservedNames.Contains(filename.Split('.')[0])
+            && IsWellFormedUtf16(filename);
+    }
+
+    // a lone surrogate can't be encoded for hg, and makes string.Normalize throw
+    private static bool IsWellFormedUtf16(ReadOnlySpan<char> text)
+    {
+        while (!text.IsEmpty)
+        {
+            if (Rune.DecodeFromUtf16(text, out _, out var consumed) != OperationStatus.Done) return false;
+            text = text[consumed..];
+        }
+        return true;
     }
 }
