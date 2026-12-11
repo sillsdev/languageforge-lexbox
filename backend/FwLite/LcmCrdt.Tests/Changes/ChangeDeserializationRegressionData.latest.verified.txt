@@ -2391,21 +2391,6 @@
     "EntityId": "085ee084-3965-d19c-2413-5d4de7b0ad5b"
   },
   {
-    "$type": "CreateWritingSystemChange",
-    "WsId": "jow",
-    "Name": "Incredible Rubber Mouse",
-    "Abbreviation": "payment",
-    "Font": "matrix",
-    "Exemplars": [
-      "web services"
-    ],
-    "IcuCollationRules": "fuchsia",
-    "SystemCollationLocale": "application",
-    "Type": 1,
-    "Order": 0.26752684125181847,
-    "EntityId": "ff400435-e634-d4fe-8ef0-7db95241cced"
-  },
-  {
     "$type": "CreatePluginChange",
     "Name": "Cambridgeshire",
     "Description": "firewall",
@@ -2442,5 +2427,21 @@
   {
     "$type": "delete:Plugin",
     "EntityId": "13ced028-f898-d4db-113c-5ed794c2f9b5"
+  },
+  {
+    "$type": "CreateWritingSystemChange",
+    "WsId": "lmc",
+    "Name": "deposit",
+    "Abbreviation": "Fresh",
+    "Font": "Tasty Wooden Keyboard",
+    "Exemplars": [
+      "Key"
+    ],
+    "IcuCollationRules": "Mill",
+    "SystemCollationLocale": "Toys",
+    "Type": 0,
+    "Order": 0.6570073202349107,
+    "IsDisabled": false,
+    "EntityId": "bec0ebd2-b635-16e5-6cc3-7caa5702286e"
   }
 ]

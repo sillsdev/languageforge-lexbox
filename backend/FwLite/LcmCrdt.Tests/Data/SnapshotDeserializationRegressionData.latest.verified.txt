@@ -8088,27 +8088,6 @@
   {
     "$type": "MiniLcmCrdtAdapter",
     "Obj": {
-      "$type": "WritingSystem",
-      "Id": "afce7628-0915-8357-117e-e4c1e79dc33b",
-      "MaybeId": "afce7628-0915-8357-117e-e4c1e79dc33b",
-      "WsId": "nuw",
-      "IsAudio": false,
-      "Name": "Dam",
-      "Abbreviation": "Handmade Granite Sausages",
-      "Font": "Consultant",
-      "DeletedAt": null,
-      "Type": 0,
-      "Exemplars": [
-        "Gorgeous Rubber Cheese"
-      ],
-      "IcuCollationRules": "Shoal",
-      "SystemCollationLocale": "Regional",
-      "Order": 0.9920491895054084
-    }
-  },
-  {
-    "$type": "MiniLcmCrdtAdapter",
-    "Obj": {
       "$type": "Plugin",
       "Id": "d7508a83-9d61-1061-6a59-46ac11ca7a2d",
       "DeletedAt": null,
@@ -8125,6 +8104,28 @@
       "Requires": [
         "Money Market Account"
       ]
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "WritingSystem",
+      "Id": "b834949d-b49a-e5ff-a11f-fb86e81cf727",
+      "MaybeId": "b834949d-b49a-e5ff-a11f-fb86e81cf727",
+      "WsId": "abq",
+      "IsAudio": false,
+      "Name": "Gibraltar Pound",
+      "Abbreviation": "digital",
+      "Font": "Incredible Metal Table",
+      "DeletedAt": null,
+      "Type": 0,
+      "IsDisabled": false,
+      "Exemplars": [
+        "Nepalese Rupee"
+      ],
+      "IcuCollationRules": "functionalities",
+      "SystemCollationLocale": "yellow",
+      "Order": 0.33881776841910827
     }
   }
 ]

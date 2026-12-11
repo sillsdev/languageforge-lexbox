@@ -44,6 +44,11 @@ public partial class WriteIgnoringMiniLcmApi(IMiniLcmReadApi api) : IMiniLcmApi
         return Task.CompletedTask;
     }
 
+    public Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        return Task.CompletedTask;
+    }
+
     public Task<PartOfSpeech> CreatePartOfSpeech(PartOfSpeech partOfSpeech)
     {
         // Ignored write isn't readable back, so return the input.

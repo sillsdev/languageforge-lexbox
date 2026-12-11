@@ -376,6 +376,34 @@ public class EntrySearchServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SearchTableIsRegeneratedWhenAWritingSystemIsAdded()
+    {
+        var id = Guid.NewGuid();
+        // an entry can hold data in a writing system the project doesn't have yet
+        await fixture.Api.CreateEntry(new Entry()
+        {
+            Id = id,
+            LexemeForm = { ["en"] = "apple", ["de"] = "apfel" },
+        });
+        var record = await _service.EntrySearchRecords.AsNoTracking().SingleAsync(e => e.Id == id);
+        record.LexemeForm.Should().Be("apple");
+
+        await fixture.Api.CreateWritingSystem(new WritingSystem()
+        {
+            Id = Guid.NewGuid(),
+            WsId = "de",
+            Name = "German",
+            Abbreviation = "de",
+            Font = "Arial",
+            Type = WritingSystemType.Vernacular,
+            IsDisabled = true,
+        });
+
+        record = await _service.EntrySearchRecords.AsNoTracking().SingleAsync(e => e.Id == id);
+        record.LexemeForm.Should().Be("apple apfel");
+    }
+
+    [Fact]
     public async Task CanRegenerateTheSearchTable()
     {
         var id = Guid.NewGuid();

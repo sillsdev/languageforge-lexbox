@@ -113,14 +113,44 @@ public class FwDataMiniLcmApi(
     {
         var writingSystems = new WritingSystems
         {
-            Vernacular = WritingSystemContainer.CurrentVernacularWritingSystems.Select((definition, index) =>
-                FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
-            Analysis = WritingSystemContainer.CurrentAnalysisWritingSystems.Select((definition, index) =>
-                FromLcmWritingSystem(definition, WritingSystemType.Analysis, index)).ToArray()
+            Vernacular = GetWritingSystemsOfType(WritingSystemType.Vernacular),
+            Analysis = GetWritingSystemsOfType(WritingSystemType.Analysis),
         };
         // Not used and not implemented in CRDT (also not done in GetWritingSystem())
         // CompleteExemplars(writingSystems);
         return Task.FromResult(writingSystems);
+    }
+
+    /// <summary>
+    /// Disabled writing systems go last: index 0 must stay the default, which LCM defines as the first current one.
+    /// </summary>
+    private WritingSystem[] GetWritingSystemsOfType(WritingSystemType type)
+    {
+        var current = CurrentWritingSystemList(type);
+        var disabled = AllWritingSystemCollection(type).Where(ws => !current.Contains(ws));
+        return current.Concat(disabled)
+            .Select((definition, index) => FromLcmWritingSystem(definition, type, index))
+            .ToArray();
+    }
+
+    private IList<CoreWritingSystemDefinition> CurrentWritingSystemList(WritingSystemType type)
+    {
+        return type switch
+        {
+            WritingSystemType.Analysis => WritingSystemContainer.CurrentAnalysisWritingSystems,
+            WritingSystemType.Vernacular => WritingSystemContainer.CurrentVernacularWritingSystems,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+        };
+    }
+
+    private ICollection<CoreWritingSystemDefinition> AllWritingSystemCollection(WritingSystemType type)
+    {
+        return type switch
+        {
+            WritingSystemType.Analysis => WritingSystemContainer.AnalysisWritingSystems,
+            WritingSystemType.Vernacular => WritingSystemContainer.VernacularWritingSystems,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+        };
     }
 
     private WritingSystem FromLcmWritingSystem(CoreWritingSystemDefinition ws, WritingSystemType type, int index = default)
@@ -133,11 +163,11 @@ public class FwDataMiniLcmApi(
             // so it probably shouldn't be used or set at all
             Order = index,
             Type = type,
-            //todo determine current and create a property for that.
             WsId = ws.Id,
             Name = ws.LanguageName,
             Abbreviation = ws.Abbreviation,
             Font = ws.DefaultFontName,
+            IsDisabled = !CurrentWritingSystemList(type).Contains(ws),
             Exemplars = ws.CharacterSets.FirstOrDefault(s => s.Type == "index")?.Characters.ToArray() ?? [],
             IcuCollationRules = icuCollationRules,
             SystemCollationLocale = systemCollationLocale,
@@ -176,7 +206,7 @@ public class FwDataMiniLcmApi(
     public async Task<WritingSystem> CreateWritingSystem(WritingSystem writingSystem, BetweenPosition<WritingSystemId?>? between = null)
     {
         var type = writingSystem.Type;
-        var exitingWs = type == WritingSystemType.Analysis ? Cache.ServiceLocator.WritingSystems.AnalysisWritingSystems : Cache.ServiceLocator.WritingSystems.VernacularWritingSystems;
+        var exitingWs = AllWritingSystemCollection(type);
         if (exitingWs.Any(ws => ws.Id == writingSystem.WsId))
         {
             throw new DuplicateObjectException($"Writing system '{writingSystem.WsId.Code}' already exists");
@@ -190,29 +220,32 @@ public class FwDataMiniLcmApi(
                 ws.Abbreviation = writingSystem.Abbreviation;
                 // writingSystem.Font is intentionally not applied: we want to default to liblcm's per-language default.
                 // If FwLite ever lets users pick fonts, revisit this and UpdateWritingSystemProxy.Font (which already applies changes)
-                switch (type)
+                if (writingSystem.IsDisabled)
                 {
-                    case WritingSystemType.Analysis:
-                        Cache.ServiceLocator.WritingSystems.AddToCurrentAnalysisWritingSystems(ws);
-                        break;
-                    case WritingSystemType.Vernacular:
-                        Cache.ServiceLocator.WritingSystems.AddToCurrentVernacularWritingSystems(ws);
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(type), type, null);
+                    // in the full list but not the current list = disabled
+                    AllWritingSystemCollection(type).Add(ws);
+                }
+                else
+                {
+                    switch (type)
+                    {
+                        case WritingSystemType.Analysis:
+                            Cache.ServiceLocator.WritingSystems.AddToCurrentAnalysisWritingSystems(ws);
+                            break;
+                        case WritingSystemType.Vernacular:
+                            Cache.ServiceLocator.WritingSystems.AddToCurrentVernacularWritingSystems(ws);
+                            break;
+                        default:
+                            throw new ArgumentOutOfRangeException(nameof(type), type, null);
+                    }
                 }
 
                 if (between is not null && (between.Previous is not null || between.Next is not null))
                     await MoveWritingSystem(writingSystem.WsId, type, between);
             });
         if (ws is null) throw new InvalidOperationException("Writing system not found");
-        var index = type switch
-        {
-            WritingSystemType.Analysis => WritingSystemContainer.CurrentAnalysisWritingSystems.Count,
-            WritingSystemType.Vernacular => WritingSystemContainer.CurrentVernacularWritingSystems.Count,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        } - 1;
-        return FromLcmWritingSystem(ws, type, index);
+        // liblcm can store it under another tag than the one asked for
+        return GetWritingSystemsOfType(type).First(w => w.WsId == ws.Id);
     }
 
     public async Task<WritingSystem> UpdateWritingSystem(WritingSystemId id, WritingSystemType type, UpdateObjectInput<WritingSystem> update)
@@ -225,7 +258,7 @@ public class FwDataMiniLcmApi(
             "Revert WritingSystem",
             () =>
             {
-                var updateProxy = new UpdateWritingSystemProxy(lcmWritingSystem)
+                var updateProxy = new UpdateWritingSystemProxy(lcmWritingSystem, WritingSystemContainer)
                 {
                     Id = Guid.Empty,
                     Type = type,
@@ -249,6 +282,11 @@ public class FwDataMiniLcmApi(
         return await GetWritingSystem(after.WsId, after.Type) ?? throw new NullReferenceException($"unable to find {after.Type} writing system with id {after.WsId}");
     }
 
+    public Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        throw new NotSupportedException("Deleting a writing system in FieldWorks also deletes all the data in it");
+    }
+
     public async Task MoveWritingSystem(WritingSystemId id, WritingSystemType type, BetweenPosition<WritingSystemId?> between)
     {
         var wsToUpdate = GetNonDefaultLexWritingSystem(id, type);
@@ -260,20 +298,17 @@ public class FwDataMiniLcmApi(
             "Revert Move WritingSystem",
             () =>
             {
-                var exitingWs = type == WritingSystemType.Analysis
-                    ? WritingSystemContainer.AnalysisWritingSystems
-                    : WritingSystemContainer.VernacularWritingSystems;
-                var currentExistingWs = type == WritingSystemType.Analysis
-                    ? WritingSystemContainer.CurrentAnalysisWritingSystems
-                    : WritingSystemContainer.CurrentVernacularWritingSystems;
-                MoveWs(wsToUpdate, previousWs, nextWs, exitingWs);
-                MoveWs(wsToUpdate, previousWs, nextWs, currentExistingWs);
+                MoveWs(wsToUpdate, previousWs, nextWs, AllWritingSystemCollection(type));
+                MoveWs(wsToUpdate, previousWs, nextWs, CurrentWritingSystemList(type));
 
                 void MoveWs(CoreWritingSystemDefinition ws,
                     CoreWritingSystemDefinition? previous,
                     CoreWritingSystemDefinition? next,
                     ICollection<CoreWritingSystemDefinition> list)
                 {
+                    // a disabled WS isn't in the current list, and moving it there would enable it
+                    if (!list.Contains(ws)) return;
+
                     var index = -1;
                     if (previous is not null)
                     {
@@ -286,8 +321,11 @@ public class FwDataMiniLcmApi(
                         index = CollectionExtensions.IndexOf(list, next);
                     }
 
-                    if (index < 0)
-                        throw new InvalidOperationException("unable to find writing system with id " + between.Previous + " or " + between.Next);
+                    // neither anchor is in this list, e.g. both are disabled
+                    if (index < 0) return;
+
+                    // AddOrMoveInList removes ws before inserting, which shifts everything after it
+                    if (CollectionExtensions.IndexOf(list, ws) < index) index--;
 
                     LcmHelpers.AddOrMoveInList(list, index, ws);
                 }

@@ -86,8 +86,11 @@ export async function buildPluginPrompt(
   function describeWs(ws: {wsId: string; name: string; isAudio: boolean}, index: number): string {
     return `  - \`${ws.wsId}\` — ${ws.name}${index === 0 ? ' (default)' : ''}${ws.isAudio ? ' (audio-only, skip for text)' : ''}`;
   }
-  const vernacular = writingSystems.vernacular.map(describeWs).join('\n') || '  - (none)';
-  const analysis = writingSystems.analysis.map(describeWs).join('\n') || '  - (none)';
+  // plugins only see enabled writing systems
+  const vernacularWs = writingSystems.vernacular.filter(ws => !ws.isDisabled);
+  const analysisWs = writingSystems.analysis.filter(ws => !ws.isDisabled);
+  const vernacular = vernacularWs.map(describeWs).join('\n') || '  - (none)';
+  const analysis = analysisWs.map(describeWs).join('\n') || '  - (none)';
 
   function firstName(name: Record<string, string>): string {
     return Object.values(name).find(value => value) ?? '(unnamed)';
@@ -164,7 +167,7 @@ ${posList}
 - Semantic domains: ${semanticDomains.length} defined${domainSample ? ` — e.g. ${domainSample}` : ''}`
     : `## Make it portable
 
-This plugin should work in **any** project, so **don't hard-code** writing-system codes, semantic-domain codes, or part-of-speech ids. Discover them at runtime (\`getWritingSystems\`, \`getPartsOfSpeech\`, \`getSemanticDomains\`) and handle the case where the ones you expect don't exist. (For reference only, the current project has ~${entryCount} entries and ${writingSystems.vernacular.length} vernacular writing system(s) — don't rely on those specifics.)`;
+This plugin should work in **any** project, so **don't hard-code** writing-system codes, semantic-domain codes, or part-of-speech ids. Discover them at runtime (\`getWritingSystems\`, \`getPartsOfSpeech\`, \`getSemanticDomains\`) and handle the case where the ones you expect don't exist. (For reference only, the current project has ~${entryCount} entries and ${vernacularWs.length} vernacular writing system(s) — don't rely on those specifics.)`;
 
   const responsiveGuidance = mobile
     ? `- **Responsive**: must work from a 360px phone to a desktop; no horizontal page scrolling. Test your layout mentally at both sizes.`

@@ -45,6 +45,7 @@ function ws(type: WritingSystemType): IWritingSystem {
     type,
     wsId: 'en',
     isAudio: false,
+    isDisabled: false,
     name: '',
     abbreviation: 'Eng',
     font: '',

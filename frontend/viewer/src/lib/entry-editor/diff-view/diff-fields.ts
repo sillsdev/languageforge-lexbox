@@ -72,6 +72,7 @@ export const objectDiffRows: {
     wsId: {label: msg`Writing system code`, kind: 'text'},
     type: {label: msg`Type`, kind: 'wsType'},
     isAudio: {label: msg`Audio`, kind: 'boolean'},
+    isDisabled: {label: msg`Hidden in FieldWorks Classic`, kind: 'boolean'},
     font: {label: msg`Font`, kind: 'text'},
     exemplars: {label: msg`Exemplars`, kind: 'stringList'},
     systemCollationLocale: {label: msg`Sort language`, kind: 'text'},

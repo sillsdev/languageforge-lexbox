@@ -99,8 +99,9 @@ declare module 'lexicon' {
     getEntry(lexiconCode: string, id: string): Promise<IEntry | undefined>;
     getSense(lexiconCode: string, id: string): Promise<ISense | undefined>;
     /**
-     * @returns Every analysis and vernacular writing system of the lexicon, each list in the
-     *   lexicon's own order, or `undefined` when the lexicon is missing.
+     * @returns The analysis and vernacular writing systems of the lexicon, each list in the
+     *   lexicon's own order, or `undefined` when the lexicon is missing. Writing systems that are
+     *   hidden in FieldWorks are left out.
      */
     getWritingSystems(lexiconCode: string): Promise<IWritingSystems | undefined>;
     /**

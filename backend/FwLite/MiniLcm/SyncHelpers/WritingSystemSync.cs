@@ -5,18 +5,24 @@ namespace MiniLcm.SyncHelpers;
 
 public static class WritingSystemSync
 {
+    /// <param name="deleteRemoved">
+    /// Delete writing systems that are in before but not in after. Only safe when writing to the CRDT:
+    /// deleting a writing system in FieldWorks deletes all the data in it.
+    /// </param>
     public static async Task<int> Sync(WritingSystems beforeWritingSystems,
         WritingSystems afterWritingSystems,
-        IMiniLcmApi api)
+        IMiniLcmApi api,
+        bool deleteRemoved = false)
     {
-        return await Sync(beforeWritingSystems.Vernacular, afterWritingSystems.Vernacular, api) +
-               await Sync(beforeWritingSystems.Analysis, afterWritingSystems.Analysis, api);
+        return await Sync(beforeWritingSystems.Vernacular, afterWritingSystems.Vernacular, api, deleteRemoved) +
+               await Sync(beforeWritingSystems.Analysis, afterWritingSystems.Analysis, api, deleteRemoved);
     }
     public static async Task<int> Sync(WritingSystem[] beforeWritingSystems,
         WritingSystem[] afterWritingSystems,
-        IMiniLcmApi api)
+        IMiniLcmApi api,
+        bool deleteRemoved = false)
     {
-        var writingSystemsDiffApi = new WritingSystemsDiffApi(api);
+        var writingSystemsDiffApi = new WritingSystemsDiffApi(api, deleteRemoved);
         return await writingSystemsDiffApi.Diff(beforeWritingSystems, afterWritingSystems);
     }
 
@@ -50,20 +56,68 @@ public static class WritingSystemSync
         patchDocument.Operations.AddRange(SimpleStringDiff.GetStringDiff<WritingSystem>(nameof(WritingSystem.SystemCollationLocale),
             beforeWritingSystem.SystemCollationLocale,
             afterWritingSystem.SystemCollationLocale));
+        if (beforeWritingSystem.IsDisabled != afterWritingSystem.IsDisabled)
+            patchDocument.Replace(ws => ws.IsDisabled, afterWritingSystem.IsDisabled);
         // TODO: Exemplars, Order, and do we need DeletedAt?
         if (patchDocument.Operations.Count == 0) return null;
         return new UpdateObjectInput<WritingSystem>(patchDocument);
     }
 
-    private class WritingSystemsDiffApi(IMiniLcmApi api) : IOrderableCollectionDiffApi<WritingSystem, WritingSystemId>
+    private class WritingSystemsDiffApi(IMiniLcmApi api, bool deleteRemoved) : IOrderableCollectionDiffApi<WritingSystem, WritingSystemId>
     {
+        private readonly List<(WritingSystem Before, WritingSystem After)> _pendingDisables = [];
+        private readonly List<WritingSystem> _pendingDeletes = [];
+
         public async Task<int> Diff(WritingSystem[] beforeWritingSystems, WritingSystem[] afterWritingSystems)
         {
-            return await DiffCollection.DiffOrderable(
+            // before can be a snapshot from before a failed sync, so what the target no longer has counts as new
+            var target = await api.GetWritingSystems();
+            WritingSystem[] existing = [.. target.Vernacular, .. target.Analysis];
+            beforeWritingSystems = [.. beforeWritingSystems.Where(ws => existing.Any(e => e.WsId == ws.WsId && e.Type == ws.Type))];
+
+            var changes = await DiffCollection.DiffOrderable(
                 [.. beforeWritingSystems.OrderBy(ws => ws.Order)],
                 [.. afterWritingSystems.OrderBy(ws => ws.Order)],
                 this
             );
+            // Disables and deletes go last, so the target never passes through a state with no enabled
+            // writing system of a type, which validation rejects.
+            changes += await EnableBeforeDisablingTheLast(afterWritingSystems);
+            foreach (var (before, after) in _pendingDisables)
+            {
+                changes += await Sync(before, after, api);
+            }
+            _pendingDisables.Clear();
+            foreach (var ws in _pendingDeletes)
+            {
+                await api.DeleteWritingSystem(ws.WsId, ws.Type);
+                changes++;
+            }
+            _pendingDeletes.Clear();
+            return changes;
+        }
+
+        /// <summary>
+        /// The target can have fewer writing systems enabled than before says (a stale snapshot again). When every
+        /// one it has enabled is about to be disabled or deleted, the ones after has enabled are enabled first.
+        /// </summary>
+        private async Task<int> EnableBeforeDisablingTheLast(WritingSystem[] afterWritingSystems)
+        {
+            WritingSystem[] leaving = [.. _pendingDisables.Select(pending => pending.After), .. _pendingDeletes];
+            if (leaving.Length == 0) return 0;
+            var writingSystems = await api.GetWritingSystems();
+            var target = leaving[0].Type == WritingSystemType.Analysis ? writingSystems.Analysis : writingSystems.Vernacular;
+            if (target.Any(ws => !ws.IsDisabled && leaving.All(l => l.WsId != ws.WsId))) return 0;
+
+            var changes = 0;
+            foreach (var ws in target.Where(ws => ws.IsDisabled))
+            {
+                if (!afterWritingSystems.Any(after => after.WsId == ws.WsId && !after.IsDisabled)) continue;
+                var enabled = ws.Copy();
+                enabled.IsDisabled = false;
+                changes += await Sync(ws, enabled, api);
+            }
+            return changes;
         }
 
         public WritingSystemId GetId(WritingSystem value)
@@ -73,6 +127,15 @@ public static class WritingSystemSync
 
         public async Task<int> Add(WritingSystem value, BetweenPosition<WritingSystem> between)
         {
+            var existing = await api.GetWritingSystem(value.WsId, value.Type);
+            if (existing is not null)
+            {
+                // before didn't have it but the target does, so update and move it instead of failing on a duplicate
+                var changes = await Replace(existing, value);
+                // without an anchor a move would append, so it keeps its position
+                if (between is not { Previous: null, Next: null }) changes += await Move(value, between);
+                return changes;
+            }
             var betweenWsId = new BetweenPosition<WritingSystemId?>(
                 between.Previous is null ? new WritingSystemId?() : between.Previous.WsId,
                 between.Next is null ? new WritingSystemId?() : between.Next.WsId
@@ -83,8 +146,7 @@ public static class WritingSystemSync
 
         public Task<int> Remove(WritingSystem value)
         {
-            // await api.DeleteWritingSystem(beforeWs.Id); // Deleting writing systems is dangerous as it causes cascading data deletion. Needs careful thought.
-            // TODO: should we throw an exception?
+            if (deleteRemoved) _pendingDeletes.Add(value);
             return Task.FromResult(0);
         }
 
@@ -100,6 +162,11 @@ public static class WritingSystemSync
 
         public Task<int> Replace(WritingSystem before, WritingSystem after)
         {
+            if (after.IsDisabled && !before.IsDisabled)
+            {
+                _pendingDisables.Add((before, after));
+                return Task.FromResult(0);
+            }
             return Sync(before, after, api);
         }
     }

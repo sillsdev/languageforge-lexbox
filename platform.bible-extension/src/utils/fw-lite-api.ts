@@ -297,7 +297,12 @@ export class FwLiteApi {
   async getWritingSystems(lexiconCode?: string): Promise<IWritingSystems> {
     const { code, type } = await this.checkLexiconCode(lexiconCode);
     const path = `mini-lcm/${type}/${code}/writing-systems`;
-    return (await this.fetchPath(path)) as IWritingSystems;
+    const { vernacular, analysis } = (await this.fetchPath(path)) as IWritingSystems;
+    // writing systems hidden in FieldWorks are hidden here too
+    return {
+      vernacular: vernacular.filter((ws) => !ws.isDisabled),
+      analysis: analysis.filter((ws) => !ws.isDisabled),
+    };
   }
 
   async postNewEntry(entry: PartialEntry, lexiconCode?: string): Promise<IEntry> {

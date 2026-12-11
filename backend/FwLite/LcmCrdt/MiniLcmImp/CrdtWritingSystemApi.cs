@@ -34,6 +34,17 @@ public class CrdtWritingSystemApi(MiniLcmRepositoryFactory repoFactory, HarmonyC
         var exists = await repo.WritingSystems.AnyAsync(ws => ws.WsId == writingSystem.WsId && ws.Type == wsType);
         if (exists) throw new DuplicateObjectException($"Writing system '{writingSystem.WsId.Code}' ({wsType}) already exists");
         var betweenIds = between is null ? null : await between.MapAsync(async wsId => wsId is null ? null : (await repo.GetWritingSystem(wsId.Value, wsType))?.Id);
+        if (betweenIds is null or { Previous: null, Next: null } && !writingSystem.IsDisabled)
+        {
+            // FwData lists enabled writing systems before disabled ones, so append after the last enabled one
+            var siblings = await repo.WritingSystemsOrdered.Where(ws => ws.Type == wsType).ToArrayAsync();
+            var firstDisabled = siblings.FirstOrDefault(ws => ws.IsDisabled);
+            if (firstDisabled is not null)
+            {
+                var lastEnabled = siblings.LastOrDefault(ws => !ws.IsDisabled);
+                betweenIds = new BetweenPosition(lastEnabled?.Id, firstDisabled.Id);
+            }
+        }
         var order = await OrderPicker.PickOrder(repo.WritingSystems.Where(ws => ws.Type == wsType), betweenIds);
         await harmonyChangeWriter.AddChange(new CreateWritingSystemChange(writingSystem, entityId, order));
         return await repo.GetWritingSystem(writingSystem.WsId, wsType) ?? throw NotFoundException.ForWs(writingSystem);
@@ -61,5 +72,15 @@ public class CrdtWritingSystemApi(MiniLcmRepositoryFactory repoFactory, HarmonyC
         var betweenIds = await between.MapAsync(async wsId => wsId is null ? null : (await repo.GetWritingSystem(wsId.Value, type))?.Id);
         var order = await OrderPicker.PickOrder(repo.WritingSystems.Where(s => s.Type == type), betweenIds);
         await harmonyChangeWriter.AddChange(new SetOrderChange<WritingSystem>(ws.Id, order));
+    }
+
+    public async Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        await using var repo = await repoFactory.CreateRepoAsync();
+        // a default id would resolve to the default writing system
+        if (id == default) throw new ArgumentException("A writing system id is required", nameof(id));
+        var ws = await repo.GetWritingSystem(id, type);
+        if (ws is null) return;
+        await harmonyChangeWriter.AddChange(new SIL.Harmony.Changes.DeleteChange<WritingSystem>(ws.Id));
     }
 }

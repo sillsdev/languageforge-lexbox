@@ -60,6 +60,12 @@ public partial class RecordingMiniLcmApi(IMiniLcmApi api) : IMiniLcmApi
         await _api.MoveWritingSystem(id, type, between);
     }
 
+    public async Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        RunRecords.Add(new RunRecord(nameof(DeleteWritingSystem), $"Delete {type} writing system {id}"));
+        await _api.DeleteWritingSystem(id, type);
+    }
+
     public async Task<PartOfSpeech> CreatePartOfSpeech(PartOfSpeech partOfSpeech)
     {
         RunRecords.Add(new RunRecord(nameof(CreatePartOfSpeech), $"Create part of speech {partOfSpeech.Name} ({partOfSpeech.Id})"));

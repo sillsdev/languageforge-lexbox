@@ -772,6 +772,7 @@
         "Abbreviation": "en",
         "Font": "Arial",
         "Type": 1,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -824,6 +825,7 @@
         "Abbreviation": "de",
         "Font": "Arial",
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -876,6 +878,7 @@
         "Abbreviation": "Eng 🔊",
         "Font": "Arial",
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -928,6 +931,7 @@
         "Abbreviation": "en",
         "Font": "Arial",
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -980,6 +984,7 @@
         "Abbreviation": "Eng 🔊",
         "Font": "Arial",
         "Type": 1,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -1032,6 +1037,7 @@
         "Abbreviation": "fr",
         "Font": "Arial",
         "Type": 1,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",

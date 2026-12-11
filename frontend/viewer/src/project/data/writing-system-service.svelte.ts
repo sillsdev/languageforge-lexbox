@@ -48,8 +48,9 @@ export class WritingSystemService {
     this.#wsResource = projectContext.apiResource({analysis: [], vernacular: []}, async api => {
       const result = await api.getWritingSystems();
       return {
-        vernacular: result.vernacular,
-        analysis: result.analysis
+        // writing systems disabled in FieldWorks are hidden; their data is kept
+        vernacular: result.vernacular.filter(ws => !ws.isDisabled),
+        analysis: result.analysis.filter(ws => !ws.isDisabled)
       };
     });
   }

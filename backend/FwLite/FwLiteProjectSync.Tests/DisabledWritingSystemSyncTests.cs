@@ -1,0 +1,257 @@
+using FwLiteProjectSync.Tests.Fixtures;
+using SIL.Harmony.Changes;
+using SIL.LCModel.DomainServices;
+using SIL.LCModel.Infrastructure;
+using LcmCrdt.Harmony;
+using Microsoft.Extensions.DependencyInjection;
+using MiniLcm;
+using MiniLcm.Models;
+
+namespace FwLiteProjectSync.Tests;
+
+public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
+{
+    private readonly SyncFixture _fixture;
+    private readonly CrdtFwdataProjectSyncService _syncService;
+    private readonly ProjectSnapshotService _snapshotService;
+
+    public DisabledWritingSystemSyncTests(SyncFixture fixture)
+    {
+        _fixture = fixture;
+        _syncService = _fixture.SyncService;
+        _snapshotService = _fixture.Services.GetRequiredService<ProjectSnapshotService>();
+    }
+
+    public async Task InitializeAsync()
+    {
+        if (!ProjectSnapshotService.HasSyncedSuccessfully(_fixture.FwDataApi.Project))
+        {
+            await _syncService.Import(_fixture.CrdtApi, _fixture.FwDataApi);
+        }
+        // the fixture is shared between tests, so each test starts from a snapshot matching the current state
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+    }
+
+    public Task DisposeAsync()
+    {
+        return Task.CompletedTask;
+    }
+
+    private async Task<ProjectSnapshot> GetSnapshot()
+    {
+        return await _snapshotService.GetProjectSnapshot(_fixture.FwDataApi.Project)
+            ?? throw new InvalidOperationException("Expected snapshot to exist");
+    }
+
+    private static WritingSystem NewVernacularWs(string code, bool isDisabled = false)
+    {
+        return new WritingSystem
+        {
+            Id = Guid.NewGuid(),
+            Type = WritingSystemType.Vernacular,
+            WsId = code,
+            Name = code,
+            Abbreviation = code,
+            Font = "Arial",
+            IsDisabled = isDisabled,
+        };
+    }
+
+    [Fact]
+    public async Task SwappingWhichWritingSystemIsEnabled_Syncs()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("sw", isDisabled: true) with { Type = WritingSystemType.Analysis });
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        // the disable of "en" is diffed before the enable of "sw", and "en" is the only enabled one until then
+        var en = await _fixture.FwDataApi.GetWritingSystem("en", WritingSystemType.Analysis);
+        var sw = await _fixture.FwDataApi.GetWritingSystem("sw", WritingSystemType.Analysis);
+        var swEnabled = sw!.Copy();
+        swEnabled.IsDisabled = false;
+        await ((IMiniLcmApi)_fixture.FwDataApi).UpdateWritingSystem(sw, swEnabled);
+        var enDisabled = en!.Copy();
+        enDisabled.IsDisabled = true;
+        await ((IMiniLcmApi)_fixture.FwDataApi).UpdateWritingSystem(en, enDisabled);
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.CrdtApi.GetWritingSystem("en", WritingSystemType.Analysis))!.IsDisabled.Should().BeTrue();
+        (await _fixture.CrdtApi.GetWritingSystem("sw", WritingSystemType.Analysis))!.IsDisabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DisabledFwDataWritingSystem_SyncsToCrdtAsDisabled()
+    {
+        // the snapshot lacks a writing system that is disabled in FwData
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("de", isDisabled: true));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        var crdtWs = await _fixture.CrdtApi.GetWritingSystem("de", WritingSystemType.Vernacular);
+        crdtWs.Should().NotBeNull();
+        crdtWs.IsDisabled.Should().BeTrue();
+        var vernacular = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular;
+        vernacular.Last().WsId.Should().Be((WritingSystemId)"de", "disabled writing systems are sorted last");
+        vernacular.First().IsDisabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DisablingInFwData_SyncsToCrdt()
+    {
+        var pt = await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("pt"));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        (await _fixture.CrdtApi.GetWritingSystem("pt", WritingSystemType.Vernacular))!.IsDisabled.Should().BeFalse();
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        var disabled = pt.Copy();
+        disabled.IsDisabled = true;
+        await ((IMiniLcmApi)_fixture.FwDataApi).UpdateWritingSystem(pt, disabled);
+        (await _fixture.FwDataApi.GetWritingSystem("pt", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.CrdtApi.GetWritingSystem("pt", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task DisablingInCrdt_SyncsToFwData()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("it"));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        var crdtWs = await _fixture.CrdtApi.GetWritingSystem("it", WritingSystemType.Vernacular);
+        crdtWs.Should().NotBeNull();
+        var disabled = crdtWs.Copy();
+        disabled.IsDisabled = true;
+        await _fixture.CrdtApi.UpdateWritingSystem(crdtWs, disabled);
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.FwDataApi.GetWritingSystem("it", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        var reenabled = disabled.Copy();
+        reenabled.IsDisabled = false;
+        await _fixture.CrdtApi.UpdateWritingSystem(disabled, reenabled);
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.FwDataApi.GetWritingSystem("it", WritingSystemType.Vernacular))!.IsDisabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WritingSystemExistingOnBothSidesButMissingFromSnapshot_SyncsWithoutCrash()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("nl", isDisabled: true));
+        await _fixture.CrdtApi.CreateWritingSystem(NewVernacularWs("nl"));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        // fwdata wins because the fwdata->crdt direction runs first
+        (await _fixture.CrdtApi.GetWritingSystem("nl", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+        (await _fixture.FwDataApi.GetWritingSystem("nl", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task WritingSystemMissingFromSnapshot_TakesItsPositionFromFwData()
+    {
+        // a failed sync left "zu" in the CRDT without updating the snapshot, then it was made the default in FwData
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("zu"));
+        await _fixture.CrdtApi.CreateWritingSystem(NewVernacularWs("zu"));
+        await _fixture.FwDataApi.MoveWritingSystem("zu", WritingSystemType.Vernacular, new(null, "en"));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        var fwDataDefault = (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.First().WsId;
+        var crdtDefault = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.First().WsId;
+        // other tests in this class expect "en" to be the default, also when this one fails
+        await _fixture.FwDataApi.MoveWritingSystem("en", WritingSystemType.Vernacular, new(null, "zu"));
+        await _fixture.CrdtApi.MoveWritingSystem("en", WritingSystemType.Vernacular, new(null, "zu"));
+        fwDataDefault.Should().Be((WritingSystemId)"zu");
+        crdtDefault.Should().Be((WritingSystemId)"zu");
+    }
+
+    [Fact]
+    public async Task DisablingInFwData_KeepsEntryDataOnBothSides()
+    {
+        var es = await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("es"));
+        var entryId = Guid.NewGuid();
+        await _fixture.FwDataApi.CreateEntry(new Entry { Id = entryId, LexemeForm = { ["en"] = "apple", ["es"] = "manzana" } });
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        var disabled = es.Copy();
+        disabled.IsDisabled = true;
+        await ((IMiniLcmApi)_fixture.FwDataApi).UpdateWritingSystem(es, disabled);
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.CrdtApi.GetWritingSystem("es", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm["es"].Should().Be("manzana");
+        (await _fixture.FwDataApi.GetEntry(entryId))!.LexemeForm["es"].Should().Be("manzana");
+    }
+
+    [Fact]
+    public async Task ReenablingInFwData_SyncsToCrdt()
+    {
+        var ja = await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("ja", isDisabled: true));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        (await _fixture.CrdtApi.GetWritingSystem("ja", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        var enabled = ja.Copy();
+        enabled.IsDisabled = false;
+        await ((IMiniLcmApi)_fixture.FwDataApi).UpdateWritingSystem(ja, enabled);
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.CrdtApi.GetWritingSystem("ja", WritingSystemType.Vernacular))!.IsDisabled.Should().BeFalse();
+        (await _fixture.FwDataApi.GetWritingSystem("ja", WritingSystemType.Vernacular))!.IsDisabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task WritingSystemDeletedFromCrdt_IsAddedBackAsDisabledWithANewId()
+    {
+        // a writing system that is disabled in FLEx and whose CRDT counterpart was deleted with a DeleteChange
+        var deleted = await _fixture.CrdtApi.CreateWritingSystem(NewVernacularWs("ko"));
+        await _fixture.Services.GetRequiredService<HarmonyChangeWriter>().AddChange(new DeleteChange<WritingSystem>(deleted.Id));
+        (await _fixture.CrdtApi.GetWritingSystem("ko", WritingSystemType.Vernacular)).Should().BeNull();
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("ko", isDisabled: true));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        var crdtWs = await _fixture.CrdtApi.GetWritingSystem("ko", WritingSystemType.Vernacular);
+        crdtWs.Should().NotBeNull();
+        crdtWs.IsDisabled.Should().BeTrue();
+        crdtWs.Id.Should().NotBe(deleted.Id);
+        (await _fixture.FwDataApi.GetWritingSystem("ko", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task WritingSystemDeletedInFwData_IsDeletedFromCrdtAndNotRecreated()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("hi"));
+        var entryId = Guid.NewGuid();
+        await _fixture.FwDataApi.CreateEntry(new Entry { Id = entryId, LexemeForm = { ["en"] = "water", ["hi"] = "pani" } });
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        (await _fixture.CrdtApi.GetWritingSystem("hi", WritingSystemType.Vernacular)).Should().NotBeNull();
+
+        // what FLEx does when a writing system is deleted: it also deletes the data in it
+        var cache = _fixture.FwDataApi.Cache;
+        var lcmWs = cache.ServiceLocator.WritingSystems.VernacularWritingSystems.Single(ws => ws.Id == "hi");
+        NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor, () => WritingSystemServices.DeleteWritingSystem(cache, lcmWs));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.CrdtApi.GetWritingSystem("hi", WritingSystemType.Vernacular)).Should().BeNull();
+        (await _fixture.FwDataApi.GetWritingSystem("hi", WritingSystemType.Vernacular)).Should().BeNull();
+        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm.Values.Should().ContainKey("en").And.NotContainKey("hi");
+
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        var result = await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        result.CrdtChanges.Should().Be(0);
+        result.FwdataChanges.Should().Be(0);
+    }
+}
