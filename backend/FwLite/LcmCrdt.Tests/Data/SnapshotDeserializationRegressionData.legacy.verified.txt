@@ -9096,6 +9096,7 @@
         "Font": "Charis SIL",
         "DeletedAt": null,
         "Type": 1,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -9163,6 +9164,7 @@
         "Font": "Handmade",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "Planner"
         ],
@@ -9230,6 +9232,7 @@
         "Font": "Charis SIL",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -9297,6 +9300,7 @@
         "Font": "Intelligent Concrete Sausages",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "blockchains"
         ],
@@ -9311,279 +9315,44 @@
       "$type": "MiniLcmCrdtAdapter",
       "Obj": {
         "$type": "WritingSystem",
-        "Id": "3ce0d5a6-5af0-4a08-8086-d0e827dfe2dd",
-        "MaybeId": "3ce0d5a6-5af0-4a08-8086-d0e827dfe2dd",
-        "WsId": "en",
+        "Id": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "MaybeId": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "WsId": "nuw",
         "IsAudio": false,
-        "Name": "en",
-        "Abbreviation": "Eng",
-        "Font": "Charis SIL",
+        "Name": "Dam",
+        "Abbreviation": "Handmade Granite Sausages",
+        "Font": "Consultant",
         "DeletedAt": null,
-        "Type": 1,
+        "Type": 0,
         "Exemplars": [
-          "A",
-          "B",
-          "C",
-          "D",
-          "E",
-          "F",
-          "G",
-          "H",
-          "I",
-          "J",
-          "K",
-          "L",
-          "M",
-          "N",
-          "O",
-          "P",
-          "Q",
-          "R",
-          "S",
-          "T",
-          "U",
-          "V",
-          "W",
-          "X",
-          "Y",
-          "Z"
+          "Gorgeous Rubber Cheese"
         ],
-        "Order": 0
-      },
-      "Id": "3ce0d5a6-5af0-4a08-8086-d0e827dfe2dd",
-      "DeletedAt": null
+        "IcuCollationRules": "Shoal",
+        "SystemCollationLocale": "Regional",
+        "Order": 0.9920491895054084
+      }
     },
     "Output": {
       "$type": "MiniLcmCrdtAdapter",
       "Obj": {
         "$type": "WritingSystem",
-        "Id": "3ce0d5a6-5af0-4a08-8086-d0e827dfe2dd",
-        "MaybeId": "3ce0d5a6-5af0-4a08-8086-d0e827dfe2dd",
-        "WsId": "en",
+        "Id": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "MaybeId": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "WsId": "nuw",
         "IsAudio": false,
-        "Name": "en",
-        "Abbreviation": "Eng",
-        "Font": "Charis SIL",
-        "DeletedAt": null,
-        "Type": 1,
-        "IsDisabled": false,
-        "Exemplars": [
-          "A",
-          "B",
-          "C",
-          "D",
-          "E",
-          "F",
-          "G",
-          "H",
-          "I",
-          "J",
-          "K",
-          "L",
-          "M",
-          "N",
-          "O",
-          "P",
-          "Q",
-          "R",
-          "S",
-          "T",
-          "U",
-          "V",
-          "W",
-          "X",
-          "Y",
-          "Z"
-        ],
-        "Order": 0
-      },
-      "Id": "3ce0d5a6-5af0-4a08-8086-d0e827dfe2dd",
-      "DeletedAt": null
-    }
-  },
-  {
-    "Input": {
-      "$type": "MiniLcmCrdtAdapter",
-      "Obj": {
-        "$type": "WritingSystem",
-        "Id": "7cd09869-ce02-61b2-2dea-d3ed6e505109",
-        "MaybeId": "7cd09869-ce02-61b2-2dea-d3ed6e505109",
-        "WsId": "lli",
-        "IsAudio": false,
-        "Name": "Granite",
-        "Abbreviation": "withdrawal",
-        "Font": "Handmade",
-        "DeletedAt": null,
-        "Type": 0,
-        "Exemplars": [
-          "Planner"
-        ],
-        "Order": 0.4320924489200455
-      },
-      "Id": "7cd09869-ce02-61b2-2dea-d3ed6e505109",
-      "DeletedAt": null
-    },
-    "Output": {
-      "$type": "MiniLcmCrdtAdapter",
-      "Obj": {
-        "$type": "WritingSystem",
-        "Id": "7cd09869-ce02-61b2-2dea-d3ed6e505109",
-        "MaybeId": "7cd09869-ce02-61b2-2dea-d3ed6e505109",
-        "WsId": "lli",
-        "IsAudio": false,
-        "Name": "Granite",
-        "Abbreviation": "withdrawal",
-        "Font": "Handmade",
+        "Name": "Dam",
+        "Abbreviation": "Handmade Granite Sausages",
+        "Font": "Consultant",
         "DeletedAt": null,
         "Type": 0,
         "IsDisabled": false,
         "Exemplars": [
-          "Planner"
+          "Gorgeous Rubber Cheese"
         ],
-        "Order": 0.4320924489200455
-      },
-      "Id": "7cd09869-ce02-61b2-2dea-d3ed6e505109",
-      "DeletedAt": null
-    }
-  },
-  {
-    "Input": {
-      "$type": "MiniLcmCrdtAdapter",
-      "Obj": {
-        "$type": "WritingSystem",
-        "Id": "073c37cd-24cf-4d3d-ab33-19dfc94c96b7",
-        "MaybeId": "073c37cd-24cf-4d3d-ab33-19dfc94c96b7",
-        "WsId": "en",
-        "IsAudio": false,
-        "Name": "en",
-        "Abbreviation": "Eng",
-        "Font": "Charis SIL",
-        "DeletedAt": null,
-        "Type": 0,
-        "Exemplars": [
-          "A",
-          "B",
-          "C",
-          "D",
-          "E",
-          "F",
-          "G",
-          "H",
-          "I",
-          "J",
-          "K",
-          "L",
-          "M",
-          "N",
-          "O",
-          "P",
-          "Q",
-          "R",
-          "S",
-          "T",
-          "U",
-          "V",
-          "W",
-          "X",
-          "Y",
-          "Z"
-        ],
-        "Order": 0
-      },
-      "Id": "073c37cd-24cf-4d3d-ab33-19dfc94c96b7",
-      "DeletedAt": null
-    },
-    "Output": {
-      "$type": "MiniLcmCrdtAdapter",
-      "Obj": {
-        "$type": "WritingSystem",
-        "Id": "073c37cd-24cf-4d3d-ab33-19dfc94c96b7",
-        "MaybeId": "073c37cd-24cf-4d3d-ab33-19dfc94c96b7",
-        "WsId": "en",
-        "IsAudio": false,
-        "Name": "en",
-        "Abbreviation": "Eng",
-        "Font": "Charis SIL",
-        "DeletedAt": null,
-        "Type": 0,
-        "IsDisabled": false,
-        "Exemplars": [
-          "A",
-          "B",
-          "C",
-          "D",
-          "E",
-          "F",
-          "G",
-          "H",
-          "I",
-          "J",
-          "K",
-          "L",
-          "M",
-          "N",
-          "O",
-          "P",
-          "Q",
-          "R",
-          "S",
-          "T",
-          "U",
-          "V",
-          "W",
-          "X",
-          "Y",
-          "Z"
-        ],
-        "Order": 0
-      },
-      "Id": "073c37cd-24cf-4d3d-ab33-19dfc94c96b7",
-      "DeletedAt": null
-    }
-  },
-  {
-    "Input": {
-      "$type": "MiniLcmCrdtAdapter",
-      "Obj": {
-        "$type": "WritingSystem",
-        "Id": "19023cf0-de25-9b0c-d5ad-94df308267c4",
-        "MaybeId": "19023cf0-de25-9b0c-d5ad-94df308267c4",
-        "WsId": "taw",
-        "IsAudio": false,
-        "Name": "bluetooth",
-        "Abbreviation": "Credit Card Account",
-        "Font": "Intelligent Concrete Sausages",
-        "DeletedAt": null,
-        "Type": 0,
-        "Exemplars": [
-          "blockchains"
-        ],
-        "Order": 0.14806393624996905
-      },
-      "Id": "19023cf0-de25-9b0c-d5ad-94df308267c4",
-      "DeletedAt": null
-    },
-    "Output": {
-      "$type": "MiniLcmCrdtAdapter",
-      "Obj": {
-        "$type": "WritingSystem",
-        "Id": "19023cf0-de25-9b0c-d5ad-94df308267c4",
-        "MaybeId": "19023cf0-de25-9b0c-d5ad-94df308267c4",
-        "WsId": "taw",
-        "IsAudio": false,
-        "Name": "bluetooth",
-        "Abbreviation": "Credit Card Account",
-        "Font": "Intelligent Concrete Sausages",
-        "DeletedAt": null,
-        "Type": 0,
-        "IsDisabled": false,
-        "Exemplars": [
-          "blockchains"
-        ],
-        "Order": 0.14806393624996905
-      },
-      "Id": "19023cf0-de25-9b0c-d5ad-94df308267c4",
-      "DeletedAt": null
+        "IcuCollationRules": "Shoal",
+        "SystemCollationLocale": "Regional",
+        "Order": 0.9920491895054084
+      }
     }
   }
 ]

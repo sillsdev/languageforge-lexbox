@@ -1,4 +1,4 @@
-import {ActivitySort, type IEntry, type IMiniLcmJsInvokable, type IPartOfSpeech, type IWritingSystem, MorphTypeKind, SortField, SubjectType} from '$lib/dotnet-types';
+import {ActivitySort, type IEntry, type IMiniLcmJsInvokable, type IPartOfSpeech, type IWritingSystem, type IWritingSystems, MorphTypeKind, SortField, SubjectType} from '$lib/dotnet-types';
 import type {IQueryOptions} from '$lib/dotnet-types';
 import type {IUploadFileResponse} from '$lib/dotnet-types/generated-types/MiniLcm/Media/IUploadFileResponse';
 import type {IHistoryServiceJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IHistoryServiceJsInvokable';
@@ -159,8 +159,10 @@ export class PluginApiAdapter implements PluginApiMethods {
     return (this[method] as (...decoded: unknown[]) => Promise<unknown>)(...decodedArgs);
   }
 
-  getWritingSystems(): Promise<unknown> {
-    return this.api.getWritingSystems();
+  // writing systems disabled in FieldWorks are hidden from plugins, as in the rest of the app
+  async getWritingSystems(): Promise<IWritingSystems> {
+    const {vernacular, analysis} = await this.api.getWritingSystems();
+    return {vernacular: vernacular.filter(ws => !ws.isDisabled), analysis: analysis.filter(ws => !ws.isDisabled)};
   }
 
   async getEntries(query: PluginEntryQuery): Promise<PluginEntry[]> {
@@ -389,7 +391,7 @@ export class PluginApiAdapter implements PluginApiMethods {
   }
 
   private headwordDeps(): Promise<{vernacular: IWritingSystem[]; morphTokens: MorphTokens}> {
-    return this.#headwordDeps ??= Promise.all([this.api.getWritingSystems(), this.api.getMorphTypes()])
+    return this.#headwordDeps ??= Promise.all([this.getWritingSystems(), this.api.getMorphTypes()])
       .then(([writingSystems, morphTypes]) => {
         const morphTokens: MorphTokens = {};
         for (const morphType of morphTypes) morphTokens[morphType.kind] = {prefix: morphType.prefix, postfix: morphType.postfix};
