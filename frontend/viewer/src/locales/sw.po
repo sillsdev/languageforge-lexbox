@@ -2396,6 +2396,10 @@ msgstr "Neno la kichwa"
 msgid "Help & More"
 msgstr "Msaada na mengine"
 
+#: src/lib/entry-editor/diff-view/diff-fields.ts
+msgid "Hidden in FieldWorks Classic"
+msgstr ""
+
 #. Radio button option to hide the Dictionary Preview panel in the entry editor. Paired with "Show" and "Pinned".
 #: src/project/browse/EditorViewOptions.svelte
 msgid "Hide"
