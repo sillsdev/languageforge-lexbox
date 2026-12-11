@@ -24,7 +24,10 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // change invalidates the whole search table. Morph types are seeded and only ever modified
         // (never added or deleted) in normal use, so this is rare.
         var morphTypeChanged = batch.Changes.Any(c => c.ClrType == typeof(MorphType));
-        if (morphTypeChanged)
+        // Entries can already hold data in a writing system that only now becomes known (e.g. a disabled
+        // writing system arriving via sync). Upsert doesn't tell an add from an edit, so both regenerate.
+        var writingSystemUpserted = batch.Changes.Any(c => c.ClrType == typeof(WritingSystem) && c.Kind == ProjectedChangeKind.Upsert);
+        if (morphTypeChanged || writingSystemUpserted)
         {
             await EntrySearchService.RegenerateEntrySearchTable(dbContext);
             return;
@@ -60,10 +63,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 // on large batches (e.g. project imports).
                 .Where(e => EF.Parameter(entryIdsToUpdate).Contains(e.Id))
                 .ToArrayAsync();
-        // The projection SQL has already run, so dbContext.WritingSystems reflects any writing systems
-        // added in this batch; no separate newWritingSystems list is needed (unlike the EF path below,
-        // which runs before SaveChanges commits).
-        await EntrySearchService.UpdateEntrySearchTable(toUpdate, entryIdsToRemove, [], dbContext);
+        await EntrySearchService.UpdateEntrySearchTable(toUpdate, entryIdsToRemove, dbContext);
     }
 
     private bool EntryTableNeedsRegeneration { get; set; } = false;
