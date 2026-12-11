@@ -47,6 +47,18 @@ public class WritingSystemTests : WritingSystemTestsBase
     }
 
     [Fact]
+    public async Task DeleteWritingSystem_RemovesItsTextFromTheSearchIndex()
+    {
+        await CreateSpanish();
+        await Api.CreateEntry(new Entry { Id = Guid.NewGuid(), LexemeForm = { ["en"] = "apple", ["es"] = "manzana" } });
+        (await Api.SearchEntries("manzana").ToArrayAsync()).Should().ContainSingle();
+
+        await Api.DeleteWritingSystem("es", WritingSystemType.Vernacular);
+
+        (await Api.SearchEntries("manzana").ToArrayAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task DeleteWritingSystem_CannotDeleteTheLastEnabledWritingSystem()
     {
         var act = async () => await Api.DeleteWritingSystem("en", WritingSystemType.Vernacular);
