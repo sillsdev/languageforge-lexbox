@@ -39,8 +39,6 @@
     previewDictionary = false,
     disableNewEntry = false,
     entryCount = $bindable(null),
-    userFilterActive = false,
-    onClearFilters,
   }: {
     search?: string;
     selectedEntryId?: string;
@@ -54,8 +52,6 @@
     previewDictionary?: boolean,
     disableNewEntry?: boolean,
     entryCount?: number | null,
-    userFilterActive?: boolean,
-    onClearFilters?: () => void,
   } = $props();
   const projectContext = useProjectContext();
   const miniLcmApi = $derived(projectContext.maybeApi);
@@ -253,17 +249,6 @@
               </p>
             {/if}
           </div>
-
-          {#if userFilterActive && onClearFilters}
-            <div class="flex flex-col items-center gap-2 text-center">
-              <p class="text-sm text-muted-foreground">
-                {pt($t`Filters might be hiding some entries`, $t`Filters might be hiding some words`, viewService.currentView)}
-              </p>
-              <Button variant="outline" icon="i-mdi-filter-remove-outline" onclick={onClearFilters}>
-                {$t`Clear filters`}
-              </Button>
-            </div>
-          {/if}
 
           {#if canCreateFromSearch}
             {@render newEntryFromSearchRow('max-w-md')}

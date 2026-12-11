@@ -45,7 +45,6 @@
     partOfSpeech = $bindable(),
     publication = $bindable(),
     unreadComments = $bindable(false),
-    userFilterActive = $bindable(false),
   }: {
     search: string;
     matchDiacritics?: boolean;
@@ -54,7 +53,6 @@
     partOfSpeech?: IPartOfSpeech;
     publication?: IPublication;
     unreadComments?: boolean;
-    userFilterActive?: boolean;
   } = $props();
 
   let inputRef = $state<HTMLInputElement | null>(null);
@@ -65,6 +63,7 @@
   let fieldFilterValue = $state('');
   let filterOp = $state<Op>('contains')
   let includeSubDomains = $state(false);
+  let userFilterActive = $state(false);
   let filterActive = $state(false);
   // unreadComments is shared with the toolbar's unread badge, so it holds the 'unread' choice
   let otherCommentFilter = $state<Exclude<CommentFilter, 'unread'> | null>(null);
@@ -129,7 +128,7 @@
     }
 
     // all user selected filters should be before this line!
-    userFilterActive = newFilter.length > 0 || !morphTypesAtDefault;
+    userFilterActive = newFilter.length > 0;
 
     const morphTypeFilter = toGridify(morphTypes);
     if (morphTypeFilter) newFilter.push(morphTypeFilter);
@@ -138,14 +137,10 @@
     gridifyFilter = newFilter.join(', ');
   });
 
-  const canReset = $derived(userFilterActive || !!search || fieldFilterValue !== '');
+  const canReset = $derived(userFilterActive || !!search || fieldFilterValue !== '' || !morphTypesAtDefault);
 
   function resetFilters() {
     search = '';
-    clearFilters();
-  }
-
-  export function clearFilters() {
     missingField = null;
     // null tells FieldSelect to fall back to its default field; WsSelect then reacts to the
     // wsType change and repopulates selectedWs with the full writing-system set.

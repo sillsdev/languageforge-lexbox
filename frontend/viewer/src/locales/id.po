@@ -1035,11 +1035,6 @@ msgstr "jelas"
 msgid "Clear filter"
 msgstr ""
 
-#. Button under an empty Browse list. Turns off all filters but keeps the search text
-#: src/project/browse/EntriesList.svelte
-msgid "Clear filters"
-msgstr ""
-
 #. Activity-log line. {0} = field label (e.g. "Gloss", "Definition"). Means the field's value was erased.
 #: src/lib/activity/ChangeSummary.svelte
 #: src/lib/activity/ChangeSummary.svelte
@@ -2211,20 +2206,6 @@ msgstr "Menyaring..."
 #: src/project/browse/SearchFilter.svelte
 msgid "Filters"
 msgstr "Filter"
-
-#. Relevant view: Classic
-#. Lite view equivalent: "Filters might be hiding some words"
-#. Hint under "No entries found" when the user has filters turned on
-#: src/project/browse/EntriesList.svelte
-msgid "Filters might be hiding some entries"
-msgstr ""
-
-#. Relevant view: Lite
-#. Classic view equivalent: "Filters might be hiding some entries"
-#. Hint under "No words found" when the user has filters turned on
-#: src/project/browse/EntriesList.svelte
-msgid "Filters might be hiding some words"
-msgstr ""
 
 #. Relevant view: Classic
 #. Lite view equivalent: "Find word..."
