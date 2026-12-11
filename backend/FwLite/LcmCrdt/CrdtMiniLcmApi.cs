@@ -56,6 +56,11 @@ public class CrdtMiniLcmApi(
         return writingSystemApi.MoveWritingSystem(id, type, between);
     }
 
+    public Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        return writingSystemApi.DeleteWritingSystem(id, type);
+    }
+
     public Task<WritingSystem?> GetWritingSystem(WritingSystemId id, WritingSystemType type)
     {
         return writingSystemApi.GetWritingSystem(id, type);

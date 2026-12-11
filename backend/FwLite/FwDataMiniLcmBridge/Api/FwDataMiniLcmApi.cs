@@ -282,6 +282,11 @@ public class FwDataMiniLcmApi(
         return await GetWritingSystem(after.WsId, after.Type) ?? throw new NullReferenceException($"unable to find {after.Type} writing system with id {after.WsId}");
     }
 
+    public Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        throw new NotSupportedException("Deleting a writing system in FieldWorks also deletes all the data in it");
+    }
+
     public async Task MoveWritingSystem(WritingSystemId id, WritingSystemType type, BetweenPosition<WritingSystemId?> between)
     {
         var wsToUpdate = GetNonDefaultLexWritingSystem(id, type);

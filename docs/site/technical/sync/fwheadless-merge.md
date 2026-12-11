@@ -87,7 +87,9 @@ never resolves those itself.
 
 A writing system that is hidden in FieldWorks (unchecked in the writing system setup) is synced as a disabled
 writing system. FieldWorks Lite keeps the data in it but doesn't show it, and hiding or showing it again in
-FieldWorks carries over on the next merge.
+FieldWorks carries over on the next merge. A writing system that is deleted in FieldWorks is deleted from
+the Harmony data too. The merge never deletes a writing system in FieldWorks, because FieldWorks deletes the
+data in it at the same time.
 
 ## Failure modes
 

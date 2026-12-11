@@ -5,18 +5,24 @@ namespace MiniLcm.SyncHelpers;
 
 public static class WritingSystemSync
 {
+    /// <param name="deleteRemoved">
+    /// Delete writing systems that are in before but not in after. Only safe when writing to the CRDT:
+    /// deleting a writing system in FieldWorks deletes all the data in it.
+    /// </param>
     public static async Task<int> Sync(WritingSystems beforeWritingSystems,
         WritingSystems afterWritingSystems,
-        IMiniLcmApi api)
+        IMiniLcmApi api,
+        bool deleteRemoved = false)
     {
-        return await Sync(beforeWritingSystems.Vernacular, afterWritingSystems.Vernacular, api) +
-               await Sync(beforeWritingSystems.Analysis, afterWritingSystems.Analysis, api);
+        return await Sync(beforeWritingSystems.Vernacular, afterWritingSystems.Vernacular, api, deleteRemoved) +
+               await Sync(beforeWritingSystems.Analysis, afterWritingSystems.Analysis, api, deleteRemoved);
     }
     public static async Task<int> Sync(WritingSystem[] beforeWritingSystems,
         WritingSystem[] afterWritingSystems,
-        IMiniLcmApi api)
+        IMiniLcmApi api,
+        bool deleteRemoved = false)
     {
-        var writingSystemsDiffApi = new WritingSystemsDiffApi(api);
+        var writingSystemsDiffApi = new WritingSystemsDiffApi(api, deleteRemoved);
         return await writingSystemsDiffApi.Diff(beforeWritingSystems, afterWritingSystems);
     }
 
@@ -57,9 +63,10 @@ public static class WritingSystemSync
         return new UpdateObjectInput<WritingSystem>(patchDocument);
     }
 
-    private class WritingSystemsDiffApi(IMiniLcmApi api) : IOrderableCollectionDiffApi<WritingSystem, WritingSystemId>
+    private class WritingSystemsDiffApi(IMiniLcmApi api, bool deleteRemoved) : IOrderableCollectionDiffApi<WritingSystem, WritingSystemId>
     {
         private readonly List<(WritingSystem Before, WritingSystem After)> _pendingDisables = [];
+        private readonly List<WritingSystem> _pendingDeletes = [];
 
         public async Task<int> Diff(WritingSystem[] beforeWritingSystems, WritingSystem[] afterWritingSystems)
         {
@@ -68,14 +75,20 @@ public static class WritingSystemSync
                 [.. afterWritingSystems.OrderBy(ws => ws.Order)],
                 this
             );
-            // Disables are applied last (after adds and enables), so that e.g. swapping which writing
-            // system is enabled never passes through an intermediate state with no enabled writing
+            // Disables and deletes are applied last (after adds and enables), so that e.g. swapping which
+            // writing system is enabled never passes through an intermediate state with no enabled writing
             // system of a type, which would be rejected by validation.
             foreach (var (before, after) in _pendingDisables)
             {
                 changes += await Sync(before, after, api);
             }
             _pendingDisables.Clear();
+            foreach (var ws in _pendingDeletes)
+            {
+                await api.DeleteWritingSystem(ws.WsId, ws.Type);
+                changes++;
+            }
+            _pendingDeletes.Clear();
             return changes;
         }
 
@@ -104,8 +117,7 @@ public static class WritingSystemSync
 
         public Task<int> Remove(WritingSystem value)
         {
-            // await api.DeleteWritingSystem(beforeWs.Id); // Deleting writing systems is dangerous as it causes cascading data deletion. Needs careful thought.
-            // TODO: should we throw an exception?
+            if (deleteRemoved) _pendingDeletes.Add(value);
             return Task.FromResult(0);
         }
 

@@ -10,8 +10,6 @@ public interface IMiniLcmWriteApi
 {
     #region WritingSystem
 
-    // Note there's no Task DeleteWritingSystem(Guid id) because deleting writing systems needs careful consideration, as it can cause a massive cascade of data deletion
-
     Task<WritingSystem> CreateWritingSystem(WritingSystem writingSystem, BetweenPosition<WritingSystemId?>? between = null);
 
     Task<WritingSystem> UpdateWritingSystem(
@@ -27,6 +25,12 @@ public interface IMiniLcmWriteApi
     );
 
     Task MoveWritingSystem(WritingSystemId id, WritingSystemType type, BetweenPosition<WritingSystemId?> between);
+
+    /// <summary>
+    /// Removes the writing system but leaves entry data in it alone. Only sync calls this, after the writing
+    /// system was deleted in FieldWorks. FwData doesn't support it: there a delete also deletes the data.
+    /// </summary>
+    Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type);
     #endregion
 
     #region PartOfSpeech

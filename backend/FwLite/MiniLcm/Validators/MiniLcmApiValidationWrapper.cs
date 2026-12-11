@@ -47,7 +47,7 @@ public partial class MiniLcmApiValidationWrapper(
             update.Apply(patched);
             await validators.ValidateAndThrow(patched);
             if (patched.IsDisabled && !current.IsDisabled)
-                await ThrowIfDisablingLastEnabled(id, type);
+                await ThrowIfLastEnabled(id, type);
         }
         return await _api.UpdateWritingSystem(id, type, update);
     }
@@ -56,21 +56,29 @@ public partial class MiniLcmApiValidationWrapper(
     {
         await validators.ValidateAndThrow(after);
         if (after.IsDisabled && !before.IsDisabled)
-            await ThrowIfDisablingLastEnabled(after.WsId, after.Type);
+            await ThrowIfLastEnabled(after.WsId, after.Type);
         return await _api.UpdateWritingSystem(before, after, api ?? this);
     }
 
-    private async Task ThrowIfDisablingLastEnabled(WritingSystemId id, WritingSystemType type)
+    private async Task ThrowIfLastEnabled(WritingSystemId id, WritingSystemType type)
     {
         var writingSystems = await _api.GetWritingSystems();
         var ofType = type == WritingSystemType.Analysis ? writingSystems.Analysis : writingSystems.Vernacular;
         if (!ofType.Any(ws => !ws.IsDisabled && ws.WsId != id))
-            throw new ValidationException($"Cannot disable the last enabled {type} writing system '{id}'. At least one must remain enabled.");
+            throw new ValidationException($"Cannot disable or delete the last enabled {type} writing system '{id}'. At least one must remain enabled.");
     }
 
     public Task MoveWritingSystem(WritingSystemId id, WritingSystemType type, BetweenPosition<WritingSystemId?> between)
     {
         return _api.MoveWritingSystem(id, type, between);
+    }
+
+    public async Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        var current = await ReadApi.GetWritingSystem(id, type);
+        if (current is { IsDisabled: false })
+            await ThrowIfLastEnabled(id, type);
+        await _api.DeleteWritingSystem(id, type);
     }
 
     #endregion
