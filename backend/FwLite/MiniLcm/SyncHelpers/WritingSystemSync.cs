@@ -105,7 +105,10 @@ public static class WritingSystemSync
                 // The diff's before-side didn't know about this writing system (e.g. a legacy snapshot
                 // from before disabled writing systems were synced), but it already exists here.
                 // Creating would throw DuplicateObjectException, so converge by updating and moving instead.
-                return await Replace(existing, value) + await Move(value, between);
+                var changes = await Replace(existing, value);
+                // without an anchor a move would append, so it keeps its position
+                if (between is not { Previous: null, Next: null }) changes += await Move(value, between);
+                return changes;
             }
             var betweenWsId = new BetweenPosition<WritingSystemId?>(
                 between.Previous is null ? new WritingSystemId?() : between.Previous.WsId,
