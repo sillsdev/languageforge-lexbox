@@ -54,8 +54,7 @@ public class IntegrationController(
 
     [HttpGet("getProjectToken")]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    //todo make exclusive to prevent calling with normal jwt, currently used for testing
-    [RequireScope(LexboxAuthScope.SendAndReceiveRefresh)]
+    [RequireScope(LexboxAuthScope.SendAndReceiveRefresh, exclusive: true)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<RefreshResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<RefreshResponse>> GetProjectToken(string projectCode)

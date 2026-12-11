@@ -22,6 +22,10 @@ public static class LexAuthConstants
     public const string LocaleClaimType = "loc";
     public const string ScopeClaimType = "scope";
     public const string JwtUpdatedHeader = "lexbox-jwt-updated";
+    /// <summary>
+    /// authentication type of identities built from tokens issued by our OAuth server (OpenIddict)
+    /// </summary>
+    public const string OAuthAuthenticationType = "OAuth";
 }
 
 /// <summary>
