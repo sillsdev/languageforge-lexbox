@@ -16,7 +16,6 @@ using LexCore.Exceptions;
 using LexData;
 using LexSyncReverseProxy;
 using LexSyncReverseProxy.Auth;
-using LfClassicData;
 using MiniLcm.Push;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -106,7 +105,6 @@ builder.Services.AddOptions<HttpLoggingOptions>()
 
 builder.Services.AddLexData(builder.Environment.IsDevelopment());
 builder.Services.AddLexBoxApi(builder.Configuration, builder.Environment);
-builder.Services.AddLanguageForgeClassicMiniLcm();
 builder.Services.AddOptions<ForwardedHeadersOptions>()
     .BindConfiguration("ForwardedHeadersOptions")
     .PostConfigure((ForwardedHeadersOptions options, IConfiguration configuration) =>
@@ -167,8 +165,6 @@ app.MapLexboxOpenApi().AllowAnonymous();
 
 app.MapQuartzUI("/api/quartz").RequireAuthorization(new AdminRequiredAttribute());
 app.MapControllers();
-app.MapLfClassicApi().WithGroupName(LexboxOpenApi.OpenApiPublicDocumentName)
-    .RequireAuthorization(policyBuilder => policyBuilder.RequireAuthenticatedUser().AddRequirements(new UserHasAccessToProjectRequirement()));
 app.MapTus("/api/tus-test",
         async context => await context.RequestServices.GetRequiredService<TusService>().GetTestConfig(context))
     .RequireAuthorization(new AdminRequiredAttribute());

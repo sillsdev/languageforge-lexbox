@@ -21,6 +21,6 @@ public class WritingSystemValidator : AbstractValidator<WritingSystem>
 
     private bool BeValidWsId(WritingSystemId wsId)
     {
-        return wsId.Code == "default" || wsId.Code == "__key" || IetfLanguageTag.IsValid(wsId.Code);
+        return wsId.Code == "default" || IetfLanguageTag.IsValid(wsId.Code);
     }
 }

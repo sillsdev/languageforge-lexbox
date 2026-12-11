@@ -83,7 +83,6 @@ public static class OtelKernel
                         }
                     };
                 })
-                .AddSource("MongoDB.Driver.Core.Extensions.DiagnosticSources")
                 .AddNpgsql()
                 .AddQuartzInstrumentation(options =>
                 {

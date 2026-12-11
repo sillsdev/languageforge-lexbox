@@ -6,7 +6,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using LexCore.Auth;
 using LexSyncReverseProxy;
-using LfClassicData;
 using FluentAssertions;
 using Testing.Services;
 
@@ -184,13 +183,5 @@ public class AuthTests : ApiTestBase
             Headers = { Authorization = new AuthenticationHeaderValue("Bearer", newJwt) }
         });
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    //these must match because auth determines the project code from the route key using the method in HgHelpers
-    //but I don't want to make the projects reference one or the other, so I'm just using a test
-    [Fact]
-    public void RouteKeyInLfClassicRoutesMustMatchRouteKeyInProxyConstants()
-    {
-        LfClassicRoutes.ProjectCodeRouteKey.Should().Be(ProxyConstants.HgProjectCodeRouteKey);
     }
 }
