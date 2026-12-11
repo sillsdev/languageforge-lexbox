@@ -95,7 +95,7 @@ The general file structure is as follows:
 - `src/` contains the source code for the extension
   - `src/components/` contains stand-alone (i.e., WebView- and service-independent) components
   - `src/main.ts` is the main entry file for the extension
-  - `src/services/` contains services to be used with `networkObjects.set()` in `src/main.ts`
+  - `src/services/` contains services to be used with `networkObjects.set()` in `src/main.ts`, and the follower of FW Lite's entry changes that `src/main.ts` emits as `lexicon.onEntriesChanged`
   - `src/types/lexicon.d.ts` is this extension's types file that defines how other extensions can use this extension through the `papi`. It is copied into the build folder
   - `src/utils/` contains utility classes and functions
   - `src/web-views/` contains WebView components to be used with `registerWebViewProvider()` in `src/main.ts`
@@ -191,6 +191,9 @@ useEffect(() => {
   - To use `lexiconService.addEntry`, also import types `IEntry` and `PartialEntry` from `'lexicon'`.
   - To use `lexiconService.getEntries`, also import types `IEntryQuery` and `PartialEntry` from `'lexicon'`.
   - To use `lexiconService.getWritingSystems`, also import type `IWritingSystems` from `'lexicon'`.
+- To know when what you read has gone stale, subscribe to `lexicon.onEntriesChanged` (typed by
+  `LexiconEntriesChanged` from `'lexicon'`) via `papi.network.getNetworkEvent('lexicon.onEntriesChanged')`.
+  A `lexiconCode` of `undefined` means changes may have gone unreported, so read everything again.
 
 ## Sync template updates into this extension
 

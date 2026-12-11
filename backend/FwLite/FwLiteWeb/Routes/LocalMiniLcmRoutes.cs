@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using FwLiteShared.Services;
 using Microsoft.OpenApi;
 using MiniLcm.Models;
 using MiniLcm.Project;
@@ -74,6 +75,7 @@ public static class LocalMiniLcmRoutes
         //FwData saves on dispose
         context.Response.RegisterForDispose(api);
         var userFacingWrappers = services.GetRequiredService<MiniLcmApiUserFacingWrappers>();
-        return MiniLcmApiResolution.Resolved(userFacingWrappers.Apply(api, project));
+        var notifyWrapper = services.GetRequiredService<MiniLcmApiNotifyWrapperFactory>();
+        return MiniLcmApiResolution.Resolved(userFacingWrappers.Apply(api, project, notifyWrapper));
     }
 }

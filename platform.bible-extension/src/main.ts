@@ -4,6 +4,7 @@ import { ChildProcessByStdio } from 'child_process';
 import type { BrowseWebViewOptions } from 'lexicon';
 import { getErrorMessage } from 'platform-bible-utils';
 import { Stream } from 'stream';
+import { followEntriesChanged } from './services/entries-changed-stream';
 import { EntryService } from './services/entry-service';
 import { WebViewType } from './types/enums';
 import {
@@ -70,6 +71,9 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
 
   const baseUrl = launchFwLite(context);
   const fwLiteApi = new FwLiteApi(baseUrl);
+  // Nothing relaunches FW Lite, so once it exits there is nothing to reconnect to.
+  const stopFollowingEntries = new AbortController();
+  fwLiteProcess.once('exit', () => stopFollowingEntries.abort());
 
   /* Set network services */
 
@@ -77,6 +81,10 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
     'lexicon.entryService',
     new EntryService(baseUrl),
     'lexicon.IEntryService',
+  );
+
+  const entriesChangedEmitterPromise = papi.network.createNetworkEventEmitterAsync(
+    'lexicon.onEntriesChanged',
   );
 
   // A lexicon code is valid only if the backend resolves it to a project with a vernacular writing
@@ -529,6 +537,28 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
     // Services
     await entryService,
   );
+
+  /* Follow entry changes (after the registrations above, so a failure here still disposes them) */
+
+  const entriesChangedEmitter = await entriesChangedEmitterPromise;
+  followEntriesChanged(
+    baseUrl,
+    {
+      onChange: ({ projectCode, changedEntryIds, deletedEntryIds }) =>
+        entriesChangedEmitter.emit({ lexiconCode: projectCode, changedEntryIds, deletedEntryIds }),
+      onConnect: () =>
+        entriesChangedEmitter.emit({
+          lexiconCode: undefined,
+          changedEntryIds: [],
+          deletedEntryIds: [],
+        }),
+    },
+    stopFollowingEntries.signal,
+  );
+  context.registrations.add(entriesChangedEmitter, async () => {
+    stopFollowingEntries.abort();
+    return true;
+  });
 
   logger.info('Lexicon extension finished activating!');
 }

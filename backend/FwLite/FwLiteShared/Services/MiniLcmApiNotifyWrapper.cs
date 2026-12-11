@@ -166,22 +166,47 @@ public partial class MiniLcmApiNotifyWrapper(
         return result;
     }
 
+    async Task IMiniLcmWriteApi.SubmitCreateComplexFormComponent(ComplexFormComponent complexFormComponent, BetweenPosition<ComplexFormComponent>? position)
+    {
+        await _api.SubmitCreateComplexFormComponent(complexFormComponent, position);
+        NotifyEntriesChanged(complexFormComponent.ComplexFormEntryId, complexFormComponent.ComponentEntryId);
+    }
+
     async Task IMiniLcmWriteApi.DeleteComplexFormComponent(ComplexFormComponent complexFormComponent)
     {
         await _api.DeleteComplexFormComponent(complexFormComponent);
         NotifyEntriesChanged(complexFormComponent.ComplexFormEntryId, complexFormComponent.ComponentEntryId);
     }
 
+    // Deleting an entry or sense also deletes the complex-form links to it, which changes the entries at their other
+    // ends: read those links first, as they are gone afterwards.
     async Task IMiniLcmWriteApi.DeleteEntry(Guid id)
     {
+        await using var _ = BeginTrackingChanges();
+        var entry = await _api.GetEntry(id);
         await _api.DeleteEntry(id);
+        if (entry is not null)
+        {
+            NotifyEntriesChanged([
+                .. entry.Components.Select(c => c.ComponentEntryId),
+                .. entry.ComplexForms.Select(c => c.ComplexFormEntryId),
+            ]);
+        }
         NotifyEntryDeleted(id);
     }
 
     async Task IMiniLcmWriteApi.DeleteSense(Guid entryId, Guid senseId)
     {
+        await using var _ = BeginTrackingChanges();
+        var entry = await _api.GetEntry(entryId);
         await _api.DeleteSense(entryId, senseId);
         NotifyEntryChanged(entryId);
+        if (entry is not null)
+        {
+            NotifyEntriesChanged([
+                .. entry.ComplexForms.Where(c => c.ComponentSenseId == senseId).Select(c => c.ComplexFormEntryId),
+            ]);
+        }
     }
 
     async Task IMiniLcmWriteApi.DeleteExampleSentence(Guid entryId, Guid senseId, Guid exampleSentenceId)
