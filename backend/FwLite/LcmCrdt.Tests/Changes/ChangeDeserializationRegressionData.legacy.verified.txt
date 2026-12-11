@@ -1498,6 +1498,7 @@
       "SystemCollationLocale": null,
       "Type": 1,
       "Order": 0.7988004089201804,
+      "IsDisabled": false,
       "EntityId": "0fccfaaa-1e55-f6fb-966f-5c1e6caedf45"
     }
   },
@@ -1782,6 +1783,39 @@
         ]
       },
       "EntityId": "2c502649-3304-0b5f-931b-33be6af4048b"
+    }
+  },
+  {
+    "Input": {
+      "$type": "CreateWritingSystemChange",
+      "WsId": "jow",
+      "Name": "Incredible Rubber Mouse",
+      "Abbreviation": "payment",
+      "Font": "matrix",
+      "Exemplars": [
+        "web services"
+      ],
+      "IcuCollationRules": "fuchsia",
+      "SystemCollationLocale": "application",
+      "Type": 1,
+      "Order": 0.26752684125181847,
+      "EntityId": "ff400435-e634-d4fe-8ef0-7db95241cced"
+    },
+    "Output": {
+      "$type": "CreateWritingSystemChange",
+      "WsId": "jow",
+      "Name": "Incredible Rubber Mouse",
+      "Abbreviation": "payment",
+      "Font": "matrix",
+      "Exemplars": [
+        "web services"
+      ],
+      "IcuCollationRules": "fuchsia",
+      "SystemCollationLocale": "application",
+      "Type": 1,
+      "Order": 0.26752684125181847,
+      "IsDisabled": false,
+      "EntityId": "ff400435-e634-d4fe-8ef0-7db95241cced"
     }
   }
 ]

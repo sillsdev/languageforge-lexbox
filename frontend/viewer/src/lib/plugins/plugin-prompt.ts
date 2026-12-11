@@ -86,8 +86,8 @@ export async function buildPluginPrompt(
   function describeWs(ws: {wsId: string; name: string; isAudio: boolean}, index: number): string {
     return `  - \`${ws.wsId}\` — ${ws.name}${index === 0 ? ' (default)' : ''}${ws.isAudio ? ' (audio-only, skip for text)' : ''}`;
   }
-  const vernacular = writingSystems.vernacular.map(describeWs).join('\n') || '  - (none)';
-  const analysis = writingSystems.analysis.map(describeWs).join('\n') || '  - (none)';
+  const vernacular = writingSystems.vernacular.filter(ws => !ws.isDisabled).map(describeWs).join('\n') || '  - (none)';
+  const analysis = writingSystems.analysis.filter(ws => !ws.isDisabled).map(describeWs).join('\n') || '  - (none)';
 
   function firstName(name: Record<string, string>): string {
     return Object.values(name).find(value => value) ?? '(unnamed)';
