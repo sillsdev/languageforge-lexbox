@@ -204,8 +204,8 @@ public class MiniLcmRepository(
     private async Task<QueryOptions> EnsureWritingSystemIsPopulated(QueryOptions queryOptions)
     {
         // a client can still ask for a writing system that a sync has deleted since; its collation is gone
-        if (queryOptions.Order.WritingSystem != default &&
-            await GetWritingSystem(queryOptions.Order.WritingSystem, WritingSystemType.Vernacular) is not null)
+        var requested = queryOptions.Order.WritingSystem;
+        if (requested != default && await AsyncExtensions.AnyAsync(WritingSystems, ws => ws.WsId == requested))
             return queryOptions;
 
         var writingSystem = await GetWritingSystem(default, WritingSystemType.Vernacular)
