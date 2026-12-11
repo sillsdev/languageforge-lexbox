@@ -1,5 +1,7 @@
 using FwLiteProjectSync.Tests.Fixtures;
 using SIL.Harmony.Changes;
+using SIL.LCModel.DomainServices;
+using SIL.LCModel.Infrastructure;
 using LcmCrdt.Harmony;
 using Microsoft.Extensions.DependencyInjection;
 using MiniLcm;
@@ -211,5 +213,33 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         crdtWs.IsDisabled.Should().BeTrue();
         crdtWs.Id.Should().NotBe(deleted.Id);
         (await _fixture.FwDataApi.GetWritingSystem("ko", WritingSystemType.Vernacular))!.IsDisabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task WritingSystemDeletedInFwData_IsDeletedFromCrdtAndNotRecreated()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("hi"));
+        var entryId = Guid.NewGuid();
+        await _fixture.FwDataApi.CreateEntry(new Entry { Id = entryId, LexemeForm = { ["en"] = "water", ["hi"] = "pani" } });
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        (await _fixture.CrdtApi.GetWritingSystem("hi", WritingSystemType.Vernacular)).Should().NotBeNull();
+
+        // what FLEx does when a writing system is deleted: it also deletes the data in it
+        var cache = _fixture.FwDataApi.Cache;
+        var lcmWs = cache.ServiceLocator.WritingSystems.VernacularWritingSystems.Single(ws => ws.Id == "hi");
+        NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor, () => WritingSystemServices.DeleteWritingSystem(cache, lcmWs));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.CrdtApi.GetWritingSystem("hi", WritingSystemType.Vernacular)).Should().BeNull();
+        (await _fixture.FwDataApi.GetWritingSystem("hi", WritingSystemType.Vernacular)).Should().BeNull();
+        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm.Values.Should().ContainKey("en").And.NotContainKey("hi");
+
+        // and it stays gone
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        var result = await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        result.CrdtChanges.Should().Be(0);
+        result.FwdataChanges.Should().Be(0);
     }
 }

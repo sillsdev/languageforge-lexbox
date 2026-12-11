@@ -73,4 +73,14 @@ public class CrdtWritingSystemApi(MiniLcmRepositoryFactory repoFactory, HarmonyC
         var order = await OrderPicker.PickOrder(repo.WritingSystems.Where(s => s.Type == type), betweenIds);
         await harmonyChangeWriter.AddChange(new SetOrderChange<WritingSystem>(ws.Id, order));
     }
+
+    public async Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    {
+        await using var repo = await repoFactory.CreateRepoAsync();
+        // a default id would resolve to the default writing system
+        if (id == default) throw new ArgumentException("A writing system id is required", nameof(id));
+        var ws = await repo.GetWritingSystem(id, type);
+        if (ws is null) return;
+        await harmonyChangeWriter.AddChange(new SIL.Harmony.Changes.DeleteChange<WritingSystem>(ws.Id));
+    }
 }
