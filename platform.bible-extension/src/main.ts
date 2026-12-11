@@ -71,6 +71,9 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
 
   const baseUrl = launchFwLite(context);
   const fwLiteApi = new FwLiteApi(baseUrl);
+  // Nothing relaunches FW Lite, so once it exits there is nothing to reconnect to.
+  const stopFollowingEntries = new AbortController();
+  fwLiteProcess.once('exit', () => stopFollowingEntries.abort());
 
   /* Set network services */
 
@@ -538,7 +541,6 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
   /* Follow entry changes (after the registrations above, so a failure here still disposes them) */
 
   const entriesChangedEmitter = await entriesChangedEmitterPromise;
-  const stopFollowingEntries = new AbortController();
   followEntriesChanged(
     baseUrl,
     {
