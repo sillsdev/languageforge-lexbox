@@ -64,8 +64,9 @@ public class NewProjectWritingSystemsTests : IAsyncLifetime
         // Reopened from disk, so this also checks the fixed-up lists were saved
         using var api = Services.GetRequiredService<FwDataFactory>().GetFwDataMiniLcmApi(fwDataProject, false);
         var writingSystems = await api.GetWritingSystems();
-        writingSystems.Analysis.Select(ws => ws.WsId.Code).Should().Equal(expectedAnalysis.Split(','));
-        writingSystems.Vernacular.Select(ws => ws.WsId.Code).Should().Equal(expectedVernacular.Split(','));
+        // liblcm's extra "en" stays in the full analysis list as a disabled writing system
+        writingSystems.Analysis.Where(ws => !ws.IsDisabled).Select(ws => ws.WsId.Code).Should().Equal(expectedAnalysis.Split(','));
+        writingSystems.Vernacular.Where(ws => !ws.IsDisabled).Select(ws => ws.WsId.Code).Should().Equal(expectedVernacular.Split(','));
     }
 
     [Fact]

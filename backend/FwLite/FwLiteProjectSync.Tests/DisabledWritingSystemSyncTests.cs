@@ -161,6 +161,23 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
     }
 
     [Fact]
+    public async Task WritingSystemMissingFromSnapshot_TakesItsPositionFromFwData()
+    {
+        // a failed sync left "zu" in the CRDT without updating the snapshot, then it was made the default in FwData
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("zu"));
+        await _fixture.CrdtApi.CreateWritingSystem(NewVernacularWs("zu"));
+        await _fixture.FwDataApi.MoveWritingSystem("zu", WritingSystemType.Vernacular, new(null, "en"));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.First().WsId.Should().Be((WritingSystemId)"zu");
+        (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.First().WsId.Should().Be((WritingSystemId)"zu");
+        // other tests in this class expect "en" to be the default
+        await _fixture.FwDataApi.MoveWritingSystem("en", WritingSystemType.Vernacular, new(null, "zu"));
+        await _fixture.CrdtApi.MoveWritingSystem("en", WritingSystemType.Vernacular, new(null, "zu"));
+    }
+
+    [Fact]
     public async Task DisablingInFwData_KeepsEntryDataOnBothSides()
     {
         var es = await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("es"));
