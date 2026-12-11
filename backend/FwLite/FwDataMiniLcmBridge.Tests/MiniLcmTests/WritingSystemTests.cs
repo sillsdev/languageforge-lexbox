@@ -87,7 +87,6 @@ public class WritingSystemTests(ProjectLoaderFixture fixture) : WritingSystemTes
         await Api.CreateWritingSystem(NewVernacularWs("es", isDisabled: true));
         await Api.CreateWritingSystem(NewVernacularWs("fr"));
 
-        // move the disabled es to the front of the full list
         await Api.MoveWritingSystem("es", WritingSystemType.Vernacular, new(null, "en"));
 
         var container = ((FwDataMiniLcmApi)BaseApi).Cache.ServiceLocator.WritingSystems;
@@ -104,7 +103,6 @@ public class WritingSystemTests(ProjectLoaderFixture fixture) : WritingSystemTes
         await Api.CreateWritingSystem(NewVernacularWs("es", isDisabled: true));
         await Api.CreateWritingSystem(NewVernacularWs("fr"));
 
-        // both anchors resolve to positions outside the current list (es is disabled)
         await Api.MoveWritingSystem("fr", WritingSystemType.Vernacular, new("es", null));
 
         var container = ((FwDataMiniLcmApi)BaseApi).Cache.ServiceLocator.WritingSystems;

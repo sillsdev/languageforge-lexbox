@@ -70,14 +70,19 @@ public static class WritingSystemSync
 
         public async Task<int> Diff(WritingSystem[] beforeWritingSystems, WritingSystem[] afterWritingSystems)
         {
+            // before can be a snapshot from before a failed sync, so what the target no longer has counts as new
+            var target = await api.GetWritingSystems();
+            WritingSystem[] existing = [.. target.Vernacular, .. target.Analysis];
+            beforeWritingSystems = [.. beforeWritingSystems.Where(ws => existing.Any(e => e.WsId == ws.WsId && e.Type == ws.Type))];
+
             var changes = await DiffCollection.DiffOrderable(
                 [.. beforeWritingSystems.OrderBy(ws => ws.Order)],
                 [.. afterWritingSystems.OrderBy(ws => ws.Order)],
                 this
             );
-            // Disables and deletes are applied last (after adds and enables), so that e.g. swapping which
-            // writing system is enabled never passes through an intermediate state with no enabled writing
-            // system of a type, which would be rejected by validation.
+            // Disables and deletes go last, so the target never passes through a state with no enabled
+            // writing system of a type, which validation rejects.
+            changes += await EnableBeforeDisablingTheLast(afterWritingSystems);
             foreach (var (before, after) in _pendingDisables)
             {
                 changes += await Sync(before, after, api);
@@ -92,6 +97,29 @@ public static class WritingSystemSync
             return changes;
         }
 
+        /// <summary>
+        /// The target can have fewer writing systems enabled than before says (a stale snapshot again). When every
+        /// one it has enabled is about to be disabled or deleted, the ones after has enabled are enabled first.
+        /// </summary>
+        private async Task<int> EnableBeforeDisablingTheLast(WritingSystem[] afterWritingSystems)
+        {
+            WritingSystem[] leaving = [.. _pendingDisables.Select(pending => pending.After), .. _pendingDeletes];
+            if (leaving.Length == 0) return 0;
+            var writingSystems = await api.GetWritingSystems();
+            var target = leaving[0].Type == WritingSystemType.Analysis ? writingSystems.Analysis : writingSystems.Vernacular;
+            if (target.Any(ws => !ws.IsDisabled && leaving.All(l => l.WsId != ws.WsId))) return 0;
+
+            var changes = 0;
+            foreach (var ws in target.Where(ws => ws.IsDisabled))
+            {
+                if (!afterWritingSystems.Any(after => after.WsId == ws.WsId && !after.IsDisabled)) continue;
+                var enabled = ws.Copy();
+                enabled.IsDisabled = false;
+                changes += await Sync(ws, enabled, api);
+            }
+            return changes;
+        }
+
         public WritingSystemId GetId(WritingSystem value)
         {
             return value.WsId;
@@ -102,9 +130,7 @@ public static class WritingSystemSync
             var existing = await api.GetWritingSystem(value.WsId, value.Type);
             if (existing is not null)
             {
-                // The diff's before-side didn't know about this writing system (e.g. a legacy snapshot
-                // from before disabled writing systems were synced), but it already exists here.
-                // Creating would throw DuplicateObjectException, so converge by updating and moving instead.
+                // before didn't have it but the target does, so update and move it instead of failing on a duplicate
                 var changes = await Replace(existing, value);
                 // without an anchor a move would append, so it keeps its position
                 if (between is not { Previous: null, Next: null }) changes += await Move(value, between);

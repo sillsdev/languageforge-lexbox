@@ -46,8 +46,9 @@ public partial class MiniLcmApiValidationWrapper(
             var patched = current.Copy();
             update.Apply(patched);
             await validators.ValidateAndThrow(patched);
+            // id can be the default alias, so check the writing system it resolved to
             if (patched.IsDisabled && !current.IsDisabled)
-                await ThrowIfLastEnabled(id, type);
+                await ThrowIfLastEnabled(current.WsId, type);
         }
         return await _api.UpdateWritingSystem(id, type, update);
     }
@@ -77,7 +78,7 @@ public partial class MiniLcmApiValidationWrapper(
     {
         var current = await ReadApi.GetWritingSystem(id, type);
         if (current is { IsDisabled: false })
-            await ThrowIfLastEnabled(id, type);
+            await ThrowIfLastEnabled(current.WsId, type);
         await _api.DeleteWritingSystem(id, type);
     }
 

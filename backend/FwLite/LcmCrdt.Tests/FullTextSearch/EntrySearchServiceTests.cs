@@ -379,8 +379,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
     public async Task SearchTableIsRegeneratedWhenAWritingSystemIsAdded()
     {
         var id = Guid.NewGuid();
-        // entries can already hold data in a writing system the project doesn't know about yet,
-        // e.g. data in a writing system that is disabled in FLEx and arrives via a later sync
+        // an entry can hold data in a writing system the project doesn't have yet
         await fixture.Api.CreateEntry(new Entry()
         {
             Id = id,

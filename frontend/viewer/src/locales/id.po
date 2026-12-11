@@ -2396,6 +2396,7 @@ msgstr "Headword"
 msgid "Help & More"
 msgstr "Bantuan & Lainnya"
 
+#. Field label in the activity change-preview diff for a writing system, shown with a Yes/No value. Yes means the writing system is unchecked in the writing system setup of FieldWorks Classic (the desktop app, not the Classic view). "FieldWorks Classic" is a product name. Do not translate it.
 #: src/lib/entry-editor/diff-view/diff-fields.ts
 msgid "Hidden in FieldWorks Classic"
 msgstr ""

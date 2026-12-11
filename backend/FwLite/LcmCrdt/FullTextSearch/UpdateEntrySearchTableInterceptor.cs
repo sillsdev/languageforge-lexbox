@@ -100,8 +100,6 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // (Note that morph types can't be added or deleted, so we only need to catch changes, which will be rare)
         var changedMorphTypes = dbContext.ChangeTracker.Entries<MorphType>()
             .Any(e => e.State == EntityState.Modified && (e.Property(m => m.Prefix).IsModified || e.Property(m => m.Postfix).IsModified));
-        // Entries can already contain data in a writing system that is only now becoming known
-        // (e.g. a disabled writing system arriving via sync), so the whole table must be re-indexed
         var addedWritingSystems = dbContext.ChangeTracker.Entries<WritingSystem>()
             .Any(e => e.State == EntityState.Added);
         if (changedMorphTypes || addedWritingSystems)

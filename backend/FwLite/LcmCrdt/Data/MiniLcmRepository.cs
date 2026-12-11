@@ -113,7 +113,6 @@ public class MiniLcmRepository(
 
     private async ValueTask<WritingSystem?> GetDefaultWritingSystem(WritingSystemType type)
     {
-        // the default writing system is the first enabled one; only ever a disabled one if all of them are disabled
         return await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.Type == type && !ws.IsDisabled)
             ?? await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.Type == type);
     }
@@ -204,7 +203,10 @@ public class MiniLcmRepository(
 
     private async Task<QueryOptions> EnsureWritingSystemIsPopulated(QueryOptions queryOptions)
     {
-        if (queryOptions.Order.WritingSystem != default) return queryOptions;
+        // a client can still ask for a writing system that a sync has deleted since; its collation is gone
+        if (queryOptions.Order.WritingSystem != default &&
+            await GetWritingSystem(queryOptions.Order.WritingSystem, WritingSystemType.Vernacular) is not null)
+            return queryOptions;
 
         var writingSystem = await GetWritingSystem(default, WritingSystemType.Vernacular)
             ?? throw NotFoundException.ForWs(default, WritingSystemType.Vernacular);

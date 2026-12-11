@@ -117,6 +117,35 @@ public abstract class WritingSystemTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task MoveWritingSystem_ToALaterPosition()
+    {
+        var en = await Api.GetWritingSystem("en", WritingSystemType.Vernacular);
+        en.Should().NotBeNull();
+        var es = await Api.CreateWritingSystem(new()
+        {
+            Id = Guid.NewGuid(),
+            WsId = "es",
+            Type = WritingSystemType.Vernacular,
+            Name = "Spanish",
+            Abbreviation = "Es",
+            Font = "Arial"
+        });
+        var fr = await Api.CreateWritingSystem(new()
+        {
+            Id = Guid.NewGuid(),
+            WsId = "fr",
+            Type = WritingSystemType.Vernacular,
+            Name = "French",
+            Abbreviation = "Fr",
+            Font = "Arial"
+        });
+
+        await Api.MoveWritingSystem(en.WsId, WritingSystemType.Vernacular, new(es.WsId, fr.WsId));
+
+        (await Api.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code).Should().Equal("es", "en", "fr");
+    }
+
+    [Fact]
     public async Task InsertWritingSystem_Works()
     {
         var writingSystems = await Api.GetWritingSystems();
@@ -244,6 +273,16 @@ public abstract class WritingSystemTestsBase : MiniLcmTestBase
         var act = async () => await Api.UpdateWritingSystem(original, disabled);
         await act.Should().ThrowAsync<FluentValidation.ValidationException>();
         (await Api.GetWritingSystem(original.WsId, WritingSystemType.Vernacular))!.IsDisabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UpdateWritingSystem_CannotDisableTheLastEnabledWritingSystemByDefaultId()
+    {
+        var act = async () => await Api.UpdateWritingSystem(default,
+            WritingSystemType.Vernacular,
+            new UpdateObjectInput<WritingSystem>().Set(ws => ws.IsDisabled, true));
+        await act.Should().ThrowAsync<FluentValidation.ValidationException>();
+        (await Api.GetWritingSystems()).Vernacular.Should().Contain(ws => !ws.IsDisabled);
     }
 
     [Fact]
