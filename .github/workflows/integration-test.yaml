@@ -112,7 +112,6 @@ jobs:
 #        with:
 #          lexbox-hostname: ${{ vars.TEST_SERVER_HOSTNAME }}
 #          lexbox-default-password: ${{ secrets.TEST_USER_PASSWORD }}
-#          viewer-tests: 'true'
 #      - name: Password protect Playwright traces
 #        id: password_protect_test_results
 #        if: ${{ !cancelled() }}

@@ -6,10 +6,6 @@ inputs:
   lexbox-default-password:
     description: 'The default password for the lexbox server'
     required: true
-  viewer-tests:
-    description: 'Whether to run viewer tests'
-    required: false
-    default: 'true'
 
 runs:
   using: composite
@@ -45,7 +41,7 @@ runs:
         TEST_SERVER_HOSTNAME: ${{ inputs.lexbox-hostname }}
         TEST_DEFAULT_PASSWORD: ${{ inputs.lexbox-default-password }}
       working-directory: frontend
-      run: pnpm run test ${{ inputs.viewer-tests != 'true' && '-g "^(?!.*Viewer Page).*"' || '' }}
+      run: pnpm run test
 
     - name: Upload playwright results
       if: ${{ always() && steps.playwright-tests.outcome != 'skipped' }}

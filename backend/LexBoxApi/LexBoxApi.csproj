@@ -44,8 +44,6 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Quartz" />
-    <PackageReference Include="Polly" />
-    <PackageReference Include="Polly.Extensions" />
     <PackageReference Include="Quartz.AspNetCore" />
     <PackageReference Include="Quartz.Serialization.SystemTextJson" />
     <PackageReference Include="Scalar.AspNetCore" />
@@ -58,7 +56,6 @@
     <ProjectReference Include="..\LexCore\LexCore.csproj" />
     <ProjectReference Include="..\FwLite\MiniLcmWeb\MiniLcmWeb.csproj" />
     <ProjectReference Include="..\LexData\LexData.csproj" />
-    <ProjectReference Include="..\LfClassicData\LfClassicData.csproj" />
     <ProjectReference Include="..\SyncReverseProxy\SyncReverseProxy.csproj" />
   </ItemGroup>
 </Project>
