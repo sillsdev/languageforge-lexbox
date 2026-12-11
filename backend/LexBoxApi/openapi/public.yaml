@@ -2160,6 +2160,8 @@ components:
           nullable: true
         type:
           $ref: '#/components/schemas/WritingSystemType'
+        isDisabled:
+          type: boolean
         exemplars:
           type: array
           items:

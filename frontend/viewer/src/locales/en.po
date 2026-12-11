@@ -2391,6 +2391,10 @@ msgstr "Headword"
 msgid "Help & More"
 msgstr "Help & More"
 
+#: src/lib/entry-editor/diff-view/diff-fields.ts
+msgid "Hidden in FieldWorks Classic"
+msgstr "Hidden in FieldWorks Classic"
+
 #. Radio button option to hide the Dictionary Preview panel in the entry editor. Paired with "Show" and "Pinned".
 #: src/project/browse/EditorViewOptions.svelte
 msgid "Hide"
