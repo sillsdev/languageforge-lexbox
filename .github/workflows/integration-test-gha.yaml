@@ -81,7 +81,6 @@ jobs:
         with:
           lexbox-hostname: 'localhost:6579'
           lexbox-default-password: 'pass'
-          viewer-tests: 'false' # exclude the viewer page tests, because mongo is not available
 
       - name: status
         if: failure() || cancelled()
