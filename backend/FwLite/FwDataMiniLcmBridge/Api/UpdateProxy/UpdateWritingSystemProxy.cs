@@ -74,7 +74,7 @@ public record UpdateWritingSystemProxy : WritingSystem
             {
                 if (CurrentList.Count == 1)
                     throw new InvalidOperationException(
-                        $"Cannot disable the last enabled {Type} writing system ({WsId})");
+                        $"Cannot disable the last enabled {Type} writing system '{WsId}'");
                 CurrentList.Remove(_lcmWritingSystem);
             }
             else

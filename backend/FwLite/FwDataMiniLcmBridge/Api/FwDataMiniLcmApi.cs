@@ -122,8 +122,7 @@ public class FwDataMiniLcmApi(
     }
 
     /// <summary>
-    /// Enabled (current) writing systems first in current-list order, then disabled ones.
-    /// Index 0 must stay the default writing system, which LCM defines as the first current one.
+    /// Disabled writing systems go last: index 0 must stay the default, which LCM defines as the first current one.
     /// </summary>
     private WritingSystem[] GetWritingSystemsOfType(WritingSystemType type)
     {
@@ -245,7 +244,8 @@ public class FwDataMiniLcmApi(
                     await MoveWritingSystem(writingSystem.WsId, type, between);
             });
         if (ws is null) throw new InvalidOperationException("Writing system not found");
-        return GetWritingSystemsOfType(type).First(w => w.WsId == writingSystem.WsId);
+        // liblcm can store it under another tag than the one asked for
+        return GetWritingSystemsOfType(type).First(w => w.WsId == ws.Id);
     }
 
     public async Task<WritingSystem> UpdateWritingSystem(WritingSystemId id, WritingSystemType type, UpdateObjectInput<WritingSystem> update)
@@ -306,8 +306,7 @@ public class FwDataMiniLcmApi(
                     CoreWritingSystemDefinition? next,
                     ICollection<CoreWritingSystemDefinition> list)
                 {
-                    // moving a WS into a list it's not a member of would implicitly enable/disable it
-                    // (a disabled WS is not in the current list)
+                    // a disabled WS isn't in the current list, and moving it there would enable it
                     if (!list.Contains(ws)) return;
 
                     var index = -1;
@@ -322,9 +321,11 @@ public class FwDataMiniLcmApi(
                         index = CollectionExtensions.IndexOf(list, next);
                     }
 
-                    // neither anchor is in this list (e.g. both are disabled while moving within the
-                    // current list), so there's nothing meaningful to move relative to
+                    // neither anchor is in this list, e.g. both are disabled
                     if (index < 0) return;
+
+                    // AddOrMoveInList removes ws before inserting, which shifts everything after it
+                    if (CollectionExtensions.IndexOf(list, ws) < index) index--;
 
                     LcmHelpers.AddOrMoveInList(list, index, ws);
                 }

@@ -21,6 +21,50 @@ public class WritingSystemTests : WritingSystemTestsBase
         await _fixture.DisposeAsync();
     }
 
+    private Task<WritingSystem> CreateSpanish()
+    {
+        return Api.CreateWritingSystem(new()
+        {
+            Id = Guid.NewGuid(),
+            Type = WritingSystemType.Vernacular,
+            WsId = "es",
+            Name = "Spanish",
+            Abbreviation = "Es",
+            Font = "Arial"
+        });
+    }
+
+    [Fact]
+    public async Task DeleteWritingSystem_KeepsEntryData()
+    {
+        await CreateSpanish();
+        var entry = await Api.CreateEntry(new Entry { Id = Guid.NewGuid(), LexemeForm = { ["en"] = "apple", ["es"] = "manzana" } });
+
+        await Api.DeleteWritingSystem("es", WritingSystemType.Vernacular);
+
+        (await Api.GetWritingSystem("es", WritingSystemType.Vernacular)).Should().BeNull();
+        (await Api.GetEntry(entry.Id))!.LexemeForm["es"].Should().Be("manzana");
+    }
+
+    [Fact]
+    public async Task DeleteWritingSystem_CannotDeleteTheLastEnabledWritingSystem()
+    {
+        var act = async () => await Api.DeleteWritingSystem("en", WritingSystemType.Vernacular);
+        await act.Should().ThrowAsync<FluentValidation.ValidationException>();
+        (await Api.GetWritingSystem("en", WritingSystemType.Vernacular)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task GetEntries_SortedByAWritingSystemTheProjectLacks_FallsBackToTheDefault()
+    {
+        await Api.CreateEntry(new Entry { Id = Guid.NewGuid(), LexemeForm = { ["en"] = "apple" } });
+
+        // never created here, so like a deleted one on a new connection: no collation is registered for it
+        var entries = await Api.GetEntries(new QueryOptions(new SortOptions(SortField.Headword, "de"))).ToArrayAsync();
+
+        entries.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task CreateWritingSystem_UsesTheIdPassedInId()
     {
