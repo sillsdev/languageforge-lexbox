@@ -33,8 +33,8 @@ declare module 'lexicon' {
    */
   export interface LexiconEntriesChanged {
     /**
-     * `undefined` when entries of any lexicon may have changed unreported, as when FW Lite was
-     * unreachable: then read again everything read, and the lists are empty.
+     * `undefined` when changes may have gone unreported, as while FW Lite was unreachable. The ID
+     * lists are then empty, and any lexicon data read earlier may be stale, so read it again.
      */
     lexiconCode: string | undefined;
     /** Entries added or edited, a change to one of their senses included. */
