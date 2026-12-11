@@ -1,9 +1,11 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {flushSync} from 'svelte';
 
-import {EntryLoaderService, ignoreDebounceCancelled} from '$lib/services/entry-loader-service.svelte';
-import {SortField, type IEntry} from '$lib/dotnet-types';
+import {EntryLoaderService, type EntryQuery} from '$lib/services/entry-loader-service.svelte';
+import type {IEntry} from '$lib/dotnet-types';
 import type {IMiniLcmJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IMiniLcmJsInvokable';
 import {defaultEntry} from '$lib/utils';
+import {SortField} from '$lib/dotnet-types/generated-types/MiniLcm/SortField';
 
 const BATCH_SIZE = 50;
 
@@ -44,24 +46,28 @@ function createMiniLcmApi(allEntries: IEntry[], totalCount = allEntries.length):
   ) as unknown as MiniLcmApiMock;
 }
 
-async function createService(allEntries: IEntry[], totalCount = allEntries.length) {
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(r => { resolve = r; });
+  return {promise, resolve};
+}
+
+async function createService(allEntries: IEntry[], totalCount = allEntries.length, initialQuery: Partial<EntryQuery> = {}) {
   const api = createMiniLcmApi(allEntries, totalCount);
 
   let service!: EntryLoaderService;
+  let setQuery!: (change: Partial<EntryQuery>) => void;
+  const list = {renderedRows: [0, 0] as [number, number]};
   cleanups.push($effect.root(() => {
-    service = new EntryLoaderService(api, {
-      search: () => '',
-      sort: () => undefined,
-      gridifyFilter: () => undefined,
-      matchDiacritics: () => false,
-    }, BATCH_SIZE);
+    let query = $state.raw<EntryQuery>({search: '', sort: undefined, gridifyFilter: undefined, matchDiacritics: false, ...initialQuery});
+    setQuery = change => query = {...query, ...change};
+    service = new EntryLoaderService(api, {query: () => query, renderedRows: () => list.renderedRows}, BATCH_SIZE);
     return () => service.destroy();
   }));
 
-  // Wait for initial load triggered by constructor's watch
   await vi.waitFor(() => expect(service.loading).toBe(false));
 
-  return {api, service};
+  return {api, service, setQuery, list};
 }
 
 describe('EntryLoaderService', () => {
@@ -69,47 +75,218 @@ describe('EntryLoaderService', () => {
   afterEach(() => {
     for (const cleanup of cleanups) cleanup();
     cleanups = [];
+    vi.useRealTimers();
   });
 
-  describe('loading and caching', () => {
-    it('loads a batch and caches entries', async () => {
-      const entries = makeEntries(3);
+  describe('first load and query changes', () => {
+    it('loads the count and the first batch in one go', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
       const {api, service} = await createService(entries);
 
-      await service.getOrLoadEntryByIndex(1);
-
-      expect(api.getEntries).toHaveBeenCalledTimes(1);
-      expect(service.getCachedEntryByIndex(0)?.id).toBe('e0');
-      expect(await service.getOrLoadEntryIndex('e1')).toBe(1);
+      expect(api.countEntries).toHaveBeenCalledTimes(1);
+      expect(api.getEntries).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({offset: 0, count: BATCH_SIZE}));
+      expect(service.results?.count).toBe(2 * BATCH_SIZE);
+      expect(service.results?.entries.get(0)?.id).toBe('e0');
+      expect(service.results?.entries.get(BATCH_SIZE)).toBeUndefined();
     });
 
-    it('returns cached entries without refetching', async () => {
+    it('queries once when the query is already set at the start', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE, 'm');
+      const {api} = await createService(entries, entries.length, {search: 'test-search', gridifyFilter: 'MorphType=Prefix'});
+
+      expect(api.countEntries).toHaveBeenCalledExactlyOnceWith(
+        'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}, matchDiacritics: false});
+    });
+
+    it('waits for ready before the first load, then loads once with the settled query', async () => {
+      const api = createMiniLcmApi(makeEntries(3));
+      let service!: EntryLoaderService;
+      let ready = $state(false);
+      let sortWs = $state<string | undefined>(undefined);
+      cleanups.push($effect.root(() => {
+        service = new EntryLoaderService(api, {
+          query: () => ({search: '', sort: {field: SortField.Headword, dir: 'asc', writingSystem: sortWs}, gridifyFilter: undefined, matchDiacritics: false}),
+          renderedRows: () => [0, 0],
+          ready: () => ready,
+        }, BATCH_SIZE);
+        return () => service.destroy();
+      }));
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(api.countEntries).not.toHaveBeenCalled();
+      expect(service.loading).toBe(true);
+
+      sortWs = 'seh';
+      ready = true;
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      // give a wrongly scheduled second refresh time to fire
+      await new Promise(resolve => setTimeout(resolve, 400));
+
+      expect(api.countEntries).toHaveBeenCalledOnce();
+      expect(api.getEntries).toHaveBeenCalledOnce();
+      expect(api.getEntries.mock.calls[0][0]).toMatchObject({order: {writingSystem: 'seh'}});
+    });
+
+    it('keeps the previous results, search included, until the new ones are ready', async () => {
       const entries = makeEntries(5);
-      const {api, service} = await createService(entries);
+      const {api, service, setQuery} = await createService(entries);
+      const previousResults = service.results;
 
-      await service.getOrLoadEntryByIndex(0);
-      await service.getOrLoadEntryByIndex(0);
+      const count = deferred<number>();
+      api.countEntries.mockReturnValueOnce(count.promise);
+      setQuery({search: 'abc'});
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledWith('abc', expect.anything()));
 
-      expect(api.getEntries).toHaveBeenCalledTimes(1);
+      expect(service.loading).toBe(true);
+      expect(service.querying).toBe(true);
+      expect(service.results).toBe(previousResults);
+      expect(service.results?.query.search).toBe('');
+
+      count.resolve(1);
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      expect(service.querying).toBe(false);
+      expect(service.results?.query.search).toBe('abc');
+      expect(service.results?.count).toBe(1);
     });
 
-    it('deduplicates concurrent index lookups for the same entry', async () => {
-      const entries = makeEntries(10);
+    it('loads the top of the new results again, wherever the list was', async () => {
+      const entries = makeEntries(4 * BATCH_SIZE);
+      const {api, service, setQuery, list} = await createService(entries);
+      list.renderedRows = [3 * BATCH_SIZE, 3 * BATCH_SIZE + 10];
+      api.searchEntries.mockClear();
+
+      setQuery({search: 'abc'});
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+
+      expect(api.searchEntries).toHaveBeenCalledExactlyOnceWith('abc', expect.objectContaining({offset: 0, count: BATCH_SIZE}));
+    });
+
+    it('does not query again when the query is replaced by an equal one', async () => {
+      const entries = makeEntries(5);
+      const {api, service, setQuery} = await createService(entries, entries.length, {sort: {field: SortField.Headword, dir: 'asc'}});
+
+      setQuery({sort: {field: SortField.Headword, dir: 'asc'}});
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      expect(service.loading).toBe(false);
+      expect(api.countEntries).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits 150ms for the next change of a query, 400ms for a 1-2 character search, and 600ms after a data change', async () => {
+      const entries = makeEntries(5);
+      const {api, setQuery, service} = await createService(entries);
+      vi.useFakeTimers();
+      async function countCallsAfter(ms: number) {
+        await vi.advanceTimersByTimeAsync(ms);
+        return api.countEntries.mock.calls.length;
+      }
+
+      setQuery({search: 'abc'});
+      flushSync();
+      expect(await countCallsAfter(100)).toBe(1);
+      setQuery({search: 'abcd'});
+      flushSync();
+      expect(await countCallsAfter(140)).toBe(1);
+      expect(await countCallsAfter(20)).toBe(2);
+      expect(api.countEntries).toHaveBeenLastCalledWith('abcd', expect.anything());
+
+      setQuery({search: 'ab'});
+      flushSync();
+      expect(await countCallsAfter(390)).toBe(2);
+      expect(await countCallsAfter(20)).toBe(3);
+
+      service.refreshSoon();
+      expect(await countCallsAfter(590)).toBe(3);
+      expect(await countCallsAfter(20)).toBe(4);
+    });
+
+    it('queries once with the final values when the query changes right after the start', async () => {
+      const entries = makeEntries(5);
+      const api = createMiniLcmApi(entries);
+      cleanups.push($effect.root(() => {
+        let query = $state.raw<EntryQuery>({search: '', sort: undefined, gridifyFilter: undefined, matchDiacritics: false});
+        const service = new EntryLoaderService(api, {query: () => query, renderedRows: () => [0, 0]}, BATCH_SIZE);
+        query = {...query, search: 'abc', gridifyFilter: 'MorphType=Prefix'};
+        return () => service.destroy();
+      }));
+
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalled());
+      await new Promise(resolve => setTimeout(resolve, 300));
+      expect(api.countEntries).toHaveBeenCalledExactlyOnceWith('abc', expect.objectContaining({filter: {gridifyFilter: 'MorphType=Prefix'}}));
+    });
+
+    it('passes the sort, filter and diacritics option to the api', async () => {
+      const entries = makeEntries(5);
+      const {api} = await createService(entries, entries.length, {
+        search: 'abc',
+        sort: {field: SortField.Headword, writingSystem: 'seh', dir: 'desc'},
+        gridifyFilter: 'MorphType=Prefix',
+        matchDiacritics: true,
+      });
+
+      expect(api.searchEntries).toHaveBeenCalledExactlyOnceWith('abc', expect.objectContaining({
+        order: {field: SortField.Headword, writingSystem: 'seh', ascending: false},
+        filter: {gridifyFilter: 'MorphType=Prefix'},
+        matchDiacritics: true,
+      }));
+      expect(api.countEntries).toHaveBeenCalledExactlyOnceWith('abc', {filter: {gridifyFilter: 'MorphType=Prefix'}, matchDiacritics: true});
+    });
+  });
+
+  describe('loading rows', () => {
+    it('loads the batch a row is in and remembers where each entry is', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
       const {api, service} = await createService(entries);
 
-      const indexes = await Promise.all([service.getOrLoadEntryIndex('e7'), service.getOrLoadEntryIndex('e7')]);
+      const entry = await service.getOrLoadEntryByIndex(BATCH_SIZE + 1);
 
-      expect(indexes).toEqual([7, 7]);
+      expect(entry?.id).toBe(`e${BATCH_SIZE + 1}`);
+      expect(api.getEntries).toHaveBeenLastCalledWith(expect.objectContaining({offset: BATCH_SIZE, count: BATCH_SIZE}));
+      expect(service.results?.entries.get(BATCH_SIZE)?.id).toBe(`e${BATCH_SIZE}`);
+      expect(await service.getOrLoadEntryIndex(`e${BATCH_SIZE + 1}`)).toBe(BATCH_SIZE + 1);
+      expect(api.getEntryIndex).not.toHaveBeenCalled();
+    });
+
+    it('asks the api for the index of an entry that is not loaded', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+
+      expect(await service.getOrLoadEntryIndex(`e${BATCH_SIZE + 1}`)).toBe(BATCH_SIZE + 1);
+      expect(await service.getOrLoadEntryIndex(`e${BATCH_SIZE + 1}`)).toBe(BATCH_SIZE + 1);
       expect(api.getEntryIndex).toHaveBeenCalledTimes(1);
     });
 
-    it('does not share an index lookup across a reset', async () => {
+    it('returns loaded entries without refetching', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+
+      await service.getOrLoadEntryByIndex(0);
+      await service.getOrLoadEntryByIndex(BATCH_SIZE);
+      await service.getOrLoadEntryByIndex(BATCH_SIZE);
+
+      expect(api.getEntries).toHaveBeenCalledTimes(2); // batch 0 with the first load, then batch 1
+    });
+
+    it('deduplicates concurrent index lookups for the same entry', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      const id = `e${BATCH_SIZE + 7}`;
+
+      const indexes = await Promise.all([service.getOrLoadEntryIndex(id), service.getOrLoadEntryIndex(id)]);
+
+      expect(indexes).toEqual([BATCH_SIZE + 7, BATCH_SIZE + 7]);
+      expect(api.getEntryIndex).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not share an index lookup across a refresh', async () => {
       const entries = makeEntries(120);
       const {api, service} = await createService(entries);
+      const previousResults = service.results;
       const staleQuery = Promise.withResolvers<number>();
       api.getEntryIndex.mockReturnValueOnce(staleQuery.promise);
       const first = service.getOrLoadEntryIndex('e100');
-      await service.quietReset();
+      service.refreshSoon();
+      await vi.waitFor(() => expect(service.results).not.toBe(previousResults));
 
       expect(await service.getOrLoadEntryIndex('e100')).toBe(100);
       staleQuery.resolve(100);
@@ -118,16 +295,15 @@ describe('EntryLoaderService', () => {
     });
 
     it('deduplicates concurrent requests for the same batch', async () => {
-      const entries = makeEntries(10);
-      const {api, service} = await createService(entries, entries.length);
+      const entries = makeEntries(2 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      api.getEntries.mockClear();
 
-      const promises = [
-        service.getOrLoadEntryByIndex(0),
-        service.getOrLoadEntryByIndex(0),
-        service.getOrLoadEntryByIndex(0),
-      ];
-
-      await Promise.all(promises);
+      await Promise.all([
+        service.loadRow(BATCH_SIZE),
+        service.loadRow(BATCH_SIZE + 1),
+        service.getOrLoadEntryByIndex(BATCH_SIZE + 2),
+      ]);
 
       expect(api.getEntries).toHaveBeenCalledTimes(1);
     });
@@ -141,293 +317,321 @@ describe('EntryLoaderService', () => {
       await expect(service.getOrLoadEntryByIndex(2 * BATCH_SIZE)).rejects.toBe(failure);
       expect(service.error).toBe(failure);
     });
-  });
 
-  describe('quiet reset', () => {
-    it('loads two adjacent batches in a single request', async () => {
-      const entries = makeEntries(4 * BATCH_SIZE);
-      const {api, service} = await createService(entries, entries.length);
+    it('retries a batch that failed to load', async () => {
+      const entries = makeEntries(3 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      api.getEntries.mockRejectedValueOnce(new Error('boom'));
+      await service.loadRow(2 * BATCH_SIZE);
+      expect(service.error?.message).toBe('boom');
 
-      // Mark batches 0 and 1 as "relevant" (adjacent)
-      service.getCachedEntryByIndex(0);
-      service.getCachedEntryByIndex(BATCH_SIZE);
-
-      await service.quietReset();
-
-      expect(api.countEntries).toHaveBeenCalled();
-      expect(api.getEntries).toHaveBeenCalledWith(expect.objectContaining({offset: 0, count: 2 * BATCH_SIZE}));
+      await expect(service.getOrLoadEntryByIndex(2 * BATCH_SIZE)).resolves.toEqual(entries[2 * BATCH_SIZE]);
     });
 
-    it('loads only the most recent batch when last two are non-adjacent', async () => {
-      const entries = makeEntries(10 * BATCH_SIZE);
-      const {api, service} = await createService(entries, entries.length);
-
-      service.getCachedEntryByIndex(0);              // batch 0
-      service.getCachedEntryByIndex(3 * BATCH_SIZE); // batch 3
-
-      await service.quietReset();
-
-      expect(api.getEntries).toHaveBeenCalledWith(expect.objectContaining({offset: 3 * BATCH_SIZE, count: BATCH_SIZE}));
-    });
-
-    it('does not clear cache before swap (no flicker)', async () => {
-      const entries = makeEntries(2 * BATCH_SIZE, 'old');
-      const {api, service} = await createService(entries, entries.length);
-
-      // Warm cache with batch 0
-      await service.getOrLoadEntryByIndex(0);
-      expect(service.getCachedEntryByIndex(0)?.id).toBe('old0');
-      const genBefore = service.generation;
-      expect(service.loading).toBe(false);
-
-      // Prepare delayed quiet reset response
-      let resolveEntries: (value: IEntry[]) => void;
-      let resolveCount: (value: number) => void;
-      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveEntries = r; }));
-      api.countEntries.mockReturnValueOnce(new Promise<number>(r => { resolveCount = r; }));
-
-      // Mark batch 0 as relevant
-      service.getCachedEntryByIndex(0);
-
-      const quietResetPromise = service.quietReset();
-
-      // Cache remains available during quiet reset
-      expect(service.getCachedEntryByIndex(0)?.id).toBe('old0');
-      expect(service.loading).toBe(false);
-
-      // Resolve with new entries
-      const newEntries = makeEntries(BATCH_SIZE, 'new');
-      resolveCount!(entries.length + 1);
-      resolveEntries!(newEntries);
-      await quietResetPromise;
-
-      expect(service.generation).toBeGreaterThan(genBefore);
-      expect(service.totalCount).toBe(entries.length + 1);
-      expect(service.getCachedEntryByIndex(0)?.id).toBe('new0');
-    });
-
-    it('debounces multiple calls', async () => {
-      const entries = makeEntries(BATCH_SIZE);
-      const {api, service} = await createService(entries, entries.length);
-
-      // Warm batch 0
-      await service.getOrLoadEntryByIndex(0);
-      const countBefore = api.countEntries.mock.calls.length;
-
-      // Multiple rapid calls collapse into a single reset after the debounce delay
-      await Promise.all([service.quietReset(), service.quietReset(), service.quietReset()]);
-
-      // Should only have called the API once (after the debounce delay)
-      expect(api.countEntries.mock.calls.length).toBe(countBefore + 1);
-    });
-  });
-
-  describe('ignoreDebounceCancelled', () => {
-    it('swallows the "Cancelled" rejection useDebounce.cancel() produces', () => {
-      expect(ignoreDebounceCancelled('Cancelled')).toBeUndefined();
-    });
-
-    it('rethrows any other rejection so genuine errors still surface', () => {
+    it('surfaces a failed query on service.error and clears it when a later one succeeds', async () => {
+      const entries = makeEntries(3);
+      const {api, service, setQuery} = await createService(entries);
       const failure = new Error('boom');
-      expect(() => ignoreDebounceCancelled(failure)).toThrow(failure);
-      expect(() => ignoreDebounceCancelled('other')).toThrow('other');
+      api.countEntries.mockRejectedValueOnce(failure);
+
+      setQuery({search: 'abc'});
+      await vi.waitFor(() => expect(service.error).toBe(failure));
+      expect(service.querying).toBe(false);
+
+      setQuery({search: 'abcd'});
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      expect(service.error).toBeUndefined();
+    });
+  });
+
+  describe('data change refresh', () => {
+    it('reloads the rows on screen in a single request, even across two batches', async () => {
+      const entries = makeEntries(4 * BATCH_SIZE);
+      const {api, service, list} = await createService(entries);
+      const previousResults = service.results;
+      list.renderedRows = [BATCH_SIZE - 10, BATCH_SIZE + 10];
+      api.getEntries.mockClear();
+
+      service.refreshSoon();
+      await vi.waitFor(() => expect(service.results).not.toBe(previousResults));
+
+      expect(api.countEntries).toHaveBeenCalledTimes(2);
+      expect(api.getEntries).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({offset: 0, count: 2 * BATCH_SIZE}));
+    });
+
+    it('reloads only the batch on screen when the list is scrolled down', async () => {
+      const entries = makeEntries(10 * BATCH_SIZE);
+      const {api, service, list} = await createService(entries);
+      const previousResults = service.results;
+      list.renderedRows = [3 * BATCH_SIZE, 3 * BATCH_SIZE + 10];
+      api.getEntries.mockClear();
+
+      service.refreshSoon();
+      await vi.waitFor(() => expect(service.results).not.toBe(previousResults));
+
+      expect(api.getEntries).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({offset: 3 * BATCH_SIZE, count: BATCH_SIZE}));
+      expect(service.results?.entries.get(3 * BATCH_SIZE)?.id).toBe(`e${3 * BATCH_SIZE}`);
+    });
+
+    it('keeps the old results on screen, with no loading state, until the new ones swap in', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE, 'old');
+      const {api, service} = await createService(entries);
+      const previousResults = service.results;
+      expect(previousResults?.entries.get(0)?.id).toBe('old0');
+
+      const rows = deferred<IEntry[]>();
+      const count = deferred<number>();
+      api.getEntries.mockReturnValueOnce(rows.promise);
+      api.countEntries.mockReturnValueOnce(count.promise);
+
+      service.refreshSoon();
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+
+      expect(service.results).toBe(previousResults);
+      expect(service.loading).toBe(false);
+      expect(service.querying).toBe(false);
+
+      count.resolve(entries.length + 1);
+      rows.resolve(makeEntries(BATCH_SIZE, 'new'));
+      await vi.waitFor(() => expect(service.results).not.toBe(previousResults));
+
+      expect(service.loading).toBe(false);
+      expect(service.results?.count).toBe(entries.length + 1);
+      expect(service.results?.entries.get(0)?.id).toBe('new0');
+    });
+
+    it('collapses a burst of changes into one refresh', async () => {
+      const entries = makeEntries(BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      const previousResults = service.results;
+
+      service.refreshSoon();
+      service.refreshSoon();
+      service.refreshSoon();
+      await vi.waitFor(() => expect(service.results).not.toBe(previousResults));
+      // past the data-change delay, so a second refresh would have run
+      await new Promise(resolve => setTimeout(resolve, 700));
+
+      expect(api.countEntries).toHaveBeenCalledTimes(2);
+    });
+
+    it('refreshes again after a query that was already running when the data changed', async () => {
+      const entries = makeEntries(5);
+      const {api, service, setQuery} = await createService(entries);
+
+      const count = deferred<number>();
+      api.countEntries.mockReturnValueOnce(count.promise);
+      setQuery({search: 'abc'});
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+
+      // The running query may or may not have seen this change.
+      service.refreshSoon();
+      // past the data-change delay: restarting the query would throw its work away
+      await new Promise(resolve => setTimeout(resolve, 700));
+      expect(api.countEntries).toHaveBeenCalledTimes(2);
+      count.resolve(1);
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(3));
+      expect(api.countEntries).toHaveBeenLastCalledWith('abc', expect.anything());
+    });
+
+    it('does not push back a query change that is waiting to run', async () => {
+      const entries = makeEntries(5);
+      const {api, service, setQuery} = await createService(entries);
+
+      setQuery({search: 'abc'});
+      flushSync();
+      service.refreshSoon();
+
+      // well before the data-change delay
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledWith('abc', expect.anything()), {timeout: 400});
     });
   });
 
   describe('race conditions', () => {
-    it('discards stale count when reset invalidates in-flight fetch', async () => {
+    it('discards a stale count when a newer query overtakes it', async () => {
       const entries = makeEntries(200);
-      const {api, service} = await createService(entries, 100);
+      const {api, service, setQuery} = await createService(entries, 100);
 
-      // Set up a slow count fetch that we can control
-      let resolveSlowCount: (value: number) => void;
-      api.countEntries.mockReturnValueOnce(new Promise<number>(r => { resolveSlowCount = r; }));
+      const slowCount = deferred<number>();
+      api.countEntries.mockReturnValueOnce(slowCount.promise);
+      setQuery({search: 'first'});
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2)); // 1 from the first load, 1 from the query change
 
-      // Start a reset - this triggers the slow count fetch
-      const resetPromise = service.reset();
-
-      // Wait for the debounce to fire and the fetch to start
-      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2)); // 1 from init, 1 from reset
-
-      // While the slow fetch is in-flight, trigger another reset
-      // This bumps generation, invalidating the in-flight operation
+      // While the slow query is in flight, the query changes again
       api.countEntries.mockResolvedValue(5);
-      void service.reset();
-
-      // Wait for second reset's debounce to fire
+      setQuery({search: 'second'});
       await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(3));
 
-      // Now resolve the stale slow count
-      resolveSlowCount!(100);
-      await resetPromise;
-
-      // Wait for everything to settle
       await vi.waitFor(() => expect(service.loading).toBe(false));
+      slowCount.resolve(100);
+      await new Promise(resolve => setTimeout(resolve, 20));
 
       // Should have the new count (5), not the stale one (100)
-      expect(service.totalCount).toBe(5);
+      expect(service.results?.count).toBe(5);
+      expect(service.results?.query.search).toBe('second');
     });
 
-    it('discards a superseded reset that finishes before the newer one', async () => {
+    it('discards a superseded query that finishes before the newer one', async () => {
       const entries = makeEntries(200);
-      const {api, service} = await createService(entries, 100);
+      const {api, service, setQuery} = await createService(entries, 100);
 
-      let resolveOldCount: (value: number) => void;
-      let resolveNewCount: (value: number) => void;
+      const oldCount = deferred<number>();
+      const newCount = deferred<number>();
       api.countEntries
-        .mockReturnValueOnce(new Promise<number>(r => { resolveOldCount = r; }))
-        .mockReturnValueOnce(new Promise<number>(r => { resolveNewCount = r; }));
+        .mockReturnValueOnce(oldCount.promise)
+        .mockReturnValueOnce(newCount.promise);
 
-      const oldReset = service.reset();
+      setQuery({search: 'first'});
       await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
-      const newReset = service.reset();
+      setQuery({search: 'second'});
       await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(3));
 
-      resolveOldCount!(50);
-      await oldReset;
-      expect(service.totalCount).toBe(100);
+      oldCount.resolve(50);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(service.results?.count).toBe(100);
       expect(service.loading).toBe(true);
+      expect(service.querying).toBe(true);
 
-      resolveNewCount!(5);
-      await newReset;
+      newCount.resolve(5);
       await vi.waitFor(() => expect(service.loading).toBe(false));
-      expect(service.totalCount).toBe(5);
+      expect(service.results?.count).toBe(5);
     });
 
-    it('discards stale batch when reset occurs during load', async () => {
-      const entries = makeEntries(BATCH_SIZE, 'a');
-      const {api, service} = await createService(entries, entries.length);
+    it('drops the results of a query that changed while it ran', async () => {
+      const entries = makeEntries(200);
+      const {api, service, setQuery} = await createService(entries, 100);
 
-      // Set up slow entry fetch
-      let resolveEntries: (value: IEntry[]) => void;
-      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveEntries = r; }));
+      const staleCount = deferred<number>();
+      api.countEntries.mockReturnValueOnce(staleCount.promise);
+      setQuery({search: 'abc'});
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+      api.countEntries.mockResolvedValue(5);
+      setQuery({search: 'abcd'});
+      flushSync();
 
-      // Start loading batch 0 (will wait for slow fetch)
-      const loadPromise = service.getOrLoadEntryByIndex(0);
+      // lands before the newer query has even started
+      staleCount.resolve(50);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(service.results?.query.search).toBe('');
 
-      // Reset invalidates the in-flight load
-      void service.reset();
-      const nextEntries = makeEntries(BATCH_SIZE, 'b');
-      api.getEntries.mockResolvedValue(nextEntries);
-      api.countEntries.mockResolvedValue(nextEntries.length);
-
-      // Wait for reset to complete
       await vi.waitFor(() => expect(service.loading).toBe(false));
-
-      // Resolve the stale entries
-      resolveEntries!(entries.slice(0, BATCH_SIZE));
-      const result = await loadPromise;
-
-      // Stale load should return undefined (generation mismatch)
-      expect(result).toBeUndefined();
-
-      // Fresh load should get the new entries
-      const freshResult = await service.getOrLoadEntryByIndex(0);
-      expect(freshResult?.id).toBe('b0');
+      expect(service.results?.query.search).toBe('abcd');
+      expect(service.results?.count).toBe(5);
     });
 
-    it('does not allow a stale load to clear a newer pending promise', async () => {
+    it('keeps a batch that arrives late out of the newer results', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE, 'a');
+      const {api, service, setQuery} = await createService(entries);
+
+      // Start loading batch 1 (batch 0 came with the first load); it waits on the slow fetch
+      const staleRows = deferred<IEntry[]>();
+      api.getEntries.mockReturnValueOnce(staleRows.promise);
+      const staleLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
+
+      const nextEntries = makeEntries(2 * BATCH_SIZE, 'b');
+      api.searchEntries
+        .mockResolvedValueOnce(nextEntries.slice(0, BATCH_SIZE)) // the new query's first batch
+        .mockResolvedValueOnce(nextEntries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
+      setQuery({search: 'next'});
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+
+      staleRows.resolve(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
+      expect(await staleLoad).toBeUndefined();
+
+      expect(service.results?.entries.get(BATCH_SIZE)).toBeUndefined();
+      const freshResult = await service.getOrLoadEntryByIndex(BATCH_SIZE);
+      expect(freshResult?.id).toBe(`b${BATCH_SIZE}`);
+    });
+
+    it('does not let a late batch for old results disturb a load for the newer ones', async () => {
       const entries = makeEntries(2 * BATCH_SIZE, 'v');
-      const {api, service} = await createService(entries, entries.length);
+      const {api, service, setQuery} = await createService(entries);
 
-      // Set up slow first fetch
-      let resolveFirst: (value: IEntry[]) => void;
-      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveFirst = r; }));
+      const first = deferred<IEntry[]>();
+      api.getEntries.mockReturnValueOnce(first.promise);
+      const firstLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
 
-      // Start first load
-      const firstLoad = service.getOrLoadEntryByIndex(0);
-
-      // Reset and wait for it to complete
-      void service.reset();
-      api.countEntries.mockResolvedValue(entries.length);
+      setQuery({search: 'next'});
       await vi.waitFor(() => expect(service.loading).toBe(false));
+      api.searchEntries.mockClear();
 
-      // Set up slow second fetch
-      let resolveSecond: (value: IEntry[]) => void;
-      api.getEntries.mockReturnValueOnce(new Promise<IEntry[]>(r => { resolveSecond = r; }));
+      const second = deferred<IEntry[]>();
+      api.searchEntries.mockReturnValueOnce(second.promise);
+      const secondLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
+      expect(api.searchEntries).toHaveBeenCalledTimes(1);
 
-      // Start second load (different generation)
-      const secondLoad = service.getOrLoadEntryByIndex(0);
+      // The late batch for the old results must not make the new results look loaded
+      first.resolve(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
+      await firstLoad;
 
-      expect(api.getEntries).toHaveBeenCalledTimes(2);
+      // A third load reuses the second one, not a new fetch
+      const thirdLoad = service.getOrLoadEntryByIndex(BATCH_SIZE);
+      expect(api.searchEntries).toHaveBeenCalledTimes(1);
 
-      // Resolve the stale (first) load - should not affect the new pending promise
-      resolveFirst!(entries.slice(0, BATCH_SIZE));
-
-      // Third load should reuse the second pending promise, not trigger a new fetch
-      const thirdLoad = service.getOrLoadEntryByIndex(0);
-      await vi.waitFor(() => expect(api.getEntries).toHaveBeenCalledTimes(2));
-
-      // Resolve second load
-      resolveSecond!(entries.slice(0, BATCH_SIZE));
-
-      const results = await Promise.all([firstLoad, secondLoad, thirdLoad]);
-
-      // First may be undefined (stale), second and third should have data
-      expect(results[1]?.id).toBe('v0');
-      expect(results[2]?.id).toBe('v0');
+      second.resolve(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE));
+      const results = await Promise.all([secondLoad, thirdLoad]);
+      expect(results[0]?.id).toBe(`v${BATCH_SIZE}`);
+      expect(results[1]?.id).toBe(`v${BATCH_SIZE}`);
     });
 
-    it('waits for ready before the first load, then loads once with the settled deps', async () => {
-      const entries = makeEntries(3);
-      const api = createMiniLcmApi(entries);
+    it('answers -1 for an entry index when the results were replaced while asking', async () => {
+      const entries = makeEntries(3 * BATCH_SIZE);
+      const {api, service, setQuery} = await createService(entries);
 
-      let service!: EntryLoaderService;
-      let ready = $state(false);
-      let sortWs = $state<string | undefined>(undefined);
-      cleanups.push($effect.root(() => {
-        service = new EntryLoaderService(api, {
-          search: () => '',
-          sort: () => ({field: SortField.Headword, dir: 'asc', writingSystem: sortWs}),
-          gridifyFilter: () => undefined,
-          matchDiacritics: () => false,
-          ready: () => ready,
-        }, BATCH_SIZE);
-        return () => service.destroy();
-      }));
+      const index = deferred<number>();
+      api.getEntryIndex.mockReturnValueOnce(index.promise);
+      const lookup = service.getOrLoadEntryIndex(`e${2 * BATCH_SIZE}`);
 
-      await new Promise(resolve => setTimeout(resolve, 50));
-      expect(api.countEntries).not.toHaveBeenCalled();
-      expect(service.loading).toBe(true);
-
-      sortWs = 'seh';
-      ready = true;
+      setQuery({search: 'next'});
       await vi.waitFor(() => expect(service.loading).toBe(false));
-      await service.getOrLoadEntryByIndex(0);
-      // give a wrongly scheduled second reset time to fire
-      await new Promise(resolve => setTimeout(resolve, 400));
+      index.resolve(2 * BATCH_SIZE);
 
-      expect(api.countEntries).toHaveBeenCalledOnce();
-      expect(api.getEntries).toHaveBeenCalledOnce();
-      expect(api.getEntries.mock.calls[0][0]).toMatchObject({order: {writingSystem: 'seh'}});
+      expect(await lookup).toBe(-1);
     });
 
-    it('refetches count when filters become ready during the initial reset', async () => {
-      const entries = makeEntries(2 * BATCH_SIZE, 'm');
+    it('loads rows with the query of the results on screen while a newer query waits', async () => {
+      const entries = makeEntries(3 * BATCH_SIZE);
+      const {api, service, setQuery} = await createService(entries);
+      api.getEntries.mockClear();
 
-      const api = createMiniLcmApi(entries);
+      setQuery({search: 'abc'});
+      await service.getOrLoadEntryByIndex(BATCH_SIZE);
+      await service.getOrLoadEntryIndex(`e${2 * BATCH_SIZE}`);
 
-      let service!: EntryLoaderService;
-      cleanups.push($effect.root(() => {
-        let search = $state('');
-        let gridifyFilter = $state<string | undefined>(undefined);
+      expect(api.getEntries).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({offset: BATCH_SIZE}));
+      expect(api.searchEntries).not.toHaveBeenCalled();
+      expect(api.getEntryIndex).toHaveBeenCalledExactlyOnceWith(`e${2 * BATCH_SIZE}`, undefined, expect.anything());
+    });
 
-        service = new EntryLoaderService(api, {
-          search: () => search,
-          sort: () => undefined,
-          gridifyFilter: () => gridifyFilter,
-          matchDiacritics: () => false,
-        }, BATCH_SIZE);
+    it('does not run a waiting refresh after it is destroyed', async () => {
+      const entries = makeEntries(5);
+      const {api, service, setQuery} = await createService(entries);
 
-        search = 'test-search';
-        gridifyFilter = 'MorphType=Prefix';
-        return () => service.destroy();
-      }));
+      setQuery({search: 'abc'});
+      flushSync();
+      service.destroy();
+      await new Promise(resolve => setTimeout(resolve, 300));
 
-      await vi.waitFor(() => expect(service.loading).toBe(false));
+      expect(api.countEntries).toHaveBeenCalledTimes(1);
+    });
 
-      expect(api.countEntries).toHaveBeenCalledExactlyOnceWith(
-        'test-search', { filter: { gridifyFilter: 'MorphType=Prefix'}, matchDiacritics: false});
+    it('commits nothing after it is destroyed', async () => {
+      const entries = makeEntries(5);
+      const {api, service, setQuery} = await createService(entries);
+      const previousResults = service.results;
+
+      const count = deferred<number>();
+      api.countEntries.mockReturnValueOnce(count.promise);
+      setQuery({search: 'abc'});
+      await vi.waitFor(() => expect(api.countEntries).toHaveBeenCalledTimes(2));
+
+      service.destroy();
+      count.resolve(1);
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      expect(service.results).toBe(previousResults);
     });
   });
 });

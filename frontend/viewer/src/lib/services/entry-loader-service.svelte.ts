@@ -1,12 +1,11 @@
 /**
- * EntryLoaderService - On-demand entry loading with batch caching.
- * @see {@link ./ENTRY_LOADER_SERVICE.md} for reset flow diagram.
+ * EntryLoaderService - Loads the entries list for the current search, filter and sort.
+ * @see {@link ./ENTRY_LOADER_SERVICE.md} for how the pieces fit together.
  */
 
-import {SvelteMap, SvelteSet} from 'svelte/reactivity';
-import {useDebounce, watch} from 'runed';
+import {SvelteMap} from 'svelte/reactivity';
+import {watch} from 'runed';
 
-import {DEFAULT_DEBOUNCE_TIME} from '$lib/utils/time';
 import type {IEntry} from '$lib/dotnet-types';
 import type {IFilterQueryOptions} from '$lib/dotnet-types/generated-types/MiniLcm/IFilterQueryOptions';
 import type {IMiniLcmJsInvokable} from '$lib/dotnet-types/generated-types/FwLiteShared/Services/IMiniLcmJsInvokable';
@@ -14,367 +13,257 @@ import type {IQueryOptions} from '$lib/dotnet-types/generated-types/MiniLcm/IQue
 import type {SortConfig} from '$project/browse/sort/options';
 import {SortField} from '$lib/dotnet-types/generated-types/MiniLcm/SortField';
 
-interface QueryDeps {
-  search: () => string;
-  sort: () => SortConfig | undefined;
-  gridifyFilter: () => string | undefined;
-  matchDiacritics: () => boolean;
-  /** Holds back the first load until the other deps have settled, so it isn't thrown away. */
+export interface EntryQuery {
+  search: string;
+  sort: SortConfig | undefined;
+  gridifyFilter: string | undefined;
+  matchDiacritics: boolean;
+}
+
+/** What one query returned: its count, plus the entries loaded so far by row index. */
+export interface EntryResults {
+  readonly query: EntryQuery;
+  readonly count: number;
+  readonly entries: ReadonlyMap<number, IEntry>;
+  readonly indexById: ReadonlyMap<string, number>;
+  /** Grows with each refresh started, so a caller can tell whether these results include a change it saw. */
+  readonly refreshId: number;
+}
+
+interface LoadedResults extends EntryResults {
+  readonly queryKey: string;
+  readonly entries: SvelteMap<number, IEntry>;
+  readonly indexById: SvelteMap<string, number>;
+  readonly batchLoads: SvelteMap<number, Promise<void>>;
+  readonly indexLookups: SvelteMap<string, Promise<number>>;
+}
+
+interface EntryLoaderOptions {
+  query: () => EntryQuery;
+  /** The first and last row index the list has on screen right now. */
+  renderedRows: () => [first: number, last: number];
+  /** Holds back the first load until the query has settled, so it isn't thrown away. */
   ready?: () => boolean;
 }
 
-const EVENT_DEBOUNCE_MS = 600;
+// Short because the previous results stay visible until the new ones are ready, so extra queries don't flicker.
+const QUERY_DEBOUNCE_MS = 150;
+// 1-2 character searches skip full-text search and can take half a second on large projects, so wait for the next keystroke.
+const SHORT_SEARCH_DEBOUNCE_MS = 400;
+const DATA_CHANGE_DEBOUNCE_MS = 600;
 
-
-// useDebounce's types don't account for awaiting async callbacks, so we specify
-// void (not Promise<void>) to get the correct runtime return type.
-type DebouncedVoidFn = ReturnType<typeof useDebounce<[], void>>;
-
-// useDebounce rejects a pending promise with the string "Cancelled" when its
-// cancel() supersedes it (a newer reset took over). That's expected control flow,
-// not an error; anything else is rethrown so real failures still surface.
-export function ignoreDebounceCancelled(reason: unknown): void {
-  if (reason === 'Cancelled') return;
-  throw reason;
+function toError(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e));
 }
 
 export class EntryLoaderService {
-  static readonly DEFAULT_GENERATION = 0;
+  #results = $state.raw<LoadedResults>();
+  /** True while a query for a changed search, filter or sort is running. */
+  querying = $state(false);
+  error = $state.raw<Error>();
 
-  totalCount = $state<number | undefined>();
-  loading = $state(true);
-  error = $state<Error | undefined>();
+  readonly #queryKey = $derived.by(() => JSON.stringify(this.options.query()));
+  /** True while `results` are not yet the results of the current search, filter and sort. */
+  readonly loading = $derived(this.#queryKey !== this.#results?.queryKey);
 
-  #generation = $state(-1);
-  #latestReset = 0;
-  readonly #cache: EntryCache;
-  readonly #viewport = new ViewportTracker();
-  readonly #pendingIndexLookups = new SvelteMap<string, {gen: number, promise: Promise<number>}>();
+  #refreshTimer?: ReturnType<typeof setTimeout>;
+  #latestRefresh = 0;
+  #dataChangedDuringQuery = false;
+  #firstLoadStarted = false;
 
-  #debouncedFilterReset = useDebounce(() => this.#executeReset(false), DEFAULT_DEBOUNCE_TIME) as unknown as DebouncedVoidFn;
-  #debouncedEventReset = useDebounce(() => this.#executeReset(true), EVENT_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
-  #filterResetInFlight?: Promise<void>;
-  #eventPendingAfterFilterReset = false;
-  #initialLoadStarted = false;
-
-  constructor(private readonly api: IMiniLcmJsInvokable, private readonly deps: QueryDeps, private readonly batchSize = 50) {
-    this.#cache = new EntryCache(batchSize);
-
-    watch(
-      () => [deps.ready?.() ?? true, deps.search(), deps.sort(), deps.gridifyFilter(), deps.matchDiacritics()] as const,
-      ([ready]) => {
-        if (!ready) return;
-        if (!this.#initialLoadStarted) {
-          this.#initialLoadStarted = true;
-          // initial load (inside the watch so we've waited a tick for deps to get set)
-          // I don't entirely understand it, but without setTimeout tests hang with "effect_update_depth_exceeded"
-          setTimeout(() => void this.#executeReset(false));
-        }
-        // an update/change in the deps
-        else void this.#scheduleFilterReset();
-      }
-    );
+  constructor(
+    private readonly api: IMiniLcmJsInvokable,
+    private readonly options: EntryLoaderOptions,
+    private readonly batchSize = 50,
+  ) {
+    // Runs once for the first load, then whenever the search, filter or sort really changes.
+    watch(() => [this.options.ready?.() ?? true, this.#queryKey] as const, ([ready]) => {
+      if (!ready) return;
+      this.#refreshAfter(this.#firstLoadStarted ? this.#queryDebounceMs() : 0);
+      this.#firstLoadStarted = true;
+    });
   }
 
-  get generation(): number {
-    return this.#generation;
+  /** What the list shows. Undefined until the first load, then replaced as a whole each time a refresh finishes. */
+  get results(): EntryResults | undefined {
+    return this.#results;
+  }
+
+  /** The `refreshId` of the newest refresh started so far. */
+  get latestRefreshId(): number {
+    return this.#latestRefresh;
   }
 
   destroy(): void {
-    this.#debouncedFilterReset.cancel();
-    this.#debouncedEventReset.cancel();
-    this.#filterResetInFlight = undefined;
-    this.#eventPendingAfterFilterReset = false;
-    this.#generation++;
+    clearTimeout(this.#refreshTimer);
+    this.#latestRefresh++;
   }
 
-  getCachedEntryByIndex(index: number): IEntry | undefined {
-    this.#viewport.markViewed(this.#batchFor(index));
-    return this.#cache.getByIndex(index);
+  /** Call when the data may have changed. Refreshes the rows on screen without a loading state. */
+  refreshSoon(): void {
+    // A query change that is waiting to run will pick the change up, so don't push it back.
+    if (this.#refreshTimer !== undefined && this.loading) return;
+    // Restarting a running query would throw its work away, and steady changes could keep it from ever landing.
+    if (this.querying) {
+      this.#dataChangedDuringQuery = true;
+      return;
+    }
+    this.#refreshAfter(DATA_CHANGE_DEBOUNCE_MS);
   }
 
+  /** Loads the batch that holds this row, unless it is loaded or loading already. A failure shows only through `error`. */
+  async loadRow(index: number): Promise<void> {
+    const results = this.#results;
+    if (results) await this.#loadBatch(results, this.#batchOf(index)).catch(() => undefined);
+  }
+
+  /** Undefined when the list moved on to newer results while loading. */
   async getOrLoadEntryByIndex(index: number): Promise<IEntry | undefined> {
-    this.#viewport.markViewed(this.#batchFor(index));
-
-    const cached = this.#cache.getByIndex(index);
-    if (cached) return cached;
-
-    const gen = this.#generation;
-    await this.#loadBatch(this.#batchFor(index));
-
-    return gen === this.#generation ? this.#cache.getByIndex(index) : undefined;
+    const results = this.#results;
+    if (!results) return undefined;
+    await this.#loadBatch(results, this.#batchOf(index));
+    return results === this.#results ? results.entries.get(index) : undefined;
   }
 
-  getCachedEntryIndex(id: string): number | undefined {
-    return this.#cache.getIndexById(id);
-  }
+  /** The row index of an entry in `results`, or -1 when it isn't there. */
+  async getOrLoadEntryIndex(id: string): Promise<number> {
+    const results = this.#results;
+    if (!results) return -1;
+    const known = results.indexById.get(id);
+    if (known !== undefined) return known;
 
-  getOrLoadEntryIndex(id: string): Promise<number> {
-    const cached = this.#cache.getIndexById(id);
-    if (cached !== undefined) return Promise.resolve(cached);
-
-    // getEntryIndex filters and sorts the whole entry set, so concurrent callers share one call
-    const gen = this.#generation;
-    const pending = this.#pendingIndexLookups.get(id);
-    if (pending?.gen === gen) return pending.promise;
-
-    const promise = this.#loadEntryIndex(id, gen).finally(() => {
-      if (this.#pendingIndexLookups.get(id)?.promise === promise) this.#pendingIndexLookups.delete(id);
-    });
-    this.#pendingIndexLookups.set(id, {gen, promise});
-    return promise;
-  }
-
-  async #loadEntryIndex(id: string, gen: number): Promise<number> {
-    const index = await this.api.getEntryIndex(
-      id,
-      this.deps.search() || undefined,
-      this.#buildQueryOptions(0, 0)
-    );
-
-    if (gen !== this.#generation) return -1;
-    this.#cache.setIndexForId(id, index);
-    return index;
-  }
-
-  reset(): Promise<void> {
-    return this.#scheduleFilterReset();
-  }
-
-  quietReset(): Promise<void> {
-    if (this.#filterResetInFlight) {
-      this.#eventPendingAfterFilterReset = true;
-      return this.#filterResetInFlight;
+    let lookup = results.indexLookups.get(id);
+    if (!lookup) {
+      lookup = this.api.getEntryIndex(id, results.query.search || undefined, this.#queryOptions(results.query, 0, 0))
+        .then(index => {
+          results.indexById.set(id, index);
+          return index;
+        })
+        .finally(() => results.indexLookups.delete(id));
+      results.indexLookups.set(id, lookup);
     }
-    return this.#scheduleEventReset();
+    const index = await lookup;
+    // The list may have moved on to newer results while we asked.
+    return results === this.#results ? index : -1;
   }
 
-  async #scheduleFilterReset(): Promise<void> {
-    this.loading = true;
-    this.#debouncedEventReset.cancel();
-    this.#eventPendingAfterFilterReset = false;
-    // Filter resets take precedence; any entry events that arrive mid-reset are
-    // replayed afterward via the eventPendingAfterFilterReset flag to ensure all updates are
-    // eventually applied to the shown data.
-    const filterResetPromise = this.#debouncedFilterReset().catch(ignoreDebounceCancelled);
-    this.#filterResetInFlight = filterResetPromise;
-    await this.#filterResetInFlight;
-    if (this.#filterResetInFlight === filterResetPromise) {
-      this.#filterResetInFlight = undefined;
-      if (this.#eventPendingAfterFilterReset) {
-        this.#eventPendingAfterFilterReset = false;
-        await this.#scheduleEventReset();
-      }
+  #refreshAfter(ms: number): void {
+    clearTimeout(this.#refreshTimer);
+    this.#refreshTimer = setTimeout(() => {
+      this.#refreshTimer = undefined;
+      void this.#refresh();
+    }, ms);
+  }
+
+  #queryDebounceMs(): number {
+    const length = this.options.query().search.trim().length;
+    return length > 0 && length < 3 ? SHORT_SEARCH_DEBOUNCE_MS : QUERY_DEBOUNCE_MS;
+  }
+
+  async #refresh(): Promise<void> {
+    const refreshId = ++this.#latestRefresh;
+    const query = this.options.query();
+    const queryKey = this.#queryKey;
+    const queryChanged = queryKey !== this.#results?.queryKey;
+    // A changed query shows its top. A data change reloads the rows on screen, so the list stays where it is.
+    const [firstRow, lastRow] = queryChanged ? [0, 0] : this.options.renderedRows();
+    const firstBatch = this.#batchOf(firstRow);
+    const batchCount = this.#batchOf(lastRow) - firstBatch + 1;
+    if (queryChanged) this.querying = true;
+
+    const fetched = await this.#fetchCountAndRows(query, firstBatch * this.batchSize, batchCount * this.batchSize)
+      .catch((e: unknown) => ({error: toError(e)}));
+    // Refreshes can overlap, and only the newest one counts. A query that changed meanwhile has its own refresh coming.
+    if (refreshId !== this.#latestRefresh || queryKey !== this.#queryKey) return;
+
+    this.querying = false;
+    if (this.#dataChangedDuringQuery) {
+      this.#dataChangedDuringQuery = false;
+      this.#refreshAfter(DATA_CHANGE_DEBOUNCE_MS);
     }
-  }
-
-  #scheduleEventReset(): Promise<void> {
-    return this.#debouncedEventReset().catch(ignoreDebounceCancelled);
-  }
-
-  async #executeReset(isQuiet: boolean): Promise<void> {
-    const gen = this.#generation;
-    // debounced resets can overlap, so only the newest one may commit
-    const resetId = ++this.#latestReset;
-    const isCurrent = () => gen === this.#generation && resetId === this.#latestReset;
-    const batchesToPreload = isQuiet ? this.#viewport.getViewedBatches() : [];
-    let success = false;
-
-    try {
-      const [count, entries] = await Promise.all([
-        this.#fetchCount(),
-        batchesToPreload.length > 0
-          ? this.#fetchBatchRange(batchesToPreload)
-          : Promise.resolve([]),
-      ]);
-
-      if (!isCurrent()) return;
-
-      this.#cache.clear();
-      if (entries.length > 0) {
-        this.#cache.storeBatches(batchesToPreload, entries);
-      }
-
-      this.totalCount = count;
-      this.error = undefined;
-      success = true;
-    } catch (e) {
-      if (!isCurrent()) return;
-      this.error = e instanceof Error ? e : new Error(String(e));
-    } finally {
-      if (isCurrent()) {
-        // a quiet reset may have superseded the initial load
-        if (!isQuiet || !this.#filterResetInFlight) {
-          this.loading = false;
-        }
-        if (success) {
-          // We intentionally only communicate the reset to listeners once both:
-          // (1) the new count is in place and (2) there's no stale data left.
-          this.#generation++;
-        }
-      }
-    }
-  }
-
-  async #loadBatch(batch: number): Promise<void> {
-    if (this.#cache.isBatchLoaded(batch)) return;
-
-    const pending = this.#cache.getPendingBatch(batch);
-    if (pending) {
-      await pending;
+    if ('error' in fetched) {
+      this.error = fetched.error;
       return;
     }
 
-    const gen = this.#generation;
-    const promise = this.#fetchBatch(batch);
-    this.#cache.setPendingBatch(batch, promise);
+    const results: LoadedResults = {
+      query,
+      queryKey,
+      refreshId,
+      count: fetched.count,
+      entries: new SvelteMap(),
+      indexById: new SvelteMap(),
+      batchLoads: new SvelteMap(),
+      indexLookups: new SvelteMap(),
+    };
+    this.#storeRows(results, firstBatch * this.batchSize, fetched.rows);
+    for (let i = 0; i < batchCount; i++) results.batchLoads.set(firstBatch + i, Promise.resolve());
+    // One assignment, so the list swaps from the old results to the new ones in a single update.
+    this.#results = results;
+    this.error = undefined;
+  }
 
-    try {
-      const entries = await promise;
-      if (gen !== this.#generation) return;
-      this.#cache.storeBatches([batch], entries);
-    } catch (e) {
-      // Surfacing this on the service triggers the top-level error UI + toast in EntriesList.
-      if (gen === this.#generation) {
-        this.error = e instanceof Error ? e : new Error(String(e));
-      }
-      throw e;
-    } finally {
-      this.#cache.clearPendingBatch(batch, promise);
+  #loadBatch(results: LoadedResults, batch: number): Promise<void> {
+    let load = results.batchLoads.get(batch);
+    if (!load) {
+      const offset = batch * this.batchSize;
+      load = this.#fetchRows(results.query, offset, this.batchSize).then(
+        rows => this.#storeRows(results, offset, rows),
+        (e: unknown) => {
+          results.batchLoads.delete(batch);
+          if (results === this.#results) this.error = toError(e);
+          throw e;
+        },
+      );
+      results.batchLoads.set(batch, load);
     }
+    return load;
   }
 
-  #fetchCount(): Promise<number> {
-    return this.api.countEntries(
-      this.deps.search() || undefined,
-      this.#buildFilterOptions()
-    );
+  // Rows that arrive after the list moved on land in the old results, which nothing shows anymore.
+  #storeRows(results: LoadedResults, offset: number, rows: IEntry[]): void {
+    rows.forEach((entry, i) => {
+      results.entries.set(offset + i, entry);
+      results.indexById.set(entry.id, offset + i);
+    });
   }
 
-  #fetchBatch(batch: number): Promise<IEntry[]> {
-    return this.#fetchRange(batch * this.batchSize, this.batchSize);
+  async #fetchCountAndRows(query: EntryQuery, offset: number, count: number): Promise<{count: number, rows: IEntry[]}> {
+    const [total, rows] = await Promise.all([
+      this.api.countEntries(query.search || undefined, this.#filterOptions(query)),
+      this.#fetchRows(query, offset, count),
+    ]);
+    return {count: total, rows};
   }
 
-  #fetchBatchRange(batches: number[]): Promise<IEntry[]> {
-    const start = Math.min(...batches);
-    return this.#fetchRange(start * this.batchSize, batches.length * this.batchSize);
-  }
-
-  #fetchRange(offset: number, count: number): Promise<IEntry[]> {
-    const search = this.deps.search();
-    const options = this.#buildQueryOptions(offset, count);
-    return search
-      ? this.api.searchEntries(search, options)
+  #fetchRows(query: EntryQuery, offset: number, count: number): Promise<IEntry[]> {
+    const options = this.#queryOptions(query, offset, count);
+    return query.search
+      ? this.api.searchEntries(query.search, options)
       : this.api.getEntries(options);
   }
 
-  #buildFilterOptions(): IFilterQueryOptions {
-    const filter = this.deps.gridifyFilter();
-    return { filter: filter ? { gridifyFilter: filter } : undefined, matchDiacritics: this.deps.matchDiacritics() };
+  #filterOptions(query: EntryQuery): IFilterQueryOptions {
+    return {
+      filter: query.gridifyFilter ? {gridifyFilter: query.gridifyFilter} : undefined,
+      matchDiacritics: query.matchDiacritics,
+    };
   }
 
-  #buildQueryOptions(offset: number, count: number): IQueryOptions {
-    const sort = this.deps.sort();
+  #queryOptions(query: EntryQuery, offset: number, count: number): IQueryOptions {
     return {
       count,
       offset,
-      ...this.#buildFilterOptions(),
+      ...this.#filterOptions(query),
       order: {
-        field: sort?.field ?? SortField.SearchRelevance,
-        writingSystem: sort?.writingSystem ?? 'default',
-        ascending: sort?.dir !== 'desc',
+        field: query.sort?.field ?? SortField.SearchRelevance,
+        writingSystem: query.sort?.writingSystem ?? 'default',
+        ascending: query.sort?.dir !== 'desc',
       },
     };
   }
 
-  #batchFor(index: number): number {
+  #batchOf(index: number): number {
     return Math.floor(index / this.batchSize);
-  }
-}
-
-class EntryCache {
-  #entries = new SvelteMap<number, IEntry>();
-  #idToIndex = new SvelteMap<string, number>();
-  #pending = new SvelteMap<number, Promise<IEntry[]>>();
-  #loaded = new SvelteSet<number>();
-
-  constructor(private readonly batchSize: number) {}
-
-  getByIndex(index: number): IEntry | undefined {
-    return this.#entries.get(index);
-  }
-
-  getIndexById(id: string): number | undefined {
-    return this.#idToIndex.get(id);
-  }
-
-  setIndexForId(id: string, index: number): void {
-    this.#idToIndex.set(id, index);
-  }
-
-  isBatchLoaded(batch: number): boolean {
-    return this.#loaded.has(batch);
-  }
-
-  getPendingBatch(batch: number): Promise<IEntry[]> | undefined {
-    return this.#pending.get(batch);
-  }
-
-  setPendingBatch(batch: number, promise: Promise<IEntry[]>): void {
-    this.#pending.set(batch, promise);
-  }
-
-  clearPendingBatch(batch: number, promise: Promise<IEntry[]>): void {
-    if (this.#pending.get(batch) === promise) {
-      this.#pending.delete(batch);
-    }
-  }
-
-  storeBatches(batches: number[], entries: IEntry[]): void {
-    batches.sort((a, b) => a - b);
-
-    // ensure batches are consecutive
-    for (let i = 1; i < batches.length; i++) {
-      if (batches[i] !== batches[i - 1] + 1) {
-        throw new Error('Batches must be consecutive');
-      }
-    }
-
-    if (!batches.length) return;
-
-    const startIndex = batches[0] * this.batchSize;
-    for (let i = 0; i < entries.length; i++) {
-      this.#entries.set(startIndex + i, entries[i]);
-      this.#idToIndex.set(entries[i].id, startIndex + i);
-    }
-    batches.forEach(b => this.#loaded.add(b));
-  }
-
-  clear(): void {
-    this.#entries.clear();
-    this.#idToIndex.clear();
-    this.#pending.clear();
-    this.#loaded.clear();
-  }
-}
-
-class ViewportTracker {
-  #current: number | undefined;
-  #adjacent: number | undefined;
-
-  markViewed(batch: number): void {
-    if (batch < 0) throw new RangeError('Batch must be non-negative');
-    if (batch === this.#current) return;
-
-    this.#adjacent = this.#current !== undefined && Math.abs(this.#current - batch) === 1
-      ? this.#current
-      : undefined;
-    this.#current = batch;
-  }
-
-  getViewedBatches(): number[] {
-    if (this.#current === undefined) return [0];
-    if (this.#adjacent === undefined) return [this.#current];
-    return [this.#adjacent, this.#current].sort((a, b) => a - b);
   }
 }

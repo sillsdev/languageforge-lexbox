@@ -98,6 +98,26 @@ public abstract class EntryIndexTestsBase : MiniLcmTestBase
         (await Api.GetEntryIndex(entryIds[1004])).Should().Be(1004);
     }
 
+    [Theory]
+    [InlineData("Ki")]
+    [InlineData("Kiwi")]
+    public async Task GetEntryIndex_EntryExcludedByQuery_ReturnsNegativeOne(string query)
+    {
+        var result = await Api.GetEntryIndex(appleId, query);
+
+        result.Should().Be(-1);
+    }
+
+    [Fact]
+    public async Task GetEntryIndex_EntryExcludedByFilter_ReturnsNegativeOne()
+    {
+        var options = new IndexQueryOptions(Filter: new EntryFilter { GridifyFilter = "LexemeForm[en]=Banana" });
+
+        var result = await Api.GetEntryIndex(appleId, null, options);
+
+        result.Should().Be(-1);
+    }
+
     [Fact]
     public async Task GetEntryIndex_WithShortQuery_ReturnsCorrectIndex()
     {

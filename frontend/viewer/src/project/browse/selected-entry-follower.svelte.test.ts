@@ -1,10 +1,12 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {SelectedEntryFollower} from './selected-entry-follower.svelte';
+import type {EntryResults} from '$lib/services/entry-loader-service.svelte';
 import {flushSync} from 'svelte';
 
 const ROW_HEIGHT = 50;
 const VIEWPORT_HEIGHT = 300;
+const BATCH_SIZE = 50;
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -18,11 +20,22 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
+function makeResults(refreshId: number, ids: string[], loadedIds: string[]): EntryResults {
+  return {
+    query: {search: '', sort: undefined, gridifyFilter: undefined, matchDiacritics: false},
+    count: ids.length,
+    entries: new Map(),
+    indexById: new Map(loadedIds.map(id => [id, ids.indexOf(id)])),
+    refreshId,
+  };
+}
+
 async function setup({search = '', selectedEntryId = undefined as string | undefined} = {}) {
   let ids = entryIds(100);
-  let cachedIds: string[] = [];
   let scrollOffset = 0;
-  const state = $state({selectedEntryId, search, loading: true, generation: 0});
+  let latestRefreshId = 0;
+  const state = $state({selectedEntryId, search, loading: true});
+  let results = $state.raw<EntryResults>();
 
   const list = {
     getScrollOffset: () => scrollOffset,
@@ -34,10 +47,9 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
   };
   const loader = {
     get loading() { return state.loading; },
-    get generation() { return state.generation; },
-    get totalCount() { return ids.length; },
+    get results() { return results; },
+    get latestRefreshId() { return latestRefreshId; },
     getOrLoadEntryIndex: vi.fn((id: string) => Promise.resolve(ids.indexOf(id))),
-    getCachedEntryIndex: (id: string): number | undefined => cachedIds.includes(id) ? ids.indexOf(id) : undefined,
   };
   const elem = document.createElement('div');
 
@@ -52,12 +64,13 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
     return follower.listenForUserScrollInput(elem);
   });
 
+  /** A query load: like the real loader, the new results come with their first batch of rows. */
   async function load(change: {search?: string, ids?: string[]} = {}) {
     state.loading = true;
     if (change.search !== undefined) state.search = change.search;
     await settle();
     if (change.ids) ids = change.ids;
-    state.generation++;
+    results = makeResults(++latestRefreshId, ids, ids.slice(0, BATCH_SIZE));
     state.loading = false;
     await settle();
   }
@@ -75,13 +88,19 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
     await settle();
   }
 
-  /** A data change: the loader re-queries without going through `loading`. */
-  async function quietReset(change: {ids: string[], cachedIds?: string[]}, selectedMayHaveMoved: boolean) {
-    ids = change.ids;
-    cachedIds = change.cachedIds ?? [];
-    state.generation++;
-    await follower.afterQuietReset(Promise.resolve(), selectedMayHaveMoved);
-    await settle();
+  /** A refresh without a loading state; its results land when `land` is called. */
+  function startRefresh() {
+    const refreshId = ++latestRefreshId;
+    return async (change: {ids: string[], loadedIds?: string[]}) => {
+      ids = change.ids;
+      results = makeResults(refreshId, ids, change.loadedIds ?? []);
+      await settle();
+    };
+  }
+
+  async function dataChange(change: {ids: string[], loadedIds?: string[]}, selectedMayHaveMoved: boolean) {
+    follower.onDataChange(selectedMayHaveMoved);
+    await startRefresh()(change);
   }
 
   async function ownScrollEnds() {
@@ -91,7 +110,7 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
 
   await load();
   loader.getOrLoadEntryIndex.mockClear();
-  return {follower, list, loader, elem, state, load, select, userScrollTo, quietReset, ownScrollEnds, scrollOffset: () => scrollOffset};
+  return {follower, list, loader, elem, state, load, select, userScrollTo, startRefresh, dataChange, ownScrollEnds, scrollOffset: () => scrollOffset};
 }
 
 function entryIds(count: number, first = 0): string[] {
@@ -170,6 +189,22 @@ describe('SelectedEntryFollower', () => {
     list.scrollToIndex.mockClear();
     await load({ids: entryIds(40, 30)});
     expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(20, {align: 'center'});
+  });
+
+  it('goes to the top while it looks up an on-screen entry beyond the first loaded rows', async () => {
+    const {list, loader, load, select, ownScrollEnds, scrollOffset} = await setup();
+    await select('e70');
+    await ownScrollEnds();
+    list.scrollToIndex.mockClear();
+    const lookup = Promise.withResolvers<number>();
+    loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
+    await load({ids: entryIds(90, 10)});
+    expect(scrollOffset()).toBe(0);
+    expect(list.scrollToIndex).not.toHaveBeenCalled();
+
+    lookup.resolve(60);
+    await settle();
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(60, {align: 'center'});
   });
 
   it('goes to the top after a filter load when the entry was scrolled off screen', async () => {
@@ -290,12 +325,12 @@ describe('SelectedEntryFollower', () => {
   });
 
   it('looks the index up again when a data change lands during the lookup', async () => {
-    const {list, loader, state, select} = await setup();
+    const {list, loader, select, startRefresh} = await setup();
     const lookup = Promise.withResolvers<number>();
     loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
     await select('e50');
-    state.generation++;
-    // what the real loader answers once a reset has made its query stale
+    await startRefresh()({ids: entryIds(100)});
+    // what the real loader answers once a refresh has replaced the results it asked about
     lookup.resolve(-1);
     await settle();
     expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(50, {align: 'center'});
@@ -303,56 +338,74 @@ describe('SelectedEntryFollower', () => {
 
   describe('after a data change', () => {
     it('does not look the index up again when the selected entry did not change', async () => {
-      const {follower, loader, select, userScrollTo, quietReset} = await setup();
+      const {follower, loader, select, userScrollTo, dataChange} = await setup();
       await select('e3');
       await userScrollTo(1000);
       loader.getOrLoadEntryIndex.mockClear();
 
-      await quietReset({ids: ['new', ...entryIds(100)]}, false);
+      await dataChange({ids: ['new', ...entryIds(100)]}, false);
       expect(loader.getOrLoadEntryIndex).not.toHaveBeenCalled();
       expect(follower.showSelectedDirection).toBe('above');
     });
 
     it('takes the index from the reloaded rows when the selected entry is among them', async () => {
-      const {follower, loader, select, userScrollTo, quietReset} = await setup();
+      const {follower, loader, select, userScrollTo, dataChange} = await setup();
       await select('e30');
       await userScrollTo(0);
       expect(follower.showSelectedDirection).toBe('below');
       loader.getOrLoadEntryIndex.mockClear();
 
-      await quietReset({ids: entryIds(70, 28), cachedIds: entryIds(50, 28)}, false);
+      await dataChange({ids: entryIds(70, 28), loadedIds: entryIds(50, 28)}, false);
       expect(loader.getOrLoadEntryIndex).not.toHaveBeenCalled();
       // e30 is now the third row
       expect(follower.showSelectedDirection).toBeUndefined();
     });
 
     it('follows an on-screen selected entry that moved', async () => {
-      const {list, select, quietReset} = await setup();
+      const {list, select, dataChange} = await setup();
       await select('e3');
-      await quietReset({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']}, true);
+      await dataChange({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']}, true);
       expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
     });
 
     it('ignores a data change that finishes after the selection changed', async () => {
-      const {follower, list, loader, select, state} = await setup();
+      const {follower, list, loader, select, startRefresh} = await setup();
       await select('e3');
-      const reset = Promise.withResolvers<void>();
-      const done = follower.afterQuietReset(reset.promise, true);
+      follower.onDataChange(true);
       await select('e4');
       // the change moved e4 far away
       loader.getOrLoadEntryIndex.mockResolvedValue(90);
-      state.generation++;
-      reset.resolve();
-      await done;
-      await settle();
+      await startRefresh()({ids: entryIds(100)});
       expect(list.scrollToIndex).not.toHaveBeenCalled();
     });
 
+    it('waits for the refresh that includes the change', async () => {
+      const {follower, list, select, startRefresh} = await setup();
+      await select('e3');
+      const landEarlierRefresh = startRefresh();
+      follower.onDataChange(true);
+      await landEarlierRefresh({ids: entryIds(100)});
+      expect(list.scrollToIndex).not.toHaveBeenCalled();
+
+      await startRefresh()({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']});
+      expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
+    });
+
+    it('does not let an unrelated change hold back following a move', async () => {
+      const {follower, list, select, startRefresh} = await setup();
+      await select('e3');
+      follower.onDataChange(true);
+      const landRefreshWithMove = startRefresh();
+      follower.onDataChange(false);
+      await landRefreshWithMove({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']});
+      expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
+    });
+
     it('stays put when the selected entry moved while scrolled off screen', async () => {
-      const {follower, list, select, userScrollTo, quietReset} = await setup();
+      const {follower, list, select, userScrollTo, dataChange} = await setup();
       await select('e3');
       await userScrollTo(1000);
-      await quietReset({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']}, true);
+      await dataChange({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']}, true);
       expect(list.scrollToIndex).not.toHaveBeenCalled();
       expect(follower.showSelectedDirection).toBe('below');
     });
