@@ -63,11 +63,15 @@ async function readEvents(
   body: ReadableStream<Uint8Array>,
   onChange: (change: FwLiteEntriesChanged) => void,
 ): Promise<void> {
+  const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffered = '';
-  // eslint-disable-next-line no-restricted-syntax
-  for await (const chunk of body) {
-    buffered += decoder.decode(chunk, { stream: true }).replace(/\r\n?/g, '\n');
+  for (;;) {
+    // Chunks arrive in order, each after the one before.
+    // eslint-disable-next-line no-await-in-loop
+    const { done, value } = await reader.read();
+    if (done) return;
+    buffered += decoder.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
     let end = buffered.indexOf('\n\n');
     while (end >= 0) {
       dispatch(buffered.slice(0, end), onChange);
