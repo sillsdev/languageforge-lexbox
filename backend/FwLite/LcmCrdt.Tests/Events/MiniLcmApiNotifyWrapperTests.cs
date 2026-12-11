@@ -54,6 +54,38 @@ public class MiniLcmApiNotifyWrapperTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UpdateEntry_AddingAComponent_ReportsBothEntries()
+    {
+        var (complexForm, _, _) = await CreateLinkedEntries();
+        var newComponent = await _fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "hat" } } });
+        var before = (await _fixture.Api.GetEntry(complexForm.Id))!;
+        var after = before.Copy();
+        after.Components.Add(ComplexFormComponent.FromEntries(complexForm, newComponent));
+
+        var changes = await PublishedBy(() => _api.UpdateEntry(before, after));
+
+        var change = changes.Should().ContainSingle().Subject;
+        change.ChangedEntryIds.Should().BeEquivalentTo([complexForm.Id, newComponent.Id]);
+        change.DeletedEntryIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateEntry_AddingAComplexForm_ReportsBothEntries()
+    {
+        var (_, component, _) = await CreateLinkedEntries();
+        var newComplexForm = await _fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "coat hook" } } });
+        var before = (await _fixture.Api.GetEntry(component.Id))!;
+        var after = before.Copy();
+        after.ComplexForms.Add(ComplexFormComponent.FromEntries(newComplexForm, component));
+
+        var changes = await PublishedBy(() => _api.UpdateEntry(before, after));
+
+        var change = changes.Should().ContainSingle().Subject;
+        change.ChangedEntryIds.Should().BeEquivalentTo([component.Id, newComplexForm.Id]);
+        change.DeletedEntryIds.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task DeleteEntry_ReportsTheEntriesItWasLinkedTo()
     {
         var (complexForm, component, other) = await CreateLinkedEntries();

@@ -166,6 +166,12 @@ public partial class MiniLcmApiNotifyWrapper(
         return result;
     }
 
+    async Task IMiniLcmWriteApi.SubmitCreateComplexFormComponent(ComplexFormComponent complexFormComponent, BetweenPosition<ComplexFormComponent>? position)
+    {
+        await _api.SubmitCreateComplexFormComponent(complexFormComponent, position);
+        NotifyEntriesChanged(complexFormComponent.ComplexFormEntryId, complexFormComponent.ComponentEntryId);
+    }
+
     async Task IMiniLcmWriteApi.DeleteComplexFormComponent(ComplexFormComponent complexFormComponent)
     {
         await _api.DeleteComplexFormComponent(complexFormComponent);
