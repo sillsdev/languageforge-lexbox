@@ -49,6 +49,7 @@ export class EntryLoaderService {
   #latestReset = 0;
   readonly #cache: EntryCache;
   readonly #viewport = new ViewportTracker();
+  readonly #pendingIndexLookups = new SvelteMap<string, {gen: number, promise: Promise<number>}>();
 
   #debouncedFilterReset = useDebounce(() => this.#executeReset(false), DEFAULT_DEBOUNCE_TIME) as unknown as DebouncedVoidFn;
   #debouncedEventReset = useDebounce(() => this.#executeReset(true), EVENT_DEBOUNCE_MS) as unknown as DebouncedVoidFn;
@@ -104,11 +105,27 @@ export class EntryLoaderService {
     return gen === this.#generation ? this.#cache.getByIndex(index) : undefined;
   }
 
-  async getOrLoadEntryIndex(id: string): Promise<number> {
-    const cached = this.#cache.getIndexById(id);
-    if (cached !== undefined) return cached;
+  getCachedEntryIndex(id: string): number | undefined {
+    return this.#cache.getIndexById(id);
+  }
 
+  getOrLoadEntryIndex(id: string): Promise<number> {
+    const cached = this.#cache.getIndexById(id);
+    if (cached !== undefined) return Promise.resolve(cached);
+
+    // getEntryIndex filters and sorts the whole entry set, so concurrent callers share one call
     const gen = this.#generation;
+    const pending = this.#pendingIndexLookups.get(id);
+    if (pending?.gen === gen) return pending.promise;
+
+    const promise = this.#loadEntryIndex(id, gen).finally(() => {
+      if (this.#pendingIndexLookups.get(id)?.promise === promise) this.#pendingIndexLookups.delete(id);
+    });
+    this.#pendingIndexLookups.set(id, {gen, promise});
+    return promise;
+  }
+
+  async #loadEntryIndex(id: string, gen: number): Promise<number> {
     const index = await this.api.getEntryIndex(
       id,
       this.deps.search() || undefined,

@@ -35,3 +35,4 @@ flowchart TD
 - Events during filter reset are queued and processed after
 - Filter reset cancels any pending event reset (will be superseded)
 - Generation counter invalidates stale async operations
+- Concurrent `getOrLoadEntryIndex` calls for one entry share a single `getEntryIndex` query (it filters and sorts the whole entry set)
