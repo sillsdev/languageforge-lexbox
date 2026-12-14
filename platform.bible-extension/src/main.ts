@@ -543,16 +543,7 @@ export async function activate(context: ExecutionActivationContext): Promise<voi
   const entriesChangedEmitter = await entriesChangedEmitterPromise;
   followEntriesChanged(
     baseUrl,
-    {
-      onChange: ({ projectCode, changedEntryIds, deletedEntryIds }) =>
-        entriesChangedEmitter.emit({ lexiconCode: projectCode, changedEntryIds, deletedEntryIds }),
-      onConnect: () =>
-        entriesChangedEmitter.emit({
-          lexiconCode: undefined,
-          changedEntryIds: [],
-          deletedEntryIds: [],
-        }),
-    },
+    (change) => entriesChangedEmitter.emit(change),
     stopFollowingEntries.signal,
   );
   context.registrations.add(entriesChangedEmitter, async () => {

@@ -9,10 +9,10 @@ What Lexbox and FieldWorks Lite talk to, and over which protocol. Start here if 
 
 FieldWorks Classic (FLEx) sends and receives through Chorus, which is a Mercurial client. Lexbox's .NET API proxies those requests to two containers sharing the repository volume: `hgweb` (standard hg wire protocol) and `hgresumable` (chunked, resumable transfer for bad connections).
 
-| Route on lexbox-api | Purpose |
-| --- | --- |
+| Route on lexbox-api                       | Purpose                                                                                                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/{project-code}` or `/hg/{project-code}` | hg Send/Receive. The bare `/{project-code}` form is the URL baked into Chorus clients around the world, so it has the lowest route precedence. |
-| `/api/v03` | hg-resumable Send/Receive |
+| `/api/v03`                                | hg-resumable Send/Receive                                                                                                                      |
 
 Production hostnames all route to `lexbox`: `hg-public.languagedepot.org`, `hg-private.languagedepot.org`, `resumable.languagedepot.org` (and the matching `*.languageforge.org` names). Staging uses `hg-staging.languageforge.org` / `resumable-staging.languagedepot.org`; develop uses `hg.lexbox.dev.languagetechnology.org` / `resumable.lexbox.dev.languagetechnology.org`.
 
@@ -20,8 +20,8 @@ Production hostnames all route to `lexbox`: `hg-public.languagedepot.org`, `hg-p
 
 Older clients still call the Language Depot API, so it stays:
 
-| Route | Used by |
-| --- | --- |
+| Route                                | Used by                                                                                                                                                                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/user/{userName}/projects` | Chorus/FLEx and Language Forge, to list a user's projects. Anonymous route; the password goes in the body and is checked against the stored hash. Returns identifier, name, repository URL and role per project. |
 
 ## Harmony sync between FieldWorks Lite and Lexbox
@@ -39,13 +39,13 @@ sequenceDiagram
     S-->>B: commits missing from client B
 ```
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /api/crdt/{projectId}/get` | server's sync state (head commits) |
-| `POST /api/crdt/{projectId}/add` | push commits; if any were new, the server then broadcasts `OnProjectUpdated` |
-| `POST /api/crdt/{projectId}/changes` | send your sync state, stream back what you're missing |
-| `POST /api/crdt/{projectId}/countChanges` | cheap "how far behind am I" count |
-| `GET /api/crdt/listProjects`, `/lookupProjectId` | discovery |
+| Endpoint                                         | Purpose                                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `GET /api/crdt/{projectId}/get`                  | server's sync state (head commits)                                           |
+| `POST /api/crdt/{projectId}/add`                 | push commits; if any were new, the server then broadcasts `OnProjectUpdated` |
+| `POST /api/crdt/{projectId}/changes`             | send your sync state, stream back what you're missing                        |
+| `POST /api/crdt/{projectId}/countChanges`        | cheap "how far behind am I" count                                            |
+| `GET /api/crdt/listProjects`, `/lookupProjectId` | discovery                                                                    |
 
 The push hub is at `/api/hub/crdt/project-changes`; a client calls `ListenForProjectChanges(projectId)` to join the project group. All of it requires an auth token with the `LexboxApi` or `SendAndReceive` scope. See [How sync works](/fw-lite/how-sync-works) for the user-facing version.
 
@@ -67,16 +67,16 @@ flowchart LR
 
 ## Platform.Bible extension
 
-[`platform.bible-extension/`](https://github.com/sillsdev/languageforge-lexbox/tree/develop/platform.bible-extension) is a Platform.Bible (paranext) extension named `lexicon`. On activation it launches a FW Lite process on `http://localhost:29348` and talks to it over HTTP REST, then exposes `lexicon.entryService` as a PAPI network object so other extensions can add, find and display dictionary entries. UI is React WebViews registered with the platform.
+[`platform.bible-extension/`](https://github.com/sillsdev/languageforge-lexbox/tree/develop/platform.bible-extension) is a Platform.Bible (paranext) extension named `lexicon`. On activation it launches a FW Lite process on `http://localhost:29348` and talks to it over HTTP REST, then exposes `lexicon.entryService` as a PAPI network object so other extensions can add, find and display dictionary entries. It follows FW Lite's `GET /api/events` stream (server-sent events) and re-emits entry changes as the `lexicon.onEntriesChanged` network event, so those extensions know when what they read is stale. Delivery is best effort. UI is React WebViews registered with the platform.
 
 ## APIs Lexbox offers
 
-| API | Where | Notes |
-| --- | --- | --- |
-| GraphQL | `/api/graphql` | Hot Chocolate; this is what the SvelteKit UI uses. Explorer (Nitro, formerly Banana Cake Pop) at `/api/graphql/ui`. |
-| REST | `/api/**` | Includes `/api/crdt/*`, `/api/fw-lite/sync/*` and TUS project upload at `/api/project/upload-zip/{project-code}`. Scalar API reference at `/api/scalar` (`/api/swagger` redirects there). |
-| Health | `/api/healthz` | |
-| Security contact | `/.well-known/security.txt` | [security.txt standard](https://securitytxt.org/) |
+| API              | Where                       | Notes                                                                                                                                                                                     |
+| ---------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GraphQL          | `/api/graphql`              | Hot Chocolate; this is what the SvelteKit UI uses. Explorer (Nitro, formerly Banana Cake Pop) at `/api/graphql/ui`.                                                                       |
+| REST             | `/api/**`                   | Includes `/api/crdt/*`, `/api/fw-lite/sync/*` and TUS project upload at `/api/project/upload-zip/{project-code}`. Scalar API reference at `/api/scalar` (`/api/swagger` redirects there). |
+| Health           | `/api/healthz`              |                                                                                                                                                                                           |
+| Security contact | `/.well-known/security.txt` | [security.txt standard](https://securitytxt.org/)                                                                                                                                         |
 
 ## Localization: Crowdin
 

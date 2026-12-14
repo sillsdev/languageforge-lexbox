@@ -193,7 +193,7 @@ useEffect(() => {
   - To use `lexiconService.getWritingSystems`, also import type `IWritingSystems` from `'lexicon'`.
 - To know when what you read has gone stale, subscribe to `lexicon.onEntriesChanged` (typed by
   `LexiconEntriesChanged` from `'lexicon'`) via `papi.network.getNetworkEvent('lexicon.onEntriesChanged')`.
-  A `lexiconCode` of `undefined` means changes may have gone unreported, so read everything again.
+  It is best effort: a change can occasionally go unreported.
 
 ## Sync template updates into this extension
 

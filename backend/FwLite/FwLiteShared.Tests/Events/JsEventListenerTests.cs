@@ -78,6 +78,18 @@ public class JsEventListenerTests
         (await pending).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task NextEventsAsync_ReturnsEmpty_OnceCancelled()
+    {
+        using var listener = new JsEventListener(_logger, _bus);
+        using var cancellation = new CancellationTokenSource();
+        var pending = listener.NextEventsAsync(cancellation.Token).AsTask();
+
+        await cancellation.CancelAsync();
+
+        (await pending).Should().BeEmpty();
+    }
+
     private static string[] Messages(IFwEvent[] events) =>
         events.Cast<UserNotificationEvent>().Select(e => e.Message).ToArray();
 

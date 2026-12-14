@@ -29,14 +29,12 @@ declare module 'lexicon' {
 
   /**
    * Entries of one lexicon that were changed or deleted, whether through `lexicon.entryService`, in
-   * FW Lite, or by a sync with Lexbox. An FwData lexicon edited in FieldWorks reports nothing.
+   * FW Lite, or by a sync with Lexbox. Best effort: a change can occasionally go unreported, as
+   * while FW Lite is starting, and an FwData lexicon edited in FieldWorks reports nothing.
    */
   export interface LexiconEntriesChanged {
-    /**
-     * `undefined` when changes may have gone unreported, as while FW Lite was unreachable. The ID
-     * lists are then empty, and any lexicon data read earlier may be stale, so read it again.
-     */
-    lexiconCode: string | undefined;
+    lexiconCode: string;
+    lexiconType: LexiconRef['type'];
     /** Entries added or edited, a change to one of their senses included. */
     changedEntryIds: string[];
     deletedEntryIds: string[];

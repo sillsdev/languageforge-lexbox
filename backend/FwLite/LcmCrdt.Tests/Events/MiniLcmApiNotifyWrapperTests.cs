@@ -9,6 +9,7 @@ public class MiniLcmApiNotifyWrapperTests : IAsyncLifetime
 {
     private record Project(string Name, ProjectDataFormat DataFormat) : IProjectIdentifier;
 
+    private readonly Project _project = new("sena-3", ProjectDataFormat.Harmony);
     private readonly MiniLcmApiFixture _fixture = MiniLcmApiFixture.Create();
     private readonly GlobalEventBus _globalBus = new(NullLogger<GlobalEventBus>.Instance);
     private ProjectEventBus _bus = null!;
@@ -19,7 +20,7 @@ public class MiniLcmApiNotifyWrapperTests : IAsyncLifetime
         await _fixture.InitializeAsync();
         _bus = new ProjectEventBus(_globalBus, NullLogger<ProjectEventBus>.Instance);
         _api = new MiniLcmApiNotifyWrapperFactory(_bus)
-            .Create(_fixture.Api, new Project("sena-3", ProjectDataFormat.Harmony));
+            .Create(_fixture.Api, _project);
     }
 
     public async Task DisposeAsync()
@@ -28,13 +29,13 @@ public class MiniLcmApiNotifyWrapperTests : IAsyncLifetime
         await _fixture.DisposeAsync();
     }
 
-    private async Task<List<ProjectEntriesChanged>> PublishedBy(Func<Task> write)
+    private async Task<List<EntriesChangedEvent>> PublishedBy(Func<Task> write)
     {
-        using var subscription = _bus.SubscribeToEntriesChanged();
-        await write();
-        subscription.Dispose();
-        var changes = new List<ProjectEntriesChanged>();
-        await foreach (var change in subscription.ReadAllAsync(CancellationToken.None)) changes.Add(change);
+        var changes = new List<EntriesChangedEvent>();
+        using (_bus.OnEntriesChanged(_project).Subscribe(changes.Add))
+        {
+            await write();
+        }
         return changes;
     }
 
