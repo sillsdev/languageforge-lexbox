@@ -205,13 +205,10 @@ public partial class MiniLcmApiNotifyWrapper(
         await using var _ = BeginTrackingChanges();
         var entry = await _api.GetEntry(entryId);
         await _api.DeleteSense(entryId, senseId);
-        NotifyEntryChanged(entryId);
-        if (entry is not null)
-        {
-            NotifyEntriesChanged([
-                .. entry.ComplexForms.Where(c => c.ComponentSenseId == senseId).Select(c => c.ComplexFormEntryId),
-            ]);
-        }
+        NotifyEntriesChanged([
+            entryId,
+            .. (entry?.ComplexForms ?? []).Where(c => c.ComponentSenseId == senseId).Select(c => c.ComplexFormEntryId),
+        ]);
     }
 
     async Task IMiniLcmWriteApi.DeleteExampleSentence(Guid entryId, Guid senseId, Guid exampleSentenceId)
