@@ -51,8 +51,6 @@ render(import.meta.dirname, {
   // Files other folders need at a fixed path.
   copies: {
     '../../frontend/viewer/public/icon.svg': 'favicon.svg',
-    '../../docs/site/static/img/favicon.svg': 'favicon.svg',
-    '../../docs/site/static/img/favicon.ico': 'favicon.ico',
     '../../docs/site/static/img/logo.png': 'png/fieldworks-lite-tiny-64.png',
     '../../docs/site/static/img/logo-dark.png': 'png/fieldworks-lite-tiny-reversed-64.png',
   },

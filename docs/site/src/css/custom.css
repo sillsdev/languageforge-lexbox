@@ -83,3 +83,10 @@ table.app-map td > p:last-child {
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 8px;
 }
+
+/* On narrow screens the search button is absolutely positioned over the navbar's right end, so the title must stop short of it. */
+@media (max-width: 996px) {
+  .navbar__brand {
+    margin-right: 3.5rem;
+  }
+}
