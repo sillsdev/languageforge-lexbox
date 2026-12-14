@@ -129,7 +129,7 @@
 
 <div class="grid grid-cols-[1fr_auto_1fr] gap-4">
   <div class="border rounded flex flex-col items-center justify-center text-center p-2">
-    <FwLiteLogo class="size-10 mb-1" />
+    <FwLiteLogo size={40} class="mb-1" />
     <p><span class="max-xs:hidden">FieldWorks</span> Lite</p>
     <span class="text-sm text-foreground/80">
       <T msg="Last change: #">
