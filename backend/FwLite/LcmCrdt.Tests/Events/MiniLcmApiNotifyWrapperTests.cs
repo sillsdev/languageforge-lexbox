@@ -71,6 +71,26 @@ public class MiniLcmApiNotifyWrapperTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateEntry_WithLinks_ReportsTheLinkedEntries()
+    {
+        var component = await _fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "coat" } } });
+        var complexForm = await _fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "coat rack" } } });
+        var entry = new Entry { Id = Guid.NewGuid(), LexemeForm = { { "en", "coat" } } };
+        entry.ComplexForms.Add(ComplexFormComponent.FromEntries(complexForm, entry));
+        var newComplexForm = new Entry { Id = Guid.NewGuid(), LexemeForm = { { "en", "coat hook" } } };
+        newComplexForm.Components.Add(ComplexFormComponent.FromEntries(newComplexForm, component));
+
+        var changes = await PublishedBy(async () =>
+        {
+            await _api.CreateEntry(entry);
+            await _api.CreateEntry(newComplexForm);
+        });
+
+        changes.Select(c => c.ChangedEntryIds).Should().BeEquivalentTo(
+            [new[] { entry.Id, complexForm.Id }, [newComplexForm.Id, component.Id]]);
+    }
+
+    [Fact]
     public async Task UpdateEntry_AddingAComplexForm_ReportsBothEntries()
     {
         var (_, component, _) = await CreateLinkedEntries();

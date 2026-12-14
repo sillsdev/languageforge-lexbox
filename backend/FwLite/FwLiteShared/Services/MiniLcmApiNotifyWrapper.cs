@@ -79,7 +79,12 @@ public partial class MiniLcmApiNotifyWrapper(
     {
         await using var _ = BeginTrackingChanges();
         var result = await _api.CreateEntry(entry, options);
-        NotifyEntryChanged(result.Id);
+        // Links created with the entry change the entries at their other ends too.
+        NotifyEntriesChanged([
+            result.Id,
+            .. result.Components.Select(c => c.ComponentEntryId),
+            .. result.ComplexForms.Select(c => c.ComplexFormEntryId),
+        ]);
         return result;
     }
 
