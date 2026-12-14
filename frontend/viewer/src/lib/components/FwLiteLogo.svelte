@@ -9,11 +9,12 @@
   const png = (name: string) => Object.entries(files).find(([path]) => path.endsWith(`/${name}.png`))![1];
 
   // 1x and 2x only: at 125% and 150% the browser shrinks the 2x file, which stays smooth.
-  const scales = {24: [24, 48], 32: [32, 64], 40: [40, 80]} as const;
+  // Both are the tiny drawing: the drawing follows the size on screen, not the pixel count.
   const sizeClass = {24: 'size-6', 32: 'size-8', 40: 'size-10'} as const;
+  type Size = keyof typeof sizeClass;
 
-  function srcset(size: keyof typeof scales, variant: string) {
-    return scales[size].map((px, i) => `${png(`fieldworks-lite-${variant}${px}`)} ${i + 1}x`).join(', ');
+  function srcset(size: Size, variant: string) {
+    return `${png(`fieldworks-lite-${variant}${size}`)} 1x, ${png(`fieldworks-lite-tiny-${variant}${size * 2}`)} 2x`;
   }
 </script>
 
@@ -23,7 +24,7 @@
   import {mode} from 'mode-watcher';
   import {t} from 'svelte-i18n-lingui';
 
-  const {size = 24, class: className, ...rest}: {size?: keyof typeof scales; class?: string} = $props();
+  const {size = 24, class: className, ...rest}: {size?: Size; class?: string} = $props();
   const variant = $derived(mode.current === 'dark' ? 'reversed-' : '');
 </script>
 

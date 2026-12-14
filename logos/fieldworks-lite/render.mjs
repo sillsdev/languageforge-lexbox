@@ -9,8 +9,6 @@ render(import.meta.dirname, {
     'fieldworks-lite-32.png': ['fieldworks-lite-tiny.svg', 32],
     'fieldworks-lite-40.png': ['fieldworks-lite-tiny.svg', 40],
     'fieldworks-lite-48.png': ['fieldworks-lite-small.svg', 48],
-    'fieldworks-lite-64.png': ['fieldworks-lite-small.svg', 64],
-    'fieldworks-lite-80.png': ['fieldworks-lite-small.svg', 80],
     'fieldworks-lite-128.png': ['fieldworks-lite.svg', 128],
     'fieldworks-lite-256.png': ['fieldworks-lite.svg', 256],
     'fieldworks-lite-512.png': ['fieldworks-lite.svg', 512],
@@ -20,17 +18,19 @@ render(import.meta.dirname, {
     'fieldworks-lite-reversed-32.png': ['fieldworks-lite-tiny-reversed.svg', 32],
     'fieldworks-lite-reversed-40.png': ['fieldworks-lite-tiny-reversed.svg', 40],
     'fieldworks-lite-reversed-48.png': ['fieldworks-lite-small-reversed.svg', 48],
-    'fieldworks-lite-reversed-64.png': ['fieldworks-lite-small-reversed.svg', 64],
-    'fieldworks-lite-reversed-80.png': ['fieldworks-lite-small-reversed.svg', 80],
     'fieldworks-lite-reversed-128.png': ['fieldworks-lite-reversed.svg', 128],
     'fieldworks-lite-reversed-256.png': ['fieldworks-lite-reversed.svg', 256],
     'fieldworks-lite-reversed-512.png': ['fieldworks-lite-reversed.svg', 512],
 
     // Platform.Bible's 16 px tab icon: one URL for every display scale, shrunk smoothly at 100%.
     'fieldworks-lite-micro-reversed-32.png': ['fieldworks-lite-micro-reversed.svg', 32],
-    // Docs navbar (32 px, one file per theme): the tiny drawing at 2x.
+    // 2x of the viewer's 24, 32 and 40 px logo (also the docs navbar): the drawing follows the on-screen size, not the pixel count.
+    'fieldworks-lite-tiny-48.png': ['fieldworks-lite-tiny.svg', 48],
     'fieldworks-lite-tiny-64.png': ['fieldworks-lite-tiny.svg', 64],
+    'fieldworks-lite-tiny-80.png': ['fieldworks-lite-tiny.svg', 80],
+    'fieldworks-lite-tiny-reversed-48.png': ['fieldworks-lite-tiny-reversed.svg', 48],
     'fieldworks-lite-tiny-reversed-64.png': ['fieldworks-lite-tiny-reversed.svg', 64],
+    'fieldworks-lite-tiny-reversed-80.png': ['fieldworks-lite-tiny-reversed.svg', 80],
 
     'fieldworks-lite-circle-512.png': ['fieldworks-lite-circle.svg', 512],
     'fieldworks-lite-reversed-circle-512.png': ['fieldworks-lite-reversed-circle.svg', 512],
