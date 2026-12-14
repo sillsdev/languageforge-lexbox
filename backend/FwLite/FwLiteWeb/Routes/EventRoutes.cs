@@ -8,7 +8,7 @@ namespace FwLiteWeb.Routes;
 
 public static class EventRoutes
 {
-    // Node's fetch (the Platform.Bible extension's) drops a response that sends nothing for 5 minutes.
+    // Node's fetch (the PT10 extension's) drops a response that sends nothing for 5 minutes.
     private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(30);
 
     public static void MapEventRoutes(this IEndpointRouteBuilder endpoints)
