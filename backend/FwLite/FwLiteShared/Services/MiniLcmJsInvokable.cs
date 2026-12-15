@@ -99,9 +99,11 @@ public class MiniLcmJsInvokable(
     }
 
     [JSInvokable]
-    public async ValueTask<MorphType[]> GetMorphTypes()
+    public async ValueTask<MorphTypeWithEntryCount[]> GetMorphTypes()
     {
-        return ApplyEmptyMorphTypeFallback(await _wrappedApi.GetMorphTypes().ToArrayAsync());
+        var morphTypes = ApplyEmptyMorphTypeFallback(await _wrappedApi.GetMorphTypes().ToArrayAsync());
+        var entryCounts = await _wrappedApi.CountEntriesByMorphType();
+        return [.. morphTypes.Select(mt => new MorphTypeWithEntryCount(mt, entryCounts.GetValueOrDefault(mt.Kind)))];
     }
 
     /// <summary>

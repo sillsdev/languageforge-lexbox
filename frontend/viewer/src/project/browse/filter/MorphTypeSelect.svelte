@@ -17,7 +17,7 @@
 
   const options = $derived(morphTypesService.current
     .filter(mt => !mt.deletedAt && mt.kind !== MorphTypeKind.Unknown)
-    .map(mt => ({kind: mt.kind, label: wsService.pickBestAlternative(mt.name, 'analysis') || mt.kind}))
+    .map(mt => ({kind: mt.kind, label: wsService.pickBestAlternative(mt.name, 'analysis') || mt.kind, entryCount: morphTypesService.entryCount(mt.kind)}))
     .sort((a, b) => a.label.localeCompare(b.label)));
   const listed = $derived(options.map(o => o.kind));
 
@@ -58,7 +58,8 @@
 </script>
 
 
-<Select.Root type="multiple" value={selectValue} {onValueChange}>
+<!-- Counts are fetched with the morph types, so refresh them each time the list opens -->
+<Select.Root type="multiple" value={selectValue} {onValueChange} onOpenChange={open => { if (open) void morphTypesService.refetch(); }}>
   <!-- Labelled by the label plus itself, so the selection stays part of the name -->
   <Select.Trigger multiple bind:ref={triggerRef} id={triggerId} class="flex-1" aria-labelledby={labelledBy ? `${labelledBy} ${triggerId}` : undefined} aria-describedby={describedBy}>
     {#if allCheck === 'all' || selected.length === 0}
@@ -84,6 +85,7 @@
         {#each group.options as option (option.kind)}
           <Select.Item value={option.kind} label={option.label} class="ps-6">
             {option.label}
+            <span class="text-muted-foreground ml-1">({option.entryCount})</span>
           </Select.Item>
         {/each}
       </Select.Group>

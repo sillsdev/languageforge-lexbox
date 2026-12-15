@@ -1,4 +1,4 @@
-import type {MorphTypeKind, IMorphType} from '$lib/dotnet-types';
+import type {MorphTypeKind, IMorphType, IMorphTypeWithEntryCount} from '$lib/dotnet-types';
 import type {ReadonlyDeep} from 'type-fest';
 import type {WritingSystemService} from './writing-system-service.svelte';
 
@@ -22,11 +22,24 @@ export class MorphTypesService {
     this.#morphTypesResource = projectContext.apiResource([], api => api.getMorphTypes());
   }
 
-  #morphTypesResource: ResourceReturn<IMorphType[], unknown, true>;
+  #morphTypesResource: ResourceReturn<IMorphTypeWithEntryCount[], unknown, true>;
 
   current: IMorphType[] = $derived.by(() => {
-    return this.#morphTypesResource.current;
+    return this.#morphTypesResource.current.map(({morphType}) => morphType);
   });
+
+  /** Entries of each morph type, over the whole project, as of the last fetch. */
+  entryCounts = $derived.by(() => {
+    const result: Partial<Record<MorphTypeKind, number>> = {};
+    this.#morphTypesResource.current.forEach(({morphType, entryCount}) => {
+      result[morphType.kind] = entryCount;
+    });
+    return result;
+  });
+
+  entryCount(kind: MorphTypeKind): number {
+    return this.entryCounts[kind] ?? 0;
+  }
 
   async refetch() {
     await this.#morphTypesResource.refetch();

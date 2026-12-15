@@ -35,7 +35,13 @@ test('Lite morph type preset follows the view and Reset', async ({page}) => {
   await test.step('Picking a kind or a group header updates the selection', async () => {
     await page.getByRole('button', {name: 'Show all'}).click();
     await morphTypeTrigger('Any morph type').click();
-    await page.getByRole('option', {name: 'stem', exact: true}).click();
+    // Each kind shows how many entries use it; the demo project's entries are mostly stems
+    const stemOption = page.getByRole('option', {name: /^stem \(\d+\)$/});
+    await expect(stemOption).toBeVisible();
+    const stemCount = Number(/\((\d+)\)/.exec(await stemOption.innerText())?.[1]);
+    expect(stemCount).toBeGreaterThan(0);
+    await expect(page.getByRole('option', {name: 'circumfix (0)', exact: true})).toBeVisible();
+    await stemOption.click();
     await expect(morphTypeTrigger('18 morph types')).toBeVisible();
 
     await page.getByRole('option', {name: 'Words and phrases'}).click();
