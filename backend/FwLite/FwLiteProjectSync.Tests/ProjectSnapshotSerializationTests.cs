@@ -9,6 +9,7 @@ namespace FwLiteProjectSync.Tests;
 
 public class ProjectSnapshotSerializationTests
 {
+    private const string LiveSnapshotName = "sena-3-live_snapshot.verified.txt";
 
     private readonly ProjectSnapshotService snapshotService;
 
@@ -31,7 +32,7 @@ public class ProjectSnapshotSerializationTests
     [MemberData(nameof(GetFrozenSena3SnapshotNames))]
     public async Task FrozenSena3SnapshotsDeserialize(string sourceSnapshotName)
     {
-        var fwDataProject = PutSnapshotInPlace(Path.Combine("Snapshots", sourceSnapshotName));
+        var fwDataProject = CopySnapshotToProject(Path.Combine("Snapshots", sourceSnapshotName));
 
         var snapshot = await snapshotService.GetProjectSnapshot(fwDataProject)
             ?? throw new InvalidOperationException("Failed to load verified snapshot");
@@ -43,7 +44,7 @@ public class ProjectSnapshotSerializationTests
     [Fact]
     public async Task LiveSena3SnapshotRoundTrips()
     {
-        var fwDataProject = PutSnapshotInPlace(LiveSnapshotName);
+        var fwDataProject = CopySnapshotToProject(LiveSnapshotName);
         var snapshotPath = ProjectSnapshotService.SnapshotPath(fwDataProject);
         var original = await ReadIndentedJson(snapshotPath);
 
@@ -52,20 +53,19 @@ public class ProjectSnapshotSerializationTests
         await ProjectSnapshotService.SaveProjectSnapshot(fwDataProject, snapshot);
 
         var roundTripped = await ReadIndentedJson(snapshotPath);
+        // not Should().Be(): on a mismatch it prints both 4 MB strings
         (roundTripped == original).Should().BeTrue(
             $"loading and saving {LiveSnapshotName} should not change it. {FirstDifference(original, roundTripped)}. " +
             $"If the model changed, first update the file with {nameof(Sena3SyncTests)}.{nameof(Sena3SyncTests.LiveSena3Sync)}");
     }
 
-    private const string LiveSnapshotName = "sena-3-live_snapshot.verified.txt";
-
-    private static FwDataProject PutSnapshotInPlace(string relativeSourcePath, [CallerMemberName] string fwDataProjectName = "")
+    private static FwDataProject CopySnapshotToProject(string relativeSourcePath, [CallerMemberName] string fwDataProjectName = "")
     {
         var fwDataProject = new FwDataProject(
             fwDataProjectName,
             Path.Combine(".", nameof(ProjectSnapshotSerializationTests)));
         var snapshotPath = ProjectSnapshotService.SnapshotPath(fwDataProject);
-        Directory.CreateDirectory(Path.GetDirectoryName(snapshotPath) ?? throw new InvalidOperationException("Could not get directory of snapshot path"));
+        Directory.CreateDirectory(Path.GetDirectoryName(snapshotPath)!);
         File.Copy(RelativePath(relativeSourcePath), snapshotPath, overwrite: true);
         return fwDataProject;
     }
