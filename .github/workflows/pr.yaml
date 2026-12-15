@@ -25,7 +25,7 @@ env:
   NX_DAEMON: 'false'
   VIEWER_BUILD_OUTPUT_DIR: backend/FwLite/FwLiteShared/wwwroot/viewer
   # Same pin as fw-lite.yaml.
-  MAUI_WORKLOAD_VERSION: 11.0.100.1
+  MAUI_WORKLOAD_VERSION: 11.0.101.1
 
 jobs:
   detect:
@@ -449,7 +449,7 @@ jobs:
           path: ${{ env.VIEWER_BUILD_OUTPUT_DIR }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
 
       # Same publish as fw-lite.yaml's publish-linux, linux-x64 only.
       - name: Publish FwLiteWeb (linux-x64)
