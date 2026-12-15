@@ -11,7 +11,6 @@ import {useHistory, useLocation} from '@docusaurus/router';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import useIsomorphicLayoutEffect from '@docusaurus/useIsomorphicLayoutEffect';
 import Details from '@theme/Details';
-import ThemedImage from '@theme/ThemedImage';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
 import {
@@ -201,18 +200,10 @@ const phoneIcon = (
 );
 
 // Product logos, so readers can match the boxes to the apps they know. The device box keeps
-// the phone icon: FieldWorks Lite has no logo of its own yet, and the Lexbox logo must not
-// stand in for it.
+// the phone icon: the Lexbox logo must not stand in for FieldWorks Lite.
 const FlexIcon = () => <img src={useBaseUrl('/img/flex-logo.png')} alt="" width={26} height={26} />;
 
-const LexboxIcon = () => (
-  <ThemedImage
-    alt=""
-    width={20}
-    height={20}
-    sources={{light: useBaseUrl('/img/lexbox-logo-light.svg'), dark: useBaseUrl('/img/lexbox-logo-dark.svg')}}
-  />
-);
+const LexboxIcon = () => <img src={useBaseUrl('/img/lexbox-logo.svg')} alt="" width={20} height={20} />;
 
 interface StepQueries {
   isHl: (id: NodeId | LegId) => boolean;
