@@ -25,7 +25,7 @@ env:
   NX_DAEMON: 'false'
   VIEWER_BUILD_OUTPUT_DIR: backend/FwLite/FwLiteShared/wwwroot/viewer
   # Same pin as fw-lite.yaml.
-  MAUI_WORKLOAD_VERSION: 11.0.100.1
+  MAUI_WORKLOAD_VERSION: 11.0.101.1
 
 jobs:
   detect:
