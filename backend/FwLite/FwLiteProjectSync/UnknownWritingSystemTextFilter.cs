@@ -26,6 +26,7 @@ internal class UnknownWritingSystemTextFilter(IEnumerable<WritingSystemId> known
             foreach (var example in sense.ExampleSentences)
             {
                 Strip(example.Sentence);
+                example.Reference = Strip(example.Reference);
                 foreach (var translation in example.Translations) Strip(translation.Text);
             }
         }
@@ -78,6 +79,21 @@ internal class UnknownWritingSystemTextFilter(IEnumerable<WritingSystemId> known
 
     private void Strip(RichMultiString text)
     {
-        foreach (var ws in text.Keys.Where(ws => !_known.Contains(ws)).ToList()) text.Remove(ws);
+        foreach (var (ws, value) in text.ToList())
+        {
+            var stripped = _known.Contains(ws) ? Strip(value) : null;
+            if (stripped is null) text.Remove(ws);
+            else text[ws] = stripped;
+        }
     }
+
+    // each span carries its own writing system, which FwData also has to resolve
+    private RichString? Strip(RichString? text)
+    {
+        if (text is null || text.Spans.All(IsKnown)) return text;
+        RichSpan[] spans = [.. text.Spans.Where(span => _known.Contains(span.Ws)).Select(span => IsKnown(span) ? span : span with { WsBase = null })];
+        return spans.Length == 0 ? null : new RichString(spans);
+    }
+
+    private bool IsKnown(RichSpan span) => _known.Contains(span.Ws) && (span.WsBase is null || _known.Contains(span.WsBase.Value));
 }

@@ -266,7 +266,27 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         var lcmWs = cache.ServiceLocator.WritingSystems.VernacularWritingSystems.Single(ws => ws.Id == "ru");
         NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor, () => WritingSystemServices.DeleteWritingSystem(cache, lcmWs));
         var entryId = Guid.NewGuid();
-        await _fixture.CrdtApi.CreateEntry(new Entry { Id = entryId, LexemeForm = { ["en"] = "bread", ["ru"] = "khleb" } });
+        var exampleId = Guid.NewGuid();
+        await _fixture.CrdtApi.CreateEntry(new Entry
+        {
+            Id = entryId,
+            LexemeForm = { ["en"] = "bread", ["ru"] = "khleb" },
+            Senses =
+            [
+                new Sense
+                {
+                    ExampleSentences =
+                    [
+                        new ExampleSentence
+                        {
+                            Id = exampleId,
+                            Sentence = { ["en"] = new RichString([new RichSpan { Text = "fresh ", Ws = "en" }, new RichSpan { Text = "khleb", Ws = "ru" }]) },
+                            Reference = new RichString("ref", "ru"),
+                        }
+                    ]
+                }
+            ]
+        });
 
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
 
@@ -274,6 +294,9 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         var fwdataEntry = await _fixture.FwDataApi.GetEntry(entryId);
         fwdataEntry.Should().NotBeNull();
         fwdataEntry.LexemeForm.Values.Should().ContainKey("en").And.NotContainKey("ru");
+        var fwdataExample = fwdataEntry.Senses.Single().ExampleSentences.Single();
+        fwdataExample.Sentence["en"].Should().Be(new RichString("fresh ", "en"));
+        fwdataExample.Reference.Should().BeNull();
 
         await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
