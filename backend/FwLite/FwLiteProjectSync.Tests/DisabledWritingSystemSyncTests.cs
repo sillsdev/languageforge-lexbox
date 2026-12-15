@@ -254,4 +254,29 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         result.CrdtChanges.Should().Be(0);
         result.FwdataChanges.Should().Be(0);
     }
+
+    [Fact]
+    public async Task WritingSystemDeletedInFwData_WithUnsyncedCrdtText_SyncsTheRestAndDropsThatText()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("ru"));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        var cache = _fixture.FwDataApi.Cache;
+        var lcmWs = cache.ServiceLocator.WritingSystems.VernacularWritingSystems.Single(ws => ws.Id == "ru");
+        NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor, () => WritingSystemServices.DeleteWritingSystem(cache, lcmWs));
+        var entryId = Guid.NewGuid();
+        await _fixture.CrdtApi.CreateEntry(new Entry { Id = entryId, LexemeForm = { ["en"] = "bread", ["ru"] = "khleb" } });
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.FwDataApi.GetWritingSystem("ru", WritingSystemType.Vernacular)).Should().BeNull();
+        var fwdataEntry = await _fixture.FwDataApi.GetEntry(entryId);
+        fwdataEntry.Should().NotBeNull();
+        fwdataEntry.LexemeForm.Values.Should().ContainKey("en").And.NotContainKey("ru");
+
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm.Values.Should().NotContainKey("ru");
+    }
 }
