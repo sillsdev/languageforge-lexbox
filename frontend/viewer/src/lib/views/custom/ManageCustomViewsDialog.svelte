@@ -75,7 +75,7 @@
   }
 </script>
 
-<ResponsiveDialog open={manageOpen} onOpenChange={(v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
+<ResponsiveDialog bind:open={() => manageOpen, (v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
   <div class="space-y-3">
     <div class="sr-only" role="status">{status}</div>
     <div class="flex items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">

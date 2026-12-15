@@ -6,7 +6,6 @@ using LexBoxApi;
 using LexBoxApi.Auth;
 using LexBoxApi.Cloudflare;
 using LexBoxApi.Auth.Attributes;
-using Quartz;
 using LexBoxApi.ErrorHandling;
 using LexBoxApi.Hub;
 using LexBoxApi.Otel;
@@ -17,7 +16,6 @@ using LexCore.Exceptions;
 using LexData;
 using LexSyncReverseProxy;
 using LexSyncReverseProxy.Auth;
-using LfClassicData;
 using MiniLcm.Push;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -107,7 +105,6 @@ builder.Services.AddOptions<HttpLoggingOptions>()
 
 builder.Services.AddLexData(builder.Environment.IsDevelopment());
 builder.Services.AddLexBoxApi(builder.Configuration, builder.Environment);
-builder.Services.AddLanguageForgeClassicMiniLcm();
 builder.Services.AddOptions<ForwardedHeadersOptions>()
     .BindConfiguration("ForwardedHeadersOptions")
     .PostConfigure((ForwardedHeadersOptions options, IConfiguration configuration) =>
@@ -160,18 +157,13 @@ app.UseRouting();
 app.UseResumableStatusHack();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseAntiforgery();
-app.MapStaticAssets();
 app.MapSecurityTxt();
 app.MapNitroApp("/api/graphql/ui").WithOptions(new (){ServeMode = GraphQLToolServeMode.Embedded}).AllowAnonymous();
 app.MapGraphQLSchema("/api/graphql/schema.graphql").AllowAnonymous();
 app.MapGraphQLHttp("/api/graphql");
 app.MapLexboxOpenApi().AllowAnonymous();
 
-app.MapQuartzDashboard("/api/quartz").RequireAuthorization(new AdminRequiredAttribute());
 app.MapControllers();
-app.MapLfClassicApi().WithGroupName(LexboxOpenApi.OpenApiPublicDocumentName)
-    .RequireAuthorization(policyBuilder => policyBuilder.RequireAuthenticatedUser().AddRequirements(new UserHasAccessToProjectRequirement()));
 app.MapTus("/api/tus-test",
         async context => await context.RequestServices.GetRequiredService<TusService>().GetTestConfig(context))
     .RequireAuthorization(new AdminRequiredAttribute());

@@ -1,13 +1,9 @@
 using System.Data.Common;
 using AppAny.Quartz.EntityFrameworkCore.Migrations;
 using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
-using LexBoxApi.Auth;
-using LexBoxApi.Auth.Attributes;
 using LexBoxApi.Jobs;
 using LexData;
 using LexData.Configuration;
-using Microsoft.AspNetCore.Components.Server.Circuits;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Quartz;
 using Quartz.Impl.AdoJobStore;
@@ -59,13 +55,5 @@ public static class ScheduledTasksKernel
         });
         services.AddQuartzHostedService();
         services.AddHealthChecks().AddQuartz();
-        services.TryAddSingleton(TimeProvider.System);
-        services.AddScoped<CircuitHandler, DashboardCircuitExpiryHandler>();
-        services.AddQuartzDashboard(options =>
-        {
-            // Applies the admin policy to the dashboard's Blazor circuit and static assets as well as its pages
-            options.AuthorizationPolicy = AdminRequiredAttribute.PolicyName;
-            options.IsJobTypeAllowed = typeName => typeName.StartsWith(typeof(LexJob).Namespace + ".", StringComparison.Ordinal);
-        });
     }
 }

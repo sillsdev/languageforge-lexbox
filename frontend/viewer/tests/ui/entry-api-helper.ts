@@ -88,7 +88,7 @@ export class EntryApiHelper {
   }
 
   /** Create an entry with explicit per-writing-system lexeme forms (e.g. {seh: 'x', ny: 'y'}). */
-  async createEntryWithForms(lexemeForm: Record<string, string>): Promise<{id: string}> {
+  async createEntryWithForms(lexemeForm: Record<string, string>, morphType = MorphTypeKind.Stem): Promise<{id: string}> {
     return this.page.evaluate(async ({forms, morphType}) => {
       const api = window.__PLAYWRIGHT_UTILS__.demoApi;
       const created = await api.createEntry({
@@ -106,7 +106,7 @@ export class EntryApiHelper {
         homographNumber: 0,
       }, {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
       return {id: created.id};
-    }, {forms: lexemeForm, morphType: MorphTypeKind.Stem});
+    }, {forms: lexemeForm, morphType});
   }
 
   async createEntryWithHeadword(headword: string): Promise<{id: string; headword: string}> {

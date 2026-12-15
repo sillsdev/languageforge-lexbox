@@ -43,7 +43,7 @@
   {/if}
   {#if features.history && id}
     <Button onclick={() => showHistoryView = true} size="icon" variant="secondary" icon="i-mdi-history" />
-    <HistoryView bind:open={showHistoryView} {id}/>
+    <HistoryView bind:open={showHistoryView} {id} hideEntryActions/>
   {/if}
   {#if !readonly}
     <Button onclick={ondelete} size="icon" variant="secondary" icon="i-mdi-trash-can" />

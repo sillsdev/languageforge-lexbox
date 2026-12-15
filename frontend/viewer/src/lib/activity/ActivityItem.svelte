@@ -47,10 +47,12 @@
     showHistoryButton?: boolean;
     showClose?: boolean;
     onClose?: () => void;
+    hideEntryActions?: boolean;
   }
 
   const {
     activity,
+    hideEntryActions = false,
     showHistoryButton = false,
     showClose = false,
     onClose,
@@ -179,11 +181,11 @@
                     </Tabs.List>
                     <div class="pt-1 pb-4 px-2">
                       <Tabs.Content value="preview">
-                        <ActivityItemChangePreview {context} {change} {info} />
+                        <ActivityItemChangePreview {context} {change} {info} {hideEntryActions} />
                       </Tabs.Content>
                       {#if sinceOpen}
                         <Tabs.Content value="since">
-                          <ActivityItemChangePreview {context} {change} {info} {since} />
+                          <ActivityItemChangePreview {context} {change} {info} {since} {hideEntryActions} />
                         </Tabs.Content>
                       {/if}
                       <Tabs.Content value="change">

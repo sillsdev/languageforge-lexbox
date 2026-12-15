@@ -3,11 +3,10 @@
 <!-- Entitlements for the Developer ID (direct download, notarized) Mac Catalyst build. Separate from
      the default Entitlements.plist because notarization requires the hardened runtime, and a .NET /
      Mono app under the hardened runtime needs the executable-memory and library-validation
-     exceptions below or it crashes on launch. Keeps the app sandbox (as the default build does). -->
+     exceptions below or it crashes on launch. No app sandbox, unlike the default build: Velopack's
+     UpdateMac inherits it and can't then replace the app in /Applications. -->
 <plist version="1.0">
     <dict>
-        <key>com.apple.security.app-sandbox</key>
-        <true/>
         <key>com.apple.security.network.client</key>
         <true/>
         <!-- Keep these in step with Entitlements.plist: the same keys gate the camera, microphone and
