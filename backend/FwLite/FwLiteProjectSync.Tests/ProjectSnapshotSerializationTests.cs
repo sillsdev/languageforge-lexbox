@@ -42,6 +42,7 @@ public class ProjectSnapshotSerializationTests
     }
 
     [Fact]
+    [Trait("Category", "Verified")]
     public async Task LiveSena3SnapshotRoundTrips()
     {
         var fwDataProject = CopySnapshotToProject(LiveSnapshotName);
@@ -54,9 +55,13 @@ public class ProjectSnapshotSerializationTests
 
         var roundTripped = await ReadIndentedJson(snapshotPath);
         // not Should().Be(): on a mismatch it prints both 4 MB strings
-        (roundTripped == original).Should().BeTrue(
-            $"loading and saving {LiveSnapshotName} should not change it. {FirstDifference(original, roundTripped)}. " +
-            $"If the model changed, first update the file with {nameof(Sena3SyncTests)}.{nameof(Sena3SyncTests.LiveSena3Sync)}");
+        if (roundTripped != original)
+        {
+            Assert.Fail(
+                $"Loading and saving {LiveSnapshotName} changed it. {FirstDifference(original, roundTripped)}. " +
+                $"If the model changed, update the file with {nameof(Sena3SyncTests)}.{nameof(Sena3SyncTests.LiveSena3Sync)}. " +
+                "If a property was renamed, moved or retyped, first freeze the old format (backend/FwLite/AGENTS.md, Verify snapshots).");
+        }
     }
 
     private static FwDataProject CopySnapshotToProject(string relativeSourcePath, [CallerMemberName] string fwDataProjectName = "")
