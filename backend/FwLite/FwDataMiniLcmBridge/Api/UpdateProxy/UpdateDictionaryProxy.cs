@@ -29,8 +29,8 @@ public class UpdateDictionaryProxy(ITsMultiString multiString, FwDataMiniLcmApi 
     public bool ContainsKey(WritingSystemId key)
     {
         if (multiString.StringCount == 0) return false;
-        var tsString = multiString.get_String(lexboxLcmApi.GetWritingSystemHandle(key));
-        return tsString.Length > 0;
+        var handle = lexboxLcmApi.TryGetWritingSystemHandle(key);
+        return handle is not null && multiString.get_String(handle.Value).Length > 0;
     }
 
     public void Add(object key, object? value)
@@ -225,8 +225,8 @@ public class UpdateRichMultiStringDictionaryProxy(ITsMultiString multiString, Fw
     public bool ContainsKey(WritingSystemId key)
     {
         if (multiString.StringCount == 0) return false;
-        var tsString = multiString.get_String(lexboxLcmApi.GetWritingSystemHandle(key));
-        return tsString.Length > 0;
+        var handle = lexboxLcmApi.TryGetWritingSystemHandle(key);
+        return handle is not null && multiString.get_String(handle.Value).Length > 0;
     }
 
     public void Add(object key, object? value)

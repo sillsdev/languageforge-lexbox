@@ -255,51 +255,53 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         result.FwdataChanges.Should().Be(0);
     }
 
-    [Fact]
-    public async Task WritingSystemDeletedInFwData_WithUnsyncedCrdtText_SyncsTheRestAndDropsThatText()
+    [Theory]
+    [InlineData("ru")]
+    [InlineData("sr-Latn")]
+    public async Task WritingSystemDeletedInFwData_WithUnsyncedCrdtText_KeepsThatTextHiddenInFwData(string code)
     {
-        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("ru"));
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs(code));
+        var existingId = Guid.NewGuid();
+        await _fixture.FwDataApi.CreateEntry(new Entry { Id = existingId, LexemeForm = { ["en"] = "milk" } });
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
         await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
 
         var cache = _fixture.FwDataApi.Cache;
-        var lcmWs = cache.ServiceLocator.WritingSystems.VernacularWritingSystems.Single(ws => ws.Id == "ru");
+        var lcmWs = cache.ServiceLocator.WritingSystems.VernacularWritingSystems.Single(ws => ws.Id == code);
         NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor, () => WritingSystemServices.DeleteWritingSystem(cache, lcmWs));
+        // FLEx only drops the definition when it saves
+        cache.ServiceLocator.WritingSystemManager.Save();
+        _fixture.FwDataApi.Cache.ServiceLocator.WritingSystemManager.TryGet(code, out _).Should().BeFalse();
+
         var entryId = Guid.NewGuid();
-        var exampleId = Guid.NewGuid();
+        var sentence = new RichString([new RichSpan { Text = "fresh ", Ws = "en" }, new RichSpan { Text = "khleb", Ws = code }]);
+        var reference = new RichString("ref", code);
         await _fixture.CrdtApi.CreateEntry(new Entry
         {
             Id = entryId,
-            LexemeForm = { ["en"] = "bread", ["ru"] = "khleb" },
-            Senses =
-            [
-                new Sense
-                {
-                    ExampleSentences =
-                    [
-                        new ExampleSentence
-                        {
-                            Id = exampleId,
-                            Sentence = { ["en"] = new RichString([new RichSpan { Text = "fresh ", Ws = "en" }, new RichSpan { Text = "khleb", Ws = "ru" }]) },
-                            Reference = new RichString("ref", "ru"),
-                        }
-                    ]
-                }
-            ]
+            LexemeForm = { ["en"] = "bread", [code] = "khleb" },
+            Senses = [new Sense { ExampleSentences = [new ExampleSentence { Sentence = { ["en"] = sentence }, Reference = reference }] }]
         });
+        var existing = (await _fixture.CrdtApi.GetEntry(existingId))!;
+        var edited = existing.Copy();
+        edited.LexemeForm[code] = "moloko";
+        await _fixture.CrdtApi.UpdateEntry(existing, edited);
 
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        (await _fixture.FwDataApi.GetEntry(existingId))!.LexemeForm[code].Should().Be("moloko");
 
-        (await _fixture.FwDataApi.GetWritingSystem("ru", WritingSystemType.Vernacular)).Should().BeNull();
+        (await _fixture.FwDataApi.GetWritingSystem(code, WritingSystemType.Vernacular)).Should().BeNull();
         var fwdataEntry = await _fixture.FwDataApi.GetEntry(entryId);
         fwdataEntry.Should().NotBeNull();
-        fwdataEntry.LexemeForm.Values.Should().ContainKey("en").And.NotContainKey("ru");
+        fwdataEntry.LexemeForm[code].Should().Be("khleb");
         var fwdataExample = fwdataEntry.Senses.Single().ExampleSentences.Single();
-        fwdataExample.Sentence["en"].Should().Be(new RichString("fresh ", "en"));
-        fwdataExample.Reference.Should().BeNull();
+        fwdataExample.Sentence["en"].Should().Be(sentence);
+        fwdataExample.Reference.Should().Be(reference);
 
         await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
-        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
-        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm.Values.Should().NotContainKey("ru");
+        var result = await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        result.CrdtChanges.Should().Be(0);
+        result.FwdataChanges.Should().Be(0);
+        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm[code].Should().Be("khleb");
     }
 }

@@ -228,6 +228,13 @@ internal static class LcmHelpers
         return lcmWs ?? throw new NullReferenceException($"unable to find writing system with id {wsId}");
     }
 
+    internal static int GetOrCreateWritingSystemHandle(this LcmCache cache, WritingSystemId wsId)
+    {
+        if (wsId == default) throw new ArgumentException("Cannot create a writing system for the default writing system ID", nameof(wsId));
+        cache.ServiceLocator.WritingSystemManager.GetOrSet(wsId.Code, out var ws);
+        return ws.Handle;
+    }
+
     internal static int GetWritingSystemHandle(this LcmCache cache, WritingSystemId wsId, WritingSystemType? type = null)
     {
         var ws = GetCoreWritingSystem(cache, wsId, type);
@@ -296,7 +303,7 @@ internal static class LcmHelpers
 
     internal static void SetString(this ITsMultiString multiString, FwDataMiniLcmApi api, WritingSystemId ws, string value)
     {
-        var writingSystemHandle = api.GetWritingSystemHandle(ws);
+        var writingSystemHandle = api.GetOrCreateWritingSystemHandle(ws);
         if (!ws.IsAudio)
         {
             multiString.set_String(writingSystemHandle, TsStringUtils.MakeString(value, writingSystemHandle));
@@ -320,11 +327,11 @@ internal static class LcmHelpers
     }
     internal static void SetString(this ITsMultiString multiString, FwDataMiniLcmApi api, WritingSystemId ws, RichString value)
     {
-        var writingSystemHandle = api.GetWritingSystemHandle(ws);
+        var writingSystemHandle = api.GetOrCreateWritingSystemHandle(ws);
         if (!ws.IsAudio)
         {
             multiString.set_String(writingSystemHandle,
-                RichTextMapping.ToTsString(value, id => api.GetWritingSystemHandle(id)));
+                RichTextMapping.ToTsString(value, api.GetOrCreateWritingSystemHandle));
         }
         else
         {

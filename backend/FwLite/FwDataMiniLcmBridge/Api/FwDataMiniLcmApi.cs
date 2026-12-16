@@ -109,6 +109,20 @@ public class FwDataMiniLcmApi(
         return Cache.GetWritingSystemHandle(ws, type);
     }
 
+    /// <summary>
+    /// For writing text. A writing system the project doesn't have (e.g. FLEx deleted it while FW Lite had unsynced text in it)
+    /// is registered without adding it to any list, so FLEx shows that text under View Hidden Writing Systems.
+    /// </summary>
+    internal int? TryGetWritingSystemHandle(WritingSystemId ws)
+    {
+        return Cache.ServiceLocator.WritingSystemManager.TryGet(ws.Code, out var lcmWs) ? lcmWs.Handle : null;
+    }
+
+    internal int GetOrCreateWritingSystemHandle(WritingSystemId ws)
+    {
+        return Cache.GetOrCreateWritingSystemHandle(ws);
+    }
+
     public Task<WritingSystems> GetWritingSystems()
     {
         var writingSystems = new WritingSystems
@@ -1832,7 +1846,7 @@ public class FwDataMiniLcmApi(
         }
         lexExampleSentence.Reference = exampleSentence.Reference is null
             ? null
-            : RichTextMapping.ToTsString(exampleSentence.Reference, id => GetWritingSystemHandle(id));
+            : RichTextMapping.ToTsString(exampleSentence.Reference, GetOrCreateWritingSystemHandle);
     }
 
     internal ICmTranslation CreateExampleSentenceTranslation(ILexExampleSentence parent, Translation translation)

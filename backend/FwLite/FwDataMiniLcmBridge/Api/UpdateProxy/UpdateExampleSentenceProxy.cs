@@ -29,6 +29,6 @@ public class UpdateExampleSentenceProxy(ILexExampleSentence sentence, FwDataMini
         set =>
             sentence.Reference = value is null
                 ? null
-                : RichTextMapping.ToTsString(value, ws => lexboxLcmApi.GetWritingSystemHandle(ws));
+                : RichTextMapping.ToTsString(value, lexboxLcmApi.GetOrCreateWritingSystemHandle);
     }
 }
