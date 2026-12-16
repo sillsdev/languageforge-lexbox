@@ -4,6 +4,8 @@ using FwDataMiniLcmBridge.Tests.Fixtures;
 using MiniLcm.Media;
 using MiniLcm.Models;
 using MiniLcm.Models.FieldWorks;
+using SIL.LCModel;
+using SIL.LCModel.Infrastructure;
 
 namespace FwDataMiniLcmBridge.Tests;
 
@@ -86,6 +88,19 @@ public class FieldWorksModelTests(ProjectLoaderFixture fixture) : IAsyncLifetime
         fwWritingSystems.AllVernacular.Select(ws => ws.WsId).Should().Contain(writingSystems.Vernacular.Select(ws => ws.WsId));
         fwWritingSystems.AllAnalysis.Select(ws => ws.WsId).Should().Contain(writingSystems.Analysis.Select(ws => ws.WsId));
         (await _api.GetWritingSystem("en", WritingSystemType.Vernacular)).Should().BeOfType<FwWritingSystem>();
+    }
+
+    [Fact]
+    public async Task PartOfSpeech_CarriesFlexAbbreviation()
+    {
+        var lcmPos = _api.Cache.ServiceLocator.GetInstance<IPartOfSpeechRepository>().GetObject(_partOfSpeechId);
+        UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Set abbreviation", "Undo set abbreviation", _api.Cache.ServiceLocator.ActionHandler,
+            () => lcmPos.Abbreviation.set_String(_api.GetWritingSystemHandle("en", WritingSystemType.Analysis), "n"));
+
+        var partOfSpeech = (await _api.GetPartOfSpeech(_partOfSpeechId)).Should().BeOfType<FwPartOfSpeech>().Subject;
+        partOfSpeech.Abbreviation["en"].Should().Be("n");
+        var sense = await _api.GetSense(_entryId, _senseId);
+        sense!.PartOfSpeech.Should().BeOfType<FwPartOfSpeech>().Which.Abbreviation["en"].Should().Be("n");
     }
 
     [Fact]

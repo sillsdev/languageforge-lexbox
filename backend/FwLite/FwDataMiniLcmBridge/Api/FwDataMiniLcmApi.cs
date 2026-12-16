@@ -732,7 +732,7 @@ public class FwDataMiniLcmApi(
         {
             Id = lcmPos.Guid,
             Name = FromLcmMultiString(lcmPos.Name),
-            // TODO: Abreviation = FromLcmMultiString(partOfSpeech.Abreviation),
+            Abbreviation = FromLcmMultiString(lcmPos.Abbreviation),
             Predefined = CanonicalGuidsPartOfSpeech.CanonicalPosGuids.Contains(lcmPos.Guid),
         };
     }
