@@ -643,6 +643,15 @@ public class FwDataMiniLcmApi(
         return Task.FromResult<MorphType?>(FromLcmMorphType(lcmMorphType));
     }
 
+    public Task<Dictionary<MorphTypeKind, int>> CountEntriesByMorphType()
+    {
+        //the morph type FromLexEntry reads an entry with
+        var counts = EntriesRepository.AllInstances()
+            .GroupBy(e => LcmHelpers.FromLcmMorphType(e.PrimaryMorphType))
+            .ToDictionary(g => g.Key, g => g.Count());
+        return Task.FromResult(counts);
+    }
+
     internal MorphType FromLcmMorphType(IMoMorphType morphType)
     {
         return new MorphType
