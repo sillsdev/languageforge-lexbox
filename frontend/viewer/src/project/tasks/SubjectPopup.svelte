@@ -123,6 +123,8 @@
         && (input instanceof HTMLInputElement ? !input.readOnly : input.isContentEditable));
       const target = candidates.find(input => !(input instanceof HTMLInputElement ? input.value : input.textContent)) ?? candidates[0];
       target?.focus();
+      // WebKit scrolls only a contenteditable's caret line into view, leaving the field's bottom cut off
+      target?.scrollIntoView({block: 'nearest'});
     });
   });
 </script>
