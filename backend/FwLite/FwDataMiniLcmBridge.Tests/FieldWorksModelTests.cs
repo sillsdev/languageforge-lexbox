@@ -81,7 +81,10 @@ public class FieldWorksModelTests(ProjectLoaderFixture fixture) : IAsyncLifetime
         (await _api.GetComplexFormType(_complexFormType.Id)).Should().BeOfType<FwComplexFormType>();
         (await _api.GetComplexFormTypes().ToArrayAsync()).Should().AllBeOfType<FwComplexFormType>();
         var writingSystems = await _api.GetWritingSystems();
+        var fwWritingSystems = writingSystems.Should().BeOfType<FwWritingSystems>().Subject;
         writingSystems.Vernacular.Concat(writingSystems.Analysis).Should().NotBeEmpty().And.AllBeOfType<FwWritingSystem>();
+        fwWritingSystems.AllVernacular.Select(ws => ws.WsId).Should().Contain(writingSystems.Vernacular.Select(ws => ws.WsId));
+        fwWritingSystems.AllAnalysis.Select(ws => ws.WsId).Should().Contain(writingSystems.Analysis.Select(ws => ws.WsId));
         (await _api.GetWritingSystem("en", WritingSystemType.Vernacular)).Should().BeOfType<FwWritingSystem>();
     }
 

@@ -123,16 +123,22 @@ public class FwDataMiniLcmApi(
 
     public Task<WritingSystems> GetWritingSystems()
     {
-        var writingSystems = new WritingSystems
+        var writingSystems = new FwWritingSystems
         {
             Vernacular = WritingSystemContainer.CurrentVernacularWritingSystems.Select((definition, index) =>
                 FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
             Analysis = WritingSystemContainer.CurrentAnalysisWritingSystems.Select((definition, index) =>
-                FromLcmWritingSystem(definition, WritingSystemType.Analysis, index)).ToArray()
+                FromLcmWritingSystem(definition, WritingSystemType.Analysis, index)).ToArray(),
+            AllVernacular = WritingSystemContainer.VernacularWritingSystems.Select((definition, index) =>
+                FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
+            AllAnalysis = WritingSystemContainer.AnalysisWritingSystems.Select((definition, index) =>
+                FromLcmWritingSystem(definition, WritingSystemType.Analysis, index)).ToArray(),
+            CurrentPronunciation = WritingSystemContainer.CurrentPronunciationWritingSystems.Select((definition, index) =>
+                FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
         };
         // Not used and not implemented in CRDT (also not done in GetWritingSystem())
         // CompleteExemplars(writingSystems);
-        return Task.FromResult(writingSystems);
+        return Task.FromResult<WritingSystems>(writingSystems);
     }
 
     private WritingSystem FromLcmWritingSystem(CoreWritingSystemDefinition ws, WritingSystemType type, int index = default)
@@ -153,6 +159,7 @@ public class FwDataMiniLcmApi(
             Exemplars = ws.CharacterSets.FirstOrDefault(s => s.Type == "index")?.Characters.ToArray() ?? [],
             IcuCollationRules = icuCollationRules,
             SystemCollationLocale = systemCollationLocale,
+            RightToLeft = ws.RightToLeftScript,
         };
     }
 
