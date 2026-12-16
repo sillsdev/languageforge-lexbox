@@ -5,6 +5,7 @@ using MiniLcm.Media;
 using MiniLcm.Models;
 using MiniLcm.Models.FieldWorks;
 using SIL.LCModel;
+using SIL.LCModel.Core.Text;
 using SIL.LCModel.Infrastructure;
 
 namespace FwDataMiniLcmBridge.Tests;
@@ -101,6 +102,68 @@ public class FieldWorksModelTests(ProjectLoaderFixture fixture) : IAsyncLifetime
         partOfSpeech.Abbreviation["en"].Should().Be("n");
         var sense = await _api.GetSense(_entryId, _senseId);
         sense!.PartOfSpeech.Should().BeOfType<FwPartOfSpeech>().Which.Abbreviation["en"].Should().Be("n");
+    }
+
+    [Fact]
+    public async Task EntryAndSense_CarryFlexDictionaryFields()
+    {
+        var publication = await _api.CreatePublication(new Publication { Id = Guid.NewGuid(), Name = { { "en", "School" } } });
+        var services = _api.Cache.ServiceLocator;
+        var lexEntry = services.GetInstance<ILexEntryRepository>().GetObject(_entryId);
+        var lexSense = services.GetInstance<ILexSenseRepository>().GetObject(_senseId);
+        var lcmPos = services.GetInstance<IPartOfSpeechRepository>().GetObject(_partOfSpeechId);
+        var en = _api.GetWritingSystemHandle("en", WritingSystemType.Analysis);
+        var usageId = Guid.NewGuid();
+        IMoInflAffixSlot slot = null!;
+        IMoInflAffMsa msa = null!;
+        UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Set FLEx fields", "Undo", services.ActionHandler, () =>
+        {
+            var etymology = services.GetInstance<ILexEtymologyFactory>().Create();
+            lexEntry.EtymologyOS.Add(etymology);
+            etymology.Form.set_String(en, "casa");
+            lexEntry.DoNotShowMainEntryInRC.Add(services.GetInstance<ICmPossibilityRepository>().GetObject(publication.Id));
+            lexEntry.SummaryDefinition.set_String(en, "a building");
+
+            var lexDb = _api.Cache.LangProject.LexDbOA;
+            lexDb.UsageTypesOA ??= services.GetInstance<ICmPossibilityListFactory>().Create();
+            var usage = services.GetInstance<ICmPossibilityFactory>().Create(usageId, lexDb.UsageTypesOA);
+            usage.Abbreviation.set_String(en, "arch");
+            lexSense.UsageTypesRC.Add(usage);
+            lexSense.ScientificName = TsStringUtils.MakeString("Domus", en);
+
+            slot = services.GetInstance<IMoInflAffixSlotFactory>().Create();
+            lcmPos.AffixSlotsOC.Add(slot);
+            slot.Name.set_String(en, "tense");
+            msa = services.GetInstance<IMoInflAffMsaFactory>().Create();
+            lexEntry.MorphoSyntaxAnalysesOC.Add(msa);
+            msa.PartOfSpeechRA = lcmPos;
+            msa.SlotsRC.Add(slot);
+            lexSense.MorphoSyntaxAnalysisRA = msa;
+
+            var type = (ILexEntryType)services.GetInstance<ICmPossibilityRepository>().GetObject(_complexFormType.Id);
+            type.Abbreviation.set_String(en, "cpd");
+            type.ReverseAbbr.set_String(en, "cpd. of");
+        });
+
+        var entry = (await _api.GetEntry(_entryId)).Should().BeOfType<FwEntry>().Subject;
+        entry.Etymology.Should().ContainSingle().Which.Form["en"].GetPlainText().Should().Be("casa");
+        entry.DoNotShowMainEntryIn.Should().ContainSingle().Which.Id.Should().Be(publication.Id);
+        entry.SummaryDefinition["en"].GetPlainText().Should().Be("a building");
+        var complexFormType = entry.ComplexFormTypes.Should().ContainSingle().Which.Should().BeOfType<FwComplexFormType>().Subject;
+        complexFormType.Abbreviation["en"].Should().Be("cpd");
+        complexFormType.ReverseAbbr["en"].Should().Be("cpd. of");
+
+        var sense = entry.Senses.Should().ContainSingle().Which.Should().BeOfType<FwSense>().Subject;
+        sense.UsageTypes.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Id = usageId });
+        sense.UsageTypes[0].Abbreviation["en"].Should().Be("arch");
+        sense.ScientificName!.GetPlainText().Should().Be("Domus");
+        sense.GrammaticalInfo.Should().BeEquivalentTo(new
+        {
+            Id = msa.Guid,
+            Kind = FwGrammaticalInfoKind.InflectionalAffix,
+            PartOfSpeechId = _partOfSpeechId,
+        });
+        sense.GrammaticalInfo!.Slots.Should().ContainSingle().Which.Name["en"].Should().Be("tense");
     }
 
     [Fact]

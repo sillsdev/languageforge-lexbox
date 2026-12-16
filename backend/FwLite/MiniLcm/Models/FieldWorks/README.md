@@ -15,3 +15,8 @@ renderer.
 - `FwWritingSystems` is returned by `GetWritingSystems`. Its `Vernacular` and `Analysis` stay the current writing
   systems; the added lists hold FLEx's full and pronunciation lists. `ProjectSnapshot` declares the base type, so
   the snapshot JSON doesn't change.
+- Values that have no MiniLcm type are small records here: `FwPossibility` (an item of a FLEx list MiniLcm doesn't
+  model), `FwGrammaticalInfo` (a sense's MSA), `FwEtymology`, `FwAllomorph`. They are read-only snapshots for the
+  renderer, not entities: no API reads or writes them on their own.
+- Every reader of `GetEntries` pays for mapping these, sync included. Keep each addition to what a dictionary
+  configuration can show.

@@ -28,14 +28,13 @@ public static class MiniLcmLexicon
     public static readonly IReadOnlyList<string> Gaps =
     [
         "lexicon: variants (MiniLcm entries carry no variant references)",
-        "lexicon: audio writing systems (MiniLcm leaves them out of a string)",
+        "lexicon: audio (MiniLcm gives a media URI where FLEx stores a file name)",
         "lexicon: picture files (MiniLcm gives a media URI, not FLEx's file path)",
         "lexicon: senses are flat in MiniLcm, so subsenses are read as senses of the entry",
         "lexicon: an entry's complex form references are merged into one, with all its components and types",
         "lexicon: a complex form shows under every component (ShowComplexFormsIn) and every component is primary (PrimaryLexemes)",
         "lexicon: every complex form reference is shown as a minor entry (HideMinorEntry = 0)",
         "lexicon: types and categories are read as a flat list, with no subtypes",
-        "lexicon: a sense's grammatical info is a stem MSA with the sense's part of speech, shared by the entry's senses with the same one",
     ];
 
     public static async Task<Lexicon> Read(IMiniLcmReadApi api)
@@ -62,10 +61,14 @@ public static class MiniLcmLexicon
             ["Abbreviation"] = Multi(domain.Abbreviation),
             ["Description"] = Multi(domain.Description),
         }, domain => domain.Id);
-        builder.List("ComplexEntryTypes", "LexEntryType", await api.GetComplexFormTypes().ToListAsync(), type => new()
+        builder.List("ComplexEntryTypes", "LexEntryType", await api.GetComplexFormTypes().ToListAsync(), type => Fields(new()
         {
             ["Name"] = Multi(type.Name),
-        }, type => type.Id);
+        }, type is FwComplexFormType fw ? new()
+        {
+            ["Abbreviation"] = Multi(fw.Abbreviation),
+            ["ReverseAbbr"] = Multi(fw.ReverseAbbr),
+        } : []), type => type.Id);
         var publications = await api.GetPublications().ToListAsync();
         builder.List("PublicationTypes", "CmPossibility", publications, publication => new()
         {
@@ -83,6 +86,33 @@ public static class MiniLcmLexicon
         public List<LexObject> Objects { get; } = [];
         private readonly Dictionary<string, object?> _lexDb = [];
         private readonly HashSet<Guid> _msas = [];
+        private readonly HashSet<Guid> _possibilities = [];
+
+        /// <summary>Items of FLEx lists MiniLcm does not model, each made once, owned by a made-up list per role.</summary>
+        private List<Guid> Possibilities(IEnumerable<FwPossibility> items, string role, string itemClass = "CmPossibility")
+        {
+            var ids = new List<Guid>();
+            foreach (var item in items)
+            {
+                ids.Add(item.Id);
+                if (!_possibilities.Add(item.Id))
+                    continue;
+                Objects.Add(new LexObject
+                {
+                    Guid = item.Id,
+                    Class = itemClass,
+                    Owner = Derived(LexDb, role),
+                    OwnerField = "Possibilities",
+                    Values = new Dictionary<string, object?>
+                    {
+                        ["Name"] = Multi(item.Name),
+                        ["Abbreviation"] = Multi(item.Abbreviation),
+                        ["SubPossibilities"] = new List<Guid>(),
+                    },
+                });
+            }
+            return ids;
+        }
 
         public Builder()
         {
@@ -155,11 +185,52 @@ public static class MiniLcmLexicon
             }
 
             var publishIn = entry.PublishIn.Select(p => p.Id).ToHashSet();
+            var fields = new Dictionary<string, object?>();
+            if (entry is FwEntry fw)
+            {
+                foreach (var etymology in fw.Etymology)
+                {
+                    Objects.Add(new LexObject
+                    {
+                        Guid = etymology.Id,
+                        Class = "LexEtymology",
+                        Owner = entry.Id,
+                        OwnerField = "Etymology",
+                        Values = new Dictionary<string, object?>
+                        {
+                            ["Form"] = Multi(etymology.Form),
+                            ["Gloss"] = Multi(etymology.Gloss),
+                            ["Comment"] = Multi(etymology.Comment),
+                            ["LanguageNotes"] = Multi(etymology.LanguageNotes),
+                            ["Note"] = Multi(etymology.Note),
+                            ["PrecComment"] = Multi(etymology.PrecComment),
+                            ["Bibliography"] = Multi(etymology.Bibliography),
+                            ["Language"] = Possibilities(etymology.Language, "Languages"),
+                        },
+                    });
+                }
+                foreach (var form in fw.AlternateForms)
+                {
+                    Objects.Add(new LexObject
+                    {
+                        Guid = form.Id,
+                        Class = form.IsAffix ? "MoAffixAllomorph" : "MoStemAllomorph",
+                        Owner = entry.Id,
+                        OwnerField = "AlternateForms",
+                        Values = new Dictionary<string, object?> { ["Form"] = Multi(form.Form), ["MorphType"] = form.MorphTypeId },
+                    });
+                }
+                fields["Etymology"] = fw.Etymology.Select(e => e.Id).ToList();
+                fields["AlternateForms"] = fw.AlternateForms.Select(f => f.Id).ToList();
+                fields["DialectLabels"] = Possibilities(fw.DialectLabels, "DialectLabels");
+                fields["SummaryDefinition"] = Multi(fw.SummaryDefinition);
+                fields["DoNotShowMainEntryIn"] = fw.DoNotShowMainEntryIn.Select(p => p.Id).ToList();
+            }
             Objects.Add(new LexObject
             {
                 Guid = entry.Id,
                 Class = "LexEntry",
-                Values = new Dictionary<string, object?>
+                Values = new Dictionary<string, object?>(fields)
                 {
                     ["LexemeForm"] = lexemeForm,
                     ["CitationForm"] = Multi(entry.CitationForm),
@@ -176,9 +247,36 @@ public static class MiniLcmLexicon
                 Sense(sense, entry.Id);
         }
 
-        private void Sense(Sense sense, Guid owner)
+        private Guid Msa(FwGrammaticalInfo info, Guid owner)
         {
-            // liblcm gives senses with the same grammatical info one shared MSA, which FLEx shows once for all of them.
+            if (!_msas.Add(info.Id))
+                return info.Id;
+            var values = new Dictionary<string, object?>();
+            switch (info.Kind)
+            {
+                case FwGrammaticalInfoKind.Stem:
+                    values["PartOfSpeech"] = info.PartOfSpeechId;
+                    values["Slots"] = new List<Guid>();
+                    break;
+                case FwGrammaticalInfoKind.InflectionalAffix:
+                    values["PartOfSpeech"] = info.PartOfSpeechId;
+                    values["Slots"] = Possibilities(info.Slots, "Slots", "MoInflAffixSlot");
+                    break;
+                case FwGrammaticalInfoKind.DerivationalAffix:
+                    values["FromPartOfSpeech"] = info.FromPartOfSpeechId;
+                    values["ToPartOfSpeech"] = info.ToPartOfSpeechId;
+                    break;
+                case FwGrammaticalInfoKind.UnclassifiedAffix:
+                    values["PartOfSpeech"] = info.PartOfSpeechId;
+                    break;
+            }
+            Objects.Add(new LexObject { Guid = info.Id, Class = MsaClasses[info.Kind], Owner = owner, OwnerField = "MorphoSyntaxAnalyses", Values = values });
+            return info.Id;
+        }
+
+        /// <summary>A plain MiniLcm sense: a stem MSA with its part of speech, shared by the entry's senses with the same one.</summary>
+        private Guid StemMsa(Sense sense, Guid owner)
+        {
             var msa = Derived(owner, "MorphoSyntaxAnalysis/" + sense.PartOfSpeechId);
             if (_msas.Add(msa))
             {
@@ -191,13 +289,33 @@ public static class MiniLcmLexicon
                     Values = new Dictionary<string, object?> { ["PartOfSpeech"] = sense.PartOfSpeechId },
                 });
             }
+            return msa;
+        }
+
+        private void Sense(Sense sense, Guid owner)
+        {
+            // A FieldWorks sense says whether FLEx has an MSA; a plain one only gives a part of speech.
+            Guid? msa = sense is FwSense fwSense
+                ? fwSense.GrammaticalInfo is { } info ? Msa(info, owner) : null
+                : StemMsa(sense, owner);
+            var senseFields = new Dictionary<string, object?>();
+            if (sense is FwSense fw)
+            {
+                senseFields["ScientificName"] = fw.ScientificName is { } scientificName ? ToText(scientificName) : null;
+                senseFields["Restrictions"] = Multi(fw.Restrictions);
+                senseFields["EncyclopedicInfo"] = Multi(fw.EncyclopedicInfo);
+                senseFields["UsageTypes"] = Possibilities(fw.UsageTypes, "UsageTypes");
+                senseFields["DialectLabels"] = Possibilities(fw.DialectLabels, "DialectLabels");
+                senseFields["DomainTypes"] = Possibilities(fw.DomainTypes, "DomainTypes");
+                senseFields["SenseType"] = fw.SenseType is { } senseType ? Possibilities([senseType], "SenseTypes")[0] : null;
+            }
             Objects.Add(new LexObject
             {
                 Guid = sense.Id,
                 Class = "LexSense",
                 Owner = owner,
                 OwnerField = "Senses",
-                Values = new Dictionary<string, object?>
+                Values = new Dictionary<string, object?>(senseFields)
                 {
                     ["Gloss"] = Multi(sense.Gloss),
                     ["Definition"] = Multi(sense.Definition),
@@ -248,6 +366,16 @@ public static class MiniLcmLexicon
             }
         }
     }
+
+    /// <summary>The MSAs FLEx has, shared by the senses that share one.</summary>
+    private static readonly Dictionary<FwGrammaticalInfoKind, string> MsaClasses = new()
+    {
+        [FwGrammaticalInfoKind.Stem] = "MoStemMsa",
+        [FwGrammaticalInfoKind.InflectionalAffix] = "MoInflAffMsa",
+        [FwGrammaticalInfoKind.DerivationalAffix] = "MoDerivAffMsa",
+        [FwGrammaticalInfoKind.UnclassifiedAffix] = "MoUnclassifiedAffixMsa",
+        [FwGrammaticalInfoKind.DerivationalStep] = "MoDerivStepMsa",
+    };
 
     /// <summary>The fields every MiniLcm object has, plus those only the FieldWorks subclass carries.</summary>
     private static Dictionary<string, object?> Fields(Dictionary<string, object?> fields, Dictionary<string, object?> fieldWorksOnly)

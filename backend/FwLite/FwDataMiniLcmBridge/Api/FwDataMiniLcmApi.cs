@@ -583,7 +583,13 @@ public class FwDataMiniLcmApi(
 
     private ComplexFormType ToComplexFormType(ILexEntryType t)
     {
-        return new FwComplexFormType { Id = t.Guid, Name = FromLcmMultiString(t.Name) };
+        return new FwComplexFormType
+        {
+            Id = t.Guid,
+            Name = FromLcmMultiString(t.Name),
+            Abbreviation = FromLcmMultiString(t.Abbreviation),
+            ReverseAbbr = FromLcmMultiString(t.ReverseAbbr),
+        };
     }
 
     public Task<ComplexFormType> CreateComplexFormType(ComplexFormType complexFormType)
@@ -759,6 +765,17 @@ public class FwDataMiniLcmApi(
                 ],
                 // ILexEntry.PublishIn is a virtual property that inverts DoNotPublishInRC against all publications
                 PublishIn = entry.PublishIn.Select(FromLcmPossibility).ToList(),
+                Etymology = [.. entry.EtymologyOS.Select(FromLcmEtymology)],
+                AlternateForms = [.. entry.AlternateFormsOS.Select(form => new FwAllomorph
+                {
+                    Id = form.Guid,
+                    Form = FromLcmMultiString(form.Form),
+                    MorphTypeId = form.MorphTypeRA?.Guid,
+                    IsAffix = form is IMoAffixForm,
+                })],
+                DialectLabels = [.. entry.DialectLabelsRS.Select(FromLcmFwPossibility)],
+                SummaryDefinition = FromLcmMultiString(entry.SummaryDefinition),
+                DoNotShowMainEntryIn = [.. entry.DoNotShowMainEntryInRC.Select(FromLcmPossibility)],
             };
             result.SortComplexForms(ComplexFormHeadwordComparer());
             return result;
@@ -870,10 +887,65 @@ public class FwDataMiniLcmApi(
             PartOfSpeechId = pos?.Guid,
             Pictures = [.. sense.PicturesOS.Select(picture => FromLcmPicture(sense.Guid, picture))],
             SemanticDomains = [.. sense.SemanticDomainsRC.Select(FromLcmSemanticDomain)],
-            ExampleSentences = [.. sense.ExamplesOS.Select(sentence => FromLexExampleSentence(sense.Guid, sentence))]
+            ExampleSentences = [.. sense.ExamplesOS.Select(sentence => FromLexExampleSentence(sense.Guid, sentence))],
+            GrammaticalInfo = FromLcmMsa(sense.MorphoSyntaxAnalysisRA),
+            ScientificName = ToRichString(sense.ScientificName),
+            Restrictions = FromLcmMultiString(sense.Restrictions),
+            EncyclopedicInfo = FromLcmMultiString(sense.EncyclopedicInfo),
+            UsageTypes = [.. sense.UsageTypesRC.Select(FromLcmFwPossibility)],
+            DialectLabels = [.. sense.DialectLabelsRS.Select(FromLcmFwPossibility)],
+            DomainTypes = [.. sense.DomainTypesRC.Select(FromLcmFwPossibility)],
+            SenseType = sense.SenseTypeRA is { } senseType ? FromLcmFwPossibility(senseType) : null,
         };
         return s;
     }
+
+    private FwPossibility FromLcmFwPossibility(ICmPossibility possibility) => new()
+    {
+        Id = possibility.Guid,
+        Name = FromLcmMultiString(possibility.Name),
+        Abbreviation = FromLcmMultiString(possibility.Abbreviation),
+    };
+
+    private FwEtymology FromLcmEtymology(ILexEtymology etymology) => new()
+    {
+        Id = etymology.Guid,
+        Form = FromLcmMultiString(etymology.Form),
+        Gloss = FromLcmMultiString(etymology.Gloss),
+        Comment = FromLcmMultiString(etymology.Comment),
+        LanguageNotes = FromLcmMultiString(etymology.LanguageNotes),
+        Note = FromLcmMultiString(etymology.Note),
+        PrecComment = FromLcmMultiString(etymology.PrecComment),
+        Bibliography = FromLcmMultiString(etymology.Bibliography),
+        Language = [.. etymology.LanguageRS.Select(FromLcmFwPossibility)],
+    };
+
+    private FwGrammaticalInfo? FromLcmMsa(IMoMorphSynAnalysis? msa) => msa switch
+    {
+        null => null,
+        IMoStemMsa stem => new() { Id = msa.Guid, Kind = FwGrammaticalInfoKind.Stem, PartOfSpeechId = stem.PartOfSpeechRA?.Guid },
+        IMoInflAffMsa infl => new()
+        {
+            Id = msa.Guid,
+            Kind = FwGrammaticalInfoKind.InflectionalAffix,
+            PartOfSpeechId = infl.PartOfSpeechRA?.Guid,
+            Slots = [.. infl.SlotsRC.Select(slot => new FwPossibility { Id = slot.Guid, Name = FromLcmMultiString(slot.Name) })],
+        },
+        IMoDerivAffMsa deriv => new()
+        {
+            Id = msa.Guid,
+            Kind = FwGrammaticalInfoKind.DerivationalAffix,
+            FromPartOfSpeechId = deriv.FromPartOfSpeechRA?.Guid,
+            ToPartOfSpeechId = deriv.ToPartOfSpeechRA?.Guid,
+        },
+        IMoUnclassifiedAffixMsa unclassified => new()
+        {
+            Id = msa.Guid,
+            Kind = FwGrammaticalInfoKind.UnclassifiedAffix,
+            PartOfSpeechId = unclassified.PartOfSpeechRA?.Guid,
+        },
+        _ => new() { Id = msa.Guid, Kind = FwGrammaticalInfoKind.DerivationalStep },
+    };
 
     private ExampleSentence FromLexExampleSentence(Guid senseGuid, ILexExampleSentence sentence)
     {
