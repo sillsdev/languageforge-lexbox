@@ -27,6 +27,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FlexDictionaryGenerator\FlexDictionaryGenerator.csproj" />
+    <ProjectReference Include="..\MiniLcm.DictionaryRendering\MiniLcm.DictionaryRendering.csproj" />
     <!-- For Sena3Fixture.DownloadSena3 and the FLEx bridge test setup. -->
     <ProjectReference Include="..\FwLiteProjectSync.Tests\FwLiteProjectSync.Tests.csproj" />
   </ItemGroup>

@@ -2,6 +2,9 @@
   <!-- Renders FLEx-style dictionary HTML from MiniLcm data. Never references liblcm: what it needs of liblcm's model is
        baked into Schema/ (see README.md). -->
   <ItemGroup>
+    <EmbeddedResource Include="Schema\*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\MiniLcm\MiniLcm.csproj" />
   </ItemGroup>
 </Project>

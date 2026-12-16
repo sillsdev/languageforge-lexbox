@@ -1,0 +1,4002 @@
+{
+  "CmAnnotation": {
+    "base": "CmObject",
+    "fields": {
+      "AnnotationType": {
+        "kind": "ReferenceAtomic",
+        "class": "CmAnnotationDefn"
+      },
+      "Comment": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "CompDetails": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "DateCreated": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "DateModified": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "Features": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "InstanceOf": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject"
+      },
+      "Source": {
+        "kind": "ReferenceAtomic",
+        "class": "CmAgent"
+      },
+      "Text": {
+        "kind": "OwningAtomic",
+        "class": "StText"
+      }
+    }
+  },
+  "CmAnnotationDefn": {
+    "base": "CmPossibility",
+    "fields": {
+      "AllowsComment": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "AllowsFeatureStructure": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "AllowsInstanceOf": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "CanCreateOrphan": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "CopyCutPastable": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "InstanceOfSignature": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "MaxDupOccur": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Multi": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "PromptUser": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Severity": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "UserCanCreate": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "ZeroWidth": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmAnthroItem": {
+    "base": "CmPossibility",
+    "fields": {}
+  },
+  "CmCell": {
+    "base": "CmObject",
+    "fields": {
+      "Contents": {
+        "kind": "String",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmCustomItem": {
+    "base": "CmPossibility",
+    "fields": {}
+  },
+  "CmFile": {
+    "base": "CmObject",
+    "fields": {
+      "Copyright": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "InternalPath": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "OriginalPath": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmFolder": {
+    "base": "CmObject",
+    "fields": {
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Files": {
+        "kind": "OwningCollection",
+        "class": "CmFile"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "SubFolders": {
+        "kind": "OwningCollection",
+        "class": "CmFolder"
+      }
+    }
+  },
+  "CmLocation": {
+    "base": "CmPossibility",
+    "fields": {
+      "Alias": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmMajorObject": {
+    "base": "CmObject",
+    "fields": {
+      "DateCreated": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "DateModified": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "HeaderFooterSets": {
+        "kind": "OwningCollection",
+        "class": "PubHFSet"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Publications": {
+        "kind": "OwningCollection",
+        "class": "Publication"
+      }
+    }
+  },
+  "CmMedia": {
+    "base": "CmObject",
+    "fields": {
+      "Label": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "MediaFile": {
+        "kind": "ReferenceAtomic",
+        "class": "CmFile"
+      }
+    }
+  },
+  "CmMediaAnnotation": {
+    "base": "CmAnnotation",
+    "fields": {}
+  },
+  "CmMediaContainer": {
+    "base": "CmObject",
+    "fields": {
+      "MediaURIs": {
+        "kind": "OwningCollection",
+        "class": "CmMediaURI"
+      },
+      "OffsetType": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmMediaURI": {
+    "base": "CmObject",
+    "fields": {
+      "MediaURI": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmObject": {
+    "fields": {
+      "ClassID": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Guid": {
+        "kind": "Guid",
+        "class": "CmObject"
+      },
+      "OwnOrd": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Owner": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "OwningFlid": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Self": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "ShortNameTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      }
+    }
+  },
+  "CmPerson": {
+    "base": "CmPossibility",
+    "fields": {
+      "Alias": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "DateOfBirth": {
+        "kind": "GenDate",
+        "class": "CmObject"
+      },
+      "DateOfDeath": {
+        "kind": "GenDate",
+        "class": "CmObject"
+      },
+      "Education": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "Gender": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "IsResearcher": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "PlaceOfBirth": {
+        "kind": "ReferenceAtomic",
+        "class": "CmLocation"
+      },
+      "PlacesOfResidence": {
+        "kind": "ReferenceCollection",
+        "class": "CmLocation"
+      },
+      "Positions": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "CmPicture": {
+    "base": "CmObject",
+    "fields": {
+      "Caption": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "CreatorTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "DoNotPublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "LayoutPos": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "LicenseTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LocationMax": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "LocationMin": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "LocationRangeType": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "OwningSense": {
+        "kind": "ReferenceAtomic",
+        "class": "LexSense",
+        "virtual": true
+      },
+      "PathNameTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "PictureFile": {
+        "kind": "ReferenceAtomic",
+        "class": "CmFile"
+      },
+      "PublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "ScaleFactor": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "SenseNumberTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      }
+    }
+  },
+  "CmPossibility": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "BackColor": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Confidence": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "DateCreated": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "DateModified": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Discussion": {
+        "kind": "OwningAtomic",
+        "class": "StText"
+      },
+      "ForeColor": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "HelpId": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Hidden": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsProtected": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Researchers": {
+        "kind": "ReferenceCollection",
+        "class": "CmPerson"
+      },
+      "Restrictions": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "SortSpec": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Status": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "SubPossibilities": {
+        "kind": "OwningSequence",
+        "class": "CmPossibility"
+      },
+      "UnderColor": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "UnderStyle": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmPossibilityList": {
+    "base": "CmMajorObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Depth": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "DisplayOption": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "HelpFile": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "IsClosed": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsSorted": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsVernacular": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "ItemClsid": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "ListVersion": {
+        "kind": "Guid",
+        "class": "CmObject"
+      },
+      "Possibilities": {
+        "kind": "OwningSequence",
+        "class": "CmPossibility"
+      },
+      "PreventChoiceAboveLevel": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "PreventDuplicates": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "PreventNodeChoices": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "UseExtendedFields": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "WritingSystem": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "WsSelector": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmProject": {
+    "base": "CmObject",
+    "fields": {
+      "DateCreated": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "DateModified": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmResource": {
+    "base": "CmObject",
+    "fields": {
+      "Name": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Version": {
+        "kind": "Guid",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CmRow": {
+    "base": "CmObject",
+    "fields": {
+      "Cells": {
+        "kind": "OwningSequence",
+        "class": "CmCell"
+      }
+    }
+  },
+  "CmSemanticDomain": {
+    "base": "CmPossibility",
+    "fields": {
+      "LouwNidaCodes": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "OcmCodes": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "OcmRefs": {
+        "kind": "ReferenceCollection",
+        "class": "CmAnthroItem"
+      },
+      "Questions": {
+        "kind": "OwningSequence",
+        "class": "CmDomainQ"
+      },
+      "ReferringSenses": {
+        "kind": "ReferenceCollection",
+        "class": "LexSense",
+        "virtual": true
+      },
+      "RelatedDomains": {
+        "kind": "ReferenceCollection",
+        "class": "CmSemanticDomain"
+      }
+    }
+  },
+  "CmTranslation": {
+    "base": "CmObject",
+    "fields": {
+      "OwningExample": {
+        "kind": "ReferenceAtomic",
+        "class": "LexExampleSentence",
+        "virtual": true
+      },
+      "Status": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Translation": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Type": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "ConstituentChartCellPart": {
+    "base": "CmObject",
+    "fields": {
+      "Column": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "MergesAfter": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "MergesBefore": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "CrossReference": {
+    "base": "CmObject",
+    "fields": {
+      "Comment": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      }
+    }
+  },
+  "DsConstChart": {
+    "base": "DsChart",
+    "fields": {
+      "BasedOn": {
+        "kind": "ReferenceAtomic",
+        "class": "StText"
+      },
+      "Rows": {
+        "kind": "OwningSequence",
+        "class": "ConstChartRow"
+      }
+    }
+  },
+  "FsAbstractStructure": {
+    "base": "CmObject",
+    "fields": {}
+  },
+  "FsClosedFeature": {
+    "base": "FsFeatDefn",
+    "fields": {
+      "Values": {
+        "kind": "OwningCollection",
+        "class": "FsSymFeatVal"
+      },
+      "ValuesSorted": {
+        "kind": "OwningCollection",
+        "class": "FsSymFeatVal",
+        "virtual": true
+      }
+    }
+  },
+  "FsClosedValue": {
+    "base": "FsFeatureSpecification",
+    "fields": {
+      "Value": {
+        "kind": "ReferenceAtomic",
+        "class": "FsSymFeatVal"
+      }
+    }
+  },
+  "FsComplexFeature": {
+    "base": "FsFeatDefn",
+    "fields": {
+      "Type": {
+        "kind": "ReferenceAtomic",
+        "class": "FsFeatStrucType"
+      }
+    }
+  },
+  "FsComplexValue": {
+    "base": "FsFeatureSpecification",
+    "fields": {
+      "Value": {
+        "kind": "OwningAtomic",
+        "class": "FsAbstractStructure"
+      }
+    }
+  },
+  "FsDisjunctiveValue": {
+    "base": "FsFeatureSpecification",
+    "fields": {
+      "Value": {
+        "kind": "ReferenceCollection",
+        "class": "FsSymFeatVal"
+      }
+    }
+  },
+  "FsFeatDefn": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "CatalogSourceId": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Default": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatureSpecification"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "DisplayToRightOfValues": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "GlossAbbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "RightGlossSep": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "ShowInGloss": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "FsFeatStruc": {
+    "base": "FsAbstractStructure",
+    "fields": {
+      "ChooserNameTS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "FeatureDisjunctions": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStrucDisj"
+      },
+      "FeatureSpecs": {
+        "kind": "OwningCollection",
+        "class": "FsFeatureSpecification"
+      },
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LongNameSortedTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LongNameTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Type": {
+        "kind": "ReferenceAtomic",
+        "class": "FsFeatStrucType"
+      }
+    }
+  },
+  "FsFeatStrucDisj": {
+    "base": "FsAbstractStructure",
+    "fields": {
+      "Contents": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStruc"
+      }
+    }
+  },
+  "FsFeatStrucType": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "CatalogSourceId": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Features": {
+        "kind": "ReferenceSequence",
+        "class": "FsFeatDefn"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "FsFeatureSpecification": {
+    "base": "CmObject",
+    "fields": {
+      "Feature": {
+        "kind": "ReferenceAtomic",
+        "class": "FsFeatDefn"
+      },
+      "RefNumber": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "ValueState": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "FsFeatureSystem": {
+    "base": "CmObject",
+    "fields": {
+      "Features": {
+        "kind": "OwningCollection",
+        "class": "FsFeatDefn"
+      },
+      "Types": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStrucType"
+      }
+    }
+  },
+  "FsNegatedValue": {
+    "base": "FsFeatureSpecification",
+    "fields": {
+      "Value": {
+        "kind": "ReferenceAtomic",
+        "class": "FsSymFeatVal"
+      }
+    }
+  },
+  "FsOpenFeature": {
+    "base": "FsFeatDefn",
+    "fields": {
+      "WritingSystem": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "WsSelector": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "FsOpenValue": {
+    "base": "FsFeatureSpecification",
+    "fields": {
+      "Value": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "FsSharedValue": {
+    "base": "FsFeatureSpecification",
+    "fields": {
+      "Value": {
+        "kind": "ReferenceAtomic",
+        "class": "FsFeatureSpecification"
+      }
+    }
+  },
+  "FsSymFeatVal": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "CatalogSourceId": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "GlossAbbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "RightGlossSep": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "ShowInGloss": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LangProject": {
+    "base": "CmProject",
+    "fields": {
+      "ActivatedFeatures": {
+        "kind": "OwningCollection",
+        "class": "UserAppFeatAct"
+      },
+      "AffixCategories": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "AllPartsOfSpeech": {
+        "kind": "ReferenceCollection",
+        "class": "PartOfSpeech",
+        "virtual": true
+      },
+      "AllPossibilityLists": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibilityList",
+        "virtual": true
+      },
+      "AllWordforms": {
+        "kind": "ReferenceCollection",
+        "class": "WfiWordform",
+        "virtual": true
+      },
+      "AnalysisWss": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "AnalyzingAgents": {
+        "kind": "OwningCollection",
+        "class": "CmAgent"
+      },
+      "AnnotationDefs": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Annotations": {
+        "kind": "OwningCollection",
+        "class": "CmAnnotation"
+      },
+      "AnthroList": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "CheckLists": {
+        "kind": "OwningCollection",
+        "class": "CmPossibilityList"
+      },
+      "ConfidenceLevels": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "CurAnalysisWss": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "CurPronunWss": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "CurVernWss": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "DiscourseData": {
+        "kind": "OwningAtomic",
+        "class": "DsDiscourseData"
+      },
+      "Education": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "EthnologueCode": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "FieldWorkLocation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "FilePathsInTsStrings": {
+        "kind": "OwningAtomic",
+        "class": "CmFolder"
+      },
+      "Filters": {
+        "kind": "OwningCollection",
+        "class": "CmFilter"
+      },
+      "GenreList": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "HomographWs": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "InterlinearTexts": {
+        "kind": "ReferenceCollection",
+        "class": "StText",
+        "virtual": true
+      },
+      "LexDb": {
+        "kind": "OwningAtomic",
+        "class": "LexDb"
+      },
+      "LinkedFilesRootDir": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Locations": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "MainCountry": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Media": {
+        "kind": "OwningCollection",
+        "class": "CmFolder"
+      },
+      "MorphologicalData": {
+        "kind": "OwningAtomic",
+        "class": "MoMorphData"
+      },
+      "MsFeatureSystem": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatureSystem"
+      },
+      "Name": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Overlays": {
+        "kind": "OwningCollection",
+        "class": "CmOverlay"
+      },
+      "PartsOfSpeech": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "People": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "PhFeatureSystem": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatureSystem"
+      },
+      "PhonologicalData": {
+        "kind": "OwningAtomic",
+        "class": "PhPhonData"
+      },
+      "Pictures": {
+        "kind": "OwningCollection",
+        "class": "CmFolder"
+      },
+      "Positions": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "ResearchNotebook": {
+        "kind": "OwningAtomic",
+        "class": "RnResearchNbk"
+      },
+      "Restrictions": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Roles": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "SemanticDomainList": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Status": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Styles": {
+        "kind": "OwningCollection",
+        "class": "StStyle"
+      },
+      "TextMarkupTags": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Texts": {
+        "kind": "ReferenceCollection",
+        "class": "Text",
+        "virtual": true
+      },
+      "Thesaurus": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibilityList"
+      },
+      "TimeOfDay": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "TranslatedScripture": {
+        "kind": "OwningAtomic",
+        "class": "Scripture"
+      },
+      "TranslationTags": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "UserAccounts": {
+        "kind": "OwningCollection",
+        "class": "UserConfigAcct"
+      },
+      "VernWss": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "WordformLookupLists": {
+        "kind": "ReferenceCollection",
+        "class": "WordformLookupList"
+      },
+      "WorldRegion": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LexAppendix": {
+    "base": "CmObject",
+    "fields": {
+      "Contents": {
+        "kind": "OwningAtomic",
+        "class": "StText"
+      }
+    }
+  },
+  "LexDb": {
+    "base": "CmMajorObject",
+    "fields": {
+      "AllAllomorphs": {
+        "kind": "ReferenceCollection",
+        "class": "MoForm",
+        "virtual": true
+      },
+      "AllComplexEntryRefPropertyTargets": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllEntryRefs": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "AllExampleSentenceTargets": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllExampleTranslationTargets": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllExtendedNoteTargets": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllMSAs": {
+        "kind": "ReferenceCollection",
+        "class": "MoMorphSynAnalysis",
+        "virtual": true
+      },
+      "AllPossibleAllomorphs": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllPossibleEtymologies": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllPossiblePictures": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllPossiblePronunciations": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllSenses": {
+        "kind": "ReferenceCollection",
+        "class": "LexSense",
+        "virtual": true
+      },
+      "AllVariantEntryRefPropertyTargets": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "AllomorphIndex": {
+        "kind": "ReferenceCollection",
+        "class": "MoForm"
+      },
+      "Appendixes": {
+        "kind": "OwningCollection",
+        "class": "LexAppendix"
+      },
+      "ComplexEntryTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "DialectLabels": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "DomainTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Entries": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "ExtendedNoteTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Introduction": {
+        "kind": "OwningAtomic",
+        "class": "StText"
+      },
+      "IsBodyInSeparateSubentry": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsHeadwordCitationForm": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Languages": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "LexicalFormIndex": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry"
+      },
+      "MorphTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "PublicationTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "References": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Resources": {
+        "kind": "OwningCollection",
+        "class": "CmResource"
+      },
+      "ReversalIndexes": {
+        "kind": "OwningCollection",
+        "class": "ReversalIndex"
+      },
+      "SenseTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "UsageTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "VariantEntryTypes": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      }
+    }
+  },
+  "LexEntry": {
+    "base": "CmObject",
+    "fields": {
+      "AllAllomorphs": {
+        "kind": "ReferenceSequence",
+        "class": "MoForm",
+        "virtual": true
+      },
+      "AllSenses": {
+        "kind": "ReferenceSequence",
+        "class": "LexSense",
+        "virtual": true
+      },
+      "AllSubentries": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "AlternateForms": {
+        "kind": "OwningSequence",
+        "class": "MoForm"
+      },
+      "Bibliography": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "CitationForm": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Comment": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ComplexFormEntries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "ComplexFormEntryRefs": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "ComplexFormsNotSubentries": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "DateCreated": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "DateModified": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "DialectLabels": {
+        "kind": "ReferenceSequence",
+        "class": "CmPossibility"
+      },
+      "DoNotPublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "DoNotShowMainEntryIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "DoNotUseForParsing": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "EntryAnalysesCount": {
+        "kind": "Integer",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "EntryRefs": {
+        "kind": "OwningSequence",
+        "class": "LexEntryRef"
+      },
+      "Etymology": {
+        "kind": "OwningSequence",
+        "class": "LexEtymology"
+      },
+      "HeadWord": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "HeadWordRef": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "HomographNumber": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "ImportResidue": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "LexEntryReferences": {
+        "kind": "ReferenceCollection",
+        "class": "LexReference",
+        "virtual": true
+      },
+      "LexemeForm": {
+        "kind": "OwningAtomic",
+        "class": "MoForm"
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "LiteralMeaning": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "MLHeadWord": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MainEntriesOrSenses": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      },
+      "MinimalLexReferences": {
+        "kind": "ReferenceCollection",
+        "class": "LexReference",
+        "virtual": true
+      },
+      "MorphoSyntaxAnalyses": {
+        "kind": "OwningCollection",
+        "class": "MoMorphSynAnalysis"
+      },
+      "NumberOfSensesForEntry": {
+        "kind": "Integer",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "PicturesOfSenses": {
+        "kind": "ReferenceSequence",
+        "class": "CmPicture",
+        "virtual": true
+      },
+      "PrimaryComponentLexemes": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Pronunciations": {
+        "kind": "OwningSequence",
+        "class": "LexPronunciation"
+      },
+      "PublishAsMinorEntry": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "PublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "Restrictions": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ReversalName": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Senses": {
+        "kind": "OwningSequence",
+        "class": "LexSense"
+      },
+      "ShowMainEntryIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "Subentries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "SummaryDefinition": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "VariantEntryRefs": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "VariantFormEntries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "VariantFormEntryBackRefs": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "VisibleComplexFormBackRefs": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "VisibleComplexFormEntries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "VisibleEntryRefs": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "VisibleVariantEntryRefs": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntryRef",
+        "virtual": true
+      }
+    }
+  },
+  "LexEntryInflType": {
+    "base": "LexEntryType",
+    "fields": {
+      "GlossAppend": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "GlossPrepend": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "InflFeats": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "Slots": {
+        "kind": "ReferenceCollection",
+        "class": "MoInflAffixSlot"
+      }
+    }
+  },
+  "LexEntryRef": {
+    "base": "CmObject",
+    "fields": {
+      "ComplexEntryTypes": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryType"
+      },
+      "ComponentLexemes": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      },
+      "ExampleSentences": {
+        "kind": "ReferenceSequence",
+        "class": "LexExampleSentence",
+        "virtual": true
+      },
+      "HeadWord": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "HideMinorEntry": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "MorphoSyntaxAnalyses": {
+        "kind": "ReferenceSequence",
+        "class": "MoMorphSynAnalysis",
+        "virtual": true
+      },
+      "NonTrivialEntryRoots": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "OwningEntry": {
+        "kind": "ReferenceAtomic",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "PrimaryEntryRoots": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "PrimaryLexemes": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      },
+      "RefType": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "ShowComplexFormsIn": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      },
+      "Summary": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "VariantEntryDialectLabels": {
+        "kind": "ReferenceSequence",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "VariantEntryInflTypes": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryInflType",
+        "virtual": true
+      },
+      "VariantEntryTypes": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryType"
+      }
+    }
+  },
+  "LexEntryType": {
+    "base": "CmPossibility",
+    "fields": {
+      "ReverseAbbr": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "ReverseName": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LexEtymology": {
+    "base": "CmObject",
+    "fields": {
+      "Bibliography": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Comment": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Form": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Gloss": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Language": {
+        "kind": "ReferenceSequence",
+        "class": "CmPossibility"
+      },
+      "LanguageNotes": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Note": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "OwningEntry": {
+        "kind": "ReferenceAtomic",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "PrecComment": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LexExampleSentence": {
+    "base": "CmObject",
+    "fields": {
+      "DoNotPublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "Example": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "OwningSense": {
+        "kind": "ReferenceAtomic",
+        "class": "LexSense",
+        "virtual": true
+      },
+      "PublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "Reference": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "Translations": {
+        "kind": "OwningCollection",
+        "class": "CmTranslation"
+      }
+    }
+  },
+  "LexExtendedNote": {
+    "base": "CmObject",
+    "fields": {
+      "Discussion": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Examples": {
+        "kind": "OwningSequence",
+        "class": "LexExampleSentence"
+      },
+      "ExtendedNoteType": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "OwningSense": {
+        "kind": "ReferenceAtomic",
+        "class": "LexSense",
+        "virtual": true
+      }
+    }
+  },
+  "LexPronunciation": {
+    "base": "CmObject",
+    "fields": {
+      "CVPattern": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "DoNotPublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "Form": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Location": {
+        "kind": "ReferenceAtomic",
+        "class": "CmLocation"
+      },
+      "MediaFiles": {
+        "kind": "OwningSequence",
+        "class": "CmMedia"
+      },
+      "OwningEntry": {
+        "kind": "ReferenceAtomic",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "PublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "Tone": {
+        "kind": "String",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LexRefType": {
+    "base": "CmPossibility",
+    "fields": {
+      "MappingType": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Members": {
+        "kind": "OwningCollection",
+        "class": "LexReference"
+      },
+      "ReverseAbbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "ReverseName": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LexReference": {
+    "base": "CmObject",
+    "fields": {
+      "Comment": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ConfigTargets": {
+        "kind": "ReferenceCollection",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "FullDisplayText": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "OwnerType": {
+        "kind": "ReferenceAtomic",
+        "class": "LexRefType",
+        "virtual": true
+      },
+      "Targets": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      }
+    }
+  },
+  "LexSense": {
+    "base": "CmObject",
+    "fields": {
+      "AnthroCodes": {
+        "kind": "ReferenceCollection",
+        "class": "CmAnthroItem"
+      },
+      "AnthroNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Appendixes": {
+        "kind": "ReferenceCollection",
+        "class": "LexAppendix"
+      },
+      "Bibliography": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ComplexFormEntries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "ComplexFormsNotSubentries": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "Definition": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "DialectLabels": {
+        "kind": "ReferenceSequence",
+        "class": "CmPossibility"
+      },
+      "DialectLabelsSenseOrEntry": {
+        "kind": "ReferenceSequence",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "DiscourseNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "DoNotPublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "DomainTypes": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "EncyclopedicInfo": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "EntryRefsWithThisMainSense": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "Examples": {
+        "kind": "OwningSequence",
+        "class": "LexExampleSentence"
+      },
+      "Exemplar": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ExtendedNote": {
+        "kind": "OwningSequence",
+        "class": "LexExtendedNote"
+      },
+      "FullReferenceName": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "GeneralNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Gloss": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "GrammarNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ImportResidue": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "LexSenseOutline": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LexSenseReferences": {
+        "kind": "ReferenceCollection",
+        "class": "LexReference",
+        "virtual": true
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "MLOwnerOutlineName": {
+        "kind": "MultiString",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MainEntryRefs": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "MinimalLexReferences": {
+        "kind": "ReferenceCollection",
+        "class": "LexReference",
+        "virtual": true
+      },
+      "MorphoSyntaxAnalysis": {
+        "kind": "ReferenceAtomic",
+        "class": "MoMorphSynAnalysis"
+      },
+      "OwningEntry": {
+        "kind": "ReferenceAtomic",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "PhonologyNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Pictures": {
+        "kind": "OwningSequence",
+        "class": "CmPicture"
+      },
+      "PublishIn": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "ReferringReversalIndexEntries": {
+        "kind": "ReferenceSequence",
+        "class": "ReversalIndexEntry",
+        "virtual": true
+      },
+      "Restrictions": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "ReversalEntriesBulkText": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "ReversalName": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "ScientificName": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "SemanticDomains": {
+        "kind": "ReferenceCollection",
+        "class": "CmSemanticDomain"
+      },
+      "SemanticsNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "SenseAnalysesCount": {
+        "kind": "Integer",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "SenseType": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "Senses": {
+        "kind": "OwningSequence",
+        "class": "LexSense"
+      },
+      "SocioLinguisticsNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Source": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "Status": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "Subentries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "ThesaurusItems": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "UsageNote": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "UsageTypes": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "VariantFormEntries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      },
+      "VariantFormEntryBackRefs": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "VisibleComplexFormBackRefs": {
+        "kind": "ReferenceSequence",
+        "class": "LexEntryRef",
+        "virtual": true
+      },
+      "VisibleComplexFormEntries": {
+        "kind": "ReferenceCollection",
+        "class": "LexEntry",
+        "virtual": true
+      }
+    }
+  },
+  "MoAdhocProhib": {
+    "base": "CmObject",
+    "fields": {
+      "Adjacency": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Disabled": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoAdhocProhibGr": {
+    "base": "MoAdhocProhib",
+    "fields": {
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Members": {
+        "kind": "OwningCollection",
+        "class": "MoAdhocProhib"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoAffixAllomorph": {
+    "base": "MoAffixForm",
+    "fields": {
+      "MsEnvFeatures": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "MsEnvPartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "PhoneEnv": {
+        "kind": "ReferenceCollection",
+        "class": "PhEnvironment"
+      },
+      "Position": {
+        "kind": "ReferenceSequence",
+        "class": "PhEnvironment"
+      }
+    }
+  },
+  "MoAffixForm": {
+    "base": "MoForm",
+    "fields": {
+      "InflectionClasses": {
+        "kind": "ReferenceCollection",
+        "class": "MoInflClass"
+      }
+    }
+  },
+  "MoAffixProcess": {
+    "base": "MoAffixForm",
+    "fields": {
+      "FeatureConstraints": {
+        "kind": "ReferenceCollection",
+        "class": "PhFeatureConstraint",
+        "virtual": true
+      },
+      "Input": {
+        "kind": "OwningSequence",
+        "class": "PhContextOrVar"
+      },
+      "Output": {
+        "kind": "OwningSequence",
+        "class": "MoRuleMapping"
+      }
+    }
+  },
+  "MoAlloAdhocProhib": {
+    "base": "MoAdhocProhib",
+    "fields": {
+      "Allomorphs": {
+        "kind": "ReferenceSequence",
+        "class": "MoForm"
+      },
+      "FirstAllomorph": {
+        "kind": "ReferenceAtomic",
+        "class": "MoForm"
+      },
+      "RestOfAllos": {
+        "kind": "ReferenceSequence",
+        "class": "MoForm"
+      }
+    }
+  },
+  "MoBinaryCompoundRule": {
+    "base": "MoCompoundRule",
+    "fields": {
+      "LeftMsa": {
+        "kind": "OwningAtomic",
+        "class": "MoStemMsa"
+      },
+      "Linker": {
+        "kind": "OwningAtomic",
+        "class": "MoAffixForm"
+      },
+      "RightMsa": {
+        "kind": "OwningAtomic",
+        "class": "MoStemMsa"
+      }
+    }
+  },
+  "MoCompoundRule": {
+    "base": "CmObject",
+    "fields": {
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Disabled": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Stratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      },
+      "ToProdRestrict": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "MoCompoundRuleApp": {
+    "base": "MoDerivTrace",
+    "fields": {
+      "LeftForm": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemAllomorph"
+      },
+      "Linker": {
+        "kind": "ReferenceAtomic",
+        "class": "MoAffixAllomorph"
+      },
+      "RightForm": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemAllomorph"
+      }
+    }
+  },
+  "MoCoordinateCompound": {
+    "base": "MoBinaryCompoundRule",
+    "fields": {}
+  },
+  "MoCopyFromInput": {
+    "base": "MoRuleMapping",
+    "fields": {
+      "Content": {
+        "kind": "ReferenceAtomic",
+        "class": "PhContextOrVar"
+      }
+    }
+  },
+  "MoDeriv": {
+    "base": "CmObject",
+    "fields": {
+      "InflectionalFeats": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "StemForm": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemAllomorph"
+      },
+      "StemMsa": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemMsa"
+      },
+      "StratumApps": {
+        "kind": "OwningSequence",
+        "class": "MoStratumApp"
+      }
+    }
+  },
+  "MoDerivAffApp": {
+    "base": "MoDerivTrace",
+    "fields": {
+      "AffixForm": {
+        "kind": "ReferenceAtomic",
+        "class": "MoAffixAllomorph"
+      },
+      "AffixMsa": {
+        "kind": "ReferenceAtomic",
+        "class": "MoDerivAffMsa"
+      },
+      "OutputMsa": {
+        "kind": "OwningAtomic",
+        "class": "MoDerivStepMsa"
+      }
+    }
+  },
+  "MoDerivAffMsa": {
+    "base": "MoMorphSynAnalysis",
+    "fields": {
+      "AffixCategory": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "FromInflectionClass": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflClass"
+      },
+      "FromMsFeatures": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "FromPartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "FromProdRestrict": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "FromStemName": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemName"
+      },
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Stratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      },
+      "ToInflectionClass": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflClass"
+      },
+      "ToMsFeatures": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "ToPartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "ToProdRestrict": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "MoDerivStepMsa": {
+    "base": "MoMorphSynAnalysis",
+    "fields": {
+      "InflFeats": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "InflectionClass": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflClass"
+      },
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MsFeatures": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "PartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "ProdRestrict": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "MoDerivTrace": {
+    "base": "CmObject",
+    "fields": {
+      "OutputForm": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoEndoCompound": {
+    "base": "MoBinaryCompoundRule",
+    "fields": {
+      "HeadLast": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "OverridingMsa": {
+        "kind": "OwningAtomic",
+        "class": "MoStemMsa"
+      }
+    }
+  },
+  "MoExoCompound": {
+    "base": "MoBinaryCompoundRule",
+    "fields": {
+      "ToMsa": {
+        "kind": "OwningAtomic",
+        "class": "MoStemMsa"
+      }
+    }
+  },
+  "MoForm": {
+    "base": "CmObject",
+    "fields": {
+      "Form": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "IsAbstract": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "LongNameTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MorphType": {
+        "kind": "ReferenceAtomic",
+        "class": "MoMorphType"
+      },
+      "OwningEntry": {
+        "kind": "ReferenceAtomic",
+        "class": "LexEntry",
+        "virtual": true
+      }
+    }
+  },
+  "MoGlossItem": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "AfterSeparator": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "ComplexNameFirst": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "ComplexNameSeparator": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "EticID": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "FeatStructFrag": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "GlossItems": {
+        "kind": "OwningSequence",
+        "class": "MoGlossItem"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Status": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Target": {
+        "kind": "ReferenceAtomic",
+        "class": "MoGlossItem"
+      },
+      "Type": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoGlossSystem": {
+    "base": "CmObject",
+    "fields": {
+      "Glosses": {
+        "kind": "OwningCollection",
+        "class": "MoGlossItem"
+      }
+    }
+  },
+  "MoInflAffMsa": {
+    "base": "MoMorphSynAnalysis",
+    "fields": {
+      "AffixCategory": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      },
+      "FromProdRestrict": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "Gloss": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "InflFeats": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "PartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "ShortNameTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Slots": {
+        "kind": "ReferenceCollection",
+        "class": "MoInflAffixSlot"
+      }
+    }
+  },
+  "MoInflAffixSlot": {
+    "base": "CmObject",
+    "fields": {
+      "Affixes": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffMsa",
+        "virtual": true
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Optional": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoInflAffixSlotApp": {
+    "base": "MoDerivTrace",
+    "fields": {
+      "AffixForm": {
+        "kind": "ReferenceAtomic",
+        "class": "MoAffixForm"
+      },
+      "AffixMsa": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflAffMsa"
+      },
+      "Slot": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflAffixSlot"
+      }
+    }
+  },
+  "MoInflAffixTemplate": {
+    "base": "CmObject",
+    "fields": {
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Disabled": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "EncliticSlots": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffixSlot"
+      },
+      "Final": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "PrefixSlots": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffixSlot"
+      },
+      "ProcliticSlots": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffixSlot"
+      },
+      "Region": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "Slots": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffixSlot"
+      },
+      "Stratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      },
+      "SuffixSlots": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffixSlot"
+      }
+    }
+  },
+  "MoInflClass": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "ReferenceForms": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStruc"
+      },
+      "RulesOfReferral": {
+        "kind": "OwningSequence",
+        "class": "MoReferralRule"
+      },
+      "StemNames": {
+        "kind": "OwningCollection",
+        "class": "MoStemName"
+      },
+      "Subclasses": {
+        "kind": "OwningCollection",
+        "class": "MoInflClass"
+      }
+    }
+  },
+  "MoInflTemplateApp": {
+    "base": "MoDerivTrace",
+    "fields": {
+      "SlotApps": {
+        "kind": "OwningSequence",
+        "class": "MoInflAffixSlotApp"
+      },
+      "Template": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflAffixTemplate"
+      }
+    }
+  },
+  "MoInsertNC": {
+    "base": "MoRuleMapping",
+    "fields": {
+      "Content": {
+        "kind": "ReferenceAtomic",
+        "class": "PhNaturalClass"
+      }
+    }
+  },
+  "MoInsertPhones": {
+    "base": "MoRuleMapping",
+    "fields": {
+      "Content": {
+        "kind": "ReferenceSequence",
+        "class": "PhTerminalUnit"
+      }
+    }
+  },
+  "MoModifyFromInput": {
+    "base": "MoRuleMapping",
+    "fields": {
+      "Content": {
+        "kind": "ReferenceAtomic",
+        "class": "PhContextOrVar"
+      },
+      "Modification": {
+        "kind": "ReferenceAtomic",
+        "class": "PhNCFeatures"
+      }
+    }
+  },
+  "MoMorphAdhocProhib": {
+    "base": "MoAdhocProhib",
+    "fields": {
+      "FirstMorpheme": {
+        "kind": "ReferenceAtomic",
+        "class": "MoMorphSynAnalysis"
+      },
+      "Morphemes": {
+        "kind": "ReferenceSequence",
+        "class": "MoMorphSynAnalysis"
+      },
+      "RestOfMorphs": {
+        "kind": "ReferenceSequence",
+        "class": "MoMorphSynAnalysis"
+      }
+    }
+  },
+  "MoMorphData": {
+    "base": "CmObject",
+    "fields": {
+      "AdhocCoProhibitions": {
+        "kind": "OwningCollection",
+        "class": "MoAdhocProhib"
+      },
+      "AnalyzingAgents": {
+        "kind": "ReferenceCollection",
+        "class": "CmAgent"
+      },
+      "CompoundRules": {
+        "kind": "OwningSequence",
+        "class": "MoCompoundRule"
+      },
+      "GlossSystem": {
+        "kind": "OwningAtomic",
+        "class": "MoGlossSystem"
+      },
+      "ParserParameters": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "ProdRestrict": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "Strata": {
+        "kind": "OwningSequence",
+        "class": "MoStratum"
+      },
+      "TestSets": {
+        "kind": "OwningCollection",
+        "class": "WfiWordSet"
+      }
+    }
+  },
+  "MoMorphSynAnalysis": {
+    "base": "CmObject",
+    "fields": {
+      "Components": {
+        "kind": "ReferenceSequence",
+        "class": "MoMorphSynAnalysis"
+      },
+      "ExceptionFeaturesTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "FeaturesTSS": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "GlossBundle": {
+        "kind": "ReferenceSequence",
+        "class": "MoGlossItem"
+      },
+      "GlossString": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LiftResidue": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "LongNameAdHocTs": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "LongNameTs": {
+        "kind": "String",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MLInflectionClass": {
+        "kind": "MultiString",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MLPartOfSpeech": {
+        "kind": "MultiString",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MorphTypes": {
+        "kind": "ReferenceSequence",
+        "class": "MoMorphType",
+        "virtual": true
+      },
+      "OwningEntry": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Slots": {
+        "kind": "ReferenceSequence",
+        "class": "MoInflAffixSlot",
+        "virtual": true
+      }
+    }
+  },
+  "MoMorphType": {
+    "base": "CmPossibility",
+    "fields": {
+      "Postfix": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Prefix": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "SecondaryOrder": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoPhonolRuleApp": {
+    "base": "MoDerivTrace",
+    "fields": {
+      "Rule": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject"
+      },
+      "VacuousApp": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      }
+    }
+  },
+  "MoReferralRule": {
+    "base": "CmObject",
+    "fields": {
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Input": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Output": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      }
+    }
+  },
+  "MoRuleMapping": {
+    "base": "CmObject",
+    "fields": {}
+  },
+  "MoStemAllomorph": {
+    "base": "MoForm",
+    "fields": {
+      "PhoneEnv": {
+        "kind": "ReferenceCollection",
+        "class": "PhEnvironment"
+      },
+      "StemName": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemName"
+      }
+    }
+  },
+  "MoStemMsa": {
+    "base": "MoMorphSynAnalysis",
+    "fields": {
+      "FromPartsOfSpeech": {
+        "kind": "ReferenceCollection",
+        "class": "PartOfSpeech"
+      },
+      "InflectionClass": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflClass"
+      },
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "MsFeatures": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "PartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "ProdRestrict": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      },
+      "Slots": {
+        "kind": "ReferenceCollection",
+        "class": "MoInflAffixSlot"
+      },
+      "Stratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      }
+    }
+  },
+  "MoStemName": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "DefaultAffix": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflAffMsa"
+      },
+      "DefaultStem": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStemName"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Regions": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStruc"
+      }
+    }
+  },
+  "MoStratum": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Phonemes": {
+        "kind": "ReferenceAtomic",
+        "class": "PhPhonemeSet"
+      }
+    }
+  },
+  "MoStratumApp": {
+    "base": "MoDerivTrace",
+    "fields": {
+      "CompoundRuleApps": {
+        "kind": "OwningSequence",
+        "class": "MoCompoundRuleApp"
+      },
+      "DerivAffApp": {
+        "kind": "OwningSequence",
+        "class": "MoDerivAffApp"
+      },
+      "PRuleApps": {
+        "kind": "OwningSequence",
+        "class": "MoPhonolRuleApp"
+      },
+      "Stratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      },
+      "TemplateApp": {
+        "kind": "OwningAtomic",
+        "class": "MoInflTemplateApp"
+      }
+    }
+  },
+  "MoUnclassifiedAffixMsa": {
+    "base": "MoMorphSynAnalysis",
+    "fields": {
+      "IsEmpty": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "PartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      }
+    }
+  },
+  "PartOfSpeech": {
+    "base": "CmPossibility",
+    "fields": {
+      "AffixSlots": {
+        "kind": "OwningCollection",
+        "class": "MoInflAffixSlot"
+      },
+      "AffixTemplates": {
+        "kind": "OwningSequence",
+        "class": "MoInflAffixTemplate"
+      },
+      "BearableFeatures": {
+        "kind": "ReferenceCollection",
+        "class": "FsFeatDefn"
+      },
+      "CatalogSourceId": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "DefaultFeatures": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "DefaultInflectionClass": {
+        "kind": "ReferenceAtomic",
+        "class": "MoInflClass"
+      },
+      "EmptyParadigmCells": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStruc"
+      },
+      "InflectableFeats": {
+        "kind": "ReferenceCollection",
+        "class": "FsFeatDefn"
+      },
+      "InflectionClasses": {
+        "kind": "OwningCollection",
+        "class": "MoInflClass"
+      },
+      "InherFeatVal": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      },
+      "ReferenceForms": {
+        "kind": "OwningCollection",
+        "class": "FsFeatStruc"
+      },
+      "RulesOfReferral": {
+        "kind": "OwningSequence",
+        "class": "MoReferralRule"
+      },
+      "StemNames": {
+        "kind": "OwningCollection",
+        "class": "MoStemName"
+      }
+    }
+  },
+  "PhBdryMarker": {
+    "base": "PhTerminalUnit",
+    "fields": {}
+  },
+  "PhCode": {
+    "base": "CmObject",
+    "fields": {
+      "Representation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhContextOrVar": {
+    "base": "CmObject",
+    "fields": {}
+  },
+  "PhEnvironment": {
+    "base": "CmObject",
+    "fields": {
+      "AMPLEStringSegment": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "LeftContext": {
+        "kind": "ReferenceAtomic",
+        "class": "PhPhonContext"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "RightContext": {
+        "kind": "ReferenceAtomic",
+        "class": "PhPhonContext"
+      },
+      "StringRepresentation": {
+        "kind": "String",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhFeatureConstraint": {
+    "base": "CmObject",
+    "fields": {
+      "Feature": {
+        "kind": "ReferenceAtomic",
+        "class": "FsFeatDefn"
+      }
+    }
+  },
+  "PhIterationContext": {
+    "base": "PhPhonContext",
+    "fields": {
+      "Maximum": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Member": {
+        "kind": "ReferenceAtomic",
+        "class": "PhPhonContext"
+      },
+      "Minimum": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhMetathesisRule": {
+    "base": "PhSegmentRule",
+    "fields": {
+      "StrucChange": {
+        "kind": "String",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhNCFeatures": {
+    "base": "PhNaturalClass",
+    "fields": {
+      "Features": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      }
+    }
+  },
+  "PhNCSegments": {
+    "base": "PhNaturalClass",
+    "fields": {
+      "Segments": {
+        "kind": "ReferenceCollection",
+        "class": "PhPhoneme"
+      }
+    }
+  },
+  "PhNaturalClass": {
+    "base": "CmObject",
+    "fields": {
+      "Abbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhPhonContext": {
+    "base": "PhContextOrVar",
+    "fields": {
+      "Description": {
+        "kind": "OwningAtomic",
+        "class": "StText"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhPhonData": {
+    "base": "CmObject",
+    "fields": {
+      "Contexts": {
+        "kind": "OwningSequence",
+        "class": "PhContextOrVar"
+      },
+      "Environments": {
+        "kind": "OwningSequence",
+        "class": "PhEnvironment"
+      },
+      "FeatConstraints": {
+        "kind": "OwningSequence",
+        "class": "PhFeatureConstraint"
+      },
+      "NaturalClasses": {
+        "kind": "OwningSequence",
+        "class": "PhNaturalClass"
+      },
+      "PhonRuleFeats": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "PhonRules": {
+        "kind": "OwningSequence",
+        "class": "PhSegmentRule"
+      },
+      "PhonemeSets": {
+        "kind": "OwningSequence",
+        "class": "PhPhonemeSet"
+      }
+    }
+  },
+  "PhPhonRuleFeat": {
+    "base": "CmPossibility",
+    "fields": {
+      "Item": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhPhoneme": {
+    "base": "PhTerminalUnit",
+    "fields": {
+      "BasicIPASymbol": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "Features": {
+        "kind": "OwningAtomic",
+        "class": "FsFeatStruc"
+      }
+    }
+  },
+  "PhPhonemeSet": {
+    "base": "CmObject",
+    "fields": {
+      "BoundaryMarkers": {
+        "kind": "OwningCollection",
+        "class": "PhBdryMarker"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Phonemes": {
+        "kind": "OwningCollection",
+        "class": "PhPhoneme"
+      }
+    }
+  },
+  "PhRegularRule": {
+    "base": "PhSegmentRule",
+    "fields": {
+      "FeatureConstraints": {
+        "kind": "ReferenceCollection",
+        "class": "PhFeatureConstraint",
+        "virtual": true
+      },
+      "RightHandSides": {
+        "kind": "OwningSequence",
+        "class": "PhSegRuleRHS"
+      }
+    }
+  },
+  "PhSegRuleRHS": {
+    "base": "CmObject",
+    "fields": {
+      "ExclRuleFeats": {
+        "kind": "ReferenceCollection",
+        "class": "PhPhonRuleFeat"
+      },
+      "InputPOSes": {
+        "kind": "ReferenceCollection",
+        "class": "PartOfSpeech"
+      },
+      "LeftContext": {
+        "kind": "OwningAtomic",
+        "class": "PhPhonContext"
+      },
+      "OwningRule": {
+        "kind": "ReferenceAtomic",
+        "class": "PhRegularRule",
+        "virtual": true
+      },
+      "ReqRuleFeats": {
+        "kind": "ReferenceCollection",
+        "class": "PhPhonRuleFeat"
+      },
+      "RightContext": {
+        "kind": "OwningAtomic",
+        "class": "PhPhonContext"
+      },
+      "StrucChange": {
+        "kind": "OwningSequence",
+        "class": "PhSimpleContext"
+      }
+    }
+  },
+  "PhSegmentRule": {
+    "base": "CmObject",
+    "fields": {
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Direction": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Disabled": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "FinalStratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      },
+      "InitialStratum": {
+        "kind": "ReferenceAtomic",
+        "class": "MoStratum"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "OrderNumber": {
+        "kind": "Integer",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "StrucDesc": {
+        "kind": "OwningSequence",
+        "class": "PhSimpleContext"
+      }
+    }
+  },
+  "PhSequenceContext": {
+    "base": "PhPhonContext",
+    "fields": {
+      "Members": {
+        "kind": "ReferenceSequence",
+        "class": "PhPhonContext"
+      }
+    }
+  },
+  "PhSimpleContext": {
+    "base": "PhPhonContext",
+    "fields": {}
+  },
+  "PhSimpleContextBdry": {
+    "base": "PhSimpleContext",
+    "fields": {
+      "FeatureStructure": {
+        "kind": "ReferenceAtomic",
+        "class": "PhBdryMarker"
+      }
+    }
+  },
+  "PhSimpleContextNC": {
+    "base": "PhSimpleContext",
+    "fields": {
+      "FeatureStructure": {
+        "kind": "ReferenceAtomic",
+        "class": "PhNaturalClass"
+      },
+      "MinusConstr": {
+        "kind": "ReferenceSequence",
+        "class": "PhFeatureConstraint"
+      },
+      "PlusConstr": {
+        "kind": "ReferenceSequence",
+        "class": "PhFeatureConstraint"
+      }
+    }
+  },
+  "PhSimpleContextSeg": {
+    "base": "PhSimpleContext",
+    "fields": {
+      "FeatureStructure": {
+        "kind": "ReferenceAtomic",
+        "class": "PhPhoneme"
+      }
+    }
+  },
+  "PhTerminalUnit": {
+    "base": "CmObject",
+    "fields": {
+      "Codes": {
+        "kind": "OwningSequence",
+        "class": "PhCode"
+      },
+      "Description": {
+        "kind": "MultiString",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PhVariable": {
+    "base": "PhContextOrVar",
+    "fields": {}
+  },
+  "PubDivision": {
+    "base": "CmObject",
+    "fields": {
+      "DifferentEvenHF": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "DifferentFirstHF": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "HFSet": {
+        "kind": "OwningAtomic",
+        "class": "PubHFSet"
+      },
+      "NumColumns": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "PageLayout": {
+        "kind": "OwningAtomic",
+        "class": "PubPageLayout"
+      },
+      "StartAt": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PubHFSet": {
+    "base": "CmObject",
+    "fields": {
+      "DefaultFooter": {
+        "kind": "OwningAtomic",
+        "class": "PubHeader"
+      },
+      "DefaultHeader": {
+        "kind": "OwningAtomic",
+        "class": "PubHeader"
+      },
+      "Description": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "EvenFooter": {
+        "kind": "OwningAtomic",
+        "class": "PubHeader"
+      },
+      "EvenHeader": {
+        "kind": "OwningAtomic",
+        "class": "PubHeader"
+      },
+      "FirstFooter": {
+        "kind": "OwningAtomic",
+        "class": "PubHeader"
+      },
+      "FirstHeader": {
+        "kind": "OwningAtomic",
+        "class": "PubHeader"
+      },
+      "Name": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PubHeader": {
+    "base": "CmObject",
+    "fields": {
+      "CenteredText": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "InsideAlignedText": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "OutsideAlignedText": {
+        "kind": "String",
+        "class": "CmObject"
+      }
+    }
+  },
+  "PubPageLayout": {
+    "base": "CmObject",
+    "fields": {
+      "Description": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "IsBuiltIn": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsModified": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "MarginBottom": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "MarginInside": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "MarginOutside": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "MarginTop": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "PosFooter": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "PosHeader": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "Publication": {
+    "base": "CmObject",
+    "fields": {
+      "BaseFontSize": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "BaseLineSpacing": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "BindingEdge": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "Divisions": {
+        "kind": "OwningSequence",
+        "class": "PubDivision"
+      },
+      "FootnoteSepWidth": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "GutterLoc": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "GutterMargin": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "IsLandscape": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "PageHeight": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "PageWidth": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "PaperHeight": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "PaperWidth": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "SheetLayout": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "SheetsPerSig": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "Reminder": {
+    "base": "CmObject",
+    "fields": {
+      "Date": {
+        "kind": "GenDate",
+        "class": "CmObject"
+      },
+      "Description": {
+        "kind": "String",
+        "class": "CmObject"
+      }
+    }
+  },
+  "ReversalIndex": {
+    "base": "CmMajorObject",
+    "fields": {
+      "AllEntries": {
+        "kind": "ReferenceCollection",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Entries": {
+        "kind": "OwningCollection",
+        "class": "ReversalIndexEntry"
+      },
+      "PartsOfSpeech": {
+        "kind": "OwningAtomic",
+        "class": "CmPossibilityList"
+      },
+      "WritingSystem": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      }
+    }
+  },
+  "ReversalIndexEntry": {
+    "base": "CmObject",
+    "fields": {
+      "IsRoot": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "PartOfSpeech": {
+        "kind": "ReferenceAtomic",
+        "class": "PartOfSpeech"
+      },
+      "ReversalForm": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "Senses": {
+        "kind": "ReferenceSequence",
+        "class": "LexSense"
+      },
+      "Subentries": {
+        "kind": "OwningSequence",
+        "class": "ReversalIndexEntry"
+      }
+    }
+  },
+  "RnRoledPartic": {
+    "base": "CmObject",
+    "fields": {
+      "Participants": {
+        "kind": "ReferenceCollection",
+        "class": "CmPerson"
+      },
+      "Role": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "StJournalText": {
+    "base": "StText",
+    "fields": {
+      "CreatedBy": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPerson"
+      },
+      "DateCreated": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "ModifiedBy": {
+        "kind": "ReferenceAtomic",
+        "class": "CmPerson"
+      }
+    }
+  },
+  "StPara": {
+    "base": "CmObject",
+    "fields": {
+      "IsFinalParaInText": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "StyleRules": {
+        "kind": "Binary",
+        "class": "CmObject"
+      }
+    }
+  },
+  "StStyle": {
+    "base": "CmObject",
+    "fields": {
+      "BasedOn": {
+        "kind": "ReferenceAtomic",
+        "class": "StStyle"
+      },
+      "Context": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Function": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "IsBuiltIn": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsModified": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "IsPublishedTextStyle": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Name": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Next": {
+        "kind": "ReferenceAtomic",
+        "class": "StStyle"
+      },
+      "Rules": {
+        "kind": "Binary",
+        "class": "CmObject"
+      },
+      "Structure": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Type": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "Usage": {
+        "kind": "MultiUnicode",
+        "class": "CmObject"
+      },
+      "UserLevel": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "StText": {
+    "base": "CmObject",
+    "fields": {
+      "Comment": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "DateModified": {
+        "kind": "Time",
+        "class": "CmObject"
+      },
+      "GenreCategories": {
+        "kind": "ReferenceSequence",
+        "class": "CmPossibility",
+        "virtual": true
+      },
+      "IsTranslation": {
+        "kind": "Boolean",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Paragraphs": {
+        "kind": "OwningSequence",
+        "class": "StPara"
+      },
+      "RightToLeft": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Source": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "Tags": {
+        "kind": "OwningCollection",
+        "class": "TextTag"
+      },
+      "Title": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      },
+      "TitleAbbreviation": {
+        "kind": "MultiUnicode",
+        "class": "CmObject",
+        "virtual": true
+      }
+    }
+  },
+  "StTxtPara": {
+    "base": "StPara",
+    "fields": {
+      "AnalyzedTextObjects": {
+        "kind": "OwningSequence",
+        "class": "CmObject"
+      },
+      "Contents": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "Label": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "ParseIsCurrent": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Segments": {
+        "kind": "OwningSequence",
+        "class": "Segment"
+      },
+      "TextObjects": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      },
+      "Translations": {
+        "kind": "OwningCollection",
+        "class": "CmTranslation"
+      }
+    }
+  },
+  "UserAppFeatAct": {
+    "base": "CmObject",
+    "fields": {
+      "ActivatedLevel": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "ApplicationId": {
+        "kind": "Guid",
+        "class": "CmObject"
+      },
+      "FeatureId": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "UserConfigAcct": {
+        "kind": "ReferenceCollection",
+        "class": "UserConfigAcct"
+      }
+    }
+  },
+  "UserConfigAcct": {
+    "base": "CmObject",
+    "fields": {
+      "HasMaintenance": {
+        "kind": "Boolean",
+        "class": "CmObject"
+      },
+      "Sid": {
+        "kind": "Binary",
+        "class": "CmObject"
+      },
+      "UserLevel": {
+        "kind": "Integer",
+        "class": "CmObject"
+      }
+    }
+  },
+  "VirtualOrdering": {
+    "base": "CmObject",
+    "fields": {
+      "Field": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      },
+      "Items": {
+        "kind": "ReferenceSequence",
+        "class": "CmObject"
+      },
+      "Source": {
+        "kind": "ReferenceAtomic",
+        "class": "CmObject"
+      }
+    }
+  },
+  "WordFormLookup": {
+    "base": "CmObject",
+    "fields": {
+      "AnthroCentral": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "AnthroCodes": {
+        "kind": "ReferenceCollection",
+        "class": "CmAnthroItem"
+      },
+      "Form": {
+        "kind": "String",
+        "class": "CmObject"
+      },
+      "ThesaurusCentral": {
+        "kind": "Integer",
+        "class": "CmObject"
+      },
+      "ThesaurusItems": {
+        "kind": "ReferenceCollection",
+        "class": "CmPossibility"
+      }
+    }
+  },
+  "WordformLookupList": {
+    "base": "CmMajorObject",
+    "fields": {
+      "Wordforms": {
+        "kind": "OwningCollection",
+        "class": "WordFormLookup"
+      },
+      "WritingSystem": {
+        "kind": "Unicode",
+        "class": "CmObject"
+      }
+    }
+  }
+}

@@ -65,7 +65,23 @@ public sealed class ProjectFacts
     public Guid? Publication { get; set; }
     public List<WritingSystemFacts> WritingSystems { get; set; } = [];
     public HomographFacts Homographs { get; set; } = new();
+
+    // The type lists FLEx merges into a configuration when it loads one. Null: MiniLcm does not provide the list yet,
+    // so the configuration's own options are kept and the gap is reported.
+    /// <summary>Every complex form type, subtypes included.</summary>
+    public List<Guid>? ComplexFormTypes { get; set; }
+    /// <summary>Every variant type, subtypes included, and whether it is an inflectional variant type.</summary>
+    public List<VariantTypeFacts>? VariantTypes { get; set; }
+    /// <summary>The lexical relation types, top level only, as FLEx reads them.</summary>
+    public List<RelationTypeFacts>? LexicalRelationTypes { get; set; }
+    public bool HasExtendedNoteTypeList { get; set; }
+    /// <summary>Every extended note type, subtypes included.</summary>
+    public List<Guid>? ExtendedNoteTypes { get; set; }
 }
+
+public sealed record VariantTypeFacts(Guid Id, bool Inflectional);
+
+public sealed record RelationTypeFacts(Guid Id, int MappingType);
 
 public sealed class WritingSystemFacts
 {
@@ -101,6 +117,16 @@ public sealed class ConfigNode
 {
     public int Id { get; set; }
     public string? Label { get; set; }
+    public string? LabelSuffix { get; set; }
+    /// <summary>The label as FLEx shows it: with a duplicate's suffix, and a grouping node's in brackets.</summary>
+    [JsonIgnore] public string? DisplayLabel
+    {
+        get
+        {
+            var label = LabelSuffix == null ? Label : $"{Label} ({LabelSuffix})";
+            return Options is { Kind: "grouping" } ? $"[{label}]" : label;
+        }
+    }
     public string Field { get; set; } = "";
     public string? SubField { get; set; }
     public bool Enabled { get; set; }
