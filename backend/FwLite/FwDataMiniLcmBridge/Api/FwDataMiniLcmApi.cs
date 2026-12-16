@@ -13,6 +13,7 @@ using MiniLcm.Exceptions;
 using MiniLcm.Filtering;
 using MiniLcm.Media;
 using MiniLcm.Models;
+using MiniLcm.Models.FieldWorks;
 using MiniLcm.SyncHelpers;
 using MiniLcm.Validators;
 using SIL.LCModel;
@@ -126,7 +127,7 @@ public class FwDataMiniLcmApi(
     private WritingSystem FromLcmWritingSystem(CoreWritingSystemDefinition ws, WritingSystemType type, int index = default)
     {
         var (icuCollationRules, systemCollationLocale) = WritingSystemCollationExtractor.Extract(ws);
-        return new WritingSystem
+        return new FwWritingSystem
         {
             Id = Guid.Empty,
             // todo: Order probably shouldn't be relied on in fwdata, because it's implicit,
@@ -564,7 +565,7 @@ public class FwDataMiniLcmApi(
 
     private ComplexFormType ToComplexFormType(ILexEntryType t)
     {
-        return new ComplexFormType() { Id = t.Guid, Name = FromLcmMultiString(t.Name) };
+        return new FwComplexFormType { Id = t.Guid, Name = FromLcmMultiString(t.Name) };
     }
 
     public Task<ComplexFormType> CreateComplexFormType(ComplexFormType complexFormType)
@@ -709,7 +710,7 @@ public class FwDataMiniLcmApi(
 
     private PartOfSpeech FromLcmPartOfSpeech(IPartOfSpeech lcmPos)
     {
-        return new PartOfSpeech
+        return new FwPartOfSpeech
         {
             Id = lcmPos.Guid,
             Name = FromLcmMultiString(lcmPos.Name),
@@ -722,7 +723,7 @@ public class FwDataMiniLcmApi(
     {
         try
         {
-            var result = new Entry
+            var result = new FwEntry
             {
                 Id = entry.Guid,
                 Note = FromLcmMultiString(entry.Comment),
@@ -841,7 +842,7 @@ public class FwDataMiniLcmApi(
     private Sense FromLexSense(ILexSense sense)
     {
         var pos = sense.MorphoSyntaxAnalysisRA?.GetPartOfSpeech();
-        var s = new Sense
+        var s = new FwSense
         {
             Id = sense.Guid,
             EntryId = sense.Entry.Guid,
@@ -858,7 +859,7 @@ public class FwDataMiniLcmApi(
 
     private ExampleSentence FromLexExampleSentence(Guid senseGuid, ILexExampleSentence sentence)
     {
-        return new ExampleSentence
+        return new FwExampleSentence
         {
             Id = sentence.Guid,
             SenseId = senseGuid,
@@ -884,7 +885,7 @@ public class FwDataMiniLcmApi(
 
     private Picture FromLcmPicture(Guid senseGuid, ICmPicture picture)
     {
-        return new Picture
+        return new FwPicture
         {
             Id = picture.Guid,
             Caption = FromLcmMultiString(picture.Caption),
