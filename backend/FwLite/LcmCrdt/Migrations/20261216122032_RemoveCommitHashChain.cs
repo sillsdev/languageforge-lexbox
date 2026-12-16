@@ -11,6 +11,8 @@ namespace LcmCrdt.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             // EF's DropColumn rebuilds the table on SQLite, which loses the Commits indexes it only knows via an annotation.
+            // Not rollback-safe by choice: Harmony before rc.556 still writes these columns, so an older app can't add commits
+            // to a migrated project. Like ChangeTranslationColumn, LcmCrdt migrations only move forward.
             migrationBuilder.Sql("""ALTER TABLE "Commits" DROP COLUMN "Hash";""");
             migrationBuilder.Sql("""ALTER TABLE "Commits" DROP COLUMN "ParentHash";""");
         }
