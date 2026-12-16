@@ -304,4 +304,20 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         result.FwdataChanges.Should().Be(0);
         (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm[code].Should().Be("khleb");
     }
+
+    [Fact]
+    public async Task TextInAWritingSystemNotInAnyList_IsKeptOnBothSides()
+    {
+        // what FLEx lists under View Hidden Writing Systems
+        _fixture.FwDataApi.Cache.ServiceLocator.WritingSystemManager.GetOrSet("uk", out _);
+        var entryId = Guid.NewGuid();
+        await _fixture.FwDataApi.CreateEntry(new Entry { Id = entryId, LexemeForm = { ["en"] = "cat", ["uk"] = "kit" } });
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.FwDataApi.GetEntry(entryId))!.LexemeForm["uk"].Should().Be("kit");
+        (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm["uk"].Should().Be("kit");
+    }
 }
