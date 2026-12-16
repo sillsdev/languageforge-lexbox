@@ -255,7 +255,11 @@ test('task drawer: a tall entry on a short screen keeps Next on screen', async (
 
   await page.getByRole('row', {name: /tallentry/}).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', {name: 'Eng'}).fill('gloss');
+  const gloss = dialog.getByRole('textbox', {name: 'Eng'});
+  // fill() scrolls the field into view itself, so check it opened on screen first
+  await expect(gloss).toBeFocused();
+  await expect(gloss).toBeInViewport({ratio: 1});
+  await gloss.fill('gloss');
   const next = dialog.getByRole('button', {name: 'Next'});
   await expect(next).toBeInViewport({ratio: 1});
   await next.click();
