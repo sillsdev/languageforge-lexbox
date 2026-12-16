@@ -64,14 +64,18 @@ public class Sena3Fixture : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    private async Task<Stream> DownloadSena3ProjectBackupStream()
+    private static async Task<Stream> DownloadSena3ProjectBackupStream()
     {
         var backupUrl = new Uri("https://drive.google.com/uc?export=download&id=1I-hwc0RHoQqW774gbS5qR-GHa1E7BlsS");
         var result = await http.GetAsync(backupUrl, HttpCompletionOption.ResponseHeadersRead);
         return await result.Content.ReadAsStreamAsync();
     }
 
-    private async Task<string> DownloadSena3()
+    /// <summary>
+    /// The folder holding sena-3.fwdata, downloaded and reassembled once per machine into the temp folder. Copy it
+    /// before opening it: liblcm writes to a project it opens.
+    /// </summary>
+    public static async Task<string> DownloadSena3()
     {
         var tempFolder = Path.Combine(Path.GetTempPath(), nameof(Sena3Fixture));
         var sena3MasterCopy = Path.Combine(tempFolder, "sena-3");

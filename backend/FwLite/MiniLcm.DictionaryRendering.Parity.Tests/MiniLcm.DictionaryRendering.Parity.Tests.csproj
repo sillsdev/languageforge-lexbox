@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks MiniLcm's dictionary renderer against FLEx's own generator, both reading one open FLEx project.
+       The only project that references FlexDictionaryGenerator (vendored LGPL code). Not in FwLiteCore.slnf, so CI
+       doesn't run it yet; run it with: dotnet test <this csproj> -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Sena 3 is downloaded as a Mercurial repository, so hg sits beside the tests as in FwLiteProjectSync.Tests. -->
+    <Mercurial4ChorusDestDir>$(MSBuildProjectDirectory)</Mercurial4ChorusDestDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="FluentAssertions" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Mercurial\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="MercurialExtensions\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FlexDictionaryGenerator\FlexDictionaryGenerator.csproj" />
+    <!-- For Sena3Fixture.DownloadSena3 and the FLEx bridge test setup. -->
+    <ProjectReference Include="..\FwLiteProjectSync.Tests\FwLiteProjectSync.Tests.csproj" />
+  </ItemGroup>
+</Project>

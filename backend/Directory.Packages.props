@@ -34,6 +34,7 @@
     <PackageVersion Include="linq2db.EntityFrameworkCore" Version="10.7.0" />
     <PackageVersion Include="L10NSharp" Version="11.0.1" />
     <PackageVersion Include="L10NSharp.Windows.Forms" Version="11.0.1" />
+    <PackageVersion Include="MetadataExtractor" Version="2.8.1" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="Makaretu.Dns.Multicast.New" Version="0.38.0" />
     <PackageVersion Include="Meziantou.Extensions.Logging.Xunit" Version="2.0.3" />
@@ -112,6 +113,7 @@
     <PackageVersion Include="SIL.Harmony.Core" Version="0.2.1-rc.498" />
     <PackageVersion Include="SIL.Harmony.Linq2db" Version="0.2.1-rc.498" />
     <PackageVersion Include="SIL.Core" Version="18.0.0" />
+    <PackageVersion Include="SIL.ExCSS" Version="2.1.0" />
     <PackageVersion Include="SIL.LCModel" Version="11.0.0-beta0184" />
     <PackageVersion Include="SIL.LCModel.FixData" Version="11.0.0-beta0184" />
     <PackageVersion Include="SIL.WritingSystems" Version="18.0.0" />
