@@ -21,6 +21,12 @@
     <InternalsVisibleTo Include="LcmDebugger" />
   </ItemGroup>
   <ItemGroup>
+    <!-- FLEx's shipped Dictionary Configurations (FieldWorks DistFiles, LGPL), served when a project has no file of its own.
+         The logical name keeps the folder, with the build OS's separator: ShippedDefaults/Dictionary\\Root.fwdictconfig on Windows. -->
+    <EmbeddedResource Include="DictionaryConfigurations\ShippedDefaults\**\*.fwdictconfig"
+                      LogicalName="ShippedDefaults/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\LexCore\LexCore.csproj" />
     <ProjectReference Include="..\MiniLcm\MiniLcm.csproj" />
   </ItemGroup>

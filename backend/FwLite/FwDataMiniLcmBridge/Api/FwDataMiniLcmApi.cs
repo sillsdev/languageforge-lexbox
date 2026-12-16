@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using FwDataMiniLcmBridge.Api.UpdateProxy;
 using FwDataMiniLcmBridge.Collation;
+using FwDataMiniLcmBridge.DictionaryConfigurations;
 using FwDataMiniLcmBridge.LcmUtils;
 using FwDataMiniLcmBridge.Media;
 using Gridify;
@@ -108,6 +109,16 @@ public class FwDataMiniLcmApi(
     internal int GetWritingSystemHandle(WritingSystemId ws, WritingSystemType? type = null)
     {
         return Cache.GetWritingSystemHandle(ws, type);
+    }
+
+    public IAsyncEnumerable<DictionaryConfiguration> GetDictionaryConfigurations()
+    {
+        return DictionaryConfigurationStore.ReadAll(Cache.ProjectId.ProjectFolder).ToAsyncEnumerable();
+    }
+
+    public Task<DictionaryConfiguration?> GetDictionaryConfiguration(string id)
+    {
+        return Task.FromResult(DictionaryConfigurationStore.Read(Cache.ProjectId.ProjectFolder, id));
     }
 
     public Task<WritingSystems> GetWritingSystems()

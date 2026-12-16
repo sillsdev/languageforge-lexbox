@@ -49,6 +49,18 @@ public interface IMiniLcmReadApi
     {
         throw new NotSupportedException("Custom views are only supported by CRDT projects");
     }
+    /// <summary>
+    /// The project's FLEx Dictionary Configurations: its own, plus FLEx's shipped defaults it hasn't overridden.
+    /// </summary>
+    IAsyncEnumerable<DictionaryConfiguration> GetDictionaryConfigurations()
+    {
+        throw new NotSupportedException("Dictionary configurations are only supported by FieldWorks projects");
+    }
+    /// <param name="id">The configuration's folder and file name without extension, e.g. <c>Dictionary/Root</c>.</param>
+    Task<DictionaryConfiguration?> GetDictionaryConfiguration(string id)
+    {
+        throw new NotSupportedException("Dictionary configurations are only supported by FieldWorks projects");
+    }
     IAsyncEnumerable<Plugin> GetPlugins()
     {
         throw new NotSupportedException("Plugins are only supported by CRDT projects");
