@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Renders FLEx-style dictionary HTML from MiniLcm data. Never references liblcm: what it needs of liblcm's model is
+       baked into Schema/ (see README.md). -->
+  <ItemGroup>
+    <ProjectReference Include="..\MiniLcm\MiniLcm.csproj" />
+  </ItemGroup>
+</Project>

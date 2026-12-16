@@ -16,6 +16,7 @@
     <Project Path="backend/FwLite/LcmCrdt/LcmCrdt.csproj" />
     <Project Path="backend/FwLite/LcmDebugger/LcmDebugger.csproj" />
     <Project Path="backend/FwLite/FlexDictionaryGenerator/FlexDictionaryGenerator.csproj" />
+    <Project Path="backend/FwLite/MiniLcm.DictionaryRendering/MiniLcm.DictionaryRendering.csproj" />
     <Project Path="backend/FwLite/MiniLcm.DictionaryRendering.Parity.Tests/MiniLcm.DictionaryRendering.Parity.Tests.csproj" />
     <Project Path="backend/FwLite/MiniLcm.Tests/MiniLcm.Tests.csproj" />
     <Project Path="backend/FwLite/MiniLcm/MiniLcm.csproj" />
