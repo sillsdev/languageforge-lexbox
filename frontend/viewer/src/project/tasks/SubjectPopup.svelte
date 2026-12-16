@@ -119,7 +119,8 @@
     if (!preview) return;
     // the drawer stays open across entries, so start each subject from the headword
     preview.scrollTop = 0;
-    preview.querySelector('[data-highlighted]')?.scrollIntoView({block: 'nearest'});
+    const highlighted = preview.querySelector('[data-highlight=example]') ?? preview.querySelector('[data-highlight=sense]');
+    highlighted?.scrollIntoView({block: 'nearest'});
   });
 
   let form = $state<HTMLFormElement>();
@@ -137,15 +138,15 @@
 </script>
 
 <Drawer.Root bind:open={() => !!entry, open => {if (!open) entry = undefined;}}>
-  <Drawer.Content class="mx-auto max-w-4xl">
+  <Drawer.Content class="mx-auto max-w-4xl overflow-y-auto overscroll-contain">
     <XButton onclick={() => entry = undefined} class="absolute right-2 top-2 z-10" />
     <Drawer.Header class="flex-row flex-nowrap items-center gap-3 pe-10">
       <Progress value={completed} max={total} class="h-3 flex-1" aria-label={$t`Progress`} aria-valuetext={$t`${completed} of ${total} done`} />
       <span class="text-sm text-muted-foreground tabular-nums whitespace-nowrap" aria-hidden="true">{$t`${completed} of ${total} done`}</span>
 <!--      <Drawer.Title class="text-3xl text-center">{entry ? writingSystemService.headword(entry) : ''}</Drawer.Title>-->
     </Drawer.Header>
-    <!-- min-h-0 lets the preview shrink and scroll, so a big entry can't push the inputs off screen -->
-    <div bind:this={preview} class="mx-2 md:mx-4 shadow-inner rounded-md p-4 min-h-0 overflow-y-auto">
+    <!-- the preview shrinks and scrolls before the drawer does, so a big entry can't push the inputs off screen -->
+    <div bind:this={preview} class="mx-2 md:mx-4 shadow-inner rounded-md p-4 min-h-20 overflow-y-auto overscroll-contain">
       {#if entry}
         <DictionaryEntry {entry} headwordClass="text-2xl" highlightSenseId={subject?.sense?.id} highlightExampleId={subject?.exampleSentence?.id} hideExamples={task.subjectType !== 'example-sentence'}/>
       {/if}
