@@ -63,6 +63,13 @@ test.describe('short phone', () => {
     const next = popup.getByRole('button', {name: 'Next'});
     await next.scrollIntoViewIfNeeded();
     await expect(next).toBeInViewport({ratio: 1});
+    // a mouse scroll passes even where a touch swipe can't: vaul sets touch-action: none on the drawer
+    const scrollerTouchAction = await next.evaluate(el => {
+      let node = el.parentElement;
+      while (node && !(node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY === 'auto')) node = node.parentElement;
+      return node ? getComputedStyle(node).touchAction : 'no scroller';
+    });
+    expect(scrollerTouchAction).not.toMatch(/none|no scroller/);
   });
 });
 

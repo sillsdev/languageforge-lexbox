@@ -138,54 +138,57 @@
 </script>
 
 <Drawer.Root bind:open={() => !!entry, open => {if (!open) entry = undefined;}}>
-  <Drawer.Content class="mx-auto max-w-4xl overflow-y-auto overscroll-contain">
+  <Drawer.Content class="mx-auto max-w-4xl">
     <XButton onclick={() => entry = undefined} class="absolute right-2 top-2 z-10" />
     <Drawer.Header class="flex-row flex-nowrap items-center gap-3 pe-10">
       <Progress value={completed} max={total} class="h-3 flex-1" aria-label={$t`Progress`} aria-valuetext={$t`${completed} of ${total} done`} />
       <span class="text-sm text-muted-foreground tabular-nums whitespace-nowrap" aria-hidden="true">{$t`${completed} of ${total} done`}</span>
 <!--      <Drawer.Title class="text-3xl text-center">{entry ? writingSystemService.headword(entry) : ''}</Drawer.Title>-->
     </Drawer.Header>
-    <!-- the preview shrinks and scrolls before the drawer does, so a big entry can't push the inputs off screen -->
-    <div bind:this={preview} class="mx-2 md:mx-4 shadow-inner rounded-md p-4 min-h-20 overflow-y-auto overscroll-contain">
-      {#if entry}
-        <DictionaryEntry {entry} headwordClass="text-2xl" highlightSenseId={subject?.sense?.id} highlightExampleId={subject?.exampleSentence?.id} hideExamples={task.subjectType !== 'example-sentence'}/>
-      {/if}
-    </div>
-    <Drawer.Footer class="gap-4">
-      <Separator/>
-      <p class="text-lg">
-        {pt(task.prompt, viewService.currentView)}
-      </p>
-      {#if subject}
-        {#key subject}
-          <form bind:this={form} onsubmit={(e) => {e.preventDefault(); void onNext()}}>
-            <!--        lets us submit by pressing enter on any field-->
-            <input type="submit" style="display: none;"/>
-            <Editor.Root bind:this={editor}>
-              <Editor.Grid>
-                <OverrideFields {shownFields} {overrides}>
-                  {#if task.subjectType === 'entry' && subject.entry}
-                    <EntryEditorPrimitive autofocus modalMode bind:entry={subject.entry}/>
-                  {:else if task.subjectType === 'sense' && subject.sense}
-                    <SenseEditorPrimitive bind:sense={subject.sense}/>
-                  {:else if task.subjectType === 'example-sentence' && subject.exampleSentence}
-                    <ExampleEditorPrimitive bind:example={subject.exampleSentence}/>
-                  {/if}
-                </OverrideFields>
-              </Editor.Grid>
-            </Editor.Root>
-          </form>
-        {/key}
-      {/if}
-      <div class="flex flex-row gap-2 justify-end">
-        <Drawer.Close>
-          {#snippet child({props})}
-            <Button {...props} variant="secondary">{$t`Close`}</Button>
-          {/snippet}
-        </Drawer.Close>
-        <Button variant="secondary" onclick={() => onNext(true)}>{$t`Skip`}</Button>
-        <Button onclick={() => onNext()} disabled={!isSubjectComplete()}>{$t`Next`}</Button>
+    <!-- not Drawer.Content: vaul sets touch-action: none on it, so it can't scroll by touch -->
+    <div class="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
+      <!-- the preview shrinks and scrolls before the rest does, so a big entry can't push the inputs off screen -->
+      <div bind:this={preview} class="mx-2 md:mx-4 shadow-inner rounded-md p-4 min-h-20 overflow-y-auto overscroll-contain">
+        {#if entry}
+          <DictionaryEntry {entry} headwordClass="text-2xl" highlightSenseId={subject?.sense?.id} highlightExampleId={subject?.exampleSentence?.id} hideExamples={task.subjectType !== 'example-sentence'}/>
+        {/if}
       </div>
-    </Drawer.Footer>
+      <Drawer.Footer class="gap-4">
+        <Separator/>
+        <p class="text-lg">
+          {pt(task.prompt, viewService.currentView)}
+        </p>
+        {#if subject}
+          {#key subject}
+            <form bind:this={form} onsubmit={(e) => {e.preventDefault(); void onNext()}}>
+              <!--        lets us submit by pressing enter on any field-->
+              <input type="submit" style="display: none;"/>
+              <Editor.Root bind:this={editor}>
+                <Editor.Grid>
+                  <OverrideFields {shownFields} {overrides}>
+                    {#if task.subjectType === 'entry' && subject.entry}
+                      <EntryEditorPrimitive autofocus modalMode bind:entry={subject.entry}/>
+                    {:else if task.subjectType === 'sense' && subject.sense}
+                      <SenseEditorPrimitive bind:sense={subject.sense}/>
+                    {:else if task.subjectType === 'example-sentence' && subject.exampleSentence}
+                      <ExampleEditorPrimitive bind:example={subject.exampleSentence}/>
+                    {/if}
+                  </OverrideFields>
+                </Editor.Grid>
+              </Editor.Root>
+            </form>
+          {/key}
+        {/if}
+        <div class="flex flex-row gap-2 justify-end">
+          <Drawer.Close>
+            {#snippet child({props})}
+              <Button {...props} variant="secondary">{$t`Close`}</Button>
+            {/snippet}
+          </Drawer.Close>
+          <Button variant="secondary" onclick={() => onNext(true)}>{$t`Skip`}</Button>
+          <Button onclick={() => onNext()} disabled={!isSubjectComplete()}>{$t`Next`}</Button>
+        </div>
+      </Drawer.Footer>
+    </div>
   </Drawer.Content>
 </Drawer.Root>
