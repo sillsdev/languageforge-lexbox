@@ -122,7 +122,10 @@
         <br />
       {/if}
     {/if}
-    <span class={cn(highlightSenseId === sense.id && 'rounded bg-secondary')}>
+    <span
+      class={cn(highlightSenseId === sense.id && 'rounded bg-secondary')}
+      data-highlighted={highlightSenseId === sense.id || undefined}
+    >
       {#if senses.length > 1}
         {@render senseNumber(i)}
       {/if}

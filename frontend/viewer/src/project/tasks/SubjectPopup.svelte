@@ -113,6 +113,12 @@
     return task.isComplete(subjectEntity);
   }
 
+  let preview = $state<HTMLElement>();
+  $effect(() => {
+    void subject;
+    preview?.querySelector('[data-highlighted]')?.scrollIntoView({block: 'nearest'});
+  });
+
   let form = $state<HTMLFormElement>();
   $effect(() => {
     if (!form) return;
@@ -135,7 +141,8 @@
       <span class="text-sm text-muted-foreground tabular-nums whitespace-nowrap" aria-hidden="true">{$t`${completed} of ${total} done`}</span>
 <!--      <Drawer.Title class="text-3xl text-center">{entry ? writingSystemService.headword(entry) : ''}</Drawer.Title>-->
     </Drawer.Header>
-    <div class="mx-2 md:mx-4 shadow-inner rounded-md p-4">
+    <!-- min-h-0 lets the preview shrink and scroll, so a big entry can't push the inputs off screen -->
+    <div bind:this={preview} class="mx-2 md:mx-4 shadow-inner rounded-md p-4 min-h-0 overflow-y-auto">
       {#if entry}
         <DictionaryEntry {entry} headwordClass="text-2xl" highlightSenseId={subject?.sense?.id} highlightExampleId={subject?.exampleSentence?.id} hideExamples={task.subjectType !== 'example-sentence'}/>
       {/if}
