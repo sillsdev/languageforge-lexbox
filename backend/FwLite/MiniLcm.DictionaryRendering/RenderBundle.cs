@@ -1,17 +1,15 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MiniLcm.DictionaryRendering;
 
 /// <summary>
-/// Everything a render needs that is not lexical data: the project's writing systems and settings, the model's
-/// class and field list, the Dictionary Configuration as FLEx loaded it for the project, the class names its
-/// stylesheet uses, and the inline CSS of character styles. Made at Publish beside the stylesheet.
+/// Everything a render needs that is not lexical data: the project's writing systems and settings, the Dictionary
+/// Configuration as FLEx loads it for the project, and what comes from the stylesheet and the media files
+/// (<see cref="RenderInputs"/>). <see cref="RenderSetup"/> makes one.
 /// </summary>
 public sealed class RenderBundle
 {
     public required ProjectFacts Project { get; set; }
-    public required Dictionary<string, ClassDefinition> Schema { get; set; }
     public required ConfigurationFacts Configuration { get; set; }
     public Dictionary<string, string> ClassNames { get; set; } = [];
     public Dictionary<string, Dictionary<string, string>> RunStyles { get; set; } = [];
@@ -22,21 +20,6 @@ public sealed class RenderBundle
     /// system's own collation rules. Strings that sort as equal share a rank.
     /// </summary>
     public Dictionary<string, int> SortRanks { get; set; } = [];
-
-    public static RenderBundle Load(string path)
-    {
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var bundle = JsonSerializer.Deserialize<RenderBundle>(File.ReadAllText(path), options)!;
-        var byId = bundle.Configuration.Nodes.ToDictionary(n => n.Id);
-        foreach (var node in bundle.Configuration.Nodes)
-        {
-            node.ParentNode = node.Parent is { } parent ? byId[parent] : null;
-            node.ReferencedNode = node.Referenced is { } referenced ? byId[referenced] : null;
-            node.ChildNodes = node.Children?.Select(id => byId[id]).ToList();
-        }
-        bundle.Configuration.PartNodes = bundle.Configuration.Parts.Select(id => byId[id]).ToList();
-        return bundle;
-    }
 }
 
 public sealed class PictureFacts

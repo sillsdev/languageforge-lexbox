@@ -15,6 +15,9 @@ public static class ProjectFactsReader
         "project: variant types",
         "project: lexical relation types",
         "project: extended note types",
+        "project: the linked files folder",
+        "project: the user interface writing system (taken as en)",
+        "project: writing systems' own digits",
     ];
 
     public static async Task<ProjectFacts> Read(IMiniLcmReadApi api)

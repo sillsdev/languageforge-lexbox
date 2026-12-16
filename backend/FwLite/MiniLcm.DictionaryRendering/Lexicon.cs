@@ -39,7 +39,12 @@ public sealed class LexObject
     public required string Class { get; init; }
     public Guid? Owner { get; init; }
     public string? OwnerField { get; init; }
-    public JsonElement Fields { get; init; }
+    /// <summary>
+    /// The stored fields this object has a value for, by liblcm name: a <see cref="Guid"/> or a list of them for a
+    /// reference or owning field, else a <see cref="MultiText"/>, <see cref="Text"/>, string, int, bool or DateTime.
+    /// A field of the class that is not here is one the source cannot provide yet; reading it is counted.
+    /// </summary>
+    public required IReadOnlyDictionary<string, object?> Values { get; init; }
     public override string ToString() => $"{Class} {Guid}";
 }
 
@@ -81,25 +86,18 @@ public sealed class Lexicon
         }
     }
 
-    public static Lexicon Load(string jsonLinesPath, Dictionary<string, ClassDefinition> schema)
+    /// <summary>liblcm's classes and stored fields, baked into Schema/lcm-fields.json.</summary>
+    public static Dictionary<string, ClassDefinition> BakedSchema() => s_bakedSchema.Value;
+
+    private static readonly Lazy<Dictionary<string, ClassDefinition>> s_bakedSchema = new(() =>
     {
-        var objects = new List<LexObject>();
-        foreach (var line in File.ReadLines(jsonLinesPath))
-        {
-            if (line.Length == 0)
-                continue;
-            var json = JsonDocument.Parse(line).RootElement;
-            objects.Add(new LexObject
-            {
-                Guid = json.GetProperty("guid").GetGuid(),
-                Class = json.GetProperty("class").GetString()!,
-                Owner = json.TryGetProperty("owner", out var owner) ? owner.GetGuid() : null,
-                OwnerField = json.TryGetProperty("ownerField", out var ownerField) ? ownerField.GetString() : null,
-                Fields = json.GetProperty("fields"),
-            });
-        }
-        return new Lexicon(schema, objects);
-    }
+        using var stream = typeof(Lexicon).Assembly.GetManifestResourceStream("lcm-fields.json")
+            ?? throw new InvalidOperationException("lcm-fields.json is not embedded");
+        return JsonSerializer.Deserialize<Dictionary<string, ClassDefinition>>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    });
+
+    /// <summary>Stored fields read that the source did not provide, as "Class.Field", with how often.</summary>
+    public SortedDictionary<string, int> MissingFields { get; } = new(StringComparer.Ordinal);
 
     public LexObject? Get(Guid guid) => _objects.GetValueOrDefault(guid);
     public LexObject? Owner(LexObject obj) => obj.Owner is { } owner ? Get(owner) : null;
@@ -142,35 +140,28 @@ public sealed class Lexicon
         known = definition != null;
         if (definition == null || definition.Virtual)
             return null;
-        var has = obj.Fields.TryGetProperty(field, out var json);
+        var has = obj.Values.TryGetValue(field, out var stored);
+        if (!has)
+            MissingFields[obj.Class + "." + field] = MissingFields.GetValueOrDefault(obj.Class + "." + field) + 1;
         switch (definition.Kind)
         {
             case "OwningAtomic":
             case "ReferenceAtomic":
-                return has ? Get(json.GetGuid()) : null;
+                return stored is Guid guid ? Get(guid) : null;
             case "OwningCollection":
             case "OwningSequence":
             case "ReferenceCollection":
             case "ReferenceSequence":
-                return has ? json.EnumerateArray().Select(g => Get(g.GetGuid())).Where(o => o != null).Select(o => o!).ToList() : new List<LexObject>();
+                return stored is IEnumerable<Guid> guids ? guids.Select(Get).Where(o => o != null).Select(o => o!).ToList() : new List<LexObject>();
             case "MultiString":
             case "MultiUnicode":
-                return has ? new MultiText(json.EnumerateObject().ToDictionary(p => p.Name, p => ReadText(p.Value))) : MultiText.None;
-            case "String":
-                return has ? ReadText(json) : null;
-            case "Unicode":
-            case "GenDate":
-                return has ? json.GetString() : null;
+                return stored as MultiText ?? MultiText.None;
             case "Integer":
-                return has ? json.GetInt32() : 0;
+                return stored as int? ?? 0;
             case "Boolean":
-                return has && json.GetBoolean();
-            case "Time":
-                return has ? json.GetDateTime() : null;
-            case "Guid":
-                return has ? json.GetGuid() : null;
+                return stored as bool? ?? false;
             default:
-                return null;
+                return stored;
         }
     }
 
@@ -195,12 +186,6 @@ public sealed class Lexicon
         }
         return index[target.Guid];
     }
-
-    private static Text ReadText(JsonElement json) => new(json.EnumerateArray().Select(run => new Run(
-        run.GetProperty("text").GetString() ?? "",
-        run.GetProperty("ws").GetString() ?? "",
-        run.TryGetProperty("style", out var style) ? style.GetString() : null,
-        run.TryGetProperty("objData", out var objData) ? objData.GetString() : null)).ToList());
 }
 
 /// <summary>Builds a string run by run the way liblcm's string builder does: a run with the same properties as the one before joins it.</summary>

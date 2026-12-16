@@ -23,10 +23,9 @@ public sealed partial class EntryRenderer
     {
         if (_publication != null)
         {
-            var needle = _publication.Guid.ToString();
             foreach (var obj in _lex.Everything)
             {
-                if (!obj.Fields.GetRawText().Contains(needle, StringComparison.OrdinalIgnoreCase) || !RefersTo(obj, _publication))
+                if (!RefersTo(obj, _publication))
                     continue;
                 var isEntry = _lex.IsA(obj, "LexEntry");
                 if (!isEntry || _lex.Objs(obj, "DoNotPublishIn").Contains(_publication))
@@ -92,12 +91,14 @@ public sealed partial class EntryRenderer
 
     private bool RefersTo(LexObject obj, LexObject target)
     {
-        foreach (var property in obj.Fields.EnumerateObject())
+        foreach (var (field, stored) in obj.Values)
         {
-            var definition = _lex.Field(obj.Class, property.Name);
+            if (stored is not (Guid or IEnumerable<Guid>))
+                continue;
+            var definition = _lex.Field(obj.Class, field);
             if (definition == null || !definition.Kind.StartsWith("Reference", StringComparison.Ordinal))
                 continue;
-            if (definition.IsAtomic ? _lex.Obj(obj, property.Name) == target : _lex.Objs(obj, property.Name).Contains(target))
+            if (stored is Guid guid ? guid == target.Guid : ((IEnumerable<Guid>)stored).Contains(target.Guid))
                 return true;
         }
         return false;

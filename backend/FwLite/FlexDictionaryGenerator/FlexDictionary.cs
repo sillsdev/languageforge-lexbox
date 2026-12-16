@@ -16,7 +16,20 @@ namespace FlexDictionaryGenerator
 {
 	public sealed record FlexEntryHtml(Guid EntryId, string Html);
 
-	public sealed record FlexDictionaryOutput(string ConfigurationLabel, IReadOnlyList<FlexEntryHtml> Entries, string Css);
+	/// <summary>
+	/// What FLEx's export knows besides the lexicon that a renderer working from MiniLcm has to be given: the stylesheet's
+	/// numbered class names (by configuration path), each character style's inline CSS (by style, then writing system),
+	/// what each picture file says about itself, and the vernacular sort order as ranks.
+	/// </summary>
+	public sealed record FlexRenderInputs(
+		IReadOnlyDictionary<string, string> ClassNames,
+		IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> RunStyles,
+		IReadOnlyDictionary<Guid, FlexPictureFacts> Pictures,
+		IReadOnlyDictionary<string, int> SortRanks);
+
+	public sealed record FlexPictureFacts(bool Missing, string Creator, string CopyrightAndLicense);
+
+	public sealed record FlexDictionaryOutput(string ConfigurationLabel, IReadOnlyList<FlexEntryHtml> Entries, string Css, FlexRenderInputs Inputs);
 
 	/// <summary>
 	/// Runs FLEx's own dictionary HTML generator (vendored under Vendored/) on an open project. It plays the part of
@@ -69,10 +82,90 @@ namespace FlexDictionaryGenerator
 					.Select(x => x.entry)
 					.ToList();
 
-				return new FlexDictionaryOutput(configuration.Label,
-					Generate(entries, entry => entry.Guid, entry => ConfiguredLcmGenerator.GenerateContentForEntry(entry, configuration, decorator, settings).ToString()),
-					((CssGenerator)settings.StylesGenerator).GetStylesString());
+				var html = Generate(entries, entry => entry.Guid, entry => ConfiguredLcmGenerator.GenerateContentForEntry(entry, configuration, decorator, settings).ToString());
+				var css = (CssGenerator)settings.StylesGenerator;
+				return new FlexDictionaryOutput(configuration.Label, html, css.GetStylesString(),
+					new FlexRenderInputs(ClassNames(css), RunStyles(cache, propertyTable), Pictures(cache, configuration), SortRanks(cache)));
 			}
+		}
+
+		private static IReadOnlyDictionary<string, string> ClassNames(CssGenerator css)
+		{
+			var field = typeof(CssGenerator).GetField("_uniqueNodeNames", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			var names = (Dictionary<string, string>)field.GetValue(css);
+			lock (names)
+				return new Dictionary<string, string>(names);
+		}
+
+		private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> RunStyles(LcmCache cache, PropertyTable propertyTable)
+		{
+			var readOnly = new ReadOnlyPropertyTable(propertyTable);
+			var result = new Dictionary<string, IReadOnlyDictionary<string, string>>();
+			foreach (var style in FontHeightAdjuster.StyleSheetFromPropertyTable(readOnly).Styles)
+			{
+				var byWs = new Dictionary<string, string>();
+				foreach (var ws in cache.ServiceLocator.WritingSystemManager.WritingSystems)
+				{
+					string declaration;
+					try
+					{
+						declaration = CssGenerator.GenerateCssStyleFromLcmStyleSheet(style.Name, ws.Handle, readOnly)?.ToString();
+					}
+					catch (Exception)
+					{
+						declaration = null; // FLEx's generator fails the same way for this style and writes nothing
+					}
+					if (!string.IsNullOrEmpty(declaration))
+						byWs[ws.Id] = declaration;
+				}
+				result[style.Name] = byWs;
+			}
+			return result;
+		}
+
+		/// <summary>Pictures whose file is missing, or that say who made them or under what licence: the rest need no entry.</summary>
+		private static IReadOnlyDictionary<Guid, FlexPictureFacts> Pictures(LcmCache cache, DictionaryConfigurationModel configuration)
+		{
+			bool UsesMetadata(ConfigurableDictionaryNode node) =>
+				(node.FieldDescription ?? "").Contains("DictConfigModelExt") || (node.Children != null && node.Children.Any(UsesMetadata));
+			var asked = configuration.Parts.Concat(configuration.SharedItems ?? new List<ConfigurableDictionaryNode>()).Any(UsesMetadata);
+			var result = new Dictionary<Guid, FlexPictureFacts>();
+			foreach (var picture in cache.ServiceLocator.GetInstance<ICmPictureRepository>().AllInstances())
+			{
+				var path = picture.PictureFileRA?.AbsoluteInternalPath;
+				var missing = path == null || !File.Exists(path.Normalize(System.Text.NormalizationForm.FormC));
+				var creator = asked && !missing ? picture.Creator() : null;
+				var license = asked && !missing ? picture.CopyrightAndLicense() : null;
+				if (missing || creator != null || license != null)
+					result[picture.Guid] = new FlexPictureFacts(missing, creator, license);
+			}
+			return result;
+		}
+
+		/// <summary>Where each headword (and sense outline name) falls in the vernacular sort order. Equal strings share a rank.</summary>
+		private static IReadOnlyDictionary<string, int> SortRanks(LcmCache cache)
+		{
+			var comparer = new SIL.FieldWorks.Filters.WritingSystemComparer(cache.ServiceLocator.WritingSystemManager.Get(cache.DefaultVernWs));
+			var strings = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var entry in cache.ServiceLocator.GetInstance<ILexEntryRepository>().AllInstances())
+			{
+				strings.Add(entry.HeadWord?.Text ?? "");
+				strings.Add(entry.HomographForm ?? "");
+			}
+			foreach (var sense in cache.ServiceLocator.GetInstance<ILexSenseRepository>().AllInstances())
+				strings.Add((sense.GetType().GetProperty("OwnerOutlineName")?.GetValue(sense) as SIL.LCModel.Core.KernelInterfaces.ITsString)?.Text ?? ""); // on LexSense, not ILexSense
+			strings.Remove("");
+			var sorted = strings.ToList();
+			sorted.Sort((x, y) => comparer.Compare(x, y));
+			var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
+			var rank = 0;
+			for (var i = 0; i < sorted.Count; i++)
+			{
+				if (i > 0 && comparer.Compare(sorted[i - 1], sorted[i]) != 0)
+					rank++;
+				ranks[sorted[i]] = rank;
+			}
+			return ranks;
 		}
 
 		/// <summary>One reversal index, as FLEx exports it for <paramref name="publication"/> (by name; null means the first).</summary>
@@ -106,9 +199,11 @@ namespace FlexDictionaryGenerator
 					.Select(x => x.entry)
 					.ToList();
 
+				var css = (CssGenerator)settings.StylesGenerator;
 				return new FlexDictionaryOutput(configuration.Label,
 					Generate(entries, entry => entry.Guid, entry => ConfiguredLcmGenerator.GenerateContentForEntry(entry, configuration, decorator, settings).ToString()),
-					((CssGenerator)settings.StylesGenerator).GetStylesString());
+					css.GetStylesString(),
+					new FlexRenderInputs(ClassNames(css), RunStyles(cache, propertyTable), new Dictionary<Guid, FlexPictureFacts>(), new Dictionary<string, int>()));
 			}
 		}
 

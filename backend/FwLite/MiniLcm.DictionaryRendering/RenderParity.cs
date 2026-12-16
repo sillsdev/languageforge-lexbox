@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace MiniLcm.DictionaryRendering;
 
 /// <summary>One entry whose HTML differs from FLEx's, and where.</summary>
@@ -19,27 +17,21 @@ public sealed class ParityReport
 }
 
 /// <summary>
-/// Renders every entry of a render-export folder (bundle.json, lexicon.jsonl) and compares it, character for
-/// character, with the HTML FLEx wrote for it (reference.jsonl).
+/// Renders every entry and compares it, character for character, with the HTML FLEx generated for it.
 /// </summary>
 public static class RenderParity
 {
-    public static ParityReport Measure(string folder)
+    /// <param name="expected">FLEx's HTML for each entry it published, in its order. An entry it left out is not here.</param>
+    public static ParityReport Measure(RenderSetup setup, IEnumerable<(Guid Entry, string Html)> expected)
     {
-        var bundle = RenderBundle.Load(Path.Combine(folder, "bundle.json"));
-        var lexicon = Lexicon.Load(Path.Combine(folder, "lexicon.jsonl"), bundle.Schema);
-        var renderer = new EntryRenderer(bundle, lexicon);
+        var lexicon = setup.Lexicon;
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        var renderer = new EntryRenderer(setup.Bundle, lexicon);
         var mismatches = new List<ParityMismatch>();
         var seen = new HashSet<Guid>();
         var identical = 0;
-        foreach (var line in File.ReadLines(Path.Combine(folder, "reference.jsonl")))
+        foreach (var (guid, html) in expected)
         {
-            if (line.Length == 0)
-                continue;
-            using var document = JsonDocument.Parse(line);
-            var guid = document.RootElement.GetProperty("guid").GetGuid();
-            var expected = document.RootElement.GetProperty("html").GetString() ?? "";
             seen.Add(guid);
             string actual;
             try
@@ -50,10 +42,10 @@ public static class RenderParity
             {
                 actual = $"[{e.GetType().Name}: {e.Message}]";
             }
-            if (actual == expected)
+            if (actual == html)
                 identical++;
             else
-                mismatches.Add(Describe(guid, expected, actual));
+                mismatches.Add(Describe(guid, html, actual));
         }
         var shouldBeEmpty = 0;
         foreach (var entry in lexicon.All("LexEntry"))
@@ -81,9 +73,17 @@ public static class RenderParity
             Identical = identical,
             ShouldBeEmpty = shouldBeEmpty,
             Mismatches = mismatches,
-            UnsupportedUses = renderer.UnsupportedUses,
+            UnsupportedUses = Unsupported(renderer, lexicon),
             Seconds = watch.Elapsed.TotalSeconds,
         };
+    }
+
+    private static SortedDictionary<string, int> Unsupported(EntryRenderer renderer, Lexicon lexicon)
+    {
+        var all = new SortedDictionary<string, int>(renderer.UnsupportedUses, StringComparer.Ordinal);
+        foreach (var (field, count) in lexicon.MissingFields)
+            all["field not in MiniLcm: " + field] = count;
+        return all;
     }
 
     private static ParityMismatch Describe(Guid guid, string expected, string actual)
