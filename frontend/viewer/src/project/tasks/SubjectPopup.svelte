@@ -116,7 +116,10 @@
   let preview = $state<HTMLElement>();
   $effect(() => {
     void subject;
-    preview?.querySelector('[data-highlighted]')?.scrollIntoView({block: 'nearest'});
+    if (!preview) return;
+    // the drawer stays open across entries, so start each subject from the headword
+    preview.scrollTop = 0;
+    preview.querySelector('[data-highlighted]')?.scrollIntoView({block: 'nearest'});
   });
 
   let form = $state<HTMLFormElement>();
