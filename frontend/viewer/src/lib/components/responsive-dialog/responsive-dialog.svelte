@@ -7,6 +7,7 @@
   import {Icon} from '../ui/icon';
   import type {ComponentProps} from 'svelte';
   import {cn} from '$lib/utils';
+  import {useBackHandler} from '$lib/utils/back-handler.svelte';
 
   type TriggerSnippet = PopoverTriggerProps['child'];
   type ContentProps = WithoutChildren<ComponentProps<typeof Dialog.Content>>;
@@ -31,9 +32,21 @@
     contentProps,
     ...rest
   }: WithChildren<Props> = $props();
+
+  // Decided when it opens: swapping the dialog and the drawer while open would put it on top of anything it has opened since
+  let mobile = $state(IsMobile.value);
+  $effect.pre(() => {
+    if (!open) mobile = IsMobile.value;
+  });
+  // The drawer has a Back handler, the dialog doesn't: give it one while it stays open on a narrowed screen
+  useBackHandler({
+    addToStack: () => open && !mobile && IsMobile.value && !rest.disableBackHandler,
+    onBack: () => (open = false),
+    key: 'responsive-dialog',
+  });
 </script>
 
-{#if !IsMobile.value}
+{#if !mobile}
   <Dialog.Root bind:open {...rest}>
     {#if trigger}<Dialog.Trigger child={trigger} />{/if}
     <Dialog.Content {...contentProps} class={cn('min-h-auto', contentProps?.class)}>

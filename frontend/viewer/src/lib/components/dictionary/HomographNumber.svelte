@@ -17,6 +17,9 @@
 </script>
 
 <!-- Rendered directly after a headword, like FLEx: bank₁, bank₂. 0.6em matches the Unicode subscript digits; the preflight 75% is too big. -->
-{#if homographNumber > 0}<sub data-testid="homograph-number" class={cn('text-[0.6em]', className)} {...restProps}
-    >{homographNumber}</sub
+{#if homographNumber > 0}<sub
+    data-testid="homograph-number"
+    data-no-search-highlight
+    class={cn('text-[0.6em]', className)}
+    {...restProps}>{homographNumber}</sub
   >{/if}

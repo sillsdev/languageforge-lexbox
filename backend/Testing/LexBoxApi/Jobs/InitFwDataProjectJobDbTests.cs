@@ -38,21 +38,22 @@ public class InitFwDataProjectJobDbTests(TestingServicesFixture testing)
             new(null, "Init finalize retry", "", "init-finalize-retry", ProjectType.FLEx, RetentionPolicy.Test, false, null, null),
             fwDataInitStatus: FwDataInitStatus.InProgress);
         var scheduler = new Mock<IScheduler>();
-        var schedulerFactory = Mock.Of<ISchedulerFactory>(f => f.GetScheduler(It.IsAny<CancellationToken>()) == Task.FromResult(scheduler.Object));
+        var context = Mock.Of<IJobExecutionContext>(c => c.Scheduler == scheduler.Object);
         IJob job = new InitFwDataProjectJob(dbContext, projectService,
             new FwHeadlessClient(new HttpClient(), NullLogger<FwHeadlessClient>.Instance),
-            hgService.Object, schedulerFactory, Mock.Of<IMemoryCache>(), NullLogger<InitFwDataProjectJob>.Instance)
+            hgService.Object, Mock.Of<IMemoryCache>(), NullLogger<InitFwDataProjectJob>.Instance)
         {
             ProjectId = projectId.ToString(),
             Input = System.Text.Json.JsonSerializer.Serialize(new InitFwDataProjectInput(["fr"], ["en"], "en")),
             Attempt = "1",
         };
 
-        await job.Execute(Mock.Of<IJobExecutionContext>());
+        await job.Execute(context);
 
         hgService.Verify(h => h.GetLastCommitTimeFromHg(It.IsAny<ProjectCode>()), Times.Once);
         scheduler.Verify(s => s.ScheduleJob(
             It.Is<ITrigger>(t => t.JobDataMap.GetString(nameof(InitFwDataProjectJob.Attempt)) == "2"),
+            It.IsAny<ScheduleJobOptions>(),
             It.IsAny<CancellationToken>()), Times.Once);
         var project = await dbContext.Projects.AsNoTracking().SingleAsync(p => p.Id == projectId);
         project.FwDataInitStatus.Should().Be(FwDataInitStatus.InProgress);

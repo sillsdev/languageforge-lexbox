@@ -5064,6 +5064,7 @@ msgstr "Try {0}"
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/layout/ViewErrorBoundary.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Try again"
 msgstr "Try again"
 

@@ -11,10 +11,9 @@ namespace LcmDebugger;
 internal class FakeCommit : Commit
 {
     [SetsRequiredMembers]
-    public FakeCommit(Guid id, HybridDateTime hybridDateTime) : base(id, "", NullParentHash, hybridDateTime)
+    public FakeCommit(Guid id, HybridDateTime hybridDateTime) : base(id, hybridDateTime)
     {
         HybridDateTime = hybridDateTime;
-        SetParentHash(NullParentHash);
     }
 }
 

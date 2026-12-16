@@ -25,7 +25,7 @@ env:
   NX_DAEMON: 'false'
   VIEWER_BUILD_OUTPUT_DIR: backend/FwLite/FwLiteShared/wwwroot/viewer
   # Same pin as fw-lite.yaml.
-  MAUI_WORKLOAD_VERSION: 11.0.100.1
+  MAUI_WORKLOAD_VERSION: 11.0.101.1
 
 jobs:
   detect:
@@ -51,7 +51,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: 'package.json'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: './package.json'
           cache: 'pnpm'
@@ -344,7 +344,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: "npm"
           cache-dependency-path: |
@@ -449,7 +449,7 @@ jobs:
           path: ${{ env.VIEWER_BUILD_OUTPUT_DIR }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
 
       # Same publish as fw-lite.yaml's publish-linux, linux-x64 only.
       - name: Publish FwLiteWeb (linux-x64)

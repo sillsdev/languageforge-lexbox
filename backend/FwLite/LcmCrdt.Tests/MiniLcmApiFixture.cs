@@ -42,17 +42,25 @@ public class MiniLcmApiFixture : IAsyncLifetime, IAsyncDisposable
     /// Adds or replaces services after the fixture's own registrations. Config that ends up in the EF model or
     /// linq2db's compiled queries (e.g. HarmonyConfig) can't be changed here: both are cached process-wide.
     /// </param>
-    public static MiniLcmApiFixture Create(bool seedWs = true, Guid? projectId = null, Action<IServiceCollection>? configureServices = null)
+    /// <param name="fileBacked">
+    /// A WAL database file like the app's, instead of an in-memory shared-cache one, which locks whole tables
+    /// between connections.
+    /// </param>
+    public static MiniLcmApiFixture Create(bool seedWs = true, Guid? projectId = null, Action<IServiceCollection>? configureServices = null, bool fileBacked = false)
     {
-        return new MiniLcmApiFixture(seedWs, projectId, configureServices);
+        return new MiniLcmApiFixture(seedWs, projectId, configureServices, fileBacked);
     }
 
-    private MiniLcmApiFixture(bool seedWs, Guid? projectId, Action<IServiceCollection>? configureServices)
+    private MiniLcmApiFixture(bool seedWs, Guid? projectId, Action<IServiceCollection>? configureServices, bool fileBacked)
     {
         _seedWs = seedWs;
         _projectId = projectId;
         _configureServices = configureServices;
+        _fileBacked = fileBacked;
     }
+
+    private readonly bool _fileBacked;
+    public string? DbPath { get; private set; }
 
     public async Task InitializeAsync()
     {
@@ -63,7 +71,13 @@ public class MiniLcmApiFixture : IAsyncLifetime, IAsyncDisposable
     {
         var db = $"file:{Guid.NewGuid():N}?mode=memory&cache=shared";
         var inMemory = true;
-        if (Debugger.IsAttached)
+        if (_fileBacked)
+        {
+            Directory.CreateDirectory(_projectPath);
+            db = DbPath = Path.Combine(_projectPath, "test.sqlite");
+            inMemory = false;
+        }
+        else if (Debugger.IsAttached)
         {
             db = "test.db";
             inMemory = false;
@@ -161,6 +175,8 @@ public class MiniLcmApiFixture : IAsyncLifetime, IAsyncDisposable
         await _services.DisposeAsync();
         await (_rootServices?.DisposeAsync() ?? ValueTask.CompletedTask);
         await (_keepAliveConnection?.DisposeAsync() ?? ValueTask.CompletedTask);
+        //pooled connections keep the db file open
+        if (_fileBacked) SqliteConnection.ClearAllPools();
         if (Directory.Exists(_projectPath)) Directory.Delete(_projectPath, true);
     }
 

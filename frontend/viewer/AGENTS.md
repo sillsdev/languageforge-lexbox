@@ -122,6 +122,10 @@ Extraction skips `gt` in `<script module>` (those strings never reach `en.po`): 
 npx shadcn-svelte@next add context-menu
 ```
 
+## Dialogs, drawers and collapsibles
+
+Pass `open` with `bind:open`, and use a function binding when it's computed: `bind:open={() => !!x, (v) => { if (!v) x = undefined; }}`. Never `open={x}` plus `onOpenChange`: the component keeps its own copy of `open`, and a vaul drawer swiped closed then won't reopen (Manage Custom Views did this).
+
 ## Error Handling
 
 Unexpected errors should reach the global error handler (`src/lib/errors/global-errors.ts`): let them

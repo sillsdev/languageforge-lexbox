@@ -488,14 +488,12 @@
       Relational:ViewSchema: 
   EntityType: Commit
     Properties: 
-      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      Id (Guid) Required PK Index AfterSave:Throw ValueGenerated.OnAdd
       ClientId (Guid) Required
-      Hash (string) Required
       IsSnapshotCheckpoint (bool) Required
       Metadata (CommitMetadata) Required
         Annotations: 
           Relational:ColumnType: jsonb
-      ParentHash (string) Required
     Navigations: 
       ChangeEntities (List<ChangeEntity<IChange>>) Collection ToDependent ChangeEntity<IChange>
       Snapshots (List<ObjectSnapshot>) Collection ToDependent ObjectSnapshot Inverse: Commit
@@ -503,16 +501,20 @@
       HybridDateTime (HybridDateTime) Required
         ComplexType: Commit.HybridDateTime#HybridDateTime
           Properties: 
-            Counter (long) Required
+            Counter (long) Required Index
               Annotations: 
                 Relational:ColumnName: Counter
-            DateTime (DateTimeOffset) Required
+            DateTime (DateTimeOffset) Required Index
               Annotations: 
                 Relational:ColumnName: DateTime
     Keys: 
       Id PK
+    Indexes: 
+      DateTime, Counter, Id IX_Commits_Checkpoint
+        Annotations: 
+          Relational:Filter: "IsSnapshotCheckpoint"
+      DateTime, Counter, Id IX_Commits_DateTime_Counter_Id
     Annotations: 
-      CustomIndex:CompositeIndexes: [{"paths":["HybridDateTime.DateTime","HybridDateTime.Counter","Id"],"unique":false,"name":"IX_Commits_DateTime_Counter_Id"},{"paths":["HybridDateTime.DateTime","HybridDateTime.Counter","Id"],"unique":false,"filter":"\u0022IsSnapshotCheckpoint\u0022","name":"IX_Commits_Checkpoint"}]
       Relational:FunctionName: 
       Relational:Schema: 
       Relational:SqlQuery: 
@@ -620,4 +622,4 @@
       Relational:ViewName: 
       Relational:ViewSchema: 
 Annotations: 
-  ProductVersion: 10.0.15
+  ProductVersion: 11.0.1

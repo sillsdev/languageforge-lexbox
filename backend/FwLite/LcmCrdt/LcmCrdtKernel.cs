@@ -1,3 +1,4 @@
+using System.Globalization;
 using LcmCrdt.LocalSync;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -26,6 +27,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MiniLcm.Filtering;
 using MiniLcm.Import;
 using MiniLcm.Project;
 using MiniLcm.Validators;
@@ -180,6 +182,9 @@ public static class LcmCrdtKernel
                     ?? throw new InvalidOperationException(
                         "linq2db mapping schema was not registered by UseLinqToDbCrdt; Harmony's Commit UTC conversion would be missing (issue #2092).");
                 new FluentMappingBuilder(mappingSchema)
+                    .HasAttribute(
+                        ((Func<string?, string, TextComparison, CompareOptions, bool>)TextFilter.Matches).Method,
+                        new Sql.ExpressionAttribute(CustomSqliteFunctionInterceptor.MatchesTextFunction + "({0}, {1}, {2}, {3})"))
                     .Entity<Sense>().Property(s => s.SemanticDomains).IsExpression(SenseSemanticDomainsExpression(), isColumn: false)
                     .Entity<Entry>().Property(e => e.PublishIn).IsExpression(EntryPublishInExpression(), isColumn: false)
                     .Entity<Entry>().Association(e => e.QueryMorphType(), e => e.MorphType, m => m!.Kind)

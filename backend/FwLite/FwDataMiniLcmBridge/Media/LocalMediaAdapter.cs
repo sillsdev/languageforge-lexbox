@@ -57,9 +57,14 @@ public class LocalMediaAdapter(ILogger<LocalMediaAdapter> logger) : IMediaAdapte
     public MediaUri MediaUriFromPath(string path, LcmCache cache)
     {
         if (!Path.IsPathRooted(path)) throw new ArgumentException("Path must be absolute, " + path, nameof(path));
-        if (!File.Exists(path)) return MediaUri.NotFound;
+        // LCM hands us NFD references, but FLEx names files NFC (older versions NFD). FLEx tries the same spellings, then scans
+        // the folder (https://github.com/sillsdev/liblcm/blob/da7140f07b92/src/SIL.LCModel.Utils/FileUtils.cs#L434). We use the
+        // LinkedFiles scan we already hold instead: a scan per missing reference is far too slow on every read.
         var uri = PathToUri(path);
-        Paths(cache).TryAdd(uri.FileId, path);
+        var actualPath = LocalMediaFiles.ExistingSpelling(path)
+                         ?? (Paths(cache).TryGetValue(uri.FileId, out var scanned) && File.Exists(scanned) ? scanned : null);
+        if (actualPath is null) return MediaUri.NotFound;
+        Paths(cache).TryAdd(uri.FileId, actualPath);
         return uri;
     }
 

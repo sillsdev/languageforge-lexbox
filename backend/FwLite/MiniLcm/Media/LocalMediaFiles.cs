@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace MiniLcm.Media;
 
 /// <summary>
@@ -53,7 +55,8 @@ public static class LocalMediaFiles
     /// </summary>
     public static IEnumerable<string> ExistingCopies(string sourcePath, string targetPath)
     {
-        return Candidates(targetPath).TakeWhile(File.Exists).Where(candidate => ContentEquals(sourcePath, candidate));
+        return Candidates(targetPath).Select(ExistingSpelling).TakeWhile(existing => existing is not null).OfType<string>()
+            .Where(existing => ContentEquals(sourcePath, existing));
     }
 
     /// <summary>
@@ -69,7 +72,7 @@ public static class LocalMediaFiles
 
     private static bool TryMove(string sourcePath, string targetPath)
     {
-        if (File.Exists(targetPath)) return false;
+        if (ExistingSpelling(targetPath) is not null) return false;
         try
         {
             File.Move(sourcePath, targetPath, overwrite: false);
@@ -80,6 +83,22 @@ public static class LocalMediaFiles
             // lost a race for this name
             return false;
         }
+    }
+
+    /// <summary>
+    /// <paramref name="filePath"/> as spelled on disk: exact, then NFC, then NFD (FLEx's order), or null if none exists.
+    /// </summary>
+    /// <remarks>
+    /// NTFS and ext4 treat NFC and NFD names as different files, but media ids treat them as one
+    /// (LocalMediaAdapter.NewGuidV5), so either spelling takes the name.
+    /// </remarks>
+    public static string? ExistingSpelling(string filePath)
+    {
+        if (File.Exists(filePath)) return filePath;
+        var directory = Path.GetDirectoryName(filePath) ?? "";
+        var name = Path.GetFileName(filePath);
+        string[] others = [Path.Join(directory, name.Normalize(NormalizationForm.FormC)), Path.Join(directory, name.Normalize(NormalizationForm.FormD))];
+        return others.FirstOrDefault(File.Exists);
     }
 
     public static void DeleteIfExists(string path)

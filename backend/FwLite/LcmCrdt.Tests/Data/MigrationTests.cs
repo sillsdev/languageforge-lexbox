@@ -187,10 +187,9 @@ public partial class MigrationTests : IAsyncLifetime
         }
 
         [SetsRequiredMembers]
-        public FakeCommit(Guid id, HybridDateTime hybridDateTime) : base(id, "", NullParentHash, hybridDateTime)
+        public FakeCommit(Guid id, HybridDateTime hybridDateTime) : base(id, hybridDateTime)
         {
             HybridDateTime = hybridDateTime;
-            SetParentHash(NullParentHash);
         }
     }
 }

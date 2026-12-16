@@ -69,9 +69,9 @@
     <h2 class="font-medium text-2xl flex min-w-0 justify-between items-center gap-2">
       <span class="min-w-0 wrap-break-word">
         {#if fallbackWs}
-          <span class="-mr-1 relative -bottom-px text-xs font-normal text-foreground/80" title={fallbackWs.name}>{fallbackWs.abbreviation || fallbackWs.wsId}</span>
+          <span class="-mr-1 relative -bottom-px text-xs font-normal text-foreground/80" data-no-search-highlight title={fallbackWs.name}>{fallbackWs.abbreviation || fallbackWs.wsId}</span>
         {/if}
-        {#if best?.value}{best.value}<HomographNumber homographNumber={entry.homographNumber} />{:else}{$t`Untitled`}{/if}
+        {#if best?.value}{best.value}<HomographNumber homographNumber={entry.homographNumber} />{:else}<span data-no-search-highlight>{$t`Untitled`}</span>{/if}
       </span>
       {@render badge?.()}
     </h2>
@@ -81,7 +81,7 @@
           {sensePreview}
         </div>
         {#if partOfSpeech}
-          <Badge>
+          <Badge data-no-search-highlight>
             {partOfSpeechService.getLabel(partOfSpeech)}
           </Badge>
         {/if}

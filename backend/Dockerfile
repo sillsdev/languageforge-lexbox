@@ -14,7 +14,6 @@ COPY *.props ./
 COPY LexBoxApi/LexBoxApi.csproj LexBoxApi/
 COPY LexCore/LexCore.csproj LexCore/
 COPY LexData/LexData.csproj LexData/
-COPY LfClassicData/LfClassicData.csproj LfClassicData/
 COPY SyncReverseProxy/SyncReverseProxy.csproj SyncReverseProxy/
 COPY FwLite/MiniLcm/MiniLcm.csproj FwLite/MiniLcm/
 COPY FwLite/MiniLcmWeb/MiniLcmWeb.csproj FwLite/MiniLcmWeb/
