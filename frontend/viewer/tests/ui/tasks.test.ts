@@ -198,3 +198,31 @@ test('read-only projects send /tasks to Browse and hide Tasks in the sidebar', a
   await expect(page.getByRole('heading', {name: 'All tasks'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Tasks', exact: true})).toHaveCount(0);
 });
+
+test('task drawer: a tall entry on a short screen keeps Next on screen', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 420});
+  await page.goto(`${tasksUrl}?taskId=sense-no-gloss-en`);
+  await page.waitForFunction(() => window.__PLAYWRIGHT_UTILS__?.demoApi);
+  await page.evaluate(async () => {
+    const id = crypto.randomUUID();
+    function sense() {
+      return {
+        id: crypto.randomUUID(), entryId: id, gloss: {}, semanticDomains: [], exampleSentences: [], pictures: [],
+        definition: {en: {spans: [{text: 'a definition long enough to wrap over a couple of lines on a phone', ws: 'en'}]}},
+      };
+    }
+    await window.__PLAYWRIGHT_UTILS__.demoApi.createEntry({
+      id, lexemeForm: {seh: '!!tallentry'}, citationForm: {}, note: {}, literalMeaning: {},
+      senses: [sense(), sense()],
+      components: [], complexForms: [], complexFormTypes: [], publishIn: [],
+    } as unknown as Parameters<typeof window.__PLAYWRIGHT_UTILS__.demoApi.createEntry>[0], {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+  });
+
+  await page.getByRole('row', {name: /tallentry/}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', {name: 'Eng'}).fill('gloss');
+  const next = dialog.getByRole('button', {name: 'Next'});
+  await expect(next).toBeInViewport({ratio: 1});
+  await next.click();
+  await expect(dialog.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', '1 of 10 done');
+});
