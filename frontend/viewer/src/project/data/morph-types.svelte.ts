@@ -41,6 +41,11 @@ export class MorphTypesService {
     return this.entryCounts[kind] ?? 0;
   }
 
+  /** Set when the last fetch failed; `current` then keeps the previous list. */
+  get error(): Error | undefined {
+    return this.#morphTypesResource.error;
+  }
+
   async refetch() {
     await this.#morphTypesResource.refetch();
     return this.current;

@@ -4,6 +4,7 @@
   import {MorphTypeKind} from '$lib/dotnet-types';
   import {useWritingSystemService} from '$project/data';
   import {useMorphTypesService} from '$project/data/morph-types.svelte';
+  import {onErrorEvent} from '$lib/errors/global-errors';
   import {MORPH_TYPE_GROUPS, OTHER_MORPH_TYPES} from '$project/data/morph-type-groups';
   import {checkState, selectedKinds, toggleAll, toggleGroup, toggleKind, type CheckState, type MorphTypeFilter} from './morph-type-filter';
 
@@ -14,6 +15,11 @@
 
   const morphTypesService = useMorphTypesService();
   const wsService = useWritingSystemService();
+
+  // Opening the list refetches for fresh counts; a failed refetch keeps the old list, so report it
+  $effect(() => {
+    if (morphTypesService.error) onErrorEvent(morphTypesService.error);
+  });
 
   const options = $derived(morphTypesService.current
     .filter(mt => !mt.deletedAt && mt.kind !== MorphTypeKind.Unknown)
@@ -58,7 +64,6 @@
 </script>
 
 
-<!-- Counts are fetched with the morph types, so refresh them each time the list opens -->
 <Select.Root type="multiple" value={selectValue} {onValueChange} onOpenChange={open => { if (open) void morphTypesService.refetch(); }}>
   <!-- Labelled by the label plus itself, so the selection stays part of the name -->
   <Select.Trigger multiple bind:ref={triggerRef} id={triggerId} class="flex-1" aria-labelledby={labelledBy ? `${labelledBy} ${triggerId}` : undefined} aria-describedby={describedBy}>

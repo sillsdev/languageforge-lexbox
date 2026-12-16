@@ -102,7 +102,8 @@ public class MiniLcmJsInvokable(
     public async ValueTask<MorphTypeWithEntryCount[]> GetMorphTypes()
     {
         var morphTypes = ApplyEmptyMorphTypeFallback(await _wrappedApi.GetMorphTypes().ToArrayAsync());
-        var entryCounts = await _wrappedApi.CountEntriesByMorphType();
+        //FwData counts synchronously over every entry, so keep it off the UI thread like CountEntries
+        var entryCounts = await Task.Run(() => _wrappedApi.CountEntriesByMorphType());
         return [.. morphTypes.Select(mt => new MorphTypeWithEntryCount(mt, entryCounts.GetValueOrDefault(mt.Kind)))];
     }
 
