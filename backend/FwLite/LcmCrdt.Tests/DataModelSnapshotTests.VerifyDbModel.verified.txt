@@ -20,9 +20,11 @@
       Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
       CitationForm (string) Required
       Definition (string) Required
+      Example (string) Required
       Gloss (string) Required
       Headword (string) Required
       LexemeForm (string) Required
+      Translation (string) Required
     Keys: 
       Id PK
     Annotations: 

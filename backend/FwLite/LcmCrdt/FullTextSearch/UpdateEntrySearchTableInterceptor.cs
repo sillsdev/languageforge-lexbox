@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
+using LcmCrdt.Changes;
 using SIL.Harmony.Db;
 
 namespace LcmCrdt.FullTextSearch;
@@ -32,6 +33,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
 
         var entryIdsToRemove = new List<Guid>();
         var entryIdsToUpdate = new HashSet<Guid>();
+        var exampleSenseIds = new HashSet<Guid>();
         foreach (var change in batch.Changes)
         {
             if (change.ClrType == typeof(Entry))
@@ -44,6 +46,20 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 // A sense change (including deletion) updates its parent entry's search record.
                 entryIdsToUpdate.Add(sense.EntryId);
             }
+            else if (change.Entity is ExampleSentence example)
+            {
+                // An example change (including deletion) updates its entry's search record
+                exampleSenseIds.Add(example.SenseId);
+            }
+        }
+        await AddPreviousParents(dbContext, batch, entryIdsToUpdate, exampleSenseIds);
+        if (exampleSenseIds.Count > 0)
+        {
+            // a sense that is gone was deleted in this batch too, so its own change already queued the entry
+            entryIdsToUpdate.UnionWith(await dbContext.Set<Sense>().AsNoTracking()
+                .Where(s => EF.Parameter(exampleSenseIds).Contains(s.Id))
+                .Select(s => s.EntryId)
+                .ToArrayAsync());
         }
         // A deleted entry is removed, not re-indexed, even if one of its senses also changed.
         entryIdsToUpdate.ExceptWith(entryIdsToRemove);
@@ -54,7 +70,11 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
             ? []
             : await dbContext.Set<Entry>()
                 .AsNoTracking()
-                .Include(e => e.Senses)
+                // Split, because as one query the two-level include becomes a join on a
+                // (Sense LEFT JOIN ExampleSentence) subquery, which SQLite builds in full for every call.
+                // Measured: every write went from ~5 ms to ~130 ms at 10k entries and ~830 ms at 50k.
+                .AsSplitQuery()
+                .Include(e => e.Senses).ThenInclude(s => s.ExampleSentences)
                 // EF.Parameter forces the id set to a single JSON parameter (translated with json_each)
                 // instead of one bound parameter per id, which would blow past SQLITE_MAX_VARIABLE_NUMBER
                 // on large batches (e.g. project imports).
@@ -64,6 +84,31 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // added in this batch; no separate newWritingSystems list is needed (unlike the EF path below,
         // which runs before SaveChanges commits).
         await EntrySearchService.UpdateEntrySearchTable(toUpdate, entryIdsToRemove, [], dbContext);
+    }
+
+    /// <summary>
+    /// A moved sense or example must also be dropped from its old entry's record. The projection has already
+    /// overwritten the old parent, so it is read from the entity's other snapshots (only for move changes, which are rare).
+    /// </summary>
+    private static async Task AddPreviousParents(LcmCrdtDbContext dbContext, ProjectedEntityBatch batch,
+        HashSet<Guid> entryIdsToUpdate, HashSet<Guid> exampleSenseIds)
+    {
+        var moved = batch.Changes
+            .Where(c => c.Kind == ProjectedChangeKind.Upsert && c.Snapshot.Commit.ChangeEntities.Any(ce =>
+                ce.EntityId == c.EntityId && ce.Change is MoveSenseToEntryChange or MoveExampleSentenceToSenseChange))
+            .ToArray();
+        if (moved.Length == 0) return;
+        var movedIds = moved.Select(c => c.EntityId).ToArray();
+        var currentSnapshotIds = moved.Select(c => c.Snapshot.Id).ToArray();
+        var earlier = await ((ICrdtDbContext)dbContext).Snapshots.AsNoTracking()
+            .Where(s => movedIds.Contains(s.EntityId) && !currentSnapshotIds.Contains(s.Id))
+            .Select(s => s.Entity)
+            .ToArrayAsync();
+        foreach (var entity in earlier)
+        {
+            if (entity.DbObject is Sense sense) entryIdsToUpdate.Add(sense.EntryId);
+            else if (entity.DbObject is ExampleSentence example) exampleSenseIds.Add(example.SenseId);
+        }
     }
 
     private bool EntryTableNeedsRegeneration { get; set; } = false;
@@ -188,7 +233,8 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 }
 
                 fullEntry = await dbContext.Set<Entry>()
-                    .Include(e => e.Senses)
+                    .AsSplitQuery()
+                    .Include(e => e.Senses).ThenInclude(s => s.ExampleSentences)
                     .FirstAsync(e => e.Id == entryId);
                 fullEntry.LexemeForm = entry.LexemeForm;
                 fullEntry.CitationForm = entry.CitationForm;
@@ -196,7 +242,8 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         }
 
         fullEntry ??= await dbContext.Set<Entry>()
-            .Include(e => e.Senses)
+            .AsSplitQuery()
+            .Include(e => e.Senses).ThenInclude(s => s.ExampleSentences)
             .FirstAsync(e => e.Id == entryId);
         fullEntry.Senses = [..fullEntry.Senses.Where(s => !sensesToRemove.Contains(s.Id) && sensesToReplace.All(sr => sr.Id != s.Id)), ..sensesToReplace];
 

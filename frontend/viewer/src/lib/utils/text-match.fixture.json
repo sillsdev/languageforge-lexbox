@@ -1,0 +1,202 @@
+[
+  {
+    "text": "Water",
+    "query": "water",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "watermelon",
+    "query": "melon",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "abc",
+    "query": "abd",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "caf\u00e9",
+    "query": "cafe",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "caf\u00e9",
+    "query": "cafe",
+    "matchDiacritics": true,
+    "matches": false
+  },
+  {
+    "text": "cafe",
+    "query": "caf\u00e9",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "cafe",
+    "query": "caf\u00e9",
+    "matchDiacritics": true,
+    "matches": false
+  },
+  {
+    "text": "cafe\u0301",
+    "query": "caf\u00e9",
+    "matchDiacritics": true,
+    "matches": true
+  },
+  {
+    "text": "CAF\u00c9",
+    "query": "caf\u00e9",
+    "matchDiacritics": true,
+    "matches": true
+  },
+  {
+    "text": "\u00c5ngstr\u00f6m",
+    "query": "angstrom",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "ndi tamb\u00e1 kuno",
+    "query": "tamba",
+    "matchDiacritics": true,
+    "matches": false
+  },
+  {
+    "text": "ndi tamb\u00e1 kuno",
+    "query": "tamba",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "n\u0300a",
+    "query": "na",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "\u0272umba",
+    "query": "numba",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "\u014boma",
+    "query": "noma",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "\u0253ala",
+    "query": "bala",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "\u03a3\u039f\u03a6\u039f\u03a3",
+    "query": "\u03c3\u03bf\u03c6\u03bf\u03c2",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "\u03c3\u03bf\u03c6\u03cc\u03c2",
+    "query": "\u03a3\u039f\u03a6\u039f\u03a3",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "\u0130stanbul",
+    "query": "istanbul",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "stra\u00dfe",
+    "query": "strasse",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend treats sharp s as ss"
+  },
+  {
+    "text": "\u0111a",
+    "query": "da",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend treats a stroke as a diacritic"
+  },
+  {
+    "text": "s\u00f8t",
+    "query": "sot",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend treats a stroke as a diacritic"
+  },
+  {
+    "text": "\u0142an",
+    "query": "lan",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend treats a stroke as a diacritic"
+  },
+  {
+    "text": "\ufb01sh",
+    "query": "fish",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend expands ligatures"
+  },
+  {
+    "text": "\uff21\uff22\uff23",
+    "query": "abc",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "wa\u00adter",
+    "query": "water",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend ignores the soft hyphen"
+  },
+  {
+    "text": "wa\u200dter",
+    "query": "water",
+    "matchDiacritics": false,
+    "matches": true,
+    "clientDiffers": "the backend ignores zero-width joiners"
+  },
+  {
+    "text": "one two",
+    "query": "onetwo",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "it's",
+    "query": "its",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "\u30ab\u30bf\u30ab\u30ca",
+    "query": "\u304b\u305f\u304b\u306a",
+    "matchDiacritics": false,
+    "matches": false
+  },
+  {
+    "text": "\u01c3x\u00f3\u00f5",
+    "query": "xoo",
+    "matchDiacritics": false,
+    "matches": true
+  },
+  {
+    "text": "e\u0301\u0323",
+    "query": "e\u0323\u0301",
+    "matchDiacritics": true,
+    "matches": false,
+    "clientDiffers": "the backend does not reorder combining marks; the viewer normalizes first"
+  }
+]

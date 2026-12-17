@@ -16,7 +16,7 @@ namespace LcmCrdt.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.13");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
             modelBuilder.Entity("LcmCrdt.Data.UnreadComment", b =>
                 {
@@ -51,6 +51,10 @@ namespace LcmCrdt.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Example")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Gloss")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -60,6 +64,10 @@ namespace LcmCrdt.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("LexemeForm")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Translation")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
