@@ -25,6 +25,8 @@ public partial class MiniLcmApiNotifyWrapper(
 
     private PendingChangeNotifications? _pendingChanges;
 
+    // Merges notifications into one event until disposed, including those from calls back into this wrapper (the
+    // `api ?? this` passed down by the Update methods).
     private IAsyncDisposable BeginTrackingChanges()
     {
         if (_pendingChanges is not null) return Defer.NoopAsync;

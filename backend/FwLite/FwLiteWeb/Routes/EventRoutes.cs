@@ -35,6 +35,8 @@ public static class EventRoutes
                     var heartbeat = Task.Delay(HeartbeatInterval, token);
                     while (true)
                     {
+                        // A ping keeps the same pending read: starting a second one could lose the events the first
+                        // takes. Lines starting with ':' are SSE comments, which clients ignore.
                         if (await Task.WhenAny(next, heartbeat) == heartbeat)
                         {
                             await response.WriteAsync(": ping\n\n", token);
