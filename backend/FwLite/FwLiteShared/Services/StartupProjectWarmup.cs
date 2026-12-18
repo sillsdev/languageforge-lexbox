@@ -17,6 +17,7 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
 {
     private volatile string? _projectCode;
     private Task _warmup = Task.CompletedTask;
+    private Task _searchWarmup = Task.CompletedTask;
 
     public void Start(string? startPath)
     {
@@ -50,6 +51,16 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
         }
     }
 
+    /// <summary>
+    /// Opening a deleted project's database creates an empty one in its place, so deleting a project waits until the warm-up is done.
+    /// </summary>
+    public async Task WaitUntilDone()
+    {
+        await _warmup;
+        // set by _warmup, so read only after it finishes
+        await _searchWarmup;
+    }
+
     private async Task WarmUp(Func<CrdtProject?> findProject)
     {
         try
@@ -72,7 +83,7 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
 
             // Not awaited: WaitFor holds back opening the project for _warmup, and shouldn't also wait for search.
             var sample = (await entries).FirstOrDefault(e => e.Headword() is { Length: >= 3 } h && h != Entry.UnknownHeadword);
-            _ = Task.Run(() => WarmUpSearch(project, sample));
+            _searchWarmup = Task.Run(() => WarmUpSearch(project, sample));
         }
         catch (Exception e)
         {
