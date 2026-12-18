@@ -217,6 +217,23 @@ public abstract class ComplexFormComponentTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task UpdateEntry_ReorderedComplexFormsChangeNothing()
+    {
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry));
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry, _componentSenseId1));
+        var before = await Api.GetEntry(_componentEntryId);
+        before.Should().NotBeNull();
+        var after = before.Copy();
+        after.ComplexForms = [.. after.ComplexForms.AsEnumerable().Reverse()];
+
+        await Api.UpdateEntry(before, after);
+
+        var updated = await Api.GetEntry(_componentEntryId);
+        updated.Should().NotBeNull();
+        updated.ComplexForms.Should().BeEquivalentTo(before.ComplexForms);
+    }
+
+    [Fact]
     public async Task CreateComplexFormComponent_CanCreateMultipleComponentSenses()
     {
         var component1 = await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry, _componentSenseId1));
