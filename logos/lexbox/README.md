@@ -36,7 +36,7 @@ The ICO holds the tiny drawing at 16 and 32 px and the small drawing at 48. The 
 
 For places that don't take SVG, `render.mjs` writes PNGs to `png/`: 16, 32, 48, 128 and 512 px (each from the right drawing) and the
 app icon at 512 and 1024. `png/` isn't committed; to commit a PNG something uses, add a `!` line for it to
-`logos/.gitignore`. The script also rebuilds the favicons, so run it after editing a drawing, and add a row to its table for a new size.
+`logos/.gitignore`. The script also rebuilds the favicons and the copies the docs site keeps (its favicon and small logo), so run it after editing a drawing, and add a row to its table for a new size.
 
 ```sh
 cd logos

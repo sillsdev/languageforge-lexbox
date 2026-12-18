@@ -65,9 +65,9 @@ flowchart LR
 
 **It is not a scheduler and it does not watch for changes.** The merge job runs only when a user asks for it: the Sync button in FW Lite or "Sync FieldWorks Lite" on the Lexbox project page. Both go through `POST /api/fw-lite/sync/trigger/{projectId}` on lexbox-api, which calls FwHeadless's `POST /api/merge/execute`, which queues the job. The queue is in-process and serialized, so one project syncs at a time and a project already queued is not queued twice. Callers poll FwHeadless for the job's status. Media files ride along with the same job over `/api/media/*`.
 
-## Platform.Bible extension
+## PT10 extension
 
-[`platform.bible-extension/`](https://github.com/sillsdev/languageforge-lexbox/tree/develop/platform.bible-extension) is a Platform.Bible (paranext) extension named `lexicon`. On activation it launches a FW Lite process on `http://localhost:29348` and talks to it over HTTP REST, then exposes `lexicon.entryService` as a PAPI network object so other extensions can add, find and display dictionary entries. UI is React WebViews registered with the platform.
+[`platform.bible-extension/`](https://github.com/sillsdev/languageforge-lexbox/tree/develop/platform.bible-extension) is a PT10 extension named Lexicon. On activation it launches a FW Lite process on `http://localhost:29348` and talks to it over HTTP REST, then exposes `lexicon.entryService` as a PAPI network object so other extensions can add, find and display dictionary entries. It follows FW Lite's `GET /api/events` stream (server-sent events) and re-emits entry changes as the `lexicon.onEntriesChanged` network event, so those extensions know when what they read is stale. Delivery is best effort. UI is React WebViews registered with the platform.
 
 ## APIs Lexbox offers
 

@@ -1,5 +1,5 @@
 import type { OpenWebViewOptions, WebViewProps } from '@papi/core';
-import type { IEntryService, IProjectModel, SuccessHolder } from 'lexicon';
+import type { IEntryService, IProjectModel, LexiconEntriesChanged, SuccessHolder } from 'lexicon';
 import type {
   AuthServerStatus,
   DownloadAndSelectResult,
@@ -27,6 +27,19 @@ declare module 'lexicon' {
     senses?: Partial<ISense>[];
   };
 
+  /**
+   * Entries of one lexicon that were changed or deleted, whether through `lexicon.entryService`, in
+   * FW Lite, or by a sync with Lexbox. Best effort: a change can occasionally go unreported, as
+   * while FW Lite is starting, and an FwData lexicon edited in FieldWorks reports nothing.
+   */
+  export interface LexiconEntriesChanged {
+    lexiconCode: string;
+    lexiconType: LexiconRef['type'];
+    /** Entries added or edited, a change to one of their senses included. */
+    changedEntryIds: string[];
+    deletedEntryIds: string[];
+  }
+
   export interface LexiconRef {
     code: string;
     type: 'FwData' | 'Harmony';
@@ -42,11 +55,41 @@ declare module 'lexicon' {
     error?: string;
   }
 
+  /** Entry fields an `IEntryFieldFilter` can search. */
+  export type EntryQueryField = 'lexemeForm' | 'citationForm' | 'gloss' | 'definition';
+
+  /** How an `IEntryFieldFilter`'s text must match a field's value. */
+  export type EntryQueryMatch = 'contains' | 'exact' | 'startsWith' | 'endsWith';
+
+  /**
+   * Matches entries by the text of chosen fields. An entry matches if any of the fields matches in
+   * any of the writing systems searched. A blank `text` or empty `fields` means no filter.
+   *
+   * Case and diacritics are compared as `surfaceForm` compares them, in every kind of lexicon.
+   * Unlike `surfaceForm`, this does not ignore morph-type markers.
+   */
+  export interface IEntryFieldFilter {
+    readonly text: string;
+    readonly fields: readonly EntryQueryField[];
+    /**
+     * Defaults to every non-audio writing system of the field's kind: vernacular for forms,
+     * analysis for gloss and definition.
+     */
+    readonly writingSystem?: string;
+    /** Defaults to `'contains'`. */
+    readonly match?: EntryQueryMatch;
+    /** Defaults to false, ignoring case. */
+    readonly matchCase?: boolean;
+    /** Defaults to false, ignoring diacritics. */
+    readonly matchDiacritics?: boolean;
+  }
+
+  /** Narrows entries. An entry must match every criterion given. */
   export interface IEntryQuery {
+    /** Matches headwords, forms, and glosses in any writing system, ignoring case and diacritics. */
     readonly surfaceForm?: string;
-    readonly exactMatch?: boolean;
-    readonly partOfSpeech?: string;
     readonly semanticDomain?: string;
+    readonly fieldFilter?: IEntryFieldFilter;
   }
 
   /**
@@ -61,7 +104,7 @@ declare module 'lexicon' {
    */
   export interface IEntryService {
     /**
-     * @param query - Ignored unless it narrows by surface form or semantic domain.
+     * @param query - Ignored unless it narrows by surface form, semantic domain, or field filter.
      * @returns Matching entries, or `undefined` when the query narrows by nothing or the lexicon is
      *   missing. Empty when the lexicon holds no match.
      */
@@ -214,5 +257,13 @@ declare module 'papi-shared-types' {
 
   export interface NetworkableObject {
     'lexicon.entryService': IEntryService;
+  }
+
+  export interface NetworkEvents {
+    /**
+     * Emitted when entries of a lexicon change, so that what was read through
+     * `lexicon.entryService` can be read again.
+     */
+    'lexicon.onEntriesChanged': LexiconEntriesChanged;
   }
 }

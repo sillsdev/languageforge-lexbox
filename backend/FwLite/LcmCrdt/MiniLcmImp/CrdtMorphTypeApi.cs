@@ -19,6 +19,15 @@ public class CrdtMorphTypeApi(MiniLcmRepositoryFactory repoFactory, HarmonyChang
         }
     }
 
+    public async Task<Dictionary<MorphTypeKind, int>> CountEntriesByMorphType()
+    {
+        await using var repo = await repoFactory.CreateRepoAsync();
+        var counts = await AsyncExtensions.ToArrayAsync(repo.Entries
+            .GroupBy(e => e.MorphType)
+            .Select(g => new { Kind = g.Key, Count = g.Count() }));
+        return counts.ToDictionary(c => c.Kind, c => c.Count);
+    }
+
     public async Task<MorphType?> GetMorphType(Guid id)
     {
         await using var repo = await repoFactory.CreateRepoAsync();

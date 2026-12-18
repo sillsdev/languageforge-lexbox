@@ -368,6 +368,9 @@ Tests tagged `Category=Verified` (`task fw-lite:test-verified`) compare against 
 | `LcmCrdt.Tests/{Changes/Change,Data/Snapshot}DeserializationRegressionData.{latest,legacy}` | `RegressionDataUpToDate` in `ChangeSerializationTests` / `SnapshotDeserializationTests` |
 | `LcmCrdt.Tests/DataModelSnapshotTests.VerifyDbModel` (+ 3 siblings) | `DataModelSnapshotTests` |
 | `FwLiteProjectSync.Tests/sena-3-live.verified.sqlite` + `sena-3-live_snapshot` | `Sena3SyncTests.LiveSena3Sync` (writes `sena-3-live.received.sqlite` when CRDT changes) |
+| `FwLiteProjectSync.Tests/Snapshots/sena-3_snapshot.<date>` | Nothing: frozen (`FrozenSena3SnapshotsDeserialize`) |
+
+Of the sena-3 snapshot files, a model change only updates `sena-3-live_snapshot`; `LiveSena3SnapshotRoundTrips` checks that it loads and saves unchanged. Before renaming, moving or retyping a property, freeze the old format: `cp FwLiteProjectSync.Tests/sena-3-live_snapshot.verified.txt FwLiteProjectSync.Tests/Snapshots/sena-3_snapshot.YYYY-MM-DD.verified.txt`. Old files drop a property they don't recognize without an error, so also keep reading the old name (like `ExampleSentenceTranslationModifier`) and assert that field in `FrozenSena3SnapshotsDeserialize`.
 
 `sena-3-live.verified.sqlite` stores applied migration ids in `__EFMigrationsHistory`. When it already records a migration, keep that migration's id and patch the fixture; renaming or re-adding the migration breaks the fixture.
 

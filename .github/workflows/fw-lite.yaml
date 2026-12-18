@@ -54,7 +54,7 @@ permissions:
 env:
   VIEWER_BUILD_OUTPUT_DIR: backend/FwLite/FwLiteShared/wwwroot/viewer
   # Pinned so a new workload set (e.g. a new default Apple SDK pack) cannot silently break the MAUI builds.
-  MAUI_WORKLOAD_VERSION: 11.0.100.1
+  MAUI_WORKLOAD_VERSION: 11.0.101.1
   # Velopack's packing tool for the Mac auto-update packages. Must equal the Velopack NuGet version in
   # backend/Directory.Packages.props, which the app uses to read and apply them.
   VPK_VERSION: 1.3.39-g8d2844f
@@ -915,7 +915,7 @@ jobs:
         run: mv fw-lite-web-linux/release_linux-x64 lexbox/platform.bible-extension/public/fw-lite/linux-x64
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
           cache-dependency-path: |
@@ -1031,7 +1031,7 @@ jobs:
 
       - name: Create Release
         id: release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           fail_on_unmatched_files: true
           tag_name: ${{ needs.build-and-test.outputs.version }}

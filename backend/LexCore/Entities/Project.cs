@@ -59,15 +59,6 @@ public class Project : EntityBase
         return await hgService.HasAbandonedTransactions(Code);
     }
 
-    public Task<bool> GetIsLanguageForgeProject(IIsLanguageForgeProjectDataLoader loader)
-    {
-        if (Type is ProjectType.Unknown or ProjectType.FLEx)
-        {
-            return loader.LoadAsync(Code);
-        }
-        return Task.FromResult(false);
-    }
-
     public Task<bool> GetHasHarmonyCommits(IIsHarmonyProjectDataLoader loader)
     {
         if (Type is ProjectType.Unknown or ProjectType.FLEx)
