@@ -142,7 +142,7 @@
   const replacingResults = $derived(!!entryLoader?.querying && !!results);
   const progressBar = useDelayedIndicator(() => replacingResults, {showDelay: 400, minVisible: 200});
   // The bar may outlast the query by its minimum time; the dimming ends as soon as results land.
-  const dimResults = $derived((progressBar.visible && replacingResults) || failedQuery);
+  const dimResults = $derived(progressBar.visible && replacingResults);
 
   let tableElem = $state<HTMLElement>();
   const follower = new SelectedEntryFollower({

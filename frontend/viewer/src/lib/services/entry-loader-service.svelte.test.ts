@@ -364,6 +364,23 @@ describe('EntryLoaderService', () => {
       expect(service.error).toBeUndefined();
     });
 
+    it('clears the error as soon as the query changes again', async () => {
+      const entries = makeEntries(3);
+      const {api, service, setQuery} = await createService(entries);
+      vi.useFakeTimers();
+      api.countEntries.mockRejectedValueOnce(new Error('boom'));
+      setQuery({search: 'abc'});
+      flushSync();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(service.error?.message).toBe('boom');
+
+      setQuery({search: 'abcd'});
+      flushSync();
+
+      expect(service.error).toBeUndefined();
+      expect(service.loading).toBe(true);
+    });
+
     it('retries a failed query right away and clears the error once it succeeds', async () => {
       const entries = makeEntries(3);
       const {api, service, setQuery} = await createService(entries);

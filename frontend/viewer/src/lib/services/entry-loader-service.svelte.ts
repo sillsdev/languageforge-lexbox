@@ -78,6 +78,8 @@ export class EntryLoaderService {
     // Runs once for the first load, then whenever the search, filter or sort really changes.
     watch(() => [this.options.ready?.() ?? true, this.#queryKey] as const, ([ready]) => {
       if (!ready) return;
+      // A failure belongs to the query that hit it, not to the one now loading.
+      this.#error = undefined;
       this.#refreshAfter(this.#firstLoadStarted ? this.#queryDebounceMs() : 0);
       this.#firstLoadStarted = true;
     });
@@ -93,7 +95,7 @@ export class EntryLoaderService {
     return this.#querying;
   }
 
-  /** The last failed query or batch load. Cleared when a refresh succeeds. */
+  /** The last failed query or batch load. Cleared when the query changes or a refresh succeeds. */
   get error(): Error | undefined {
     return this.#error;
   }
