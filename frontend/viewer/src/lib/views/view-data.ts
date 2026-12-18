@@ -1,4 +1,4 @@
-import type {EntityFields, EntityType, EntryFieldId, ExampleFieldId, FieldId, SenseFieldId} from './entity-config';
+import type {EntityType, EntryFieldId, ExampleFieldId, FieldId, SenseFieldId, ViewFieldId} from './entity-config';
 
 import {ViewBase, type ICustomView, type IViewField} from '$lib/dotnet-types';
 import type {Merge} from 'type-fest';
@@ -26,9 +26,6 @@ export function isCustomView(view: View): view is CustomView {
   return 'custom' in view;
 }
 
-/** Scoped by entity: entries and senses can have fields with the same id (e.g. complexForms) */
-export type ShownFields = {entry?: EntryFieldId[]; sense?: SenseFieldId[]; example?: ExampleFieldId[]};
-
 export type Overrides = Pick<Partial<View>, 'vernacular' | 'analysis' | 'senseFields'>;
 
 /** Convert a field array to a record keyed by fieldId, for template lookups. */
@@ -40,7 +37,7 @@ interface BuiltInFieldView {
   show: boolean;
   order: number;
 }
-type BuiltInEntityFields<T extends EntityType> = {[F in EntityFields<T>]: BuiltInFieldView};
+type BuiltInEntityFields<T extends EntityType> = {[F in ViewFieldId<T>]: BuiltInFieldView};
 type BuiltInFieldsView = {[T in EntityType]: BuiltInEntityFields<T>};
 
 export const FW_LITE_VIEW: RootView = {
@@ -65,8 +62,7 @@ export const FW_LITE_VIEW: RootView = {
       definition: {show: true, order: 2},
       partOfSpeechId: {show: true, order: 3},
       semanticDomains: {show: true, order: 4},
-      complexForms: {show: true, order: 5},
-      pictures: {show: true, order: 6},
+      pictures: {show: true, order: 5},
     },
     example: {
       sentence: {show: true, order: 1},
@@ -96,8 +92,8 @@ function builtInFieldsToViewFields(fields: BuiltInFieldsView): Pick<View, 'entry
   };
 }
 
-function builtInEntityFieldsToViewFields<T extends EntityType>(entityFields: BuiltInEntityFields<T>): TypedViewField<EntityFields<T> & FieldId>[] {
-  return (Object.entries(entityFields) as [EntityFields<T>, BuiltInFieldView][])
+function builtInEntityFieldsToViewFields<T extends EntityType>(entityFields: BuiltInEntityFields<T>): TypedViewField<ViewFieldId<T> & FieldId>[] {
+  return (Object.entries(entityFields) as [ViewFieldId<T>, BuiltInFieldView][])
     .toSorted(([, a], [, b]) => a.order - b.order)
-    .map(([fieldId, config]) => ({fieldId: fieldId as EntityFields<T> & FieldId, show: config.show}));
+    .map(([fieldId, config]) => ({fieldId: fieldId as ViewFieldId<T> & FieldId, show: config.show}));
 }

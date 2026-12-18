@@ -91,20 +91,12 @@ test.describe('Sense complex forms', () => {
     }, seeded.componentId)).toEqual([null, seeded.senseIds[1]]);
   });
 
-  test('a custom view saved before the sense field shows it with the entry field', async ({page}) => {
+  test('a custom view shows the sense field with the entry field', async ({page}) => {
     const projectPage = new DemoProjectPage(page);
     await projectPage.goto();
     const seeded = await seed(page);
     const name = `Saved before sense complex forms ${seeded.entryLinked}`;
-    await page.evaluate(({name, base}) => window.__PLAYWRIGHT_UTILS__.addCustomView({
-      id: crypto.randomUUID(), name, base,
-      entryFields: [{fieldId: 'lexemeForm'}, {fieldId: 'complexForms'}],
-      senseFields: [{fieldId: 'gloss'}],
-      exampleFields: [],
-    }), {name, base: ViewBase.FwLite});
-    await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).first().click();
-    await page.getByRole('radio', {name: `${name} (Lite)`}).click();
-    await page.keyboard.press('Escape');
+    await useCustomView(page, name, ['lexemeForm', 'complexForms']);
     await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
 
     const [entryField, , sense2Field] = await complexFormFields(page);
@@ -124,6 +116,16 @@ test.describe('Sense complex forms', () => {
       const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
       return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
     }, seeded.componentId)).toEqual([null, seeded.senseIds[1], null]);
+  });
+
+  test('a custom view without the entry field shows no complex forms', async ({page}) => {
+    const projectPage = new DemoProjectPage(page);
+    await projectPage.goto();
+    const seeded = await seed(page);
+    await useCustomView(page, `No complex forms ${seeded.entryLinked}`, ['lexemeForm']);
+    await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
+    await expect(page.locator('[data-field-id="gloss"]:visible')).toHaveCount(2);
+    await expect(page.locator('[data-field-id="complexForms"]:visible')).toHaveCount(0);
   });
 
   test('the custom view editor ties the sense field to the entry field and doesn\'t save it', async ({page}) => {
@@ -157,6 +159,18 @@ test.describe('Sense complex forms', () => {
     expect(saved?.sense).not.toContain('complexForms');
   });
 });
+
+async function useCustomView(page: Page, name: string, entryFields: string[]) {
+  await page.evaluate(({name, base, entryFields}) => window.__PLAYWRIGHT_UTILS__.addCustomView({
+    id: crypto.randomUUID(), name, base,
+    entryFields: entryFields.map(fieldId => ({fieldId})),
+    senseFields: [{fieldId: 'gloss'}],
+    exampleFields: [],
+  }), {name, base: ViewBase.FwLite, entryFields});
+  await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).first().click();
+  await page.getByRole('radio', {name: `${name} (Lite)`}).click();
+  await page.keyboard.press('Escape');
+}
 
 async function complexFormFields(page: Page) {
   const fields = page.locator('[data-field-id="complexForms"]');

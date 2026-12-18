@@ -15,7 +15,6 @@
   import CustomViewWritingSystems from './CustomViewWritingSystems.svelte';
   import {toApiViewFields, useViewService} from '../view-service.svelte';
   import {pt} from '../view-text';
-  import {isBorrowedField} from '../entity-config';
 
   interface Props {
     value?: ICustomView | null;
@@ -69,7 +68,6 @@
     saving = true;
     try {
       value.name = value.name.trim();
-      value.senseFields = value.senseFields.filter((f) => !isBorrowedField('sense', f.fieldId));
       await onSubmit(value);
     } finally {
       saving = false;

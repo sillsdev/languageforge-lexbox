@@ -10,7 +10,7 @@
   import {usePartsOfSpeech, useSemanticDomains, useWritingSystemService} from '$project/data';
   import {mergeProps} from 'bits-ui';
   import type {Snippet} from 'svelte';
-  import {entityConfig, type SenseFieldId} from '../../views/entity-config';
+  import {entityConfig, type EntityFields} from '../../views/entity-config';
   import {tvt} from '$lib/views/view-text';
   import PicturesEditor from '../field-editors/PicturesEditor.svelte';
   import ComplexForms from '../field-editors/ComplexForms.svelte';
@@ -21,7 +21,7 @@
     entry?: IEntry;
     readonly?: boolean;
     modalMode?: boolean;
-    onchange?: (sense: ISense, field: SenseFieldId) => void;
+    onchange?: (sense: ISense, field: EntityFields<'sense'>) => void;
     partOfSpeechDescription?: Snippet;
     semanticDomainsDescription?: Snippet;
   };
@@ -42,16 +42,23 @@
   const semanticDomains = useSemanticDomains();
   const viewService = useViewService();
   initSubjectContext(() => sense);
-  function onFieldChanged(field: SenseFieldId) {
+  function onFieldChanged(field: EntityFields<'sense'>) {
     onchange?.(sense, field);
   }
 
-  // Complex forms need the entry and stay out of modals; dropping the field (not just hiding it) leaves no empty grid row
-  const senseFields = $derived(viewService.currentView.senseFields.filter(f => f.fieldId !== 'complexForms' || (entry && !modalMode)));
+  const senseFields = $derived(viewService.currentView.senseFields);
   const fields = $derived(fieldRecord(senseFields));
+  // Not a view field: shown with the entry's complex forms, so it needs the entry, and modals leave it out
+  const showComplexForms = $derived(!!entry && !modalMode && !!fieldRecord(viewService.currentView.entryFields).complexForms?.show);
+  const gridFields = $derived.by(() => {
+    if (!showComplexForms) return senseFields;
+    const beforePictures = senseFields.findIndex(f => f.fieldId === 'pictures');
+    const at = beforePictures < 0 ? senseFields.length : beforePictures;
+    return [...senseFields.slice(0, at), {fieldId: 'complexForms', show: true}, ...senseFields.slice(at)];
+  });
 </script>
 
-<Editor.SubGrid {...mergeProps(rest, { class: 'gap-2', style: { gridTemplateAreas: objectTemplateAreas(senseFields) } })}>
+<Editor.SubGrid {...mergeProps(rest, { class: 'gap-2', style: { gridTemplateAreas: objectTemplateAreas(gridFields) } })}>
   <Editor.Field.Root fieldId="gloss" class={cn(fields.gloss?.show || 'hidden')}>
     <Editor.Field.Title name={$tvt(entityConfig.sense.gloss.label)} helpId={entityConfig.sense.gloss.helpId} />
     <Editor.Field.Body subGrid>
@@ -107,8 +114,8 @@
     </Editor.Field.Body>
   </Editor.Field.Root>
 
-  {#if entry && fields.complexForms}
-    <Editor.Field.Root fieldId="complexForms" class={cn(fields.complexForms?.show || 'hidden')}>
+  {#if entry && showComplexForms}
+    <Editor.Field.Root fieldId="complexForms">
       <Editor.Field.Title name={$tvt(entityConfig.sense.complexForms.label)} helpId={entityConfig.sense.complexForms.helpId} />
       <Editor.Field.Body>
         <ComplexForms onchange={() => onFieldChanged('complexForms')}

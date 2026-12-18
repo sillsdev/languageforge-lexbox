@@ -29,7 +29,7 @@ type NotEditorFields = {
 };
 
 // Editor fields stored on the entry: a sense's complex forms are entry.complexForms items with its componentSenseId.
-// They have no visibility of their own: each shows exactly when the entry field of the same id does.
+// They aren't view fields: each shows exactly when the entry field of the same id does.
 const borrowedFieldIds = {sense: ['complexForms']} as const;
 type BorrowedFields = {
   entry: never;
@@ -127,9 +127,10 @@ export const entityConfig = {
 export type EntityType = keyof typeof entityConfig;
 export type EntityFields<T extends EntityType> = Exclude<keyof (typeof entityConfig[T]), '$label'> & string;
 export type EntityConfig<T extends EntityType> = {$label: ViewText} & Record<EntityFields<T>, FieldData> & EntityData;
-export type EntryFieldId = EntityFields<'entry'>;
-export type SenseFieldId = EntityFields<'sense'>;
-export type ExampleFieldId = EntityFields<'example'>;
+export type ViewFieldId<T extends EntityType> = Exclude<EntityFields<T>, BorrowedFields[T]>;
+export type EntryFieldId = ViewFieldId<'entry'>;
+export type SenseFieldId = ViewFieldId<'sense'>;
+export type ExampleFieldId = ViewFieldId<'example'>;
 export type FieldId = EntryFieldId | SenseFieldId | ExampleFieldId;
 
 export function getEntityConfig<T extends EntityType>(entityType: T): EntityConfig<T> {
