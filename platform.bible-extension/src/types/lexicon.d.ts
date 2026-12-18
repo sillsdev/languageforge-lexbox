@@ -72,8 +72,9 @@ declare module 'lexicon' {
     readonly text: string;
     readonly fields: readonly EntryQueryField[];
     /**
-     * Defaults to every non-audio writing system of the field's kind that isn't hidden in FieldWorks:
-     * vernacular for forms, analysis for gloss and definition. Naming a hidden one searches it too.
+     * Defaults to every non-audio writing system of the field's kind that isn't hidden in
+     * FieldWorks: vernacular for forms, analysis for gloss and definition. Naming a hidden one
+     * searches it too.
      */
     readonly writingSystem?: string;
     /** Defaults to `'contains'`. */
