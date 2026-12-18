@@ -235,7 +235,7 @@ internal static class LcmHelpers
         if (manager.TryGet(wsId.Code, out var existing)) return existing.Handle;
         manager.GetOrSet(wsId.Code, out var ws);
         // liblcm normalizes some tags (e.g. 'nb-Latn' to 'nb'), which would overwrite the text in that other writing system
-        if (ws.Id != wsId.Code)
+        if ((WritingSystemId)ws.Id != wsId)
             throw new InvalidOperationException($"Writing system '{wsId.Code}' would be stored as '{ws.Id}'");
         return ws.Handle;
     }

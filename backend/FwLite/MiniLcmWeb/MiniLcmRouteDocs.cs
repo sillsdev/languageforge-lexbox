@@ -16,7 +16,7 @@ public static class MiniLcmRouteDocs
         "`exemplarValue` with `exemplarWritingSystem` keeps entries whose headword starts with that letter, as in a dictionary's letter headings.";
 
     public static readonly MiniLcmRouteDoc GetWritingSystems = new("Get the writing systems",
-        "The project's vernacular and analysis writing systems, in display order. Their ids key every multilingual field, e.g. `lexemeForm.en`. Ones hidden in FieldWorks have `isDisabled` set and come last; the first enabled one is the default.");
+        "The project's vernacular and analysis writing systems, in display order. Their ids key every multilingual field, e.g. `lexemeForm.en`. Ones hidden in FieldWorks have `isDisabled` set; the first enabled one is the default.");
 
     public static readonly MiniLcmRouteDoc GetEntries = new("List or search entries",
         $"Entries with their senses and example sentences, sorted by `sortField` (headword by default) in `sortWritingSystem`, paged with `count` and `offset`. {Search} {Exemplar} `gridifyFilter` narrows the list further. The response is a JSON array streamed as it is read.");

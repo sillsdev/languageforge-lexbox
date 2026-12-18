@@ -90,7 +90,8 @@ writing system. FieldWorks Lite keeps the data in it but doesn't show it, and hi
 FieldWorks carries over on the next merge. A writing system that is deleted in FieldWorks is deleted from
 the Harmony data too. The merge never deletes a writing system in FieldWorks, because FieldWorks deletes the
 data in it at the same time. Text that FieldWorks Lite users added in that writing system before the merge
-is still written to FieldWorks, where it shows up under View Hidden Writing Systems.
+is still written to FieldWorks, where it shows up under View Hidden Writing Systems. That only holds for a
+field that had no text in it at the last merge: edits to text that was already there are lost with it.
 
 ## Failure modes
 

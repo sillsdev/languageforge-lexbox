@@ -57,6 +57,16 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         };
     }
 
+    private async Task MoveEnglishFirst()
+    {
+        // other tests in this class expect "en" to be the default
+        foreach (IMiniLcmApi api in new IMiniLcmApi[] { _fixture.CrdtApi, _fixture.FwDataApi })
+        {
+            var first = (await api.GetWritingSystems()).Vernacular[0].WsId;
+            if (first.Code != "en") await api.MoveWritingSystem("en", WritingSystemType.Vernacular, new(null, first));
+        }
+    }
+
     [Fact]
     public async Task SwappingWhichWritingSystemIsEnabled_Syncs()
     {
@@ -329,24 +339,31 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
         await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
 
-        var fy = (await _fixture.CrdtApi.GetWritingSystem("fy", WritingSystemType.Vernacular))!;
-        var enabled = fy.Copy();
-        enabled.IsDisabled = false;
-        await _fixture.CrdtApi.UpdateWritingSystem(fy, enabled);
-        var first = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular[0].WsId;
-        await _fixture.CrdtApi.MoveWritingSystem("fy", WritingSystemType.Vernacular, new(null, first));
-        // moved in right behind fy, so the enable must not put fy back relative to stale neighbours
-        await _fixture.CrdtApi.MoveWritingSystem("co", WritingSystemType.Vernacular, new("fy", first));
+        try
+        {
+            var fy = (await _fixture.CrdtApi.GetWritingSystem("fy", WritingSystemType.Vernacular))!;
+            var enabled = fy.Copy();
+            enabled.IsDisabled = false;
+            await _fixture.CrdtApi.UpdateWritingSystem(fy, enabled);
+            var first = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular[0].WsId;
+            await _fixture.CrdtApi.MoveWritingSystem("fy", WritingSystemType.Vernacular, new(null, first));
+            // moved in right behind fy, so the enable must not put fy back relative to stale neighbours
+            await _fixture.CrdtApi.MoveWritingSystem("co", WritingSystemType.Vernacular, new("fy", first));
 
-        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
-        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
-        var result = await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+            await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+            await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+            var result = await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
 
-        result.CrdtChanges.Should().Be(0);
-        var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
-        var fwDataOrder = (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
-        crdtOrder.Take(2).Should().Equal("fy", "co");
-        fwDataOrder.Should().Equal(crdtOrder);
+            result.CrdtChanges.Should().Be(0);
+            var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+            var fwDataOrder = (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+            crdtOrder.Take(2).Should().Equal("fy", "co");
+            fwDataOrder.Should().Equal(crdtOrder);
+        }
+        finally
+        {
+            await MoveEnglishFirst();
+        }
     }
 
     [Fact]
@@ -357,21 +374,28 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
         await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
 
-        foreach (var code in new[] { "gv", "gd" })
+        try
         {
-            var ws = (await _fixture.CrdtApi.GetWritingSystem(code, WritingSystemType.Vernacular))!;
-            var enabled = ws.Copy();
-            enabled.IsDisabled = false;
-            await _fixture.CrdtApi.UpdateWritingSystem(ws, enabled);
-            var first = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular[0].WsId;
-            await _fixture.CrdtApi.MoveWritingSystem(code, WritingSystemType.Vernacular, new(null, first));
+            foreach (var code in new[] { "gv", "gd" })
+            {
+                var ws = (await _fixture.CrdtApi.GetWritingSystem(code, WritingSystemType.Vernacular))!;
+                var enabled = ws.Copy();
+                enabled.IsDisabled = false;
+                await _fixture.CrdtApi.UpdateWritingSystem(ws, enabled);
+                var first = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular[0].WsId;
+                await _fixture.CrdtApi.MoveWritingSystem(code, WritingSystemType.Vernacular, new(null, first));
+            }
+
+            await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+            var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+            crdtOrder.Take(2).Should().Equal("gd", "gv");
+            (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code).Should().Equal(crdtOrder);
         }
-
-        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
-
-        var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
-        crdtOrder.Take(2).Should().Equal("gd", "gv");
-        (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code).Should().Equal(crdtOrder);
+        finally
+        {
+            await MoveEnglishFirst();
+        }
     }
 
     [Fact]

@@ -237,7 +237,7 @@ public class FwDataMiniLcmApi(
                 if (exitingWs.Contains(ws))
                     throw new DuplicateObjectException($"Writing system '{writingSystem.WsId.Code}' already exists as '{ws.Id}'");
                 // under another id, the next sync would delete the requested one from the CRDT
-                if (ws.Id != writingSystem.WsId.Code)
+                if ((WritingSystemId)ws.Id != writingSystem.WsId)
                     throw new InvalidOperationException($"Writing system '{writingSystem.WsId.Code}' would be stored as '{ws.Id}'");
                 ws.Abbreviation = writingSystem.Abbreviation;
                 // writingSystem.Font is intentionally not applied: we want to default to liblcm's per-language default.
