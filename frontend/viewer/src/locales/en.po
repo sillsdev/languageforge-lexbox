@@ -947,11 +947,6 @@ msgstr "Change entry “{0}”"
 msgid "Change it before adding"
 msgstr "Change it before adding"
 
-#. Hint under a disabled custom view checkbox (e.g. "Part of" under Meaning). "it" is that setting, which follows the checkbox of the same name in another panel of the dialog. {0} is that panel's name (e.g. "Word" or "Entry")
-#: src/lib/views/custom/CustomViewEntityFields.svelte
-msgid "Change it under {0}"
-msgstr "Change it under {0}"
-
 #. Activity-log line. {0} = field label (e.g. "Part of speech") or singular list-item noun (e.g. "complex form type"). Used when the new value is unknown or not displayed.
 #: src/lib/activity/ChangeSummary.svelte
 #: src/lib/activity/ChangeSummary.svelte
@@ -4120,6 +4115,11 @@ msgstr "Runs from an entry's menu"
 #: src/lib/plugins/PluginConsentCard.svelte
 msgid "Runs in a sandbox, separate from the app"
 msgstr "Runs in a sandbox, separate from the app"
+
+#. Hint after a disabled custom view checkbox (e.g. "Part of" in the Meaning panel) that is always ticked the same as a checkbox in another panel. {0} is that panel (e.g. "Word" or "Entry"), {1} is the checkbox (e.g. "Part of" or "Complex forms")
+#: src/lib/views/custom/CustomViewEntityFields.svelte
+msgid "Same as {0} › {1}"
+msgstr "Same as {0} › {1}"
 
 #. Relevant view: Classic
 #. Lite view equivalent: "Same word"

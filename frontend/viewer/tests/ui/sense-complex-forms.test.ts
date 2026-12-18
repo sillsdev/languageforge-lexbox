@@ -139,7 +139,8 @@ test.describe('Sense complex forms', () => {
     const create = page.getByRole('dialog', {name: 'Create Custom View'});
     const entryBox = create.locator('#field-entry-complexForms');
     const senseBox = create.locator('#field-sense-complexForms');
-    await expect(senseBox).toHaveAccessibleDescription('Change it under Word');
+    await expect(senseBox).toHaveAccessibleName('Part of');
+    await expect(senseBox).toHaveAccessibleDescription('Same as Word › Part of');
     await expect(senseBox).toBeDisabled();
     await expect(senseBox).toBeChecked();
     await entryBox.click();

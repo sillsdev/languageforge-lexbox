@@ -49,23 +49,16 @@
   <Checkbox.Group>
     {#each fieldIds as fieldId (fieldId)}
       {@const checkboxId = `field-${entityType}-${fieldId as string}`}
-      {@const borrowed = isBorrowedField(entityType, fieldId)}
-      <div>
-        <Checkbox.Item
-          id={checkboxId}
-          checked={isChecked(fieldId)}
-          disabled={borrowed}
-          aria-describedby={borrowed ? `${checkboxId}-hint` : undefined}
-          onCheckedChange={(checked) => toggle(fieldId, !!checked)}
-          label={pt($tvt(entity[fieldId].label), baseView)}
-        />
-        {#if borrowed}
-          {@const entryEntity = pt($tvt(getEntityConfig('entry').$label), baseView)}
-          <p id={`${checkboxId}-hint`} class="ps-8 md:ps-6 -mt-2 md:mt-0.5 max-md:pb-3 text-xs text-muted-foreground">
-            {$t`Change it under ${entryEntity}`}
-          </p>
-        {/if}
-      </div>
+      {@const field = pt($tvt(entity[fieldId].label), baseView)}
+      {@const entryEntity = pt($tvt(getEntityConfig('entry').$label), baseView)}
+      <Checkbox.Item
+        id={checkboxId}
+        checked={isChecked(fieldId)}
+        disabled={isBorrowedField(entityType, fieldId)}
+        onCheckedChange={(checked) => toggle(fieldId, !!checked)}
+        label={field}
+        hint={isBorrowedField(entityType, fieldId) ? $t`Same as ${entryEntity} › ${field}` : undefined}
+      />
     {/each}
   </Checkbox.Group>
 </div>
