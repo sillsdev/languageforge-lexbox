@@ -88,7 +88,7 @@
 
   async function onClose() {
     // Selected id is preserved by MasterDetailView so we can scroll back to it.
-    await entriesList?.tryToScrollToEntry(selectedId);
+    await entriesList?.showSelected();
   }
 </script>
 <Hotkey key="e" disabled={!features.write} onHotkey={() => void newEntry()} />

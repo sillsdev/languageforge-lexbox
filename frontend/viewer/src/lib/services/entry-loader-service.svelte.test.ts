@@ -93,6 +93,30 @@ describe('EntryLoaderService', () => {
       expect(api.getEntries).toHaveBeenCalledTimes(1);
     });
 
+    it('deduplicates concurrent index lookups for the same entry', async () => {
+      const entries = makeEntries(10);
+      const {api, service} = await createService(entries);
+
+      const indexes = await Promise.all([service.getOrLoadEntryIndex('e7'), service.getOrLoadEntryIndex('e7')]);
+
+      expect(indexes).toEqual([7, 7]);
+      expect(api.getEntryIndex).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not share an index lookup across a reset', async () => {
+      const entries = makeEntries(120);
+      const {api, service} = await createService(entries);
+      const staleQuery = Promise.withResolvers<number>();
+      api.getEntryIndex.mockReturnValueOnce(staleQuery.promise);
+      const first = service.getOrLoadEntryIndex('e100');
+      await service.quietReset();
+
+      expect(await service.getOrLoadEntryIndex('e100')).toBe(100);
+      staleQuery.resolve(100);
+      expect(await first).toBe(-1);
+      expect(api.getEntryIndex).toHaveBeenCalledTimes(2);
+    });
+
     it('deduplicates concurrent requests for the same batch', async () => {
       const entries = makeEntries(10);
       const {api, service} = await createService(entries, entries.length);
