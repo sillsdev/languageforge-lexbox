@@ -200,6 +200,23 @@ public abstract class ComplexFormComponentTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task DeleteSense_RemovesOnlyTheComplexFormLinksToThatSense()
+    {
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry));
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry, _componentSenseId1));
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry, _componentSenseId2));
+
+        await Api.DeleteSense(_componentEntryId, _componentSenseId1);
+
+        var component = await Api.GetEntry(_componentEntryId);
+        component.Should().NotBeNull();
+        component.ComplexForms.Select(c => c.ComponentSenseId).Should().BeEquivalentTo(new Guid?[] {null, _componentSenseId2});
+        var complexForm = await Api.GetEntry(_complexFormEntryId);
+        complexForm.Should().NotBeNull();
+        complexForm.Components.Select(c => c.ComponentSenseId).Should().BeEquivalentTo(new Guid?[] {null, _componentSenseId2});
+    }
+
+    [Fact]
     public async Task CreateComplexFormComponent_CanCreateMultipleComponentSenses()
     {
         var component1 = await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry, _componentSenseId1));
