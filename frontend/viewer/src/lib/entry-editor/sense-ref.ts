@@ -24,8 +24,7 @@ export function senseInEntry<S extends {id: string}>(
 
 /**
  * How a sense is named everywhere: "2 · house", just "house" for an entry's only sense, just "2" without text.
- * After a headword it goes in round brackets: "nyumba₂ (2 · house)". The dot keeps the number apart from a gloss
- * that starts with a digit ("2 · 2SG").
+ * The dot keeps the number apart from a gloss that starts with a digit ("2 · 2SG").
  */
 export function formatSenseLabel(number: number | undefined, text: string | undefined): string | undefined {
   return [number, text].filter(Boolean).join(' · ') || undefined;
@@ -39,6 +38,22 @@ export function senseLabel(
 ): string | undefined {
   const text = writingSystemService.viewFirstGlossOrDef(sense, view);
   return formatSenseLabel(number, text);
+}
+
+/** The {@link senseLabel} of one of the entry's senses; undefined when the entry doesn't have it. */
+export function senseLabelInEntry(
+  writingSystemService: WritingSystemService,
+  view: View,
+  entry: {deletedAt?: string; senses?: readonly ReadonlyDeep<ISense>[]},
+  senseId: string | undefined,
+): string | undefined {
+  const found = senseInEntry(entry, senseId);
+  return typeof found === 'object' ? senseLabel(writingSystemService, view, found) : undefined;
+}
+
+/** "nyumba₂ (2 · house)", or whichever part exists. */
+export function linkLabel(headword: string | undefined, senseLabel: string | undefined): string | undefined {
+  return headword && senseLabel ? `${headword} (${senseLabel})` : headword || senseLabel;
 }
 
 /** "Sense 2: house", numbered like the sense headers, for a dialog that adds something to the sense. */

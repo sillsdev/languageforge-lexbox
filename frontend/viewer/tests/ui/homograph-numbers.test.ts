@@ -64,13 +64,23 @@ test.describe('Homograph numbers', () => {
     await expect(preview.getByTestId('homograph-number')).toHaveText('2');
   });
 
-  test('a component link shows the linked entry, not the headword saved on the link', async ({page}) => {
+  test('complex form links show the linked entry, not the headword saved on the link', async ({page}) => {
     const componentId = crypto.randomUUID();
-    await page.evaluate(async ({componentId, morphType}) => {
+    const complexFormId = crypto.randomUUID();
+    await page.evaluate(async ({componentId, complexFormId, morphType}) => {
       const api = window.__PLAYWRIGHT_UTILS__.demoApi;
       const options = {includeComplexFormsAndComponents: true, autoAddMainPublication: false};
       const blank = {citationForm: {}, note: {}, literalMeaning: {}, morphType, complexFormTypes: [], publishIn: []};
       const senseId = crypto.randomUUID();
+      // the demo api doesn't mirror links, so both entries get it
+      const link = {
+        id: crypto.randomUUID(),
+        complexFormEntryId: complexFormId,
+        complexFormHeadword: 'qcomplexform',
+        componentEntryId: componentId,
+        componentSenseId: senseId,
+        componentHeadword: 'stale',
+      };
       await api.createEntry({
         ...blank,
         id: componentId,
@@ -80,41 +90,52 @@ test.describe('Homograph numbers', () => {
           {id: senseId, entryId: componentId, gloss: {en: 'river edge'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []},
         ],
         components: [],
-        complexForms: [],
+        complexForms: [link],
         homographNumber: 2,
       }, options);
-      const complexFormId = crypto.randomUUID();
       await api.createEntry({
         ...blank,
         id: complexFormId,
         lexemeForm: {seh: 'qcomplexform'},
         senses: [],
-        components: [{
-          id: crypto.randomUUID(),
-          complexFormEntryId: complexFormId,
-          complexFormHeadword: 'qcomplexform',
-          componentEntryId: componentId,
-          componentSenseId: senseId,
-          componentHeadword: 'stale',
-        }],
+        components: [link],
         complexForms: [],
         homographNumber: 0,
       }, options);
-    }, {componentId, morphType: MorphTypeKind.Stem});
+    }, {componentId, complexFormId, morphType: MorphTypeKind.Stem});
 
-    await projectPage.entriesList.filterByText('qcomplexf');
-    await entryRows().click();
-    await projectPage.entryView.waitForEntryLoaded();
+    async function rename(id: string, lexemeForm: string) {
+      await page.evaluate(async ({id, lexemeForm}) => {
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        const entry = await api.getEntry(id);
+        if (!entry) throw new Error(`entry ${id} not found`);
+        await api.updateEntry(entry, {...entry, lexemeForm: {seh: lexemeForm}});
+      }, {id, lexemeForm});
+    }
+
+    async function open(headword: string) {
+      await projectPage.entriesList.filterByText(headword);
+      await entryRows().filter({hasText: headword}).click();
+      await projectPage.entryView.waitForEntryLoaded();
+    }
+
+    await test.step('the component lists its complex form by its current headword', async () => {
+      await open('qlinked');
+      await rename(complexFormId, 'qcfrenamed');
+      await expect(page.locator('[data-field-id="complexForms"]').getByText('qcfrenamed')).toBeVisible();
+    });
 
     const components = page.locator('[data-field-id="components"]');
-    await expect(components.getByText('qlinked₂ (2 · river edge)')).toBeVisible();
+    await test.step('the complex form lists its component sense by the current headword', async () => {
+      await open('qcfrenamed');
+      await expect(components.getByText('qlinked₂ (2 · river edge)')).toBeVisible();
+      await rename(componentId, 'qrenamed');
+      await expect(components.getByText('qrenamed₂ (2 · river edge)')).toBeVisible();
+    });
 
-    await page.evaluate(async ({componentId}) => {
-      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
-      const component = await api.getEntry(componentId);
-      if (!component) throw new Error('component entry not found');
-      await api.updateEntry(component, {...component, lexemeForm: {seh: 'qrenamed'}});
-    }, {componentId});
-    await expect(components.getByText('qrenamed₂ (2 · river edge)')).toBeVisible();
+    await test.step('a deleted component falls back to the saved headword', async () => {
+      await page.evaluate(id => window.__PLAYWRIGHT_UTILS__.demoApi.deleteEntry(id), componentId);
+      await expect(components.getByText('stale', {exact: true})).toBeVisible();
+    });
   });
 });

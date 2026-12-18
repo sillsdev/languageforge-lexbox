@@ -31,7 +31,7 @@
   import {DEFAULT_DEBOUNCE_TIME} from '$lib/utils/time';
   import {cn} from '$lib/utils';
   import {useWritingSystemService} from '$project/data';
-  import {senseInEntry, senseLabel} from './sense-ref';
+  import {linkLabel, senseLabelInEntry} from './sense-ref';
 
   const viewService = useViewService();
   const writingSystemService = useWritingSystemService();
@@ -63,14 +63,10 @@
   let selectedEntry: IEntry | undefined = $state(undefined);
   let selectedSense: ISense | undefined = $state(undefined);
   let isEntryOrSenseOpen = $state(false);
-  // the label the pick will get in the entry's list of links
-  const collapsedSelectionPreview = $derived.by(() => {
-    if (!selectedEntry) return '';
-    const headword = writingSystemService.viewBestHeadwordWithHomograph(selectedEntry, viewService.currentView);
-    const found = senseInEntry(selectedEntry, selectedSense?.id);
-    const sense = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
-    return sense && headword ? `${headword} (${sense})` : sense || headword;
-  });
+  const collapsedSelectionPreview = $derived.by(() => selectedEntry && linkLabel(
+    writingSystemService.viewBestHeadwordWithHomograph(selectedEntry, viewService.currentView),
+    senseLabelInEntry(writingSystemService, viewService.currentView, selectedEntry, selectedSense?.id),
+  ));
 
   const api = useMiniLcmApi();
   let search = $state('');

@@ -2,7 +2,7 @@ import type {ISense} from '$lib/dotnet-types';
 import type {View} from '$lib/views/view-data';
 import type {WritingSystemService} from '$project/data';
 import {describe, expect, it} from 'vitest';
-import {senseInEntry, senseLabel} from './sense-ref';
+import {linkLabel, senseInEntry, senseLabel} from './sense-ref';
 
 describe('senseInEntry', () => {
   const a = {id: 'a'};
@@ -42,5 +42,19 @@ describe('senseLabel', () => {
 
   it('is undefined with neither a number nor text', () => {
     expect(senseLabel(serviceShowing(''), view, {sense})).toBeUndefined();
+  });
+
+  it('keeps the number apart from a gloss that starts with a digit', () => {
+    expect(senseLabel(serviceShowing('2SG'), view, {sense, number: 2})).toBe('2 · 2SG');
+    expect(senseLabel(serviceShowing(''), view, {sense, number: 2})).toBe('2');
+  });
+});
+
+describe('linkLabel', () => {
+  it('puts the sense in brackets after the headword, or shows whichever part exists', () => {
+    expect(linkLabel('nyumba₂', '2 · house')).toBe('nyumba₂ (2 · house)');
+    expect(linkLabel('nyumba₂', undefined)).toBe('nyumba₂');
+    expect(linkLabel(undefined, '2 · house')).toBe('2 · house');
+    expect(linkLabel(undefined, undefined)).toBeUndefined();
   });
 });

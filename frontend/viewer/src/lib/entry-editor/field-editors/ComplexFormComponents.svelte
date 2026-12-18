@@ -10,7 +10,7 @@
   import {useViewService} from '$lib/views/view-service.svelte';
   import type {ReadonlyDeep} from 'type-fest';
   import {useLinkedEntries} from '../linked-entries.svelte';
-  import {senseInEntry, senseLabel} from '../sense-ref';
+  import {linkLabel, senseLabelInEntry} from '../sense-ref';
 
   type Props = {
     value: IComplexFormComponent[];
@@ -33,10 +33,10 @@
   function componentLabel(component: IComplexFormComponent): string | undefined {
     const componentEntry = linkedEntries.get(component.componentEntryId);
     if (!componentEntry) return component.componentHeadword;
-    const headword = writingSystemService.viewBestHeadwordWithHomograph(componentEntry, viewService.currentView);
-    const found = senseInEntry(componentEntry, component.componentSenseId);
-    const sense = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
-    return sense && headword ? `${headword} (${sense})` : headword;
+    return linkLabel(
+      writingSystemService.viewBestHeadwordWithHomograph(componentEntry, viewService.currentView),
+      senseLabelInEntry(writingSystemService, viewService.currentView, componentEntry, component.componentSenseId),
+    );
   }
 
   function addComponent(selection: EntrySenseSelection) {
