@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test';
+import {expect, test, type Page} from '@playwright/test';
 
 import {DemoProjectPage} from './demo-project.page';
 
@@ -504,6 +504,57 @@ test.describe('EntriesList', () => {
       await projectPage.scrollToIndex(newIndex);
       await expect(projectPage.entriesList.entryWithText('-UPDATED')).toBeVisible({timeout: 5000});
       await expect(projectPage.entriesList.entryWithText(updatedHeadword)).toBeVisible({timeout: 5000});
+    });
+  });
+
+  test.describe('Load failures', () => {
+    test.beforeEach(async ({page}) => {
+      projectPage = new DemoProjectPage(page);
+      await projectPage.goto();
+      await projectPage.entriesList.waitForResults();
+    });
+
+    // Other views count entries too, so every count fails until the test lets them through.
+    async function setCountsFail(page: Page, fail: boolean) {
+      await page.evaluate(fail => {
+        const state = window as unknown as {countsFail?: boolean};
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        if (state.countsFail === undefined) {
+          const countEntries = api.countEntries.bind(api);
+          api.countEntries = (...args) => state.countsFail ? Promise.reject(new Error('Simulated failure')) : countEntries(...args);
+        }
+        state.countsFail = fail;
+      }, fail);
+    }
+
+    test('a failed search keeps the previous results under a notice until Try again succeeds', async ({page}) => {
+      const {entryRows, searchInput} = projectPage.entriesList;
+      const firstRow = await entryRows.first().textContent();
+      await setCountsFail(page, true);
+
+      await searchInput.fill('ban');
+
+      await expect(page.getByRole('alert')).toContainText('Showing the previous results.');
+      await expect(entryRows.first()).toHaveText(firstRow!);
+      await setCountsFail(page, false);
+      await page.getByRole('button', {name: 'Try again'}).click();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await projectPage.entriesList.waitForResults();
+      await expect(entryRows.first()).not.toHaveText(firstRow!);
+    });
+
+    test('a failed background refresh keeps the list and offers Try again', async ({page}) => {
+      const {entryRows} = projectPage.entriesList;
+      const notice = page.getByRole('status').filter({hasText: "Couldn't refresh the list."});
+      await setCountsFail(page, true);
+
+      await projectPage.api.deleteEntry(await projectPage.api.getEntryIdAtIndex(0));
+
+      await expect(notice).toBeVisible();
+      await expect(entryRows.first()).toBeVisible();
+      await setCountsFail(page, false);
+      await page.getByRole('button', {name: 'Try again'}).click();
+      await expect(notice).toHaveCount(0);
     });
   });
 });

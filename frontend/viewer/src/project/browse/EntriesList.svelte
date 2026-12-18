@@ -28,6 +28,7 @@
   import {SelectedEntryFollower} from './selected-entry-follower.svelte';
   import ShowSelectedButton from './ShowSelectedButton.svelte';
   import {highlightSearchMatches} from '$lib/utils/search-highlight';
+  import {pt} from '$lib/views/view-text';
 
   let {
     search = '',
@@ -129,17 +130,19 @@
     retrying = false;
   }
 
-  $effect(() => {
-    if (entryLoader?.error) {
-      AppNotification.error($t`Failed to load entries`, entryLoader.error.message);
-    }
+  // Once per failure streak: a retry that fails again keeps the notice up but doesn't toast again.
+  watch(() => entryLoader?.error, (error, previous) => {
+    if (error && !previous) AppNotification.error($t`Failed to load entries`, error.message);
   });
+  // With results on screen, a failure keeps them up under a notice. Only a failed first load has nothing to show.
+  const failedQuery = $derived(!!entryLoader?.error && !!results && entryLoader.loading);
+  const failedRefresh = $derived(!!entryLoader?.error && !!results && !entryLoader.loading);
 
   // While a new query runs, the previous results stay on screen. A slow query gets a progress bar and dims them.
   const replacingResults = $derived(!!entryLoader?.querying && !!results);
   const progressBar = useDelayedIndicator(() => replacingResults, {showDelay: 400, minVisible: 200});
   // The bar may outlast the query by its minimum time; the dimming ends as soon as results land.
-  const dimResults = $derived(progressBar.visible && replacingResults);
+  const dimResults = $derived((progressBar.visible && replacingResults) || failedQuery);
 
   let tableElem = $state<HTMLElement>();
   const follower = new SelectedEntryFollower({
@@ -176,13 +179,22 @@
     entryLoader.refreshSoon();
   });
 
-  async function handleNewEntry(headword: string | undefined = undefined) {
-    const wsId = sort?.writingSystem ?? writingSystemService.viewVernacularNoAudio(viewService.currentView)[0]?.wsId;
+  function currentFilters() {
+    return {publication, partOfSpeech, semanticDomain, sortWs: sort?.writingSystem};
+  }
+  // The create row belongs to `results`, so it uses the filters they were loaded with: the live ones at the moment they land.
+  let shownFilters = $state.raw(currentFilters());
+  watch(() => results, () => {
+    shownFilters = currentFilters();
+  });
+
+  async function handleNewEntry(headword?: string, filters = currentFilters()) {
+    const wsId = filters.sortWs ?? writingSystemService.viewVernacularNoAudio(viewService.currentView)[0]?.wsId;
     const entry = await dialogsService.createNewEntry(headword ? {text: headword, wsId} : undefined, {
-      publishIn: publication ? [publication] : [],
+      publishIn: filters.publication ? [filters.publication] : [],
     }, {
-      semanticDomains: semanticDomain ? [semanticDomain] : [],
-      partOfSpeech: partOfSpeech,
+      semanticDomains: filters.semanticDomain ? [filters.semanticDomain] : [],
+      partOfSpeech: filters.partOfSpeech,
     });
     if (!entry) return;
     onSelectEntry(entry);
@@ -211,7 +223,7 @@
 {#snippet newEntryFromSearchRow(className: string = '')}
   <ListItem
     class={cn('bg-transparent shadow-none hover:shadow-none border-2 border-dashed border-muted-foreground/40', className)}
-    onclick={() => handleNewEntry(shownSearch)}>
+    onclick={() => handleNewEntry(shownSearch, shownFilters)}>
     {#snippet icon()}
       <Icon icon="i-mdi-plus-thick" class="size-6 text-primary/60" />
     {/snippet}
@@ -241,13 +253,13 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full relative" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error} bind:this={tableElem}>
+<div class="flex-1 h-full relative flex flex-col" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error} bind:this={tableElem}>
   {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
       <div class="h-full w-2/5 bg-primary animate-indeterminate-bar motion-reduce:animate-none"></div>
     </div>
   {/if}
-  {#if entryLoader?.error}
+  {#if entryLoader?.error && !results}
     <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
       <div class="flex items-center gap-2 text-muted-foreground">
         <Icon icon="i-mdi-alert-circle-outline" />
@@ -258,7 +270,23 @@
       </Button>
     </div>
   {:else}
-    <div class={cn('h-full transition-opacity', dimResults && 'opacity-60')}>
+    {#if failedQuery || failedRefresh}
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2 mx-0.5 md:mr-3 rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+           role={failedQuery ? 'alert' : 'status'}>
+        <Icon icon="i-mdi-alert-circle-outline" class="shrink-0" />
+        <p class="flex-1 min-w-40">
+          {#if failedQuery}
+            {$t`Couldn't load results for this search. Showing the previous results.`}
+          {:else}
+            {pt($t`Couldn't refresh the list. Some entries may be missing or out of date.`, $t`Couldn't refresh the list. Some words may be missing or out of date.`, viewService.currentView)}
+          {/if}
+        </p>
+        <Button class="ms-auto" variant="outline" size="sm" icon="i-mdi-refresh" loading={retrying} onclick={retry}>
+          {$t`Try again`}
+        </Button>
+      </div>
+    {/if}
+    <div class={cn('flex-1 min-h-0 transition-opacity', dimResults && 'opacity-60')}>
       {#if results?.count === 0}
         <EntriesListEmptyState
           showDiacriticsHint={shownMatchDiacritics && !!shownSearch}

@@ -1238,6 +1238,11 @@ msgstr ""
 msgid "Couldn't get the FieldWorks Classic status from Lexbox."
 msgstr "Haikuweza kupata hadhi ya FieldWorks Classic kutoka Lexbox."
 
+#. Notice above the entries list when a search failed; the list still shows the results of the search before it
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't load results for this search. Showing the previous results."
+msgstr ""
+
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Couldn't load the plugin file."
 msgstr ""
@@ -1264,6 +1269,16 @@ msgstr ""
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Couldn't rebuild snapshots"
+msgstr ""
+
+#. Notice above the entries list when reloading it in the background failed. Words view equivalent: "Couldn't refresh the list. Some words may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some entries may be missing or out of date."
+msgstr ""
+
+#. Notice above the entries list when reloading it in the background failed. Classic view equivalent: "Couldn't refresh the list. Some entries may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some words may be missing or out of date."
 msgstr ""
 
 #: src/project/sync/wifi-sync-messages.ts
@@ -5075,6 +5090,7 @@ msgstr ""
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/layout/ViewErrorBoundary.svelte
+#: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
 msgid "Try again"
 msgstr "Jaribu tena"
