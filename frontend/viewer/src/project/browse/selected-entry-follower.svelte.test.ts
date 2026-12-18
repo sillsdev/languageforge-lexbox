@@ -34,7 +34,7 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
   let ids = entryIds(100);
   let scrollOffset = 0;
   let latestRefreshId = 0;
-  const state = $state({selectedEntryId, search, loading: true});
+  const state = $state({selectedEntryId, search, loading: true, selectionNotifications: 0});
   let results = $state.raw<EntryResults>();
 
   const list = {
@@ -58,7 +58,10 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
     follower = new SelectedEntryFollower({
       list: () => list,
       loader: () => loader,
-      selectedEntryId: () => state.selectedEntryId,
+      selectedEntryId: () => {
+        void state.selectionNotifications;
+        return state.selectedEntryId;
+      },
       searchKey: () => state.search,
     });
     return follower.listenForUserScrollInput(elem);
@@ -122,6 +125,18 @@ describe('SelectedEntryFollower', () => {
     const {list, select} = await setup();
     await select('e50');
     expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(50, {align: 'center'});
+  });
+
+  it('ignores a re-notification of the same selected entry', async () => {
+    const {list, state, select, userScrollTo} = await setup();
+    await select('e50');
+    await userScrollTo(0);
+    list.scrollToIndex.mockClear();
+
+    state.selectionNotifications++;
+    await settle();
+
+    expect(list.scrollToIndex).not.toHaveBeenCalled();
   });
 
   it('leaves the list alone when the newly selected entry is already visible', async () => {
@@ -293,6 +308,13 @@ describe('SelectedEntryFollower', () => {
     expect(scrollOffset()).toBe(0);
   });
 
+  it('does not scroll to the top when a new search finds the list already there', async () => {
+    const {list, load, select} = await setup();
+    await select('e3');
+    await load({search: 'e'});
+    expect(list.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('shows the entry in context when a search it was selected in is cleared', async () => {
     const {list, load, select} = await setup();
     await load({search: 'e5', ids: ['e5', 'e50', 'e51']});
@@ -302,15 +324,48 @@ describe('SelectedEntryFollower', () => {
     expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(50, {align: 'center'});
   });
 
-  it('leaves the list alone when the user scrolls during the index lookup', async () => {
+  it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])('leaves the list alone on %s during the index lookup', async (event) => {
     const {list, loader, elem, select} = await setup();
     const lookup = Promise.withResolvers<number>();
     loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
     await select('e50');
-    elem.dispatchEvent(new Event('wheel'));
+    elem.dispatchEvent(new Event(event));
     lookup.resolve(50);
     await settle();
     expect(list.scrollToIndex).not.toHaveBeenCalled();
+  });
+
+  it('stops counting scroll input once the listener is removed', async () => {
+    const {follower, list, loader, select} = await setup();
+    const other = document.createElement('div');
+    follower.listenForUserScrollInput(other)();
+    const lookup = Promise.withResolvers<number>();
+    loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
+    await select('e50');
+    other.dispatchEvent(new Event('wheel'));
+    lookup.resolve(50);
+    await settle();
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(50, {align: 'center'});
+  });
+
+  it('leaves the list alone when the user scrolls during the lookup after a filter load', async () => {
+    const {list, loader, elem, select, ownScrollEnds, scrollOffset, load} = await setup();
+    await select('e5');
+    await ownScrollEnds();
+    list.scrollToIndex.mockClear();
+    const offset = scrollOffset();
+
+    const lookup = Promise.withResolvers<number>();
+    loader.getOrLoadEntryIndex.mockReturnValueOnce(lookup.promise);
+    // the filter moved the entry far down, but still within the first batch, so the list doesn't jump to the top first
+    await load({ids: [...entryIds(100).filter(id => id !== 'e5').slice(0, 48), 'e5']});
+    elem.dispatchEvent(new Event('wheel'));
+    lookup.resolve(48);
+    await settle();
+
+    expect(list.scrollToIndex).not.toHaveBeenCalled();
+    expect(list.scrollTo).not.toHaveBeenCalled();
+    expect(scrollOffset()).toBe(offset);
   });
 
   it('ignores a late lookup for an entry that is no longer selected', async () => {
@@ -399,6 +454,17 @@ describe('SelectedEntryFollower', () => {
       follower.onDataChange(false);
       await landRefreshWithMove({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']});
       expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
+    });
+
+    it('stops offering Show selected once the selected entry is deleted', async () => {
+      const {follower, list, select, userScrollTo, dataChange, scrollOffset} = await setup();
+      await select('e3');
+      await userScrollTo(1000);
+      expect(follower.showSelectedDirection).toBe('above');
+      await dataChange({ids: entryIds(100).filter(id => id !== 'e3')}, true);
+      expect(follower.showSelectedDirection).toBeUndefined();
+      expect(list.scrollToIndex).not.toHaveBeenCalled();
+      expect(scrollOffset()).toBe(1000);
     });
 
     it('stays put when the selected entry moved while scrolled off screen', async () => {

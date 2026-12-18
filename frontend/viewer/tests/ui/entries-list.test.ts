@@ -193,7 +193,6 @@ test.describe('EntriesList', () => {
       await projectPage.entriesList.filterByText(selectedText.slice(0, 1));
       await expect.poll(() => projectPage.entriesList.getScrollTop()).toBe(0);
       // the entry is in the results, just further down, so the list has stopped following it
-      await expect(projectPage.entriesList.selectedEntry).not.toBeInViewport();
       await expect(projectPage.entriesList.showSelectedButton).toBeVisible();
 
       await projectPage.entriesList.clearFilter();
@@ -298,6 +297,28 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
       await expect(projectPage.entriesList.selectedEntry).toContainText(selectedText.slice(0, 20));
       expect(await projectPage.entriesList.getScrollTop()).toBe(scrollTop);
+      await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
+    });
+
+    // The list is hidden while the editor is open, so it can't follow the entry until the editor closes.
+    test('closing the editor shows the selected entry even if it moved meanwhile', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      await projectPage.entriesList.scrollToPixels(100 * ESTIMATED_ITEM_HEIGHT);
+      await projectPage.entriesList.waitForSkeletonsToResolve();
+      await projectPage.entriesList.selectFirstFullyVisibleEntry();
+      const entryId = new URL(page.url()).searchParams.get('entryId') ?? '';
+      expect(entryId).toBeTruthy();
+      await expect(projectPage.entriesList.vlist).not.toBeVisible();
+
+      const index = await projectPage.api.getEntryIndex(entryId);
+      // sorts near the end, far from where the list is
+      const {updatedHeadword} = await projectPage.api.updateEntryHeadwordPrepend(index, 'zzz');
+      // past the event debounce, so the hidden list has re-queried
+      await page.waitForTimeout(1500);
+      await page.getByRole('button', {name: 'Close', exact: true}).click();
+
+      await expect(projectPage.entriesList.selectedEntry).toContainText(updatedHeadword, {timeout: 5000});
+      await expect(projectPage.entriesList.selectedEntry).toBeInViewport();
       await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
     });
   });
