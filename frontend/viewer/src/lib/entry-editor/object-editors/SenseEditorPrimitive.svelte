@@ -46,7 +46,8 @@
     onchange?.(sense, field);
   }
 
-  const senseFields = $derived(viewService.currentView.senseFields);
+  // Complex forms need the entry and stay out of modals; dropping the field (not just hiding it) leaves no empty grid row
+  const senseFields = $derived(viewService.currentView.senseFields.filter(f => f.fieldId !== 'complexForms' || (entry && !modalMode)));
   const fields = $derived(fieldRecord(senseFields));
 </script>
 
@@ -106,7 +107,7 @@
     </Editor.Field.Body>
   </Editor.Field.Root>
 
-  {#if entry && !modalMode}
+  {#if entry && fields.complexForms}
     <Editor.Field.Root fieldId="complexForms" class={cn(fields.complexForms?.show || 'hidden')}>
       <Editor.Field.Title name={$tvt(entityConfig.sense.complexForms.label)} helpId={entityConfig.sense.complexForms.helpId} />
       <Editor.Field.Body>

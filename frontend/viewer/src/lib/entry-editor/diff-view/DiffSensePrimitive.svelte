@@ -30,7 +30,9 @@
   const partsOfSpeech = usePartsOfSpeech();
   const viewService = useViewService();
 
-  const viewFields = $derived(showChangedFields(viewService.currentView.senseFields, before, after, senseCompareAs));
+  // Complex form links aren't diffed here (each is its own change), and an empty grid row would still take a gap
+  const diffedFields = $derived(viewService.currentView.senseFields.filter(f => f.fieldId !== 'complexForms'));
+  const viewFields = $derived(showChangedFields(diffedFields, before, after, senseCompareAs));
   const changed = $derived(changedFieldIds(viewFields, before, after, senseCompareAs));
 
   // Without a visible change there's nothing to focus on, so the whole sense shows.

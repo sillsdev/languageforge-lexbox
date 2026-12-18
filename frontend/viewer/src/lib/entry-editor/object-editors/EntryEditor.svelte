@@ -307,8 +307,8 @@
     validate={validateSense}
     onsubmit={createSense}>
     {#if draftSense}
-      <!-- Pictures and complex forms are saved against an existing sense, so they can only be added once it exists -->
-      <OverrideFields overrides={{senseFields: viewService.currentView.senseFields.filter(f => f.fieldId !== 'pictures' && f.fieldId !== 'complexForms')}}>
+      <!-- Pictures are saved straight to the API against an existing sense, so they can only be added once it exists -->
+      <OverrideFields overrides={{senseFields: viewService.currentView.senseFields.filter(f => f.fieldId !== 'pictures')}}>
         <SenseEditorPrimitive bind:sense={draftSense} />
       </OverrideFields>
     {/if}
