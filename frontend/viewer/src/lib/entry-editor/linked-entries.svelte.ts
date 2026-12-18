@@ -13,30 +13,34 @@ export function useLinkedEntries(getIds: () => string[]): {get(id: string): IEnt
   const eventBus = useProjectEventBus();
   const entries = new SvelteMap<string, IEntry>();
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the effect below reads and writes it, so it mustn't be reactive
-  const requested = new Set<string>();
+  const newestLoad = new Map<string, number>();
+  let loadCount = 0;
 
   async function load(ids: string[]): Promise<void> {
     if (!ids.length) return;
+    const loadNumber = ++loadCount;
+    ids.forEach(id => newestLoad.set(id, loadNumber));
     for (const entry of await api.getEntriesByIds(ids)) {
-      // a link removed mid-load is no longer wanted
-      if (requested.has(entry.id)) entries.set(entry.id, entry);
+      // skip a link removed mid-load and a reply that a newer load or a delete has overtaken
+      if (newestLoad.get(entry.id) === loadNumber) entries.set(entry.id, entry);
     }
   }
 
   $effect(() => {
     const ids = getIds();
-    for (const id of [...requested].filter(id => !ids.includes(id))) {
-      requested.delete(id);
+    for (const id of [...newestLoad.keys()].filter(id => !ids.includes(id))) {
+      newestLoad.delete(id);
       entries.delete(id);
     }
-    const missing = ids.filter(id => !requested.has(id));
-    missing.forEach(id => requested.add(id));
-    void load(missing);
+    void load(ids.filter(id => !newestLoad.has(id)));
   });
 
   eventBus.onEntriesChanged(event => {
-    event.deletedEntryIds.forEach(id => entries.delete(id));
-    void load(event.changedEntryIds.filter(id => requested.has(id)));
+    for (const id of event.deletedEntryIds.filter(id => newestLoad.has(id))) {
+      newestLoad.set(id, ++loadCount);
+      entries.delete(id);
+    }
+    void load(event.changedEntryIds.filter(id => newestLoad.has(id)));
   });
 
   return {get: id => entries.get(id)};

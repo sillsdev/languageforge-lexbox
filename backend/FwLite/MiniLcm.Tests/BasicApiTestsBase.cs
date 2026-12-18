@@ -144,9 +144,12 @@ public abstract class BasicApiTestsBase : MiniLcmTestBase
     }
 
     [Fact]
-    public async Task GetEntriesByIds_SkipsUnknownAndRepeatedIds()
+    public async Task GetEntriesByIds_SkipsUnknownDeletedAndRepeatedIds()
     {
-        var entries = await Api.GetEntriesByIds([Entry2Id, Guid.NewGuid(), Entry1Id, Entry2Id]);
+        var deleted = await Api.CreateEntry(new() { LexemeForm = { { "en", "deleted" } } });
+        await Api.DeleteEntry(deleted.Id);
+
+        var entries = await Api.GetEntriesByIds([Entry2Id, Guid.NewGuid(), deleted.Id, Entry1Id, Entry2Id]);
         entries.Select(e => e.Id).Should().BeEquivalentTo([Entry1Id, Entry2Id]);
         entries.Should().AllSatisfy(e => e.Senses.Should().NotBeEmpty());
     }
@@ -167,7 +170,11 @@ public abstract class BasicApiTestsBase : MiniLcmTestBase
 
         entries.Single(e => e.Id == component.Id).ComplexForms.Should().ContainSingle().Which.ComplexFormEntryId.Should().Be(complexForm.Id);
         entries.Single(e => e.Id == complexForm.Id).Components.Should().ContainSingle().Which.ComponentEntryId.Should().Be(component.Id);
+    }
 
+    [Fact]
+    public async Task GetEntriesByIds_ReturnsNothingForNoIds()
+    {
         (await Api.GetEntriesByIds([])).Should().BeEmpty();
     }
 

@@ -291,9 +291,9 @@ public class MiniLcmRepository(
     {
         var entries = await dbContext.Database.InReadTransaction(async () =>
         {
-            var entries = await AsyncExtensions.ToListAsync(Entries.Where(e => ids.Contains(e.Id)));
-            await LoadEntryChildren(entries);
-            return entries;
+            var loaded = await AsyncExtensions.ToListAsync(Entries.Where(e => ids.Contains(e.Id)));
+            await LoadEntryChildren(loaded);
+            return loaded;
         });
         var complexFormComparer = ComplexFormComparer(await GetWritingSystem(WritingSystemId.Default, WritingSystemType.Vernacular));
         foreach (var entry in entries) entry.Finalize(complexFormComparer);
