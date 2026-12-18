@@ -11,8 +11,9 @@ metadata:
   name: oauth-encryption-cert
 spec:
   commonName: lexbox Encryption cert
-  duration: 2160h # 90 days
-  renewBefore: 360h # 15 days
+  # Refresh tokens last 90 days, see SetRefreshTokenLifetime in AuthKernel.cs for the constraints
+  duration: 5040h # 210 days
+  renewBefore: 2520h # 105 days
   issuerRef:
     group: cert-manager.io
     kind: Issuer
@@ -31,8 +32,9 @@ metadata:
   name: oauth-signing-cert
 spec:
   commonName: lexbox Signing cert
-  duration: 2160h # 90 days
-  renewBefore: 360h # 15 days
+  # Refresh tokens last 90 days, see SetRefreshTokenLifetime in AuthKernel.cs for the constraints
+  duration: 5040h # 210 days
+  renewBefore: 2520h # 105 days
   issuerRef:
     group: cert-manager.io
     kind: Issuer
