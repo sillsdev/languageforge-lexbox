@@ -69,6 +69,8 @@ export class EntryLoaderService {
   #latestRefresh = 0;
   #dataChangedDuringQuery = false;
   #firstLoadStarted = false;
+  #scheduledQueryKey: string | undefined;
+  #destroyed = false;
 
   constructor(
     private readonly api: IMiniLcmJsInvokable,
@@ -76,8 +78,11 @@ export class EntryLoaderService {
     private readonly batchSize = 50,
   ) {
     // Runs once for the first load, then whenever the search, filter or sort really changes.
-    watch(() => [this.options.ready?.() ?? true, this.#queryKey] as const, ([ready]) => {
-      if (!ready) return;
+    // Created in a $derived, this watch lives as long as the component, so it checks `#destroyed`.
+    watch(() => [this.options.ready?.() ?? true, this.#queryKey] as const, ([ready, queryKey]) => {
+      // ready() re-runs this whenever the writing systems are fetched again, which changes nothing
+      if (!ready || this.#destroyed || queryKey === this.#scheduledQueryKey) return;
+      this.#scheduledQueryKey = queryKey;
       // A failure belongs to the query that hit it, not to the one now loading.
       this.#error = undefined;
       this.#refreshAfter(this.#firstLoadStarted ? this.#queryDebounceMs() : 0);
@@ -106,6 +111,7 @@ export class EntryLoaderService {
   }
 
   destroy(): void {
+    this.#destroyed = true;
     clearTimeout(this.#refreshTimer);
     this.#latestRefresh++;
   }
@@ -113,7 +119,7 @@ export class EntryLoaderService {
   /** Call when the data may have changed. Refreshes the rows on screen without a loading state. */
   refreshSoon(): void {
     // The first load starts once the query is ready and picks the change up.
-    if (!this.#firstLoadStarted) return;
+    if (!this.#firstLoadStarted || this.#destroyed) return;
     // A query change that is waiting to run will pick the change up, so don't push it back.
     if (this.#refreshTimer !== undefined && this.loading) return;
     // Restarting a running query would throw its work away, and steady changes could keep it from ever landing.
@@ -126,6 +132,7 @@ export class EntryLoaderService {
 
   /** Refreshes now, after a failure. Resolves once the refresh has landed or failed again. */
   retry(): Promise<void> {
+    if (this.#destroyed) return Promise.resolve();
     clearTimeout(this.#refreshTimer);
     this.#refreshTimer = undefined;
     return this.#refresh();
@@ -156,8 +163,9 @@ export class EntryLoaderService {
     if (!lookup) {
       lookup = this.api.getEntryIndex(id, results.query.search || undefined, this.#queryOptions(results.query, 0, 0))
         .then(index => {
-          results.indexById.set(id, index);
-          return index;
+          // A batch that loaded meanwhile shows the entry where the list has it, which wins over a newer answer.
+          if (!results.indexById.has(id)) results.indexById.set(id, index);
+          return results.indexById.get(id)!;
         })
         .finally(() => results.indexLookups.delete(id));
       results.indexLookups.set(id, lookup);
@@ -165,6 +173,25 @@ export class EntryLoaderService {
     const index = await lookup;
     // The list may have moved on to newer results while we asked.
     return results === this.#results ? index : -1;
+  }
+
+  /**
+   * The entry after this one in `results`, or the first entry when it isn't there. Undefined when there is no such entry.
+   * A refresh during the lookups makes both indexes meaningless, so they start again on the new results.
+   */
+  async getNextEntry(id: string | undefined): Promise<IEntry | undefined> {
+    // only refreshes landing during every lookup make it give up
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const results = this.#results;
+      if (!results) return undefined;
+      const index = id ? await this.getOrLoadEntryIndex(id) : -1;
+      if (results !== this.#results) continue;
+      if (index + 1 >= results.count) return undefined;
+      const entry = await this.getOrLoadEntryByIndex(index + 1);
+      if (results !== this.#results) continue;
+      return entry;
+    }
+    return undefined;
   }
 
   #refreshAfter(ms: number): void {
@@ -234,7 +261,11 @@ export class EntryLoaderService {
     if (!load) {
       const offset = batch * this.batchSize;
       load = this.#fetchRows(results.query, offset, this.batchSize).then(
-        rows => this.#storeRows(results, offset, rows),
+        rows => {
+          this.#storeRows(results, offset, rows);
+          // A change since the count can leave a batch short; it loads again the next time its rows are shown.
+          if (offset + rows.length < Math.min(offset + this.batchSize, results.count)) results.batchLoads.delete(batch);
+        },
         (e: unknown) => {
           results.batchLoads.delete(batch);
           // While a new query is pending, the notice would blame it; its results replace these anyway.
@@ -250,6 +281,8 @@ export class EntryLoaderService {
   // Rows that arrive after the list moved on land in the old results, which nothing shows anymore.
   #storeRows(results: LoadedResults, offset: number, rows: IEntry[]): void {
     rows.forEach((entry, i) => {
+      // past the count, where the list has no row (or the create row), after a change since the count
+      if (offset + i >= results.count) return;
       results.entries.set(offset + i, entry);
       results.indexById.set(entry.id, offset + i);
     });

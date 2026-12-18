@@ -2012,6 +2012,7 @@ msgstr "활동을 불러오는 데 실패했습니다."
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "항목을 로드하지 못했습니다."
 

@@ -1,6 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 
 import {DemoProjectPage} from './demo-project.page';
+import {MorphTypeKind} from '$lib/dotnet-types/generated-types/MiniLcm/Models/MorphTypeKind';
 
 const ESTIMATED_ITEM_HEIGHT = 60;
 const BATCH_SIZE = 50;
@@ -576,6 +577,128 @@ test.describe('EntriesList', () => {
       await setCountsFail(page, false);
       await page.getByRole('button', {name: 'Try again'}).click();
       await expect(notice).toHaveCount(0);
+    });
+  });
+  test.describe('Swapping in results', () => {
+    test.beforeEach(async ({page}) => {
+      projectPage = new DemoProjectPage(page);
+      await projectPage.goto();
+      await projectPage.entriesList.waitForResults();
+    });
+
+    // Holds the search for `term` until releaseSearch(), so the test can look at the list while it runs.
+    async function holdSearch(page: Page, term: string) {
+      await page.evaluate(term => {
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        const searchEntries = api.searchEntries.bind(api);
+        const gate = Promise.withResolvers<void>();
+        (window as unknown as {releaseSearch: () => void}).releaseSearch = () => gate.resolve();
+        api.searchEntries = async (query, options) => {
+          if (query === term) await gate.promise;
+          return searchEntries(query, options);
+        };
+      }, term);
+    }
+
+    test('a slow search keeps the previous results, dimmed, until its results, create row and empty state swap in together', async ({page}) => {
+      const list = projectPage.entriesList;
+      const emptyState = list.table.getByText(/No (entries|words) found/);
+      const createRow = list.table.getByText('Add to dictionary').locator('..');
+      await list.filterByText('zzqx');
+      await expect(emptyState).toBeVisible();
+      await holdSearch(page, 'ban');
+
+      await list.searchInput.fill('ban');
+
+      await expect(list.table.getByRole('progressbar')).toBeVisible();
+      await expect(list.table.locator('.opacity-60')).toHaveCount(1);
+      await expect(emptyState).toBeVisible();
+      await expect(createRow).toContainText('zzqx');
+      await expect(list.skeletons).toHaveCount(0);
+
+      await page.evaluate(() => (window as unknown as {releaseSearch: () => void}).releaseSearch());
+      await expect(emptyState).toHaveCount(0);
+      await expect(list.entryRows.first()).toContainText(/ban/i);
+      // with results, the create row is the last row, far off screen
+      await expect(createRow).toHaveCount(0);
+      await expect(list.table.getByRole('progressbar')).toHaveCount(0);
+      await expect(list.table.locator('.opacity-60')).toHaveCount(0);
+    });
+
+    test('a background refresh while scrolled down swaps the rows in place without skeletons', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      const list = projectPage.entriesList;
+      await projectPage.scrollToIndex(2 * BATCH_SIZE + 20);
+      const before = await list.getVisibleEntryTexts();
+      await page.evaluate(() => {
+        const state = window as unknown as {sawSkeleton: boolean};
+        state.sawSkeleton = false;
+        const table = document.querySelector('[role="table"]')!;
+        const check = () => {
+          const view = table.getBoundingClientRect();
+          for (const skeleton of table.querySelectorAll('[data-skeleton]')) {
+            const row = skeleton.getBoundingClientRect();
+            if (row.bottom > view.top && row.top < view.bottom) state.sawSkeleton = true;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      });
+
+      // shifts every row on screen down by one
+      await projectPage.api.createEntryAtIndex(25);
+
+      await expect.poll(() => list.getVisibleEntryTexts()).not.toEqual(before);
+      expect(await page.evaluate(() => (window as unknown as {sawSkeleton: boolean}).sawSkeleton)).toBe(false);
+    });
+
+    test('an entry that a late batch repeats shows twice without breaking the list', async ({page, browserName}) => {
+      test.skip(browserName === 'webkit', 'WebKit virtualized-scroll flakiness — see #2678');
+      const errors: Error[] = [];
+      page.on('pageerror', error => errors.push(error));
+      const list = projectPage.entriesList;
+      const lastOfFirstBatch = await projectPage.api.getHeadwordAtIndex(BATCH_SIZE - 1);
+      // An insert the list isn't told about, so the next batch is fetched from data shifted by one.
+      await page.evaluate(({headword, morphType}) => {
+        const id = crypto.randomUUID();
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        (api as unknown as {_entries: unknown[]})._entries.push({
+          id, lexemeForm: {seh: headword}, citationForm: {seh: headword}, senses: [], note: {}, literalMeaning: {},
+          morphType, components: [], complexForms: [], complexFormTypes: [], publishIn: [], homographNumber: 0,
+        });
+      }, {headword: await projectPage.api.getHeadwordAtIndex(0), morphType: MorphTypeKind.Stem});
+
+      const repeated = list.table.getByRole('heading', {name: lastOfFirstBatch, exact: true});
+      await projectPage.scrollToIndex(BATCH_SIZE);
+      await repeated.first().scrollIntoViewIfNeeded();
+      await list.waitForSkeletonsToResolve();
+
+      await expect(repeated).toHaveCount(2);
+      expect(errors).toEqual([]);
+    });
+  });
+
+  test.describe('First load failure', () => {
+    test('shows Try again in place of the list, which loads it', async ({page}) => {
+      await page.goto('/testing/project-view/tasks');
+      await page.waitForFunction(() => window.__PLAYWRIGHT_UTILS__?.demoApi);
+      await page.evaluate(() => {
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        const countEntries = api.countEntries.bind(api);
+        const state = window as unknown as {countsFail: boolean};
+        state.countsFail = true;
+        api.countEntries = (...args) => state.countsFail ? Promise.reject(new Error('Simulated failure')) : countEntries(...args);
+      });
+      const table = page.locator('[role="table"]');
+
+      await page.getByRole('button', {name: 'Browse'}).click();
+
+      await expect(table.getByText('Failed to load entries')).toBeVisible();
+      await expect(table.locator('[data-skeleton]')).toHaveCount(0);
+      await page.evaluate(() => (window as unknown as {countsFail: boolean}).countsFail = false);
+      await table.getByRole('button', {name: 'Try again'}).click();
+      await expect(table.getByText('Failed to load entries')).toHaveCount(0);
+      await expect(table.locator('[role="row"]:not([data-skeleton])').first()).toBeVisible();
     });
   });
 });

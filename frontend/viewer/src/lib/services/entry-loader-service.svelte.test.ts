@@ -367,6 +367,20 @@ describe('EntryLoaderService', () => {
       expect(api.getEntries).toHaveBeenCalledOnce();
     });
 
+    it('loads a lazy batch again that came back short of the count', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      // the last entry was deleted before the batch loaded
+      api.getEntries.mockResolvedValueOnce(entries.slice(BATCH_SIZE, 2 * BATCH_SIZE - 1));
+      await service.loadRow(2 * BATCH_SIZE - 1);
+      expect(service.results?.entries.get(2 * BATCH_SIZE - 1)).toBeUndefined();
+
+      await service.loadRow(2 * BATCH_SIZE - 1);
+
+      expect(api.getEntries).toHaveBeenCalledTimes(3);
+      expect(service.results?.entries.get(2 * BATCH_SIZE - 1)?.id).toBe(`e${2 * BATCH_SIZE - 1}`);
+    });
+
     it('retries a batch that failed to load', async () => {
       const entries = makeEntries(3 * BATCH_SIZE);
       const {api, service} = await createService(entries);
@@ -715,6 +729,85 @@ describe('EntryLoaderService', () => {
       await new Promise(resolve => setTimeout(resolve, 20));
 
       expect(service.results).toBe(previousResults);
+    });
+
+    it('does not query again after it is destroyed', async () => {
+      const {api, service, setQuery} = await createService(makeEntries(5));
+      service.destroy();
+      setQuery({search: 'abc'});
+      service.refreshSoon();
+      await new Promise(resolve => setTimeout(resolve, 700));
+      expect(api.countEntries).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the index of an entry where a batch loaded it while its lookup ran', async () => {
+      const entries = makeEntries(2 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      const lookup = deferred<number>();
+      api.getEntryIndex.mockReturnValueOnce(lookup.promise);
+      const index = service.getOrLoadEntryIndex('e60');
+      await service.loadRow(60);
+      // the data changed after the batch loaded
+      lookup.resolve(61);
+
+      expect(await index).toBe(60);
+      expect(service.results?.indexById.get('e60')).toBe(60);
+    });
+
+    it('stores no rows past the count, where the list shows the create row', async () => {
+      // an entry was created between the count and the rows
+      const {service} = await createService(makeEntries(3), 2);
+      expect(service.results?.entries.get(2)).toBeUndefined();
+    });
+
+    it('does not let a writing system refetch clear an error or refresh', async () => {
+      const api = createMiniLcmApi(makeEntries(3));
+      let service!: EntryLoaderService;
+      const wsFetches = $state({count: 0});
+      cleanups.push($effect.root(() => {
+        service = new EntryLoaderService(api, {
+          query: () => ({search: '', sort: undefined, gridifyFilter: undefined, matchDiacritics: false}),
+          renderedRows: () => [0, 0],
+          ready: () => wsFetches.count >= 0,
+        }, BATCH_SIZE);
+        return () => service.destroy();
+      }));
+      await vi.waitFor(() => expect(service.loading).toBe(false));
+      api.countEntries.mockRejectedValueOnce(new Error('boom'));
+      await service.retry();
+      expect(service.error?.message).toBe('boom');
+
+      wsFetches.count++;
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      expect(service.error?.message).toBe('boom');
+      expect(api.countEntries).toHaveBeenCalledTimes(2);
+    });
+  });
+  describe('next entry', () => {
+    it('gives the entry after the given one, the first without one, and nothing after the last', async () => {
+      const {service} = await createService(makeEntries(3));
+      expect((await service.getNextEntry('e0'))?.id).toBe('e1');
+      expect((await service.getNextEntry(undefined))?.id).toBe('e0');
+      expect((await service.getNextEntry('missing'))?.id).toBe('e0');
+      expect(await service.getNextEntry('e2')).toBeUndefined();
+    });
+
+    it('looks again in the new results when a refresh lands during the lookup', async () => {
+      const entries = makeEntries(3 * BATCH_SIZE);
+      const {api, service} = await createService(entries);
+      const lookup = deferred<number>();
+      api.getEntryIndex.mockReturnValueOnce(lookup.promise);
+      const next = service.getNextEntry('e100');
+
+      entries.unshift(makeEntry('new'));
+      api.countEntries.mockResolvedValue(entries.length);
+      const before = service.results;
+      service.refreshSoon();
+      await vi.waitFor(() => expect(service.results).not.toBe(before));
+      lookup.resolve(100);
+
+      expect((await next)?.id).toBe('e101');
     });
   });
 });

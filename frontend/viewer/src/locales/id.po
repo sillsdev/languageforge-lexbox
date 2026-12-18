@@ -2012,6 +2012,7 @@ msgstr "Gagal memuat aktivitas"
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "Gagal memuat entri"
 

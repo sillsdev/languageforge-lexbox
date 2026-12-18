@@ -2012,6 +2012,7 @@ msgstr "Error al cargar la actividad"
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "Error al cargar entradas"
 

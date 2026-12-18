@@ -34,7 +34,7 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
   let ids = entryIds(100);
   let scrollOffset = 0;
   let latestRefreshId = 0;
-  const state = $state({selectedEntryId, search, loading: true, selectionNotifications: 0});
+  const state = $state({selectedEntryId, search, loading: true, error: undefined as Error | undefined, selectionNotifications: 0});
   let results = $state.raw<EntryResults>();
 
   const list = {
@@ -47,6 +47,7 @@ async function setup({search = '', selectedEntryId = undefined as string | undef
   };
   const loader = {
     get loading() { return state.loading; },
+    get error() { return state.error; },
     get results() { return results; },
     get latestRefreshId() { return latestRefreshId; },
     getOrLoadEntryIndex: vi.fn((id: string) => Promise.resolve(ids.indexOf(id))),
@@ -366,6 +367,44 @@ describe('SelectedEntryFollower', () => {
     expect(list.scrollToIndex).not.toHaveBeenCalled();
     expect(list.scrollTo).not.toHaveBeenCalled();
     expect(scrollOffset()).toBe(offset);
+  });
+
+  it('stays put when a search goes back to the shown one before anything loads', async () => {
+    const {list, state, select, userScrollTo, scrollOffset} = await setup();
+    await select('e3');
+    await userScrollTo(1000);
+    state.search = 'k';
+    state.loading = true;
+    await settle();
+    state.search = '';
+    state.loading = false;
+    await settle();
+    expect(scrollOffset()).toBe(1000);
+    expect(list.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('still follows a moved entry when a search goes back to the shown one before the refresh lands', async () => {
+    const {follower, list, state, select, startRefresh} = await setup();
+    await select('e3');
+    follower.onDataChange(true);
+    const landRefresh = startRefresh();
+    state.loading = true;
+    await settle();
+    state.loading = false;
+    await settle();
+    await landRefresh({ids: [...entryIds(100).filter(id => id !== 'e3'), 'e3']});
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(99, {align: 'center'});
+  });
+
+  it('scrolls to a newly selected entry while a failed search keeps the old results on screen', async () => {
+    const {list, state, select} = await setup();
+    state.search = 'k';
+    state.loading = true;
+    await settle();
+    state.error = new Error('boom');
+    await settle();
+    await select('e50');
+    expect(list.scrollToIndex).toHaveBeenCalledExactlyOnceWith(50, {align: 'center'});
   });
 
   it('ignores a late lookup for an entry that is no longer selected', async () => {

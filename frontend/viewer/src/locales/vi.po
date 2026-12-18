@@ -2012,6 +2012,7 @@ msgstr "Không thể tải hoạt động"
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "Tải mục thất bại"
 

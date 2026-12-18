@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using LcmCrdt;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -82,7 +83,7 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
             logger.LogInformation("Warmed up project in {Elapsed} ms", stopwatch.ElapsedMilliseconds);
 
             // Not awaited: WaitFor holds back opening the project for _warmup, and shouldn't also wait for search.
-            var sample = (await entries).FirstOrDefault(e => e.Headword() is { Length: >= 3 } h && h != Entry.UnknownHeadword);
+            var sample = (await entries).FirstOrDefault(e => e.Headword() is { } h && h != Entry.UnknownHeadword && new StringInfo(h).LengthInTextElements >= 3);
             _searchWarmup = Task.Run(() => WarmUpSearch(project, sample));
         }
         catch (Exception e)
@@ -106,10 +107,11 @@ public class StartupProjectWarmup(IServiceProvider services, CrdtProjectsService
             await scope.ServiceProvider.GetRequiredService<CurrentProjectService>().SetupProjectContext(project);
             using var api = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(scope.ServiceProvider, project);
             var searchOrder = new SortOptions(SortField.SearchRelevance, SortOptions.DefaultWritingSystem);
-            var headword = sample?.Headword();
+            // cut by text elements: a surrogate pair cut in half makes normalizing the term throw
+            var headword = sample is null ? null : new StringInfo(sample.Headword());
             (string term, Guid id)[] searches = headword is null
                 ? [("qqqx", Guid.Empty), ("qx", Guid.Empty)]
-                : [(headword[..3], sample!.Id), (headword[..2], sample.Id)];
+                : [(headword.SubstringByTextElements(0, 3), sample!.Id), (headword.SubstringByTextElements(0, 2), sample.Id)];
             foreach (var (term, id) in searches)
             {
                 await Task.WhenAll(

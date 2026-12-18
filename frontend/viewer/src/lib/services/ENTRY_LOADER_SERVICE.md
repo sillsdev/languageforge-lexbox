@@ -36,6 +36,7 @@ flowchart TD
 | `refreshSoon()` | The data may have changed: reload the rows on screen, quietly |
 | `retry()` | Refresh now after a failure. The list's "Try again" button calls it |
 | `loadRow(index)` | Load the batch holding a row, once. The list calls it for skeleton rows that stay on screen |
+| `getNextEntry(id)` | The entry after one, looked up again if a refresh lands meanwhile. A task's Next uses it |
 
 ## Rules
 

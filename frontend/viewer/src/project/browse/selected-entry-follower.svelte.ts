@@ -1,11 +1,11 @@
-import type {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
+import type {EntryLoaderService, EntryResults} from '$lib/services/entry-loader-service.svelte';
 import type {VListHandle} from 'virtua/svelte';
 import {watch} from 'runed';
 
 type RowPosition = 'above' | 'below' | 'visible';
 
 type ListHandle = Pick<VListHandle, 'getScrollOffset' | 'getViewportSize' | 'getItemOffset' | 'getItemSize' | 'scrollTo' | 'scrollToIndex'>;
-type EntryIndexSource = Pick<EntryLoaderService, 'loading' | 'results' | 'latestRefreshId' | 'getOrLoadEntryIndex'>;
+type EntryIndexSource = Pick<EntryLoaderService, 'loading' | 'error' | 'results' | 'latestRefreshId' | 'getOrLoadEntryIndex'>;
 
 interface FollowerDeps {
   list: () => ListHandle | undefined;
@@ -53,6 +53,13 @@ export class SelectedEntryFollower {
   /** Results with a `refreshId` above `afterRefreshId` include the change, or the last one that may have moved the entry. */
   #pendingDataChange: {afterRefreshId: number, epoch: number, selectedMayHaveMoved: boolean} | undefined;
   #ownScrollCheck: ReturnType<typeof setTimeout> | undefined;
+  #loadStart: {results: EntryResults | undefined, epoch: number} | undefined;
+
+  // A failed query ends the load: its old results stay on screen and in use.
+  readonly #ready = $derived.by(() => {
+    const loader = this.#deps.loader();
+    return !!this.#deps.list() && !!loader && (!loader.loading || !!loader.error);
+  });
 
   readonly #selectedPosition = $derived.by(() => {
     void this.#layoutVersion;
@@ -76,7 +83,7 @@ export class SelectedEntryFollower {
       if (this.#ready) void this.#scrollToSelected();
     });
 
-    watch(() => [deps.list(), deps.loader(), deps.loader()?.loading], () => {
+    watch(() => [deps.list(), deps.loader(), this.#ready], () => {
       if (this.#ready) this.#loadEnded();
       else this.#loadStarted();
     });
@@ -128,19 +135,25 @@ export class SelectedEntryFollower {
     this.#layoutVersion++;
   }
 
-  get #ready(): boolean {
-    return !!this.#deps.list() && this.#deps.loader()?.loading === false;
-  }
-
   #loadStarted(): void {
     // with the index unknown or a scroll of ours under way there is nothing to read, so the last decision stands
     if (this.#selectedIndex !== undefined && this.#deps.list() && !this.#ownScrollPending) {
       this.#showAfterLoad = this.#rowPosition(this.#selectedIndex) === 'visible';
     }
     this.#makeLookupsStale();
+    this.#loadStart = {results: this.#deps.loader()?.results, epoch: this.#epoch};
   }
 
   #loadEnded(): void {
+    const start = this.#loadStart;
+    this.#loadStart = undefined;
+    // The query went back to the shown one, or failed: nothing on screen changed, unless the selection did.
+    if (start && start.results === this.#deps.loader()?.results && start.epoch === this.#epoch) {
+      const change = this.#pendingDataChange;
+      if (change?.epoch === start.epoch - 1) this.#pendingDataChange = {...change, epoch: this.#epoch};
+      void this.#locate();
+      return;
+    }
     const key = this.#deps.searchKey();
     const newSearch = !!key && this.#lastSearchKey !== undefined && key !== this.#lastSearchKey;
     this.#lastSearchKey = key;

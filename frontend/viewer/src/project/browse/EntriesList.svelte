@@ -127,9 +127,13 @@
 
   let retrying = $state(false);
   async function retry() {
+    const previousError = entryLoader?.error;
     retrying = true;
     await entryLoader?.retry();
     retrying = false;
+    // the watch below toasts only the first failure of a streak, but a click deserves an answer
+    const error = entryLoader?.error;
+    if (error && previousError && error !== previousError) AppNotification.error($t`Failed to load entries`, error.message);
   }
 
   // Once per failure streak: a retry that fails again keeps the notice up but doesn't toast again.
@@ -158,7 +162,7 @@
     if (tableElem) return follower.listenForUserScrollInput(tableElem);
   });
 
-  const showSelectedDirection = $derived(entryLoader?.loading ? undefined : follower.showSelectedDirection);
+  const showSelectedDirection = $derived(entryLoader?.loading && !entryLoader.error ? undefined : follower.showSelectedDirection);
 
   export function showSelected(): Promise<boolean> {
     return follower.showSelected();
@@ -203,24 +207,9 @@
   }
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
-    // A refresh during the lookups makes both indexes meaningless, so look again in the new results.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const results = entryLoader?.results;
-      if (!entryLoader || !results) return undefined;
-      const indexOfSelected = selectedEntryId
-        ? await entryLoader.getOrLoadEntryIndex(selectedEntryId)
-        : -1;
-      if (results !== entryLoader.results) continue;
-      const nextIndex = indexOfSelected < 0 ? 0 : indexOfSelected + 1;
-      if (nextIndex >= results.count) return undefined;
-
-      const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
-      if (results !== entryLoader.results) continue;
-      if (!nextEntry) return undefined;
-      onSelectEntry(nextEntry);
-      return nextEntry;
-    }
-    return undefined;
+    const next = await entryLoader?.getNextEntry(selectedEntryId);
+    if (next) onSelectEntry(next);
+    return next;
   }
 </script>
 
@@ -257,7 +246,7 @@
   {/if}
 </FabContainer>
 
-<div class="flex-1 h-full relative flex flex-col" role="table" aria-busy={!!entryLoader?.loading && !entryLoader.error} bind:this={tableElem}>
+<div class="flex-1 h-full relative flex flex-col" role="table" aria-busy={!entryLoader || (entryLoader.loading && !entryLoader.error)} bind:this={tableElem}>
   {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
       <div class="h-full w-2/5 bg-primary animate-indeterminate-bar motion-reduce:animate-none"></div>
