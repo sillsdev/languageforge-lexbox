@@ -826,6 +826,7 @@
         "Font": "Charis SIL",
         "DeletedAt": null,
         "Type": 1,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -956,6 +957,7 @@
         "Font": "Charis SIL",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -9094,6 +9096,7 @@
         "Font": "Charis SIL",
         "DeletedAt": null,
         "Type": 1,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -9161,6 +9164,7 @@
         "Font": "Handmade",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "Planner"
         ],
@@ -9228,6 +9232,7 @@
         "Font": "Charis SIL",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "A",
           "B",
@@ -9295,12 +9300,58 @@
         "Font": "Intelligent Concrete Sausages",
         "DeletedAt": null,
         "Type": 0,
+        "IsDisabled": false,
         "Exemplars": [
           "blockchains"
         ],
         "IcuCollationRules": null,
         "SystemCollationLocale": null,
         "Order": 0.14806393624996905
+      }
+    }
+  },
+  {
+    "Input": {
+      "$type": "MiniLcmCrdtAdapter",
+      "Obj": {
+        "$type": "WritingSystem",
+        "Id": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "MaybeId": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "WsId": "nuw",
+        "IsAudio": false,
+        "Name": "Dam",
+        "Abbreviation": "Handmade Granite Sausages",
+        "Font": "Consultant",
+        "DeletedAt": null,
+        "Type": 0,
+        "Exemplars": [
+          "Gorgeous Rubber Cheese"
+        ],
+        "IcuCollationRules": "Shoal",
+        "SystemCollationLocale": "Regional",
+        "Order": 0.9920491895054084
+      }
+    },
+    "Output": {
+      "$type": "MiniLcmCrdtAdapter",
+      "Obj": {
+        "$type": "WritingSystem",
+        "Id": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "MaybeId": "afce7628-0915-8357-117e-e4c1e79dc33b",
+        "WsId": "nuw",
+        "IsAudio": false,
+        "Name": "Dam",
+        "Abbreviation": "Handmade Granite Sausages",
+        "Font": "Consultant",
+        "DeletedAt": null,
+        "Type": 0,
+        "IsDisabled": false,
+        "Exemplars": [
+          "Gorgeous Rubber Cheese"
+        ],
+        "IcuCollationRules": "Shoal",
+        "SystemCollationLocale": "Regional",
+        "Order": 0.9920491895054084
       }
     }
   }

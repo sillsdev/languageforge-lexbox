@@ -72,8 +72,9 @@ declare module 'lexicon' {
     readonly text: string;
     readonly fields: readonly EntryQueryField[];
     /**
-     * Defaults to every non-audio writing system of the field's kind: vernacular for forms,
-     * analysis for gloss and definition.
+     * Defaults to every non-audio writing system of the field's kind that isn't hidden in
+     * FieldWorks: vernacular for forms, analysis for gloss and definition. Naming a hidden one
+     * searches it too.
      */
     readonly writingSystem?: string;
     /** Defaults to `'contains'`. */
@@ -112,8 +113,9 @@ declare module 'lexicon' {
     getEntry(lexiconCode: string, id: string): Promise<IEntry | undefined>;
     getSense(lexiconCode: string, id: string): Promise<ISense | undefined>;
     /**
-     * @returns Every analysis and vernacular writing system of the lexicon, each list in the
-     *   lexicon's own order, or `undefined` when the lexicon is missing.
+     * @returns The analysis and vernacular writing systems of the lexicon, each list in the
+     *   lexicon's own order, or `undefined` when the lexicon is missing. Writing systems that are
+     *   hidden in FieldWorks are left out.
      */
     getWritingSystems(lexiconCode: string): Promise<IWritingSystems | undefined>;
     /**

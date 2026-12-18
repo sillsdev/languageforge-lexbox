@@ -683,6 +683,9 @@ partial class LcmCrdtDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("IcuCollationRules")
                     .HasColumnType("TEXT");
 
+                b.Property<bool>("IsDisabled")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("TEXT");

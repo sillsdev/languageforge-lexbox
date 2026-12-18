@@ -24,7 +24,11 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // change invalidates the whole search table. Morph types are seeded and only ever modified
         // (never added or deleted) in normal use, so this is rare.
         var morphTypeChanged = batch.Changes.Any(c => c.ClrType == typeof(MorphType));
-        if (morphTypeChanged)
+        // Only text in a known writing system is indexed, and entries can already hold text in one that is
+        // only now added (or still hold it after one is deleted). Edits don't change what is indexed.
+        var writingSystemAddedOrDeleted = batch.Changes.Any(c => c.ClrType == typeof(WritingSystem)
+            && (c.Kind == ProjectedChangeKind.Delete || c.Previous is null));
+        if (morphTypeChanged || writingSystemAddedOrDeleted)
         {
             await EntrySearchService.RegenerateEntrySearchTable(dbContext);
             return;
@@ -62,10 +66,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
                 // on large batches (e.g. project imports).
                 .Where(e => EF.Parameter(entryIdsToUpdate).Contains(e.Id))
                 .ToArrayAsync();
-        // The projection SQL has already run, so dbContext.WritingSystems reflects any writing systems
-        // added in this batch; no separate newWritingSystems list is needed (unlike the EF path below,
-        // which runs before SaveChanges commits).
-        await EntrySearchService.UpdateEntrySearchTable(toUpdate, entryIdsToRemove, [], dbContext);
+        await EntrySearchService.UpdateEntrySearchTable(toUpdate, entryIdsToRemove, dbContext);
     }
 
     private bool EntryTableNeedsRegeneration { get; set; } = false;
@@ -102,18 +103,17 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // (Note that morph types can't be added or deleted, so we only need to catch changes, which will be rare)
         var changedMorphTypes = dbContext.ChangeTracker.Entries<MorphType>()
             .Any(e => e.State == EntityState.Modified && (e.Property(m => m.Prefix).IsModified || e.Property(m => m.Postfix).IsModified));
-        if (changedMorphTypes)
+        var addedOrDeletedWritingSystems = dbContext.ChangeTracker.Entries<WritingSystem>()
+            .Any(e => e.State is EntityState.Added or EntityState.Deleted);
+        if (changedMorphTypes || addedOrDeletedWritingSystems)
         {
             // The actual table regeneration will happen in the SavedChangesAsync handler; here we just flag that it will be needed
             EntryTableNeedsRegeneration = true;
-            // Any change to morph-type tokens will invalidate the whole entry search table, so no need to check for individual entries
+            // The whole entry search table will be regenerated, so no need to check for individual entries
             return;
         }
         List<Entry> toUpdate = [];
         List<Guid> toRemove = [];
-        var newWritingSystems = dbContext.ChangeTracker.Entries<WritingSystem>()
-            .Where(e => e.State == EntityState.Added)
-            .Select(e => e.Entity).ToList();
         foreach (var group in dbContext.ChangeTracker.Entries()
                      .Where(e => e is { State: EntityState.Added or EntityState.Modified or EntityState.Deleted, Entity: Entry or Sense })
                      .SelectMany(AffectedEntryIds, (e, entryId) => (e, entryId))
@@ -124,7 +124,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
             if (removed is not null) toRemove.Add(removed.Value);
         }
         if (toUpdate is [] && toRemove is []) return;
-        await EntrySearchService.UpdateEntrySearchTable(toUpdate, toRemove, newWritingSystems, dbContext);
+        await EntrySearchService.UpdateEntrySearchTable(toUpdate, toRemove, dbContext);
     }
 
     private static IEnumerable<Guid> AffectedEntryIds(EntityEntry e)

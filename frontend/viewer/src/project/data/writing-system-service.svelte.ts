@@ -48,8 +48,9 @@ export class WritingSystemService {
     this.#wsResource = projectContext.apiResource({analysis: [], vernacular: []}, async api => {
       const result = await api.getWritingSystems();
       return {
-        vernacular: result.vernacular,
-        analysis: result.analysis
+        // writing systems disabled in FieldWorks are hidden; their data is kept
+        vernacular: result.vernacular.filter(ws => !ws.isDisabled),
+        analysis: result.analysis.filter(ws => !ws.isDisabled)
       };
     });
   }
@@ -116,7 +117,9 @@ export class WritingSystemService {
 
   filterWs(writingSystems: IWritingSystem[], override?: IViewWritingSystem[]) {
     if (!override) return writingSystems;
-    return writingSystems.filter(ws => override.find(_ws => _ws.wsId === ws.wsId));
+    const filtered = writingSystems.filter(ws => override.find(_ws => _ws.wsId === ws.wsId));
+    // every writing system the view picked can since have been hidden in FieldWorks Classic
+    return filtered.length || !override.length ? filtered : writingSystems;
   }
 
   pickWritingSystems(

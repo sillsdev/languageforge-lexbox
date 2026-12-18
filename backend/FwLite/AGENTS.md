@@ -257,6 +257,8 @@ Hence the `Submit*` write variants. Sync calls a `Submit*` where the plain metho
 
 So: add a `Submit*` only when the plain path throws on concurrency, route sync through it, keep the plain method strict. Never fix a sync wedge by weakening a strict method or making FwData forgiving.
 
+One exception: FwData writes text in a writing system the project doesn't have (FLEx deleted it while FW Lite had unsynced text in it) instead of throwing. `GetOrCreateWritingSystemHandle` registers it without adding it to a list, the same state FLEx shows under View Hidden Writing Systems. Other lookups stay strict.
+
 ### Testing Sync
 
 The gold standard is `FwLiteProjectSync.Tests/Sena3SyncTests.cs` which uses a real FwData project. Run the one or two tests that cover your change, in the background, once the work is done; the whole class takes 9 to 20 min.

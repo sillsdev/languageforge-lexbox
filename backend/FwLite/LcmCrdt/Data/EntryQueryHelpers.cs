@@ -51,7 +51,7 @@ public static class EntryQueryHelpers
                     (select WsId
                     from WritingSystem
                     where Type = {0}
-                    order by "Order", Id
+                    order by IsDisabled, "Order", Id
                     limit 1)
                     """,
         ServerSideOnly = true)]
