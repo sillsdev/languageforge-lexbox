@@ -12,7 +12,7 @@
   import {objectDiffRows, type ObjectType} from '$lib/entry-editor/diff-view/diff-fields';
   import DiffAnchor from '$lib/entry-editor/diff-view/DiffAnchor.svelte';
   import {entryAnchor, exampleAnchor, objectAnchor, senseAnchor, type AnchorText} from '$lib/entry-editor/diff-view/anchor-text';
-  import {usePartsOfSpeech, useWritingSystemService} from '$project/data';
+  import {useWritingSystemService} from '$project/data';
   import ActivityChangeHeader from './ActivityChangeHeader.svelte';
   import {senseInEntry, senseLabel} from '$lib/entry-editor/sense-ref';
   import {changeBadge, changeKind, isReorder, parentCrumb} from './change-header';
@@ -36,7 +36,6 @@
 
   const viewService = useViewService();
   const writingSystemService = useWritingSystemService();
-  const partsOfSpeech = usePartsOfSpeech();
 
   const affectedEntry = $derived(context.affectedEntries.length === 1 ? context.affectedEntries[0] : undefined);
 
@@ -108,9 +107,8 @@
     const found = cfc && senseInEntry(component, cfc.componentSenseId);
     if (!found) return undefined;
     if (found === 'deleted') return {deleted: true, label: $t`(deleted sense)`};
-    const pos = found.sense.partOfSpeechId ? partsOfSpeech.current.find(p => p.id === found.sense.partOfSpeechId)?.label : undefined;
     const label = senseLabel(writingSystemService, viewService.currentView, found);
-    return label || pos ? {label, pos} : undefined;
+    return label ? {label: `(${label})`} : undefined;
   });
 
   // Not on Later changes, which already diffs against now. Only when the headword moved on, or it would repeat the anchor
@@ -126,7 +124,7 @@
 
 {#snippet anchorIdentity()}
   <!-- The sense's current number, which can differ from its place when the change was made -->
-  {#if kind === 'sense' && info?.sense?.number}{info.sense.number}&nbsp;{/if}<DiffAnchor {...anchor} />
+  {#if kind === 'sense' && info?.sense?.number}{info.sense.number}&nbsp;·&nbsp;{/if}<DiffAnchor {...anchor} />
 {/snippet}
 
 {#snippet linkEnd(entry: IEntry | undefined, snapshotHeadword: string | undefined)}
@@ -140,9 +138,9 @@
   </span>
 {/snippet}
 
-{#snippet senseSuffix(sense: {deleted?: boolean, label?: string, pos?: string})}
+{#snippet senseSuffix(sense: {deleted?: boolean, label: string})}
   <span class={cn('ms-1', !sense.deleted && 'text-foreground')} data-testid="change-component-sense">
-    {sense.label}{#if sense.pos}<i class={cn(sense.label && 'ms-1')}>{sense.pos}</i>{/if}
+    {sense.label}
   </span>
 {/snippet}
 

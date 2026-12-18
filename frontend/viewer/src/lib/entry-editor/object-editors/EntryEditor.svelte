@@ -36,7 +36,7 @@
   import AddSenseButton from './AddSenseButton.svelte';
   import AddObjectDialog from './AddObjectDialog.svelte';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
-  import {senseDialogDescription} from '../sense-ref';
+  import {senseDialogDescription, senseLabelInEntry} from '../sense-ref';
 
   let {
     entry = $bindable(),
@@ -136,7 +136,8 @@
   }
 
   async function deleteSense(sense: ISense) {
-    if (!await dialogService.promptDelete(pt($t`Sense`, $t`Meaning`, viewService.currentView), writingSystemService.firstGloss(sense))) return;
+    const label = senseLabelInEntry(writingSystemService, viewService.currentView, entry, sense.id);
+    if (!await dialogService.promptDelete(pt($t`Sense`, $t`Meaning`, viewService.currentView), label)) return;
     entry.senses = entry.senses.filter(s => s.id !== sense.id);
     ondelete?.({entry, sense});
   }

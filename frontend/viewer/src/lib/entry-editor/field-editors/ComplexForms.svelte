@@ -10,6 +10,7 @@
   import {useViewService} from '$lib/views/view-service.svelte';
   import type {ReadonlyDeep} from 'type-fest';
   import {senseDialogDescription} from '../sense-ref';
+  import {useLinkedEntries} from '../linked-entries.svelte';
 
   type Props = {
     /** All of the entry's complex forms; only the ones linked to `sense` (or, without it, to the whole entry) are shown */
@@ -30,6 +31,7 @@
 
   let writingSystemService = useWritingSystemService();
   const viewService = useViewService();
+  const linkedEntries = useLinkedEntries(() => value.map(cf => cf.complexFormEntryId));
 
   function isShownHere(cf: IComplexFormComponent): boolean {
     return sense ? cf.componentSenseId === sense.id : !cf.componentSenseId;
@@ -54,6 +56,13 @@
     onchange?.(value);
   }
 
+  function complexFormHeadword(cf: IComplexFormComponent): string | undefined {
+    const complexForm = linkedEntries.get(cf.complexFormEntryId);
+    return complexForm
+      ? writingSystemService.viewBestHeadwordWithHomograph(complexForm, viewService.currentView)
+      : cf.complexFormHeadword;
+  }
+
   // The dialog covers the sense, so it says which one the complex form will use
   const pickerDescription = $derived(senseDialogDescription(writingSystemService, viewService.currentView, entry, sense?.id));
 
@@ -67,7 +76,7 @@
 </script>
 
 <EntryOrSenseItemList bind:items={() => shown, setShown} {readonly} onchange={() => onchange?.(value)}
-  getEntryId={(e) => e.complexFormEntryId} getHeadword={(e) => e.complexFormHeadword}>
+  getEntryId={(e) => e.complexFormEntryId} getHeadword={complexFormHeadword}>
   {#snippet actions()}
     <EntryOrSensePicker title={pt($t`Add complex form`, $t`Add part of`, viewService.currentView)} description={pickerDescription}
       mode="only-entries" pick={(e) => addComplexForm(e)} {disableEntry}>

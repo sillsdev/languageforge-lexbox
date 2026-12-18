@@ -22,14 +22,38 @@ export function senseInEntry<S extends {id: string}>(
   return {sense: senses[index], number: senses.length > 1 ? index + 1 : undefined};
 }
 
-/** "2 house": the number, then the gloss or else the definition, preferring the view's. Undefined when there's neither. */
+/**
+ * How a sense is named everywhere: "2 · house", just "house" for an entry's only sense, just "2" without text.
+ * The dot keeps the number apart from a gloss that starts with a digit ("2 · 2SG").
+ */
+export function formatSenseLabel(number: number | undefined, text: string | undefined): string | undefined {
+  return [number, text].filter(Boolean).join(' · ') || undefined;
+}
+
+/** {@link formatSenseLabel} with the gloss or else the definition, preferring the view's. */
 export function senseLabel(
   writingSystemService: WritingSystemService,
   view: View,
   {sense, number}: {sense: ReadonlyDeep<ISense>; number?: number},
 ): string | undefined {
   const text = writingSystemService.viewFirstGlossOrDef(sense, view);
-  return [number, text].filter(Boolean).join(' ') || undefined;
+  return formatSenseLabel(number, text);
+}
+
+/** The {@link senseLabel} of one of the entry's senses; undefined when the entry doesn't have it. */
+export function senseLabelInEntry(
+  writingSystemService: WritingSystemService,
+  view: View,
+  entry: {deletedAt?: string; senses?: readonly ReadonlyDeep<ISense>[]},
+  senseId: string | undefined,
+): string | undefined {
+  const found = senseInEntry(entry, senseId);
+  return typeof found === 'object' ? senseLabel(writingSystemService, view, found) : undefined;
+}
+
+/** "nyumba₂ (2 · house)", or whichever part exists. */
+export function linkLabel(headword: string | undefined, senseLabel: string | undefined): string | undefined {
+  return headword && senseLabel ? `${headword} (${senseLabel})` : headword || senseLabel;
 }
 
 /** "Sense 2: house", numbered like the sense headers, for a dialog that adds something to the sense. */

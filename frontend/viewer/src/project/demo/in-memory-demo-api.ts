@@ -568,6 +568,12 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return entries;
   }
 
+  async getEntriesByIds(ids: string[]): Promise<IEntry[]> {
+    await delay(300);
+    const entries = [...new Set(ids)].map(id => this._entries.find(e => e.id === id)).filter(e => !!e);
+    return JSON.parse(JSON.stringify(entries)) as IEntry[];
+  }
+
   async getEntry(guid: string) {
     const entry = this._entries.find(e => e.id === guid);
     await delay(300);

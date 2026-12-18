@@ -9,6 +9,7 @@
   import type {IActivityChangeInfo} from '$lib/dotnet-types/generated-types/LcmCrdt/IActivityChangeInfo';
   import type {IActivityEntryName} from '$lib/dotnet-types/generated-types/LcmCrdt/IActivityEntryName';
   import type {IActivitySenseName} from '$lib/dotnet-types/generated-types/LcmCrdt/IActivitySenseName';
+  import {senseText} from './change-header';
   import {subjectLead, type BulkNoun, type ChangeFact, type CollectionKind, type ObjectKind, type SummaryEntity} from './change-summary';
 
   // `grouped`: this line renders under an entry-group header (see ActivityView), which already names the entry.
@@ -139,9 +140,8 @@
   already supplies a literal space (the " to " in a `<T msg="Set # to #">` slot) — that keeps every data chip
   on the same one-margin rhythm. Whitespace at a {#if}/{:else}/snippet boundary is trimmed, so these margins
   — never literal spaces — carry the gaps across branch edges. -->
-<!-- Sense numbers are full size and lead, like the dictionary preview: a subscript would read as a homograph number -->
 {#snippet entryName(name: IActivityEntryName)}{name.headword}<HomographNumber homographNumber={name.homographNumber} />{/snippet}
-{#snippet senseName(name: IActivitySenseName)}{#if name.number}{name.number}{#if name.label}&nbsp;{/if}{/if}{name.label}{/snippet}
+{#snippet senseName(name: IActivitySenseName)}{senseText(name)}{/snippet}
 {#snippet nameToken(name: string, homographNumber = 0, leadingMargin = false)}<span class="me-1 font-semibold text-foreground {leadingMargin ? 'ms-1' : ''}">{name}<HomographNumber {homographNumber} /></span>{/snippet}
 {#snippet entryToken(name: IActivityEntryName, leadingMargin = false)}<span class="me-1 font-semibold text-foreground {leadingMargin ? 'ms-1' : ''}">{@render entryName(name)}</span>{/snippet}
 <!-- "headword › sense", degrading to whichever part exists; the connector stays muted, like in the preview's crumbs -->
