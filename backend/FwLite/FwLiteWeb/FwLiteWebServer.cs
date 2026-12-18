@@ -114,6 +114,7 @@ public static class FwLiteWebServer
         app.MapImport();
         app.MapAuthRoutes();
         app.MapLocalMiniLcmRoutes("/api/mini-lcm");
+        app.MapEventRoutes();
         app.MapHealthChecks("/health");
 
         app.MapOpenApi();

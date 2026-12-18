@@ -80,13 +80,14 @@ tasks:
       - task: gql-codegen
 
   verify:
-    desc: 'Pre-done gate for the LexBox app: gql types if missing, svelte-check, eslint, vitest. Stops at the first failure (~3 min).'
+    desc: 'Pre-done gate for the LexBox app: gql types if missing, svelte-check, eslint, vitest. Stops at the first failure (~2 min).'
     deps: [ install ]
     cmds:
       - task: _gql-codegen-if-missing
       - pnpm run check
       - echo "verify(lexbox-ui) svelte-check OK"
-      - pnpm run lint
+      # Not in parallel with check: both scripts run `svelte-kit sync`, which rewrites .svelte-kit/.
+      - pnpm run lint --concurrency auto
       - echo "verify(lexbox-ui) eslint OK"
       - pnpm run test:unit --run
       - echo "verify(lexbox-ui) vitest OK"

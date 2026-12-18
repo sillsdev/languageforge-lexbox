@@ -11,7 +11,7 @@ import {
   type IIndexQueryOptions,
   type IMiniLcmFeatures,
   type IMiniLcmJsInvokable,
-  type IMorphType,
+  type IMorphTypeWithEntryCount,
   type IPartOfSpeech,
   type IPicture,
   type IProjectModel,
@@ -237,15 +237,11 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     );
   }
 
-  getMorphTypes(): Promise<IMorphType[]> {
-    return Promise.resolve(
-      morphTypes
-      // [
-      //     {id: 'd7f713e8-e8cf-11d3-9764-00c04f186933', kind: MorphTypeKind.Stem},
-      //     {id: 'd7f713db-e8cf-11d3-9764-00c04f186933', kind: MorphTypeKind.Prefix, postfix='-'},
-      //     {id: 'd7f713dd-e8cf-11d3-9764-00c04f186933', kind: MorphTypeKind.Suffix, prefix='-'},
-      // ]
-    );
+  getMorphTypes(): Promise<IMorphTypeWithEntryCount[]> {
+    return Promise.resolve(morphTypes.map(morphType => ({
+      morphType,
+      entryCount: this._entries.filter(e => e.morphType === morphType.kind).length,
+    })));
   }
 
   getPartsOfSpeech(): Promise<IPartOfSpeech[]> {

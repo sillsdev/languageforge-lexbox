@@ -43,6 +43,23 @@ public abstract class MorphTypeTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task CountEntriesByMorphType_CountsEachKind_IgnoringDeletedEntries()
+    {
+        var before = await Api.CountEntriesByMorphType();
+        await Api.CreateEntry(new Entry { LexemeForm = { { "en", "count-prefix-1" } }, MorphType = MorphTypeKind.Prefix });
+        await Api.CreateEntry(new Entry { LexemeForm = { { "en", "count-prefix-2" } }, MorphType = MorphTypeKind.Prefix });
+        await Api.CreateEntry(new Entry { LexemeForm = { { "en", "count-suffix" } }, MorphType = MorphTypeKind.Suffix });
+        var deleted = await Api.CreateEntry(new Entry { LexemeForm = { { "en", "count-deleted" } }, MorphType = MorphTypeKind.Suffix });
+        await Api.DeleteEntry(deleted.Id);
+
+        var after = await Api.CountEntriesByMorphType();
+
+        after.GetValueOrDefault(MorphTypeKind.Prefix).Should().Be(before.GetValueOrDefault(MorphTypeKind.Prefix) + 2);
+        after.GetValueOrDefault(MorphTypeKind.Suffix).Should().Be(before.GetValueOrDefault(MorphTypeKind.Suffix) + 1);
+        after.Values.Sum().Should().Be(await Api.CountEntries());
+    }
+
+    [Fact]
     public async Task UpdateMorphType_UpdatesName()
     {
         var stem = await Api.GetMorphType(MorphTypeKind.Stem);

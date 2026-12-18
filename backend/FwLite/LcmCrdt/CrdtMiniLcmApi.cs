@@ -288,6 +288,11 @@ public class CrdtMiniLcmApi(
         return morphTypeApi.GetMorphTypes();
     }
 
+    public async Task<Dictionary<MorphTypeKind, int>> CountEntriesByMorphType()
+    {
+        return await morphTypeApi.CountEntriesByMorphType();
+    }
+
     public async Task<MorphType?> GetMorphType(Guid id)
     {
         return await morphTypeApi.GetMorphType(id);

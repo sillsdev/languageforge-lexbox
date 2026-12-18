@@ -44,12 +44,13 @@ tasks:
 
   verify:
     silent: true
-    desc: 'Pre-done gate for the viewer: svelte-check, eslint, vitest unit, i18n extract drift. Stops at the first failure (~4 min).'
+    desc: 'Pre-done gate for the viewer: svelte-check, eslint, vitest unit, i18n extract drift. Stops at the first failure (~2 min).'
     deps: [ install ]
     cmds:
       - pnpm run check
       - echo "verify(viewer) svelte-check OK"
-      - pnpm run lint
+      # Type-aware linting of every file is the slowest step in a fresh worktree (no .eslintcache).
+      - pnpm run lint --concurrency auto
       - echo "verify(viewer) eslint OK"
       - task: test-unit
       - echo "verify(viewer) vitest unit OK"
