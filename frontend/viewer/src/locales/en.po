@@ -116,11 +116,6 @@ msgstr "{0} (FieldWorks Lite)"
 msgid "{0} (FieldWorks)"
 msgstr "{0} (FieldWorks)"
 
-#. Custom view field checkbox that can't be changed on its own. {0} is the field name (e.g. "Part of"), {1} is the entity whose field of the same name it follows (e.g. "Word")
-#: src/lib/views/custom/CustomViewEntityFields.svelte
-msgid "{0} (same as {1})"
-msgstr "{0} (same as {1})"
-
 #: src/lib/activity/ActivityFilter.svelte
 msgid "{0} activity types"
 msgstr "{0} activity types"
@@ -951,6 +946,11 @@ msgstr "Change entry “{0}”"
 #: src/lib/plugins/studio/panels/ChangeAiPanel.svelte
 msgid "Change it before adding"
 msgstr "Change it before adding"
+
+#. Hint under a custom view field checkbox that can't be changed on its own, because it follows the field of the same name on another entity. {0} is that entity (e.g. "Word")
+#: src/lib/views/custom/CustomViewEntityFields.svelte
+msgid "Change it under {0}"
+msgstr "Change it under {0}"
 
 #. Activity-log line. {0} = field label (e.g. "Part of speech") or singular list-item noun (e.g. "complex form type"). Used when the new value is unknown or not displayed.
 #: src/lib/activity/ChangeSummary.svelte

@@ -328,6 +328,23 @@ public abstract class ComplexFormComponentTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task CreateComplexFormComponent_ThrowsWhenUsingASenseOfItself()
+    {
+        var act = async () => await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_componentEntry, _componentEntry, _componentSenseId1));
+        await act.Should().ThrowAsync<Exception>();
+    }
+
+    [Fact]
+    public async Task CreateComplexFormComponent_CanUseAnEntryAndOneOfItsSenses()
+    {
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry));
+        await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry, _componentSenseId1));
+
+        var complexForm = await Api.GetEntry(_complexFormEntryId);
+        complexForm!.Components.Select(c => c.ComponentSenseId).Should().BeEquivalentTo([null, (Guid?)_componentSenseId1]);
+    }
+
+    [Fact]
     public async Task CreateComplexFormComponent_ThrowsWhenMakingA2LayerReferenceCycle()
     {
         await Api.CreateComplexFormComponent(ComplexFormComponent.FromEntries(_complexFormEntry, _componentEntry));

@@ -137,8 +137,9 @@ test.describe('Sense complex forms', () => {
     await page.getByRole('button', {name: 'Manage custom views'}).click();
     await page.getByRole('button', {name: 'New Custom View'}).click();
     const create = page.getByRole('dialog', {name: 'Create Custom View'});
-    const entryBox = create.getByRole('checkbox', {name: 'Part of', exact: true});
-    const senseBox = create.getByRole('checkbox', {name: 'Part of (same as Word)'});
+    const entryBox = create.locator('#field-entry-complexForms');
+    const senseBox = create.locator('#field-sense-complexForms');
+    await expect(senseBox).toHaveAccessibleDescription('Change it under Word');
     await expect(senseBox).toBeDisabled();
     await expect(senseBox).toBeChecked();
     await entryBox.click();
