@@ -90,11 +90,11 @@ test.describe('Sense complex forms', () => {
     }, seeded.componentId)).toEqual([null, seeded.senseIds[1]]);
   });
 
-  test('a view without the sense field shows sense links at entry level', async ({page}) => {
+  test('a custom view saved before the sense field shows it with the entry field', async ({page}) => {
     const projectPage = new DemoProjectPage(page);
     await projectPage.goto();
     const seeded = await seed(page);
-    const name = `No sense complex forms ${seeded.entryLinked}`;
+    const name = `Saved before sense complex forms ${seeded.entryLinked}`;
     await page.evaluate(({name, base}) => window.__PLAYWRIGHT_UTILS__.addCustomView({
       id: crypto.randomUUID(), name, base,
       entryFields: [{fieldId: 'lexemeForm'}, {fieldId: 'complexForms'}],
@@ -106,12 +106,13 @@ test.describe('Sense complex forms', () => {
     await page.keyboard.press('Escape');
     await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
 
-    const entryField = page.locator('[data-field-id="complexForms"]:visible');
-    await expect(entryField).toHaveCount(1);
-    await expect(entryField).toContainText(seeded.entryLinked);
-    await expect(entryField).toContainText(`${seeded.senseLinked} (2 second)`);
+    const [entryField, , sense2Field] = await complexFormFields(page);
+    await expect(entryField).toBeVisible();
+    await expect(entryField).not.toContainText(seeded.senseLinked);
+    await expect(sense2Field).toBeVisible();
+    await expect(sense2Field).toContainText(seeded.senseLinked);
 
-    // Its sense link shows here, but a whole-entry link to the same complex form is still allowed
+    // A whole-entry link to a complex form already linked through a sense is allowed
     await entryField.getByRole('button', {name: 'Part of'}).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByPlaceholder('Find word...').fill(seeded.senseLinked);

@@ -109,6 +109,7 @@
           entityType="sense"
           baseView={value.base}
           bind:items={value.senseFields}
+          entryItems={value.entryFields}
           onchange={() => (fieldSelectionDirty = true)}
         />
         <CustomViewEntityFields

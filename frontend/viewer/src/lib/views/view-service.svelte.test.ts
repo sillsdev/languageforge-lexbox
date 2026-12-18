@@ -107,6 +107,26 @@ describe('ViewService', () => {
     expect(service.views.map(v => v.id)).toContain(ViewBase.FwLite);
   });
 
+  it('shows a sense\'s complex forms exactly when the entry\'s are shown', () => {
+    function view(id: string, entryFields: string[], senseFields: string[]): ICustomView {
+      return {
+        id, name: id, base: ViewBase.FwLite, exampleFields: [],
+        entryFields: entryFields.map(fieldId => ({fieldId})), senseFields: senseFields.map(fieldId => ({fieldId})),
+      };
+    }
+    // Saved before the sense field existed, and the reverse
+    const {service} = createViewService([view('with', ['complexForms'], ['gloss']), view('without', ['lexemeForm'], ['complexForms'])]);
+    function shown(fields: TypedViewField<FieldId>[]) {
+      return fields.find(f => f.fieldId === 'complexForms')?.show;
+    }
+    for (const id of ['with', 'without', ...BUILT_IN_VIEWS.map(v => v.id)]) {
+      service.selectView(id);
+      expect(shown(service.currentView.senseFields), id).toBe(shown(service.currentView.entryFields));
+    }
+    service.selectView('with');
+    expect(shown(service.currentView.senseFields)).toBe(true);
+  });
+
   it('selectView selects a view from the list by ID', () => {
     const {service} = createViewService();
     service.selectView(ViewBase.FieldWorks);

@@ -28,10 +28,12 @@ type NotEditorFields = {
   example: 'id' | 'deletedAt' | 'senseId';
 };
 
-// Editor fields stored on another entity: a sense's complex forms are entry.complexForms items with its componentSenseId.
+// Editor fields stored on the entry: a sense's complex forms are entry.complexForms items with its componentSenseId.
+// They have no visibility of their own: each shows exactly when the entry field of the same id does.
+const borrowedFieldIds = {sense: ['complexForms']} as const;
 type BorrowedFields = {
   entry: never;
-  sense: 'complexForms';
+  sense: typeof borrowedFieldIds.sense[number];
   example: never;
 };
 
@@ -132,6 +134,10 @@ export type FieldId = EntryFieldId | SenseFieldId | ExampleFieldId;
 
 export function getEntityConfig<T extends EntityType>(entityType: T): EntityConfig<T> {
   return entityConfig[entityType] as EntityConfig<T>;
+}
+
+export function isBorrowedField(entityType: EntityType, fieldId: string): fieldId is BorrowedFields['sense'] {
+  return entityType === 'sense' && (borrowedFieldIds.sense as readonly string[]).includes(fieldId);
 }
 
 export function entityFieldIds<T extends EntityType>(entityType: T): EntityFields<T>[] {

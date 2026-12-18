@@ -2,7 +2,7 @@ import {createContext} from 'svelte';
 import {ViewBase, type ICustomView, type IViewField} from '$lib/dotnet-types';
 import {useCustomViewService, type CustomViewService} from '$project/data/custom-view-service.svelte';
 import {BUILT_IN_VIEWS, FW_CLASSIC_VIEW, FW_LITE_VIEW, type CustomView, type RootView, type TypedViewField, type View} from './view-data';
-import type {FieldId} from './entity-config';
+import {isBorrowedField, type FieldId} from './entity-config';
 import {type ProjectStorage, useProjectStorage} from '$lib/storage/project-storage.svelte';
 
 const [getViewService, setViewService] = createContext<ViewService>();
@@ -33,10 +33,10 @@ export class ViewService {
   ]));
 
   currentView: View = $derived.by(() => {
-    if (this.#override) return this.#override;
+    if (this.#override) return withBorrowedFieldsMatched(this.#override);
     const id = this.#selectedId || this.#projectStorage.currentView.current;
     const found = this.views.find(v => v.id === id);
-    return found ?? this.views[0];
+    return withBorrowedFieldsMatched(found ?? this.views[0]);
   });
 
   rootView: RootView = $derived(
@@ -93,6 +93,14 @@ function fromApiCustomView(customView: ICustomView): CustomView {
     senseFields: resolveViewFields(customView.senseFields, baseView.senseFields),
     exampleFields: resolveViewFields(customView.exampleFields, baseView.exampleFields),
   };
+}
+
+function withBorrowedFieldsMatched<V extends View>(view: V): V {
+  function entryShows(fieldId: string): boolean {
+    return view.entryFields.some(f => f.fieldId === fieldId && f.show);
+  }
+  if (!view.senseFields.some(f => isBorrowedField('sense', f.fieldId) && f.show !== entryShows(f.fieldId))) return view;
+  return {...view, senseFields: view.senseFields.map(f => isBorrowedField('sense', f.fieldId) ? {...f, show: entryShows(f.fieldId)} : f)};
 }
 
 /** Applies API visibility and ordering to the default fields, backfilling any missing fields as hidden. */
