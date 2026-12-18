@@ -5,7 +5,7 @@
   import type {IEntry, ISense} from '$lib/dotnet-types';
   import {initSubjectContext} from '$lib/entry-editor/object-editors/subject-context';
   import {cn} from '$lib/utils';
-  import {objectTemplateAreas, useViewService} from '$lib/views/view-service.svelte';
+  import {objectTemplateAreas, showsSenseComplexForms, useViewService} from '$lib/views/view-service.svelte';
   import {fieldRecord} from '$lib/views/view-data';
   import {usePartsOfSpeech, useSemanticDomains, useWritingSystemService} from '$project/data';
   import {mergeProps} from 'bits-ui';
@@ -48,8 +48,8 @@
 
   const senseFields = $derived(viewService.currentView.senseFields);
   const fields = $derived(fieldRecord(senseFields));
-  // Not a view field: shown with the entry's complex forms, so it needs the entry, and modals leave it out
-  const showComplexForms = $derived(!!entry && !modalMode && !!fieldRecord(viewService.currentView.entryFields).complexForms?.show);
+  // They're stored on the entry, so they need it; modals leave them out
+  const showComplexForms = $derived(!!entry && !modalMode && showsSenseComplexForms(viewService.currentView));
   const gridFields = $derived.by(() => {
     if (!showComplexForms) return senseFields;
     const beforePictures = senseFields.findIndex(f => f.fieldId === 'pictures');

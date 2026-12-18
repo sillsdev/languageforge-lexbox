@@ -96,7 +96,8 @@ test.describe('Sense complex forms', () => {
     await projectPage.goto();
     const seeded = await seed(page);
     const name = `Saved before sense complex forms ${seeded.entryLinked}`;
-    await useCustomView(page, name, ['lexemeForm', 'complexForms']);
+    // No other sense or example field, so the senses show for their complex forms alone
+    await useCustomView(page, name, ['lexemeForm', 'complexForms'], []);
     await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
 
     const [entryField, , sense2Field] = await complexFormFields(page);
@@ -160,13 +161,13 @@ test.describe('Sense complex forms', () => {
   });
 });
 
-async function useCustomView(page: Page, name: string, entryFields: string[]) {
-  await page.evaluate(({name, base, entryFields}) => window.__PLAYWRIGHT_UTILS__.addCustomView({
+async function useCustomView(page: Page, name: string, entryFields: string[], senseFields = ['gloss']) {
+  await page.evaluate(({name, base, entryFields, senseFields}) => window.__PLAYWRIGHT_UTILS__.addCustomView({
     id: crypto.randomUUID(), name, base,
     entryFields: entryFields.map(fieldId => ({fieldId})),
-    senseFields: [{fieldId: 'gloss'}],
+    senseFields: senseFields.map(fieldId => ({fieldId})),
     exampleFields: [],
-  }), {name, base: ViewBase.FwLite, entryFields});
+  }), {name, base: ViewBase.FwLite, entryFields, senseFields});
   await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).first().click();
   await page.getByRole('radio', {name: `${name} (Lite)`}).click();
   await page.keyboard.press('Escape');

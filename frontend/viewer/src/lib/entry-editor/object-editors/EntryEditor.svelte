@@ -16,7 +16,7 @@
 <script lang="ts">
   import {useDialogsService} from '$lib/services/dialogs-service';
   import {initImageService} from '../field-editors/image-service.svelte';
-  import {useViewService, hasVisibleFields} from '$lib/views/view-service.svelte';
+  import {useViewService, hasVisibleFields, showsSenseComplexForms} from '$lib/views/view-service.svelte';
   import {cn, defaultExampleSentence, defaultSense} from '$lib/utils';
   import {asString, useWritingSystemService} from '$project/data';
   import EntityListItemActions from '../EntityListItemActions.svelte';
@@ -216,7 +216,8 @@
   }
 
   const showExamples = $derived(hasVisibleFields(viewService.currentView.exampleFields));
-  const showSenses = $derived(showExamples || hasVisibleFields(viewService.currentView.senseFields));
+  const showSenses = $derived(showExamples || hasVisibleFields(viewService.currentView.senseFields)
+    || (!modalMode && showsSenseComplexForms(viewService.currentView)));
 </script>
 
 <div class="flex min-h-0 gap-4">
