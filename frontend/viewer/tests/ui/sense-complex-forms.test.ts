@@ -79,6 +79,15 @@ test.describe('Sense complex forms', () => {
       const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
       return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
     }, seeded.componentId)).toEqual([null, seeded.senseIds[1], seeded.senseIds[0]]);
+
+    // Removing it leaves the entry's other links alone
+    await sense1Field.getByRole('button', {name: seeded.unlinked}).click();
+    await page.getByRole('menuitem', {name: 'Remove'}).click();
+    await expect(sense1Field).not.toContainText(seeded.unlinked);
+    await expect.poll(() => page.evaluate(async (id) => {
+      const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
+      return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
+    }, seeded.componentId)).toEqual([null, seeded.senseIds[1]]);
   });
 
   test('a view without the sense field shows sense links at entry level', async ({page}) => {

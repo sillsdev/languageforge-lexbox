@@ -131,6 +131,7 @@ export function entityTypeOf(data: IEntry | ISense | IExampleSentence): EntityTy
   if (isExample(data)) return 'example';
   return 'entry';
 }
+
 export function makeHasHadValueTracker(): {store: Readable<boolean>, pushAndGet(currValueOrHasValue?: unknown): boolean} {
   const hasHadValueStore = writable<boolean>();
   function pushAndGet(currValueOrHasValue?: unknown) {
