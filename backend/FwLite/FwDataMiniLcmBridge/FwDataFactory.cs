@@ -130,10 +130,11 @@ public class FwDataFactory(
     /// <summary>
     /// Disposes a cache that was removed from the memory cache but whose eviction callback hasn't run yet.
     /// Call under the project's lock, when the memory cache has no entry for the key.
+    /// Leaves it tracked until its eviction callback or a reload replaces it, so a shutdown during the reload still waits for this project.
     /// </summary>
     private bool DisposeEvicted(string key)
     {
-        if (!_projectCacheKeys.TryRemove(key, out var evicted) || evicted.IsDisposed) return false;
+        if (!_projectCacheKeys.TryGetValue(key, out var evicted) || evicted.IsDisposed) return false;
         evicted.Dispose();
         logger.LogInformation("FW Data Project {ProjectFileName} disposed", FilePathFromCacheKey(key));
         return true;
