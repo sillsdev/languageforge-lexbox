@@ -333,7 +333,10 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         var enabled = fy.Copy();
         enabled.IsDisabled = false;
         await _fixture.CrdtApi.UpdateWritingSystem(fy, enabled);
-        await _fixture.CrdtApi.MoveWritingSystem("fy", WritingSystemType.Vernacular, new(null, "co"));
+        var first = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular[0].WsId;
+        await _fixture.CrdtApi.MoveWritingSystem("fy", WritingSystemType.Vernacular, new(null, first));
+        // moved in right behind fy, so the enable must not put fy back relative to stale neighbours
+        await _fixture.CrdtApi.MoveWritingSystem("co", WritingSystemType.Vernacular, new("fy", first));
 
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
         await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
@@ -342,6 +345,7 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         result.CrdtChanges.Should().Be(0);
         var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
         var fwDataOrder = (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+        crdtOrder.Take(2).Should().Equal("fy", "co");
         fwDataOrder.Should().Equal(crdtOrder);
     }
 
@@ -349,12 +353,17 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
     public async Task FwDataWithNoCurrentAnalysisWritingSystem_SyncsAndEnablesOneAgain()
     {
         var cache = _fixture.FwDataApi.Cache;
+        var enabled = (await _fixture.FwDataApi.GetWritingSystems()).Analysis.Where(ws => !ws.IsDisabled).Select(ws => ws.WsId).ToList();
+        await _fixture.FwDataApi.UpdateWritingSystem(enabled[0], WritingSystemType.Analysis,
+            new UpdateObjectInput<WritingSystem>().Set(ws => ws.Abbreviation, "Edited"));
         NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor,
             () => cache.ServiceLocator.WritingSystems.CurrentAnalysisWritingSystems.Clear());
 
         await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
 
         (await _fixture.FwDataApi.GetWritingSystems()).Analysis.Should().Contain(ws => !ws.IsDisabled);
-        (await _fixture.CrdtApi.GetWritingSystems()).Analysis.Should().Contain(ws => !ws.IsDisabled);
+        var crdtAnalysis = (await _fixture.CrdtApi.GetWritingSystems()).Analysis;
+        crdtAnalysis.Should().Contain(ws => !ws.IsDisabled);
+        crdtAnalysis.Single(ws => ws.WsId == enabled[0]).Abbreviation.Should().Be("Edited");
     }
 }

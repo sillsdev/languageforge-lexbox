@@ -67,7 +67,8 @@ public static class WritingSystemSync
     {
         private readonly List<(WritingSystem Before, WritingSystem After)> _pendingDisables = [];
         private readonly List<WritingSystem> _pendingDeletes = [];
-        private readonly Dictionary<WritingSystemId, BetweenPosition<WritingSystem>> _moves = [];
+        private readonly HashSet<WritingSystemId> _moved = [];
+        private readonly HashSet<WritingSystemId> _enabled = [];
 
         public async Task<int> Diff(WritingSystem[] beforeWritingSystems, WritingSystem[] afterWritingSystems)
         {
@@ -76,11 +77,13 @@ public static class WritingSystemSync
             WritingSystem[] existing = [.. target.Vernacular, .. target.Analysis];
             beforeWritingSystems = [.. beforeWritingSystems.Where(ws => existing.Any(e => e.WsId == ws.WsId && e.Type == ws.Type))];
 
+            WritingSystem[] sortedAfter = [.. afterWritingSystems.OrderBy(ws => ws.Order)];
             var changes = await DiffCollection.DiffOrderable(
                 [.. beforeWritingSystems.OrderBy(ws => ws.Order)],
-                [.. afterWritingSystems.OrderBy(ws => ws.Order)],
+                sortedAfter,
                 this
             );
+            await MoveEnabledAgain(sortedAfter);
             // Disables and deletes go last, so the target never passes through a state with no enabled
             // writing system of a type, which validation rejects.
             changes += await EnableBeforeDisablingTheLast(afterWritingSystems);
@@ -114,8 +117,14 @@ public static class WritingSystemSync
             {
                 // liblcm allows an empty current list. Keep the target's enabled ones; the other direction
                 // then enables them in FieldWorks.
-                _pendingDisables.Clear();
-                _pendingDeletes.Clear();
+                for (var i = 0; i < _pendingDisables.Count; i++)
+                {
+                    var (before, after) = _pendingDisables[i];
+                    var keptEnabled = after.Copy();
+                    keptEnabled.IsDisabled = false;
+                    _pendingDisables[i] = (before, keptEnabled);
+                }
+                _pendingDeletes.RemoveAll(deleted => target.Any(ws => ws.WsId == deleted.WsId && !ws.IsDisabled));
                 return 0;
             }
 
@@ -162,9 +171,26 @@ public static class WritingSystemSync
 
         public async Task<int> Move(WritingSystem value, BetweenPosition<WritingSystem> between)
         {
-            _moves[value.WsId] = between;
+            _moved.Add(value.WsId);
             await MoveWritingSystem(value, between);
             return 1;
+        }
+
+        /// <summary>
+        /// Moves run before updates, and FieldWorks only moves a writing system within the lists it is in, so a
+        /// moved one that was only enabled afterwards is moved again, next to its final neighbours.
+        /// </summary>
+        private async Task MoveEnabledAgain(WritingSystem[] sortedAfter)
+        {
+            for (var i = 0; i < sortedAfter.Length; i++)
+            {
+                if (sortedAfter.Length == 1 || !_moved.Contains(sortedAfter[i].WsId) || !_enabled.Contains(sortedAfter[i].WsId)) continue;
+                await MoveWritingSystem(sortedAfter[i], new(
+                    i > 0 ? sortedAfter[i - 1] : null,
+                    i + 1 < sortedAfter.Length ? sortedAfter[i + 1] : null));
+            }
+            _moved.Clear();
+            _enabled.Clear();
         }
 
         private async Task MoveWritingSystem(WritingSystem value, BetweenPosition<WritingSystem> between)
@@ -183,11 +209,8 @@ public static class WritingSystemSync
                 _pendingDisables.Add((before, after));
                 return 0;
             }
-            var changes = await Sync(before, after, api);
-            // moves run first, and FieldWorks only moves a writing system within the lists it is in
-            if (before.IsDisabled && !after.IsDisabled && _moves.TryGetValue(after.WsId, out var between))
-                await MoveWritingSystem(after, between);
-            return changes;
+            if (before.IsDisabled && !after.IsDisabled) _enabled.Add(after.WsId);
+            return await Sync(before, after, api);
         }
     }
 }
