@@ -137,6 +137,7 @@
       wsId: writingSystemService.viewVernacularNoAudio(viewService.currentView)[0]?.wsId,
     });
     selectedEntry = entry;
+    selectedSense = undefined;
     if (entry) {
       addedEntries = [entry];
     }
