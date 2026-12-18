@@ -116,6 +116,10 @@ describe('EntryLoaderService', () => {
       expect(api.countEntries).not.toHaveBeenCalled();
       expect(service.loading).toBe(true);
 
+      service.refreshSoon();
+      await new Promise(resolve => setTimeout(resolve, 700));
+      expect(api.countEntries).not.toHaveBeenCalled();
+
       sortWs = 'seh';
       ready = true;
       await vi.waitFor(() => expect(service.loading).toBe(false));
@@ -337,6 +341,30 @@ describe('EntryLoaderService', () => {
 
       await expect(service.getOrLoadEntryByIndex(2 * BATCH_SIZE)).rejects.toBe(failure);
       expect(service.error).toBe(failure);
+    });
+
+    it('does not blame a pending query for a failed batch of the results on screen', async () => {
+      const entries = makeEntries(3 * BATCH_SIZE);
+      const {api, service, setQuery} = await createService(entries);
+      setQuery({search: 'abc'});
+      api.getEntries.mockRejectedValueOnce(new Error('boom'));
+
+      await service.loadRow(BATCH_SIZE);
+
+      expect(service.loading).toBe(true);
+      expect(service.error).toBeUndefined();
+    });
+
+    it('loads a batch again that came back short of the count', async () => {
+      const entries = makeEntries(3);
+      // the last entry was deleted between the count and the rows
+      const {api, service} = await createService(entries.slice(0, 2), 3);
+      expect(service.results?.count).toBe(3);
+      api.getEntries.mockClear();
+
+      await service.loadRow(2);
+
+      expect(api.getEntries).toHaveBeenCalledOnce();
     });
 
     it('retries a batch that failed to load', async () => {

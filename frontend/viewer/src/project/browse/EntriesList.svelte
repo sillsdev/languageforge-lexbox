@@ -105,8 +105,10 @@
     return Array.from({length: rowCount}, (_, index) => index);
   });
   // Keyed by entry, so a row's open menu or dialog can't end up acting on another entry after a refresh.
+  // A batch loaded after the data changed can repeat an entry at a second row; only one of them may use its id.
   function rowKey(index: number): string {
-    return results?.entries.get(index)?.id ?? `row-${index}`;
+    const id = results?.entries.get(index)?.id;
+    return id && results?.indexById.get(id) === index ? id : `row-${index}`;
   }
 
   // A row without its entry loads it only after staying mounted a moment, so flinging past rows fetches nothing.
@@ -201,22 +203,24 @@
   }
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
-    if (!entryLoader) return undefined;
-    const results = entryLoader.results;
-    const indexOfSelected = selectedEntryId
-      ? await entryLoader.getOrLoadEntryIndex(selectedEntryId)
-      : -1;
-    const nextIndex = indexOfSelected < 0 ? 0 : indexOfSelected + 1;
+    // A refresh during the lookups makes both indexes meaningless, so look again in the new results.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const results = entryLoader?.results;
+      if (!entryLoader || !results) return undefined;
+      const indexOfSelected = selectedEntryId
+        ? await entryLoader.getOrLoadEntryIndex(selectedEntryId)
+        : -1;
+      if (results !== entryLoader.results) continue;
+      const nextIndex = indexOfSelected < 0 ? 0 : indexOfSelected + 1;
+      if (nextIndex >= results.count) return undefined;
 
-    if (!entryLoader.results || nextIndex >= entryLoader.results.count) {
-      return undefined;
+      const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
+      if (results !== entryLoader.results) continue;
+      if (!nextEntry) return undefined;
+      onSelectEntry(nextEntry);
+      return nextEntry;
     }
-
-    const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
-    // A refresh during the lookups makes both indexes meaningless.
-    if (!nextEntry || results !== entryLoader.results) return undefined;
-    onSelectEntry(nextEntry);
-    return nextEntry;
+    return undefined;
   }
 </script>
 

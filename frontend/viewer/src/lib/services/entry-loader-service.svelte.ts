@@ -112,6 +112,8 @@ export class EntryLoaderService {
 
   /** Call when the data may have changed. Refreshes the rows on screen without a loading state. */
   refreshSoon(): void {
+    // The first load starts once the query is ready and picks the change up.
+    if (!this.#firstLoadStarted) return;
     // A query change that is waiting to run will pick the change up, so don't push it back.
     if (this.#refreshTimer !== undefined && this.loading) return;
     // Restarting a running query would throw its work away, and steady changes could keep it from ever landing.
@@ -215,8 +217,13 @@ export class EntryLoaderService {
       batchLoads: new SvelteMap(),
       indexLookups: new SvelteMap(),
     };
-    this.#storeRows(results, firstBatch * this.batchSize, fetched.rows);
-    for (let i = 0; i < batchCount; i++) results.batchLoads.set(firstBatch + i, Promise.resolve());
+    const offset = firstBatch * this.batchSize;
+    this.#storeRows(results, offset, fetched.rows);
+    // The count and the rows are separate queries, so a change between them can leave a batch short. Such a batch stays unloaded.
+    const rowsEnd = offset + fetched.rows.length;
+    for (let batch = firstBatch; batch < firstBatch + batchCount; batch++) {
+      if (Math.min((batch + 1) * this.batchSize, fetched.count) <= rowsEnd) results.batchLoads.set(batch, Promise.resolve());
+    }
     // One assignment, so the list swaps from the old results to the new ones in a single update.
     this.#results = results;
     this.#error = undefined;
@@ -230,7 +237,8 @@ export class EntryLoaderService {
         rows => this.#storeRows(results, offset, rows),
         (e: unknown) => {
           results.batchLoads.delete(batch);
-          if (results === this.#results) this.#error = toError(e);
+          // While a new query is pending, the notice would blame it; its results replace these anyway.
+          if (results === this.#results && !this.loading) this.#error = toError(e);
           throw e;
         },
       );
