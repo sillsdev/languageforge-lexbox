@@ -110,11 +110,11 @@ importers:
   .:
     devDependencies:
       '@nx/dotnet':
-        specifier: 24.0.2
-        version: 24.0.2(nx@24.0.2)
+        specifier: 24.1.1
+        version: 24.1.1(nx@24.1.1)
       nx:
-        specifier: 24.0.2
-        version: 24.0.2
+        specifier: 24.1.1
+        version: 24.1.1
 
 packages:
 
@@ -135,72 +135,75 @@ packages:
   '@emnapi/wasi-threads@1.0.4':
     resolution: {integrity: sha512-PJR+bOmMOPH8AtcTGAyYNiuJ3/Fcoj2XN/gBEWzDIKh254XO+mM9XoXHk5GNEhodxeMznbg7BlRojVbKN+gC6g==}
 
-  '@jest/diff-sequences@30.0.1':
-    resolution: {integrity: sha512-n5H8QLDJ47QqbCNn5SuFjCRDrOLEZ0h8vAHCK5RL9Ls7Xa8AQLa/YxAc9UjFqoEDM48muwtBGjtMY5cr0PLDCw==}
+  '@isaacs/nonrecursive-glob-match@1.1.0':
+    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+
+  '@jest/diff-sequences@30.3.0':
+    resolution: {integrity: sha512-cG51MVnLq1ecVUaQ3fr6YuuAOitHK1S4WUJHnsPFE/quQr33ADUx1FfrTCpMCRxvy0Yr9BThKpDjSlcTi91tMA==}
     engines: {node: ^18.14.0 || ^20.0.0 || ^22.0.0 || >=24.0.0}
 
   '@napi-rs/wasm-runtime@0.2.4':
     resolution: {integrity: sha512-9zESzOO5aDByvhIAsOy9TbpZ0Ur2AJbUI7UT73kcUTS2mxAMHOBaa1st/jAymNoCtvrit99kkzT1FZuXVcgfIQ==}
 
-  '@nx/devkit@24.0.2':
-    resolution: {integrity: sha512-G2YWq9/Pj87Y20WCf6Clu1m9sTeoYcXCpivBo/I2foKVG1oOdOzMq966Na3eQ+ZdO0NneyBZvzoDYa6kJIufVw==}
+  '@nx/devkit@24.1.1':
+    resolution: {integrity: sha512-tjCi/nz6ehYAq826lzwUYCLwJh7pCJXWtUr/RpVMsnmtauqDLoO7tTyXA13UXnyjwA4I6B8TjGs0g4hhAGHHhQ==}
     peerDependencies:
       nx: '>= 23 <= 25 || ^24.0.0-0'
 
-  '@nx/dotnet@24.0.2':
-    resolution: {integrity: sha512-eW/3lXRpzUbn3uEq3xQ9iAtmnJRa9p8pdFUn1VqKc1zZ9aW8Ef5SaArIJq6Wp9tLFW/gZPvRXqne4wXkoBGOnQ==}
+  '@nx/dotnet@24.1.1':
+    resolution: {integrity: sha512-WQ5dAUz8XxukAPIjm59ZABQv4PetFu7ypTmGu8FZyzvkfH7mm6orACvopJQWKNSOFM0Xx58nXQj/qqtOFKIu9Q==}
 
-  '@nx/nx-darwin-arm64@24.0.2':
-    resolution: {integrity: sha512-UXiD8QtdWPsoVXMkdFnuMtw2FoaF3kPiNcKvX4dv956YK6vuL8lafxvikADqjwlRlFhKAci+ePzpbjJDNsQBiA==}
+  '@nx/nx-darwin-arm64@24.1.1':
+    resolution: {integrity: sha512-pITPlb6nxUdLx6XpYumYLS217IS8GYh+qvXSfEvfaq2wf6WwBKfcT3NrKEsAV/mFLw1EOMsXQoHRfklyyLHb9Q==}
     cpu: [arm64]
     os: [darwin]
 
-  '@nx/nx-darwin-x64@24.0.2':
-    resolution: {integrity: sha512-7YnPf0OqiF1ph2y3bI5BDuO101Yg6rg8noT4bKFZxdMROJs3OKr1sKyRdqSl8vAxCa+NJ2A6IjB1FWf1GGL2VA==}
+  '@nx/nx-darwin-x64@24.1.1':
+    resolution: {integrity: sha512-EFQbQSU2Cz1fLVKZBoF/cSKnXzdPHwWwtk1fJrPwsNjywX3DZpmvkMsu8Lty+X/jXfSnVnM10+xRurisG4Mq5Q==}
     cpu: [x64]
     os: [darwin]
 
-  '@nx/nx-freebsd-x64@24.0.2':
-    resolution: {integrity: sha512-iAzv/voFRCUNetQ22JkkdTsRwCv/fkhbPexnCioPs9Sc5cD65IdkJnnioNiaE482DhKJeVHIwABpe6soEDmS4w==}
+  '@nx/nx-freebsd-x64@24.1.1':
+    resolution: {integrity: sha512-w/cHIRWFkz5rFUVo+Uly7WP0R2y4zqWzed8aL3EKEsEYeFT8orjy88uniVG17BHUFMXgrhBi/P/lZvIiR2ZtWw==}
     cpu: [x64]
     os: [freebsd]
 
-  '@nx/nx-linux-arm-gnueabihf@24.0.2':
-    resolution: {integrity: sha512-SymvR6WFm61wGrosjzYb7PgzNPH0la/wWRM6uzh5DIBfQqDfVe7FsIWU2quZdPWkiuo3ZgDiA1qqbQ0L3y0sug==}
+  '@nx/nx-linux-arm-gnueabihf@24.1.1':
+    resolution: {integrity: sha512-V3v+CLixTiDu/3Fx4ahHqipacQeblA7cm3m7LlUP7RQUu4hV/OAiSD2F+98DOspYG/WTUTXQECLlaOPKPTDSog==}
     cpu: [arm]
     os: [linux]
 
-  '@nx/nx-linux-arm64-gnu@24.0.2':
-    resolution: {integrity: sha512-qq7JbQzpx1ZkwLP5fNWDNY8irgcHN5zdc7nnJ3wmrs42i9LmA8wqxQvXaZaKZCTRTVNNPNZhH90SpOceTMYGZg==}
+  '@nx/nx-linux-arm64-gnu@24.1.1':
+    resolution: {integrity: sha512-AZcPWpPppBC+OVX/QC7zQ/38GwJ5Gla80HNcPJc0+JLlqeYGoURkWheiQCxu6+1BwoBMRn3Wfbw4hYIYj8xShA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@nx/nx-linux-arm64-musl@24.0.2':
-    resolution: {integrity: sha512-ddqQ/KMnjEdbkRVgG9o2myyJpsERV0+wOGPzBKRQc8GGac1gOIpP16dMpvxdGH8TV5gSk4PCNxbkeoEjyzsZ5A==}
+  '@nx/nx-linux-arm64-musl@24.1.1':
+    resolution: {integrity: sha512-f5RHHd/QiTougMKIzm2XVTmJxaxU1XRniYhc5VWMxFDoJpWhFnTxcGPPGZYDSx9nGYsTfbFE97N91RzTUC5vog==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@nx/nx-linux-x64-gnu@24.0.2':
-    resolution: {integrity: sha512-kI5ee7+jIgRVghc5Mfo9LeCaukVCGx5k2ObRBpA76SP1NT22PmdZcB6LsNj4Syr0DWdCw+ldPp0MSQKqjq3W7w==}
+  '@nx/nx-linux-x64-gnu@24.1.1':
+    resolution: {integrity: sha512-9mWWV+PVmI+RuIvKjiGoQN6/6tgyXdiMZOxaf6n0igDW/ylQMlyHmnEnKDxCi3VE23cmcjGclj0Hl4onFFVoTg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@nx/nx-linux-x64-musl@24.0.2':
-    resolution: {integrity: sha512-1PUtv4KDxgsEd7Uc/eNnFpFZ3RiN3sEyMQJ+sDJIGZedChY3qbJYgNfX/8WfEILGCSrRnGQuEvZo2+DV7pcZ9A==}
+  '@nx/nx-linux-x64-musl@24.1.1':
+    resolution: {integrity: sha512-ILumfCKUaoE52R66yksA8JZvrvDo7GRVy/aXJuGSLEMhc7CY0amW7dl6gwtOIQZ9o/8ktwncPguC/8g6HLeT0Q==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@nx/nx-win32-arm64-msvc@24.0.2':
-    resolution: {integrity: sha512-vuX8/T2wEJsQwks8kmGQhy+zFQfIRPIMJImifX+o5bPFd3fdHPsAvIjPVoBfq29S/RKqzYGZBevWDibqllIYyw==}
+  '@nx/nx-win32-arm64-msvc@24.1.1':
+    resolution: {integrity: sha512-8tpIqolHYxtBbabcxnR07G4nv3ifMy8yGYRqntDl2r51fSrJf9TKginKLBCpT4/B6FPTe7CNDqPdjX/y/2AfWw==}
     cpu: [arm64]
     os: [win32]
 
-  '@nx/nx-win32-x64-msvc@24.0.2':
-    resolution: {integrity: sha512-bGfkGqJaD1diC85SF4Qjs6CR0pBDA0zklgF5iJk42EFhhOcxsDvvMUnb22iF12xPmsEM3Akpv4UoNXbn6t0NYw==}
+  '@nx/nx-win32-x64-msvc@24.1.1':
+    resolution: {integrity: sha512-CTetoP9KbppUGKEb6O7RMdunKJH70NvrhZ1ZtInN+j0uJe80f4cLF2dg0QOhV3TTvOP+OXVVR6AqKo7SmTa/DA==}
     cpu: [x64]
     os: [win32]
 
@@ -372,9 +375,9 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
-  minimatch@10.2.5:
-    resolution: {integrity: sha512-MULkVLfKGYDFYejP07QOurDLLQpcjk7Fw+7jXS2R2czRQzR56yHRveU5NDJEOviH+hETZKSkIk5c+T23GjFUMg==}
-    engines: {node: 18 || 20 || >=22}
+  minimatch@11.0.8:
+    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
+    engines: {node: 20 || >=22}
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
@@ -383,16 +386,19 @@ packages:
     resolution: {integrity: sha512-S48WzZW777zhNIrn7gxOlISNAqi9ZC/uQFnRdbeIHhZhCA6UqpkOT8T1G7BvfdgP4Er8gF4sUbaS0i7QvIfCWw==}
     engines: {node: '>=8'}
 
-  nx@24.0.2:
-    resolution: {integrity: sha512-8iM4TsVVVJBVgvEiPF4kYoiTB7W0TM+YO8SzPwTZOY+mRGz4lOF4gAJ/0uLIfMzbYGErHNVxG/DkxtO8ZE838g==}
+  nx@24.1.1:
+    resolution: {integrity: sha512-OITPcvD/ac/JY7TvCnp41sRRG5wRVHfPExgD3MoIRYBgpb4W16FRsacEhka1j0E/Pjft1RiWTWBdn0Vdajvbzg==}
     hasBin: true
     peerDependencies:
       '@swc-node/register': ^1.11.1
       '@swc/core': ^1.15.8
+      typescript: ^5.8.0 || ^6.0.0
     peerDependenciesMeta:
       '@swc-node/register':
         optional: true
       '@swc/core':
+        optional: true
+      typescript:
         optional: true
 
   once@1.4.0:
@@ -434,6 +440,11 @@ packages:
 
   semver@7.8.5:
     resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+    engines: {node: '>=10'}
+    hasBin: true
+
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -481,8 +492,11 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
-  undici@7.29.0:
-    resolution: {integrity: sha512-IDxfleLmmbSskfWSUATiN1nfn2rDuvnMOqb5CWR92iIfojA0Ud+ulOAAEQ57LPr9rWmsreUyf5lwyao+7GNNVw==}
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
+  undici@7.30.1:
+    resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
     engines: {node: '>=20.18.1'}
 
   util-deprecate@1.0.2:
@@ -547,7 +561,9 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@jest/diff-sequences@30.0.1': {}
+  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+
+  '@jest/diff-sequences@30.3.0': {}
 
   '@napi-rs/wasm-runtime@0.2.4':
     dependencies:
@@ -555,51 +571,51 @@ snapshots:
       '@emnapi/runtime': 1.4.5
       '@tybys/wasm-util': 0.9.0
 
-  '@nx/devkit@24.0.2(nx@24.0.2)':
+  '@nx/devkit@24.1.1(nx@24.1.1)':
     dependencies:
       ejs: 5.0.1
-      minimatch: 10.2.5
-      nx: 24.0.2
+      minimatch: 11.0.8
+      nx: 24.1.1
       semver: 7.8.5
       tslib: 2.8.1
       yargs-parser: 21.1.1
 
-  '@nx/dotnet@24.0.2(nx@24.0.2)':
+  '@nx/dotnet@24.1.1(nx@24.1.1)':
     dependencies:
-      '@nx/devkit': 24.0.2(nx@24.0.2)
+      '@nx/devkit': 24.1.1(nx@24.1.1)
       ignore: 7.0.13
       tslib: 2.8.1
     transitivePeerDependencies:
       - nx
 
-  '@nx/nx-darwin-arm64@24.0.2':
+  '@nx/nx-darwin-arm64@24.1.1':
     optional: true
 
-  '@nx/nx-darwin-x64@24.0.2':
+  '@nx/nx-darwin-x64@24.1.1':
     optional: true
 
-  '@nx/nx-freebsd-x64@24.0.2':
+  '@nx/nx-freebsd-x64@24.1.1':
     optional: true
 
-  '@nx/nx-linux-arm-gnueabihf@24.0.2':
+  '@nx/nx-linux-arm-gnueabihf@24.1.1':
     optional: true
 
-  '@nx/nx-linux-arm64-gnu@24.0.2':
+  '@nx/nx-linux-arm64-gnu@24.1.1':
     optional: true
 
-  '@nx/nx-linux-arm64-musl@24.0.2':
+  '@nx/nx-linux-arm64-musl@24.1.1':
     optional: true
 
-  '@nx/nx-linux-x64-gnu@24.0.2':
+  '@nx/nx-linux-x64-gnu@24.1.1':
     optional: true
 
-  '@nx/nx-linux-x64-musl@24.0.2':
+  '@nx/nx-linux-x64-musl@24.1.1':
     optional: true
 
-  '@nx/nx-win32-arm64-msvc@24.0.2':
+  '@nx/nx-win32-arm64-msvc@24.1.1':
     optional: true
 
-  '@nx/nx-win32-x64-msvc@24.0.2':
+  '@nx/nx-win32-x64-msvc@24.1.1':
     optional: true
 
   '@tybys/wasm-util@0.9.0':
@@ -735,8 +751,9 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  minimatch@10.2.5:
+  minimatch@11.0.8:
     dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
 
   minimist@1.2.8: {}
@@ -745,14 +762,15 @@ snapshots:
     dependencies:
       path-key: 3.1.1
 
-  nx@24.0.2:
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
       '@emnapi/core': 1.4.5
       '@emnapi/runtime': 1.4.5
       '@emnapi/wasi-threads': 1.0.4
-      '@jest/diff-sequences': 30.0.1
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      '@jest/diff-sequences': 30.3.0
       '@napi-rs/wasm-runtime': 0.2.4
       '@tybys/wasm-util': 0.9.0
       '@yarnpkg/lockfile': 1.1.0
@@ -799,7 +817,7 @@ snapshots:
       lines-and-columns: 2.0.3
       log-symbols: 4.1.0
       mimic-fn: 2.1.0
-      minimatch: 10.2.5
+      minimatch: 11.0.8
       minimist: 1.2.8
       npm-run-path: 4.0.1
       once: 1.4.0
@@ -812,7 +830,7 @@ snapshots:
       resolve.exports: 2.0.3
       restore-cursor: 3.1.0
       safe-buffer: 5.2.1
-      semver: 7.8.5
+      semver: 7.8.6
       signal-exit: 3.0.7
       sisteransi: 1.0.5
       smol-toml: 1.9.0
@@ -824,8 +842,8 @@ snapshots:
       tar-stream: 2.2.0
       tmp: 0.2.7
       tsconfig-paths: 4.2.0
-      tslib: 2.8.1
-      undici: 7.29.0
+      tslib: 2.9.1
+      undici: 7.30.1
       util-deprecate: 1.0.2
       wcwidth: 1.0.1
       which: 3.0.1
@@ -836,16 +854,16 @@ snapshots:
       yargs: 17.7.2
       yargs-parser: 21.1.1
     optionalDependencies:
-      '@nx/nx-darwin-arm64': 24.0.2
-      '@nx/nx-darwin-x64': 24.0.2
-      '@nx/nx-freebsd-x64': 24.0.2
-      '@nx/nx-linux-arm-gnueabihf': 24.0.2
-      '@nx/nx-linux-arm64-gnu': 24.0.2
-      '@nx/nx-linux-arm64-musl': 24.0.2
-      '@nx/nx-linux-x64-gnu': 24.0.2
-      '@nx/nx-linux-x64-musl': 24.0.2
-      '@nx/nx-win32-arm64-msvc': 24.0.2
-      '@nx/nx-win32-x64-msvc': 24.0.2
+      '@nx/nx-darwin-arm64': 24.1.1
+      '@nx/nx-darwin-x64': 24.1.1
+      '@nx/nx-freebsd-x64': 24.1.1
+      '@nx/nx-linux-arm-gnueabihf': 24.1.1
+      '@nx/nx-linux-arm64-gnu': 24.1.1
+      '@nx/nx-linux-arm64-musl': 24.1.1
+      '@nx/nx-linux-x64-gnu': 24.1.1
+      '@nx/nx-linux-x64-musl': 24.1.1
+      '@nx/nx-win32-arm64-msvc': 24.1.1
+      '@nx/nx-win32-x64-msvc': 24.1.1
 
   once@1.4.0:
     dependencies:
@@ -889,6 +907,8 @@ snapshots:
   safe-buffer@5.2.1: {}
 
   semver@7.8.5: {}
+
+  semver@7.8.6: {}
 
   signal-exit@3.0.7: {}
 
@@ -934,7 +954,9 @@ snapshots:
 
   tslib@2.8.1: {}
 
-  undici@7.29.0: {}
+  tslib@2.9.1: {}
+
+  undici@7.30.1: {}
 
   util-deprecate@1.0.2: {}
 

@@ -88,14 +88,14 @@ export class QueryParamState {
 
     this.#current = this.readUrlValue();
     //ensures that we only subscribe to popstate if current is being watched/used in an $effect
-    this.#subscribe = createSubscriber(update => {
+    // No update(): readers rerun through #current only, not on URL changes that leave this param alone (e.g. a drawer's history entry).
+    this.#subscribe = createSubscriber(() => {
       const off = location.subscribe(() => {
         if (this.#waitingForHistoryChange) {
           //our history change is still in progress, so we don't currently trust the url
           return;
         }
         this.#current = this.readUrlValue();
-        update();
       });
       return () => off();
     });

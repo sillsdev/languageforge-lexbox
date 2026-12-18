@@ -6,7 +6,7 @@
 
   const {
     onclick,
-  } = $props<{ onclick: () => void }>();
+  }: { onclick: () => void } = $props();
 
   const viewService = useViewService();
 </script>

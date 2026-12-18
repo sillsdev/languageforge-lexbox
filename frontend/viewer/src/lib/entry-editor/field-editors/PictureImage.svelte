@@ -80,6 +80,8 @@
         return $t`Picture not found`;
       case 'offline':
         return $t`You're offline`;
+      case 'not-logged-in':
+        return $t`Not logged in`;
       default:
         return $t`Unable to load picture`;
     }

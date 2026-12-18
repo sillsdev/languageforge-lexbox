@@ -56,6 +56,19 @@ public class MediaTests : MediaTestsBase
     }
 
     [Fact]
+    public async Task GetFileStream_ForADeletedFileThatWasNeverUploaded_IsNotFound()
+    {
+        var saved = await Api.SaveFile(new MemoryStream(Encoding.UTF8.GetBytes("never uploaded")),
+            new LcmFileMetadata("never-uploaded.txt", "text/plain"));
+        var mediaUri = saved.MediaUri!.Value;
+        await Api.DeleteFile(mediaUri);
+
+        var read = await Api.GetFileStream(mediaUri);
+
+        read.Result.Should().Be(ReadFileResult.NotFound);
+    }
+
+    [Fact]
     public async Task DeleteFile_IgnoresNotFound()
     {
         var before = (await MediaService.AllResources()).Length;

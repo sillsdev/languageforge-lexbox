@@ -55,11 +55,53 @@ public class WritingSystemCollatorProviderTests
     }
 
     [Fact]
-    public void GetCollator_UsesLegacyFallback_WhenCollationUnset()
+    public void GetCollator_UsesIcuCollator_WhenCollationUnset()
     {
         var provider = CreateProvider();
         var collator = provider.GetCollator(BaseWs() with { IcuCollationRules = null, SystemCollationLocale = null });
-        collator.Should().BeOfType<LegacyCompareInfoCollator>();
+        collator.Should().BeOfType<IcuCollator>();
+    }
+
+    [Fact]
+    public void DefaultCollator_SortsByTheWritingSystemsOwnLocale()
+    {
+        var provider = CreateProvider();
+        // ICU root sorts Latin before Thai; the Thai tailoring puts Thai first
+        provider.GetCollator(BaseWs() with { WsId = "th" }).Compare("ลาบ", "test").Should().BeLessThan(0);
+        provider.GetCollator(BaseWs() with { WsId = "en" }).Compare("ลาบ", "test").Should().BeGreaterThan(0);
+    }
+
+    [Theory]
+    [InlineData("th-Zxxx-x-audio")]
+    [InlineData("en-Shaw")]
+    [InlineData("qaa-x-made-up")]
+    [InlineData("default")]
+    public void DefaultCollator_UsesIcu_ForTagsIcuHasNoCollationFor(string wsId)
+    {
+        var provider = CreateProvider();
+        var collator = provider.GetCollator(BaseWs() with { WsId = wsId });
+        collator.Should().BeOfType<IcuCollator>();
+        collator.Compare("a", "b").Should().BeLessThan(0);
+    }
+
+    [Theory]
+    [InlineData("ลาบ", "test")]
+    [InlineData("test", "ลาบ")]
+    [InlineData("Ab", "ab")]
+    [InlineData("ไนไก", "ลาบ")]
+    [InlineData("same", "same")]
+    [InlineData("", "a")]
+    public void CompareUtf8_AgreesWithCompare(string x, string y)
+    {
+        var collator = IcuCollator.FromLocale("th");
+        var utf8 = collator.CompareUtf8(System.Text.Encoding.UTF8.GetBytes(x), System.Text.Encoding.UTF8.GetBytes(y));
+        Math.Sign(utf8).Should().Be(Math.Sign(collator.Compare(x, y)));
+    }
+
+    [Fact]
+    public void RootCollator_SortsLatinBeforeThai()
+    {
+        IcuCollator.Root().Compare("test", "ลาบ").Should().BeLessThan(0);
     }
 
     [Fact]
@@ -96,18 +138,21 @@ public class WritingSystemCollatorProviderTests
     }
 
     [Fact]
-    public void LegacyCollator_PrefersLowercaseOnCaseInsensitiveTie()
+    public void DefaultCollator_PrefersLowercaseOnCaseInsensitiveTie()
     {
         var provider = CreateProvider();
         var collator = provider.GetCollator(BaseWs());
         collator.Compare("Ab", "ab").Should().BeGreaterThan(0);
+        // case only breaks ties, it doesn't outrank the letters
+        collator.Compare("Ab", "ac").Should().BeLessThan(0);
     }
 
     [Fact]
-    public void GetCollator_FallsBackToLegacy_WhenRulesInvalid()
+    public void GetCollator_FallsBackToDefaultCollation_WhenRulesInvalid()
     {
         var provider = CreateProvider();
-        var collator = provider.GetCollator(BaseWs() with { IcuCollationRules = "not valid icu rules <<<<" });
-        collator.Should().BeOfType<LegacyCompareInfoCollator>();
+        var collator = provider.GetCollator(BaseWs() with { WsId = "th", IcuCollationRules = "not valid icu rules <<<<" });
+        collator.Should().BeOfType<IcuCollator>();
+        collator.Compare("ลาบ", "test").Should().BeLessThan(0);
     }
 }

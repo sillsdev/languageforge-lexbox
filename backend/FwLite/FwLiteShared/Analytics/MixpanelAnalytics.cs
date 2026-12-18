@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FwLiteShared.Auth;
 using FwLiteShared.Events;
 using LcmCrdt;
@@ -10,7 +11,7 @@ namespace FwLiteShared.Analytics;
 /// The product-agnostic transport, tokens and CI detection live in <see cref="LexCore.Analytics"/>
 /// and are re-exposed here for FwLite callers and tests.
 /// </summary>
-public static class MixpanelAnalytics
+public static partial class MixpanelAnalytics
 {
     /// <summary>Mixpanel debug/test project token. Decoded at runtime; not a secret.</summary>
     public static string DebugProjectToken => MixpanelTokens.DebugProjectToken;
@@ -50,11 +51,20 @@ public static class MixpanelAnalytics
     }
 
     /// <summary>
-    /// Development uses <see cref="AnalyticsConfig.DebugProjectToken"/>.
+    /// Development, and any build whose version isn't a release tag (a locally built Release build is "dev" or
+    /// "0.0.0-..."), uses <see cref="AnalyticsConfig.DebugProjectToken"/>.
     /// Release uses <see cref="AnalyticsConfig.ProductionToken"/>; empty means do not send.
     /// </summary>
-    public static string? SelectToken(bool isDevelopment, AnalyticsConfig config) =>
-        MixpanelTokens.SelectToken(isDevelopment, config.DebugProjectToken, config.ProductionToken);
+    public static string? SelectToken(bool isDevelopment, string appVersion, AnalyticsConfig config) =>
+        MixpanelTokens.SelectToken(isDevelopment || !IsReleaseVersion(appVersion),
+            config.DebugProjectToken,
+            config.ProductionToken);
+
+    /// <summary>The version CI stamps on a build: vYYYY-MM-DD-commitSha (fw-lite.yaml, release-pipeline.yaml).</summary>
+    public static bool IsReleaseVersion(string appVersion) => ReleaseVersionRegex().IsMatch(appVersion);
+
+    [GeneratedRegex(@"^v\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40}$")]
+    private static partial Regex ReleaseVersionRegex();
 
     public static bool IsProductionLexbox(LexboxServer server) =>
         string.Equals(server.Authority.Host, ProductionLexboxHost, StringComparison.OrdinalIgnoreCase);

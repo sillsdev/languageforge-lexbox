@@ -46,12 +46,8 @@ builder.Services.AddLexData(
 builder.Services.AddFwHeadless();
 builder.AddServiceDefaults(AppVersion.Get(typeof(Program))).ConfigureAdditionalOpenTelemetry(telemetryBuilder =>
 {
+    //no EF Core instrumentation: it would also trace sqlite, which is far too noisy, and duplicate the Npgsql span
     telemetryBuilder.WithTracing(b => b.AddNpgsql()
-        .AddEntityFrameworkCoreInstrumentation(c =>
-        {
-            //never emit traces for sqlite as there's way too much noise and it'll crash servers and overrun honeycomb
-            c.Filter = (provider, command) => provider is not "Microsoft.EntityFrameworkCore.Sqlite";
-        })
         .AddSource(FwHeadlessActivitySource.ActivitySourceName,
             FwLiteProjectSyncActivitySource.ActivitySourceName,
             FwDataMiniLcmBridgeActivitySource.ActivitySourceName,

@@ -1,7 +1,7 @@
 <script lang="ts">
   import {getErrorMessage} from '$lib/error/utils';
   import {Button, FormError} from '$lib/forms';
-  import t from '$lib/i18n';
+  import t, {number} from '$lib/i18n';
   import {Icon} from '$lib/icons';
   import {useNotifications} from '$lib/notify';
   import {bounceIn} from 'svelte/easing';
@@ -44,8 +44,8 @@
         if (syncResults.syncResult) {
           notifySuccess(
             $t('project.crdt.sync_result', {
-              fwdataChanges: syncResults.syncResult.fwdataChanges,
-              crdtChanges: syncResults.syncResult.crdtChanges,
+              fwdataChanges: $number(syncResults.syncResult.fwdataChanges),
+              crdtChanges: $number(syncResults.syncResult.crdtChanges),
             }),
             Duration.Persistent,
           );

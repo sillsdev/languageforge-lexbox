@@ -14,6 +14,8 @@ declare global {
       setHasHardwareKeyboard: (value: boolean) => void;
       /** Create a custom view and refresh the app's list of views. */
       addCustomView: (customView: ICustomView) => Promise<ICustomView>;
+      /** Change a custom view, as another device syncing an edit of it would. */
+      updateCustomView: (customView: ICustomView) => Promise<ICustomView>;
       /** Gives the demo project data with this role (by default it has none, which counts as a manager). */
       setProjectRole: (role: UserProjectRole) => void;
     };

@@ -6,268 +6,227 @@
 <title>Audio Dictionary</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --bg: #f6f4f1;
+    color-scheme: light;
+    --bg: #fafafa;
     --surface: #ffffff;
-    --surface-alt: #f0ece6;
-    --border: #e4ded5;
-    --text: #241f1a;
-    --text-muted: #7a7167;
-    --accent: #c2560f;
-    --accent-soft: #fbe9dd;
-    --good: #2f8f4e;
-    --good-soft: #e3f4e8;
-    --shadow: 0 1px 2px rgba(40, 25, 10, 0.06), 0 2px 8px rgba(40, 25, 10, 0.06);
-    --radius: 16px;
+    --surface-alt: #f4f4f5;
+    --border: #e4e4e7;
+    --text: #09090b;
+    --text-muted: #71717a;
+    --accent: #005de1;
+    --accent-soft: #e8f0fd;
+    --accent-fg: #ffffff;
+    --accent-fill: #005de1;
+    --good: #15803d;
+    --good-soft: #e7f6ec;
+    --warn: #b45309;
+    --warn-soft: #fdf3e2;
+    --bad: #dc2626;
+    --bad-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 3px rgba(9, 9, 11, 0.06);
+    --radius: 10px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --vern-font: var(--font);
   }
   html[data-theme="dark"] {
-    --bg: #17140f;
-    --surface: #201c16;
-    --surface-alt: #2a251d;
-    --border: #3a342a;
-    --text: #f0ebe2;
-    --text-muted: #a89e8f;
-    --accent: #f08a4b;
-    --accent-soft: #3a2416;
-    --good: #5cc47a;
-    --good-soft: #16301f;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 10px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-alt: #27272a;
+    --border: #2e2e33;
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --accent: #3b82f6;
+    --accent-soft: #172a4d;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
+    --good: #4ade80;
+    --good-soft: #13301f;
+    --warn: #fbbf24;
+    --warn-soft: #3a2a0c;
+    --bad: #f87171;
+    --bad-soft: #3d1717;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 20px 14px 48px;
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden], .hidden { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); }
+  .wrap { width: 100%; max-width: 1100px; margin: 0 auto; padding: 20px 24px 32px; }
+  .wrap.narrow { max-width: 640px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .wrap.full { max-width: none; }
+  .canvas { position: fixed; inset: 0; overflow: hidden; }
+  h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .subtitle { color: var(--text-muted); margin: 0 0 16px; }
+  .vern { font-family: var(--vern-font); }
+  .muted { color: var(--text-muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
-  .wrap { width: 100%; max-width: 620px; margin: 0 auto; }
-  .vern { font-family: var(--vern-font, inherit); }
-
-  h1 { font-size: 1.35rem; margin: 0 0 2px; }
-  .subtitle { color: var(--text-muted); margin: 0 0 18px; font-size: 0.88rem; }
-
-  /* Coverage panel */
-  .coverage {
-    display: flex;
-    gap: 18px;
-    align-items: center;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 18px 20px;
-    margin-bottom: 16px;
+  .btn:hover { background: var(--surface-alt); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--surface-alt); }
+  .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input, select, textarea {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; max-width: 100%;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select { min-height: 44px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px;
+    background: var(--surface-alt); color: var(--text-muted); font-size: 0.8rem; font-weight: 600;
+  }
+  .chip.accent { background: var(--accent-soft); color: var(--accent); }
+  .chip.good { background: var(--good-soft); color: var(--good); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
+  .spinner {
+    width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: var(--bad-soft); color: var(--text); border: 1px solid var(--bad); border-radius: var(--radius); padding: 12px 16px; margin: 12px 0; }
+  @media (max-width: 600px) {
+    .wrap { padding: 12px 12px 24px; }
+    h1 { font-size: 1.2rem; }
+    .wrap.narrow .actions { position: sticky; bottom: 0; margin: auto -12px -24px; padding: 12px; background: var(--bg); border-top: 1px solid var(--border); }
+    .wrap.narrow .actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+  .coverage { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
   .ring { flex: 0 0 auto; position: relative; width: 108px; height: 108px; }
   .ring svg { transform: rotate(-90deg); }
   .ring .ring-track { stroke: var(--surface-alt); }
   .ring .ring-fill { stroke: var(--accent); transition: stroke-dashoffset 0.5s ease; stroke-linecap: round; }
-  .ring-label {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center;
-  }
+  .ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .ring-pct { font-size: 1.5rem; font-weight: 700; line-height: 1; }
-  .ring-cap { font-size: 0.66rem; color: var(--text-muted); margin-top: 2px; }
+  .ring-cap { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
   .coverage-info { flex: 1 1 auto; min-width: 0; }
-  .coverage-headline { font-size: 0.98rem; font-weight: 600; margin-bottom: 4px; }
-  .coverage-sub { font-size: 0.82rem; color: var(--text-muted); }
+  .coverage-headline { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+  .coverage-sub { font-size: 0.85rem; color: var(--text-muted); }
   .ws-select-row { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ws-select-row label { font-size: 0.8rem; color: var(--text-muted); }
-  select, .refresh-btn {
-    font: inherit;
-    font-size: 0.85rem;
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--surface-alt);
-    color: var(--text);
-    cursor: pointer;
-  }
-  .refresh-btn:hover { border-color: var(--accent); }
-  .ws-bars { margin: 4px 0 16px; display: flex; flex-direction: column; gap: 8px; }
-  .ws-bar-row { font-size: 0.8rem; }
+  .ws-bars { margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
+  .ws-bar-row { font-size: 0.85rem; }
   .ws-bar-head { display: flex; justify-content: space-between; margin-bottom: 3px; color: var(--text-muted); }
-  .bar { background: var(--surface-alt); border-radius: 999px; height: 7px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s ease; }
 
-  /* Tabs */
-  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
-  .tab {
-    flex: 1;
-    padding: 9px 6px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .views { margin-bottom: 16px; max-width: 520px; }
 
-  .search {
-    width: 100%;
-    font: inherit;
-    font-size: 0.9rem;
-    padding: 10px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    margin-bottom: 14px;
-  }
-  .count-note { font-size: 0.8rem; color: var(--text-muted); margin: 0 2px 10px; }
+  .search { width: 100%; max-width: 520px; margin-bottom: 12px; }
+  .count-note { font-size: 0.85rem; color: var(--text-muted); margin: 0 2px 10px; }
+  .hint { font-size: 0.85rem; color: var(--text-muted); }
 
-  /* Entry rows */
+  .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
   .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    display: flex; align-items: center; gap: 12px; min-width: 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
   }
   .row.playing { border-color: var(--accent); background: var(--accent-soft); }
   .row-body { flex: 1 1 auto; min-width: 0; }
-  .row-head { font-size: 1.05rem; font-weight: 600; word-break: break-word; }
-  .row-gloss { font-size: 0.83rem; color: var(--text-muted); word-break: break-word; }
-  .row-fail { font-size: 0.78rem; color: var(--accent); margin-top: 2px; }
+  .row-head { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+  .row-gloss { font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
+  .row-fail { font-size: 0.8rem; color: var(--bad); margin-top: 2px; }
   .row-prog { height: 4px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin-top: 6px; display: none; }
   .row.playing .row-prog { display: block; }
   .row-prog-fill { height: 100%; width: 0; background: var(--accent); }
 
-  .play-btn {
-    flex: 0 0 auto;
-    width: 46px; height: 46px;
-    border-radius: 50%;
-    border: none;
-    background: var(--accent);
-    color: #fff;
-    font-size: 1.1rem;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: filter 0.15s ease, transform 0.1s ease;
+  .play-btn, .big-play {
+    flex: 0 0 auto; border-radius: 50%; border: none; background: var(--accent-fill); color: var(--accent-fg);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
   }
-  .play-btn:hover { filter: brightness(1.08); }
-  .play-btn:active { transform: scale(0.94); }
-  .play-btn .spin { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.45); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .play-btn { width: 46px; height: 46px; font-size: 1.1rem; }
+  .play-btn:hover, .big-play:hover { filter: brightness(1.08); }
+  .play-btn .spin, .big-play .spin { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.45); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .record-btn { flex: 0 0 auto; color: var(--accent); border-color: var(--accent); font-size: 0.85rem; padding: 0 12px; }
 
-  .record-btn {
-    flex: 0 0 auto;
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--accent);
-    background: transparent;
-    color: var(--accent);
-    cursor: pointer;
-  }
-  .record-btn:hover { background: var(--accent-soft); }
-
-  /* Practice */
-  .practice-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 28px 22px 24px;
-    text-align: center;
-  }
-  .practice-pos { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 18px; }
-  .big-play {
-    width: 96px; height: 96px;
-    border-radius: 50%;
-    border: none;
-    background: var(--accent);
-    color: #fff;
-    font-size: 2.2rem;
-    cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-    box-shadow: var(--shadow);
-    transition: filter 0.15s ease, transform 0.1s ease;
-  }
-  .big-play:hover { filter: brightness(1.08); }
-  .big-play:active { transform: scale(0.95); }
-  .big-play .spin { width: 34px; height: 34px; border: 3px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .practice-card { max-width: 560px; margin: 0 auto; padding: 28px 20px 24px; text-align: center; }
+  .practice-pos { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px; }
+  .big-play { width: 96px; height: 96px; font-size: 2.2rem; box-shadow: var(--shadow); }
+  .big-play .spin { width: 34px; height: 34px; border-width: 3px; }
   .practice-prog { height: 5px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; margin: 18px auto 4px; max-width: 260px; }
   .practice-prog-fill { height: 100%; width: 0; background: var(--accent); }
   .practice-answer { min-height: 64px; margin: 16px 0 6px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-  .practice-answer.hidden .answer-content { visibility: hidden; }
-  .answer-head { font-size: 1.6rem; font-weight: 700; word-break: break-word; }
-  .answer-gloss { font-size: 1rem; color: var(--text-muted); word-break: break-word; }
-  .reveal-hint { color: var(--text-muted); font-size: 0.85rem; }
-  .practice-fail { color: var(--accent); font-size: 0.82rem; min-height: 1.1em; margin-top: 4px; }
-  .practice-controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
-  .pbtn {
-    font: inherit; font-size: 0.9rem; font-weight: 600;
-    padding: 10px 20px; border-radius: 999px; cursor: pointer;
-    border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+  .practice-answer.concealed .answer-content { visibility: hidden; }
+  .answer-head { font-size: 1.6rem; font-weight: 700; overflow-wrap: anywhere; }
+  .answer-gloss { font-size: 1rem; color: var(--text-muted); overflow-wrap: anywhere; }
+  .reveal-hint { color: var(--text-muted); font-size: 0.9rem; }
+  .practice-fail { color: var(--bad); font-size: 0.85rem; min-height: 1.1em; margin-top: 4px; }
+  .practice-controls { justify-content: center; margin-top: 18px; }
+  .practice-controls .btn { min-width: 120px; }
+  .btn kbd { margin-left: 6px; font-size: 0.75rem; opacity: 0.75; font-family: inherit; color: inherit; }
+  .practice-card > .kbd-hint { margin-top: 14px; }
+  @media (max-width: 600px) {
+    .coverage { gap: 14px; padding: 14px; }
+    .ring { width: 88px; height: 88px; }
+    .ring svg { width: 88px; height: 88px; }
+    .ring-pct { font-size: 1.25rem; }
+    .views { max-width: none; }
+    .rows { grid-template-columns: 1fr; }
   }
-  .pbtn:hover { border-color: var(--accent); }
-  .pbtn.primary { background: var(--accent); color: #fff; border-color: transparent; }
-  .pbtn.primary:hover { filter: brightness(1.08); }
-  .pbtn kbd { margin-left: 6px; font-size: 0.72rem; opacity: 0.75; font-family: inherit; }
-  .practice-kbd { text-align: center; color: var(--text-muted); font-size: 0.78rem; margin-top: 14px; }
-
-  /* States */
-  .center-state { text-align: center; padding: 54px 20px; color: var(--text-muted); }
-  .center-state .big-emoji { font-size: 2.4rem; margin-bottom: 12px; }
-  .spinner {
-    width: 34px; height: 34px;
-    border: 3px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    margin: 0 auto 16px;
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .error-box {
-    border: 1px solid var(--accent);
-    background: var(--accent-soft);
-    padding: 14px 18px;
-    border-radius: var(--radius);
-    color: var(--text);
-  }
-  .hint { font-size: 0.82rem; color: var(--text-muted); }
-  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap full">
   <h1>Audio Dictionary</h1>
-  <p class="subtitle" id="subtitle">Reviewing pronunciation recordings&hellip;</p>
+  <p class="subtitle" id="subtitle">Pronunciation recordings in this project</p>
 
-  <!-- Loading -->
   <div id="loading" class="center-state">
     <div class="spinner"></div>
-    <div id="scan-text">Scanning entries&hellip;</div>
+    <div id="scan-text">Loading entries&hellip;</div>
   </div>
 
-  <!-- No audio writing system in project -->
-  <div id="no-audio-ws" class="center-state" hidden>
-    <div class="big-emoji">&#128266;</div>
-    <p><strong>This project has no audio writing system.</strong></p>
-    <p class="hint">Pronunciation recordings are stored in an audio writing system (one marked as audio-only).
-    Add one in the app's writing-system settings, then record pronunciations on an entry &mdash; they'll show up here.</p>
+  <div id="empty" class="center-state" hidden>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+    <div class="title">No audio writing system yet.</div>
+    <div>Recordings are stored in an audio writing system. Add one in FieldWorks, record a pronunciation on an entry, then reload.</div>
   </div>
 
-  <!-- Error -->
-  <div id="error" class="error-box" hidden></div>
+  <div id="error" class="error-box" role="alert" hidden></div>
 
-  <!-- Main app -->
-  <div id="app" hidden>
-    <div class="coverage">
+  <main id="app" hidden>
+    <div class="coverage card">
       <div class="ring">
-        <svg width="108" height="108" viewBox="0 0 108 108">
+        <svg width="108" height="108" viewBox="0 0 108 108" aria-hidden="true">
           <circle class="ring-track" cx="54" cy="54" r="48" fill="none" stroke-width="9"></circle>
           <circle class="ring-fill" id="ring-fill" cx="54" cy="54" r="48" fill="none" stroke-width="9"
                   stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
@@ -282,47 +241,50 @@
         <div class="coverage-sub" id="coverage-sub"></div>
         <div class="ws-select-row">
           <span id="ws-select-wrap" hidden>
-            <label for="ws-select">Recording:</label>
+            <label class="field-label" for="ws-select">Recordings in</label>
             <select id="ws-select"></select>
           </span>
-          <button class="refresh-btn" id="refresh-btn" type="button">Refresh</button>
+          <button class="btn" id="refresh-btn" type="button">Refresh</button>
         </div>
       </div>
     </div>
 
     <div class="ws-bars" id="ws-bars" hidden></div>
 
-    <div class="tabs" role="tablist">
-      <button class="tab" id="tab-listen" role="tab" aria-selected="true">Listen</button>
-      <button class="tab" id="tab-practice" role="tab" aria-selected="false">Practice</button>
-      <button class="tab" id="tab-missing" role="tab" aria-selected="false">Missing</button>
+    <div class="seg views" role="group" aria-label="View">
+      <button type="button" id="tab-listen" aria-pressed="true" aria-controls="view-listen">Listen</button>
+      <button type="button" id="tab-practice" aria-pressed="false" aria-controls="view-practice">Practice</button>
+      <button type="button" id="tab-missing" aria-pressed="false" aria-controls="view-missing">Missing</button>
     </div>
 
-    <!-- Listen / browse -->
-    <section id="view-listen" role="tabpanel">
-      <input type="search" class="search" id="search" placeholder="Search headword or meaning&hellip;" autocomplete="off">
+    <section id="view-listen" aria-labelledby="tab-listen">
+      <input type="search" class="search" id="search" placeholder="Search headword or meaning&hellip;" autocomplete="off" aria-label="Search recordings">
       <p class="count-note" id="listen-count"></p>
-      <div id="listen-list"></div>
+      <div id="listen-list" class="rows"></div>
+      <div class="more" id="listen-more-wrap" hidden><button class="btn" id="listen-more" type="button"></button></div>
       <div id="listen-empty" class="center-state" hidden>
-        <div class="big-emoji">&#127908;</div>
-        <p><strong>No recordings yet.</strong></p>
-        <p class="hint">No entry has audio in this writing system. Switch to the <em>Missing</em> tab to add some in the app.</p>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>
+        <div class="title">No recordings yet.</div>
+        <div>Record some in FW Lite, then reload.</div>
+        <button class="btn" id="listen-to-missing" type="button">See what&rsquo;s missing</button>
       </div>
-      <div id="listen-no-match" class="center-state" hidden>No entries match your search.</div>
+      <div id="listen-no-match" class="center-state" hidden>
+        <div class="title" id="listen-no-match-text"></div>
+        <button class="btn" id="listen-clear" type="button">Clear search</button>
+      </div>
     </section>
 
-    <!-- Practice -->
-    <section id="view-practice" role="tabpanel" hidden>
+    <section id="view-practice" aria-labelledby="tab-practice" hidden>
       <div id="practice-empty" class="center-state" hidden>
-        <div class="big-emoji">&#127911;</div>
-        <p><strong>Nothing to practice yet.</strong></p>
-        <p class="hint">Once entries have recordings, listening practice appears here.</p>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+        <div class="title">No recordings to practice yet.</div>
+        <div>Record some in FW Lite, then reload.</div>
       </div>
-      <div id="practice-card" class="practice-card" hidden>
+      <div id="practice-card" class="practice-card card" hidden>
         <div class="practice-pos" id="practice-pos"></div>
         <button class="big-play" id="big-play" type="button" aria-label="Play recording">&#9654;</button>
         <div class="practice-prog"><div class="practice-prog-fill" id="practice-prog-fill"></div></div>
-        <div class="practice-answer hidden" id="practice-answer">
+        <div class="practice-answer concealed" id="practice-answer" aria-live="polite">
           <div class="reveal-hint" id="reveal-hint">Listen, then reveal the word.</div>
           <div class="answer-content">
             <div class="answer-head vern" id="answer-head"></div>
@@ -330,27 +292,27 @@
           </div>
         </div>
         <div class="practice-fail" id="practice-fail"></div>
-        <div class="practice-controls">
-          <button class="pbtn" id="btn-reveal" type="button">Reveal</button>
-          <button class="pbtn primary" id="btn-next" type="button">Next <kbd>&rarr;</kbd></button>
+        <div class="practice-controls actions">
+          <button class="btn" id="btn-reveal" type="button">Reveal</button>
+          <button class="btn primary" id="btn-next" type="button">Next <kbd class="kbd-hint">&rarr;</kbd></button>
         </div>
-        <div class="practice-kbd">Space = play &middot; &rarr; = next</div>
+        <div class="kbd-hint">Space plays &middot; &rarr; goes to the next word</div>
       </div>
     </section>
 
-    <!-- Missing worklist -->
-    <section id="view-missing" role="tabpanel" hidden>
+    <section id="view-missing" aria-labelledby="tab-missing" hidden>
       <p class="count-note" id="missing-count"></p>
-      <p class="hint" style="margin:0 2px 12px;">This plugin can't record audio. Tap <strong>Record in app</strong> to open the
+      <p class="hint" style="margin:0 2px 12px;">This plugin can't record audio. <strong>Record in app</strong> opens the
       entry in the editor, where you can add a pronunciation.</p>
-      <div id="missing-list"></div>
+      <div id="missing-list" class="rows"></div>
+      <div class="more" id="missing-more-wrap" hidden><button class="btn" id="missing-more" type="button"></button></div>
       <div id="missing-empty" class="center-state" hidden>
-        <div class="big-emoji">&#127881;</div>
-        <p><strong>Every entry has a recording.</strong></p>
-        <p class="hint">Nothing is missing audio in this writing system.</p>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        <div class="title">Every entry has a recording.</div>
+        <div>Nothing is missing audio in this writing system.</div>
       </div>
     </section>
-  </div>
+  </main>
 </div>
 
 <audio id="player" preload="none"></audio>
@@ -358,11 +320,27 @@
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
   var fw = window.fwlite;
   var STORAGE_KEY = 'audio-dictionary-v1';
-  var PAGE = 1000;
-  var CAP = 5000;
+  var PAGE = 1000, CAP = 5000;
+  var ROWS_STEP = 120;
   var RING_CIRC = 301.6; // 2*pi*48
 
   var state = {
@@ -370,7 +348,8 @@
     capped: false,
     audioWsList: [],   // [{wsId, name, font}]
     selectedWs: null,
-    vernFont: '',
+    listenShown: ROWS_STEP,
+    missingShown: ROWS_STEP,
     activeTab: 'listen',
     practiceIndex: 0,
     practiceRevealed: false,
@@ -420,15 +399,20 @@
   });
 
   // ---- helpers ----
-  function applyTheme(theme) {
-    var preferredDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute('data-theme', theme || (preferredDark ? 'dark' : 'light'));
+  function applyTheme() {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', fwlite.theme || (dark ? 'dark' : 'light'));
   }
-  function el(id) { return document.getElementById(id); }
-  function show(id, on) { el(id).hidden = !on; }
+  function $(id) { return document.getElementById(id); }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
+  function show(id, on) { $(id).hidden = !on; }
   function showError(message) {
     show('loading', false);
-    var box = el('error');
+    var box = $('error');
     box.hidden = false;
     box.textContent = message;
   }
@@ -474,19 +458,27 @@
   }
 
   // ---- data loading ----
-  function loadAllEntries() {
-    var all = [];
-    state.capped = false;
-    function next(offset) {
-      return fw.getEntries({ limit: PAGE, offset: offset }).then(function (batch) {
-        all = all.concat(batch || []);
-        el('scan-text').textContent = 'Scanning entries… ' + all.length + ' loaded';
-        if (!batch || batch.length < PAGE) return all;
-        if (all.length >= CAP) { state.capped = true; return all; }
-        return next(offset + PAGE);
-      });
+  // Loads up to CAP entries page by page; onProgress(loaded, target) drives a "Loaded N of M" line.
+  async function loadAll(onProgress, cap) {
+    cap = cap || CAP;
+    var total = await fwlite.countEntries({});
+    var target = Math.min(total, cap);
+    var entries = [];
+    while (entries.length < target) {
+      var page = await fwlite.getEntries({limit: Math.min(PAGE, target - entries.length), offset: entries.length});
+      if (!page.length) break;
+      entries = entries.concat(page);
+      if (onProgress) onProgress(entries.length, target);
     }
-    return next(0);
+    return {entries: entries, total: total, capped: total > cap};
+  }
+  function loadAllEntries() {
+    return loadAll(function (loaded, target) {
+      $('scan-text').textContent = 'Loaded ' + loaded.toLocaleString() + ' of ' + target.toLocaleString() + ' entries';
+    }).then(function (result) {
+      state.capped = result.capped;
+      return result.entries;
+    });
   }
 
   // ---- coverage + derived lists ----
@@ -515,15 +507,16 @@
   function renderCoverage() {
     var cov = coverageFor(state.selectedWs);
     var pct = cov.total ? Math.round((cov.have / cov.total) * 100) : 0;
-    el('ring-pct').textContent = pct + '%';
-    el('ring-fill').setAttribute('stroke-dashoffset', String(RING_CIRC * (1 - pct / 100)));
-    el('coverage-headline').textContent = cov.have + ' of ' + cov.total + ' entries have a recording';
-    var sub = cov.total ? pct + '% recorded' : 'No entries in this project';
-    if (state.capped) sub += ' · showing first ' + CAP + ' entries';
-    el('coverage-sub').textContent = sub;
+    $('ring-pct').textContent = (cov.have && pct === 0 ? '<1' : pct) + '%';
+    $('ring-fill').setAttribute('stroke-dashoffset', String(RING_CIRC * (1 - (cov.have && pct === 0 ? 1 : pct) / 100)));
+    $('coverage-headline').textContent = cov.have.toLocaleString() + ' of ' + cov.total.toLocaleString() + ' entries have a recording';
+    var missing = cov.total - cov.have;
+    var sub = cov.total ? (missing ? missing.toLocaleString() + ' still need one' : 'Every entry is recorded') : 'No entries in this project';
+    if (state.capped) sub += ' · checked the first ' + CAP.toLocaleString() + ' entries';
+    $('coverage-sub').textContent = sub;
 
     // Per-ws bars only when more than one audio ws.
-    var barsBox = el('ws-bars');
+    var barsBox = $('ws-bars');
     if (state.audioWsList.length > 1) {
       barsBox.hidden = false;
       barsBox.innerHTML = '';
@@ -537,12 +530,14 @@
         var nm = document.createElement('span');
         nm.textContent = w.name;
         var val = document.createElement('span');
-        val.textContent = c.have + '/' + c.total + ' (' + p + '%)';
+        val.textContent = c.have.toLocaleString() + '/' + c.total.toLocaleString() + ' (' + p + '%)';
         head.appendChild(nm); head.appendChild(val);
         var bar = document.createElement('div');
-        bar.className = 'bar';
-        var fill = document.createElement('div');
-        fill.className = 'bar-fill';
+        bar.className = 'meter';
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', w.name);
+        bar.setAttribute('aria-valuenow', String(p));
+        var fill = document.createElement('span');
         fill.style.width = p + '%';
         bar.appendChild(fill);
         row.appendChild(head); row.appendChild(bar);
@@ -624,48 +619,61 @@
   }
 
   function renderListen() {
-    var q = el('search').value.trim().toLowerCase();
-    var list = el('listen-list');
+    var q = $('search').value.trim().toLowerCase();
+    var list = $('listen-list');
     list.innerHTML = '';
 
+    show('listen-more-wrap', false);
     if (state.withAudio.length === 0) {
       show('listen-empty', true);
       show('listen-no-match', false);
-      el('listen-count').textContent = '';
-      el('search').hidden = true;
+      $('listen-count').textContent = '';
+      $('search').hidden = true;
       return;
     }
-    el('search').hidden = false;
+    $('search').hidden = false;
     show('listen-empty', false);
 
     var items = q ? state.withAudio.filter(function (it) { return it.search.indexOf(q) !== -1; }) : state.withAudio;
-    el('listen-count').textContent = q
-      ? items.length + ' of ' + state.withAudio.length + ' recordings match'
-      : state.withAudio.length + ' entr' + (state.withAudio.length === 1 ? 'y' : 'ies') + ' with a recording';
+    $('listen-count').textContent = q
+      ? items.length.toLocaleString() + ' of ' + state.withAudio.length.toLocaleString() + ' recordings match'
+      : plural(state.withAudio.length, 'entry', 'entries') + ' with a recording';
 
-    if (items.length === 0) { show('listen-no-match', true); return; }
+    if (items.length === 0) {
+      $('listen-no-match-text').textContent = 'No recordings match “' + $('search').value.trim() + '”.';
+      show('listen-no-match', true);
+      return;
+    }
     show('listen-no-match', false);
 
     var frag = document.createDocumentFragment();
-    items.forEach(function (it) { frag.appendChild(makeListenRow(it)); });
+    items.slice(0, state.listenShown).forEach(function (it) { frag.appendChild(makeListenRow(it)); });
     list.appendChild(frag);
+    setMore('listen', items.length, state.listenShown);
+  }
+
+  function setMore(kind, total, shown) {
+    var left = total - shown;
+    show(kind + '-more-wrap', left > 0);
+    if (left > 0) $(kind + '-more').textContent = moreLabel(left, ROWS_STEP);
   }
 
   function renderMissing() {
-    var list = el('missing-list');
+    var list = $('missing-list');
     list.innerHTML = '';
+    show('missing-more-wrap', false);
     if (state.withoutAudio.length === 0) {
       show('missing-empty', true);
-      el('missing-count').textContent = '';
+      $('missing-count').textContent = '';
       return;
     }
     show('missing-empty', false);
-    el('missing-count').textContent =
-      state.withoutAudio.length + ' entr' + (state.withoutAudio.length === 1 ? 'y' : 'ies') + ' without a recording';
+    $('missing-count').textContent =
+      plural(state.withoutAudio.length, 'entry', 'entries') + ' without a recording';
 
     var canEdit = !fw.capabilities || !fw.capabilities.openEntryModes || fw.capabilities.openEntryModes.indexOf('edit') !== -1;
     var frag = document.createDocumentFragment();
-    state.withoutAudio.forEach(function (item) {
+    state.withoutAudio.slice(0, state.missingShown).forEach(function (item) {
       var row = document.createElement('div');
       row.className = 'row';
       var body = document.createElement('div');
@@ -679,11 +687,11 @@
       body.appendChild(head); body.appendChild(gloss);
 
       var btn = document.createElement('button');
-      btn.className = 'record-btn';
+      btn.className = 'btn record-btn';
       btn.type = 'button';
       btn.textContent = 'Record in app';
       btn.addEventListener('click', function () {
-        fw.openEntry(item.entry.id, { mode: canEdit ? 'edit' : 'view' }).catch(function () {});
+        openEntry(item.entry.id, canEdit ? 'edit' : 'view');
       });
 
       row.appendChild(body);
@@ -691,11 +699,12 @@
       frag.appendChild(row);
     });
     list.appendChild(frag);
+    setMore('missing', state.withoutAudio.length, state.missingShown);
   }
 
   // ---- practice ----
   function setBigPlayIcon(kind) {
-    var b = el('big-play');
+    var b = $('big-play');
     if (!b) return;
     if (kind === 'loading') { b.innerHTML = ''; var s = document.createElement('span'); s.className = 'spin'; b.appendChild(s); }
     else if (kind === 'playing') { b.textContent = '⏸'; }
@@ -712,33 +721,33 @@
     show('practice-card', true);
     if (state.practiceIndex >= state.withAudio.length) state.practiceIndex = 0;
     var item = state.withAudio[state.practiceIndex];
-    el('practice-pos').textContent = 'Card ' + (state.practiceIndex + 1) + ' of ' + state.withAudio.length;
-    el('answer-head').textContent = item.headword;
-    el('answer-gloss').textContent = item.gloss || 'No meaning recorded';
-    el('practice-prog-fill').style.width = '0';
-    el('practice-fail').textContent = '';
+    $('practice-pos').textContent = 'Card ' + (state.practiceIndex + 1) + ' of ' + state.withAudio.length;
+    $('answer-head').textContent = item.headword;
+    $('answer-gloss').textContent = item.gloss || 'No meaning recorded';
+    $('practice-prog-fill').style.width = '0';
+    $('practice-fail').textContent = '';
     setReveal(state.practiceRevealed);
   }
 
   function setReveal(on) {
     state.practiceRevealed = on;
-    var box = el('practice-answer');
-    box.classList.toggle('hidden', !on);
-    el('reveal-hint').style.display = on ? 'none' : 'block';
-    el('btn-reveal').textContent = on ? 'Hide' : 'Reveal';
+    var box = $('practice-answer');
+    box.classList.toggle('concealed', !on);
+    $('reveal-hint').style.display = on ? 'none' : 'block';
+    $('btn-reveal').textContent = on ? 'Hide' : 'Reveal';
   }
 
   function practicePlay() {
     if (state.withAudio.length === 0) return;
     var item = state.withAudio[state.practiceIndex];
-    el('practice-fail').textContent = '';
+    $('practice-fail').textContent = '';
     setBigPlayIcon('loading');
-    playRef(item.entry.id, item.ref, el('practice-prog-fill')).then(function (ok) {
+    playRef(item.entry.id, item.ref, $('practice-prog-fill')).then(function (ok) {
       setBigPlayIcon(ok ? 'playing' : 'idle');
-      if (!ok) el('practice-fail').textContent = "Couldn't load the recording (offline?).";
+      if (!ok) $('practice-fail').textContent = "Couldn't load the recording (offline?).";
     }).catch(function () {
       setBigPlayIcon('idle');
-      el('practice-fail').textContent = "Couldn't play the recording.";
+      $('practice-fail').textContent = "Couldn't play the recording.";
     });
   }
 
@@ -758,7 +767,7 @@
     state.activeTab = tab;
     savePrefs();
     ['listen', 'practice', 'missing'].forEach(function (t) {
-      el('tab-' + t).setAttribute('aria-selected', String(t === tab));
+      $('tab-' + t).setAttribute('aria-pressed', String(t === tab));
       show('view-' + t, t === tab);
     });
     if (tab === 'listen') renderListen();
@@ -771,6 +780,7 @@
     state.selectedWs = wsId;
     state.practiceIndex = 0;
     state.practiceRevealed = false;
+    state.listenShown = state.missingShown = ROWS_STEP;
     savePrefs();
     rebuildLists();
     renderCoverage();
@@ -778,7 +788,7 @@
   }
 
   function refresh() {
-    var btn = el('refresh-btn');
+    var btn = $('refresh-btn');
     btn.disabled = true;
     btn.textContent = 'Refreshing…';
     stopPlayback();
@@ -798,17 +808,21 @@
 
   // ---- init ----
   function wireEvents() {
-    el('tab-listen').addEventListener('click', function () { setTab('listen'); });
-    el('tab-practice').addEventListener('click', function () { setTab('practice'); if (state.withAudio.length) practicePlay(); });
-    el('tab-missing').addEventListener('click', function () { setTab('missing'); });
-    el('search').addEventListener('input', renderListen);
-    el('refresh-btn').addEventListener('click', refresh);
-    el('big-play').addEventListener('click', function () {
+    $('tab-listen').addEventListener('click', function () { setTab('listen'); });
+    $('tab-practice').addEventListener('click', function () { setTab('practice'); if (state.withAudio.length) practicePlay(); });
+    $('tab-missing').addEventListener('click', function () { setTab('missing'); });
+    $('search').addEventListener('input', function () { state.listenShown = ROWS_STEP; renderListen(); });
+    $('listen-clear').addEventListener('click', function () { $('search').value = ''; state.listenShown = ROWS_STEP; renderListen(); $('search').focus(); });
+    $('listen-to-missing').addEventListener('click', function () { setTab('missing'); });
+    $('listen-more').addEventListener('click', function () { state.listenShown += ROWS_STEP; renderListen(); });
+    $('missing-more').addEventListener('click', function () { state.missingShown += ROWS_STEP; renderMissing(); });
+    $('refresh-btn').addEventListener('click', refresh);
+    $('big-play').addEventListener('click', function () {
       if (pb.id && !audioEl.paused) { stopPlayback(); setBigPlayIcon('idle'); }
       else practicePlay();
     });
-    el('btn-reveal').addEventListener('click', function () { setReveal(!state.practiceRevealed); });
-    el('btn-next').addEventListener('click', practiceNext);
+    $('btn-reveal').addEventListener('click', function () { setReveal(!state.practiceRevealed); });
+    $('btn-next').addEventListener('click', practiceNext);
 
     document.addEventListener('keydown', function (event) {
       if (state.activeTab !== 'practice') return;
@@ -826,7 +840,7 @@
   }
 
   function init(context) {
-    applyTheme(context.theme);
+    applyTheme();
     wireEvents();
 
     Promise.all([fw.getWritingSystems(), loadPrefs()]).then(function (results) {
@@ -840,14 +854,11 @@
         state.audioWsList.push({ wsId: w.wsId, name: w.name || w.wsId, font: w.font || '' });
       });
 
-      // Vernacular text font for headword display.
-      var vern = (wsData.vernacular || []).filter(function (w) { return !w.isAudio && w.font; });
-      state.vernFont = vern.map(function (w) { return '"' + w.font + '"'; }).join(', ');
-      if (state.vernFont) document.documentElement.style.setProperty('--vern-font', state.vernFont + ', system-ui, sans-serif');
+      setVernFont((wsData.vernacular || []).filter(function (w) { return !w.isAudio; })[0]);
 
       if (state.audioWsList.length === 0) {
         show('loading', false);
-        show('no-audio-ws', true);
+        show('empty', true);
         return;
       }
 
@@ -860,22 +871,14 @@
         state.entries = entries;
 
         show('loading', false);
-        el('subtitle').textContent = context.project.projectName +
-          ' · ' + state.entries.length + ' entr' + (state.entries.length === 1 ? 'y' : 'ies') +
-          (state.capped ? ' (first ' + CAP + ')' : '');
+        $('subtitle').textContent = 'Pronunciation recordings in ' + context.project.projectName;
         show('app', true);
 
         // Writing-system selector (only when several audio ws).
         if (state.audioWsList.length > 1) {
           show('ws-select-wrap', true);
-          var sel = el('ws-select');
-          state.audioWsList.forEach(function (w) {
-            var opt = document.createElement('option');
-            opt.value = w.wsId;
-            opt.textContent = w.name;
-            if (w.wsId === state.selectedWs) opt.selected = true;
-            sel.appendChild(opt);
-          });
+          var sel = $('ws-select');
+          fillWsSelect(sel, state.audioWsList, state.selectedWs);
           sel.addEventListener('change', function () { onSelectWs(sel.value); });
         }
 

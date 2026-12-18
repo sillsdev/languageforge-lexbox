@@ -3,8 +3,10 @@ import type {IFwLiteRelease} from '$lib/dotnet-types/generated-types/LexCore/Ent
 import {openUrl} from '$lib/services/url-opener';
 import {useFwLiteConfig} from '$lib/services/service-provider';
 
+export const playStoreUrl = 'https://play.google.com/store/apps/details?id=org.sil.FwLiteMaui';
+
 const updateUrls: Partial<Record<FwLitePlatform, string>> = {
-  [FwLitePlatform.Android]: 'https://play.google.com/store/apps/details?id=org.sil.FwLiteMaui',
+  [FwLitePlatform.Android]: playStoreUrl,
 };
 
 export const releaseNotesUrl = 'https://community.software.sil.org/t/10807';

@@ -10,7 +10,8 @@
   import {t} from 'svelte-i18n-lingui';
   import {navigate, useRouter} from 'svelte-routing';
   import {type IPlugin} from '$lib/dotnet-types';
-  import {fileNameSlug, sizeKb, usePluginService} from '$project/data/plugin-service.svelte';
+  import {sizeKb, usePluginService} from '$project/data/plugin-service.svelte';
+  import {downloadPluginHtml} from './studio/studio-files';
   import {useDialogsService} from '$lib/services/dialogs-service';
   import {AppNotification} from '$lib/notifications/notifications';
   import type {IconClass} from '$lib/icon-class';
@@ -71,14 +72,7 @@
   }
 
   function exportPlugin(plugin: IPlugin) {
-    return withPluginHtml(plugin, (html) => {
-      const url = URL.createObjectURL(new Blob([html], {type: 'text/html'}));
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${fileNameSlug(plugin.name)}.html`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    });
+    return withPluginHtml(plugin, (html) => downloadPluginHtml(html, plugin.name));
   }
 
   function duplicate(plugin: IPlugin) {

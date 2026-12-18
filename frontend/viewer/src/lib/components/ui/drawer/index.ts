@@ -3,7 +3,6 @@ import Content from './drawer-content.svelte';
 import Description from './drawer-description.svelte';
 import Footer from './drawer-footer.svelte';
 import Header from './drawer-header.svelte';
-import NestedRoot from './drawer-nested.svelte';
 import Overlay from './drawer-overlay.svelte';
 import Portal from './drawer-portal.svelte';
 import Root from './drawer.svelte';
@@ -21,14 +20,12 @@ export {
   Description as DrawerDescription,
   Footer as DrawerFooter,
   Header as DrawerHeader,
-  NestedRoot as DrawerNestedRoot,
   Overlay as DrawerOverlay,
   Portal as DrawerPortal,
   Title as DrawerTitle,
   Trigger as DrawerTrigger,
   Footer,
   Header,
-  NestedRoot,
   Overlay,
   Portal,
   Root,

@@ -4,7 +4,6 @@ import {defineConfig, searchForWorkspaceRoot} from 'vite';
 import {lingui} from '@lingui/vite-plugin';
 import {svelte} from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import webfontDownload from 'vite-plugin-webfont-dl';
 
 const ssl = false;
 
@@ -52,10 +51,6 @@ export default defineConfig(({command}) => ({
       tailwindcss(),
       svelte(),
       lingui(),
-      webfontDownload([], {
-        assetsSubfolder: 'fonts',
-        minifyCss: false
-      }),
       ssl ? basicSsl() : null, // crypto.subtle is only available on secure connections
     ],
   server: {

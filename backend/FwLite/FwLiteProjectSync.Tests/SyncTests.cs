@@ -10,6 +10,8 @@ using MiniLcm;
 using MiniLcm.Media;
 using MiniLcm.Models;
 using MiniLcm.SyncHelpers;
+using SIL.LCModel;
+using SIL.LCModel.Infrastructure;
 
 namespace FwLiteProjectSync.Tests;
 
@@ -407,6 +409,73 @@ public class SyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
         });
         await _syncService.Sync(crdtApi, fwdataApi, projectSnapshot);
 
+        AssertSnapshotsAreEquivalent(await fwdataApi.TakeProjectSnapshot(), await crdtApi.TakeProjectSnapshot());
+    }
+
+    // FwData can nest parts of speech; MiniLcm (and so CRDT) sees them as a flat list.
+    // FwData lists parts of speech by name and sync deletes them in that order, so the parent's name sorts first.
+    private async Task<(Guid parentId, Guid childId, ProjectSnapshot snapshot)> CreateNestedPartsOfSpeechInFwDataAndSync()
+    {
+        var crdtApi = _fixture.CrdtApi;
+        var fwdataApi = _fixture.FwDataApi;
+        await _syncService.Import(crdtApi, fwdataApi);
+        var parentId = Guid.NewGuid();
+        var childId = Guid.NewGuid();
+        UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Create nested POS",
+            "Remove nested POS",
+            fwdataApi.Cache.ServiceLocator.ActionHandler,
+            () =>
+            {
+                var factory = fwdataApi.Cache.ServiceLocator.GetInstance<IPartOfSpeechFactory>();
+                var parent = factory.Create(parentId, fwdataApi.Cache.LangProject.PartsOfSpeechOA);
+                parent.Name.set_String(fwdataApi.Cache.DefaultAnalWs, "a parent");
+                var child = factory.Create(childId, parent);
+                child.Name.set_String(fwdataApi.Cache.DefaultAnalWs, "b child");
+            });
+        await _syncService.Sync(crdtApi, fwdataApi, await _fixture.RegenerateAndGetSnapshot());
+        (await crdtApi.GetPartOfSpeech(parentId)).Should().NotBeNull();
+        (await crdtApi.GetPartOfSpeech(childId)).Should().NotBeNull();
+        return (parentId, childId, await _fixture.RegenerateAndGetSnapshot());
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task DeletingNestedPartsOfSpeechInCrdt_SyncsToFwData()
+    {
+        var crdtApi = _fixture.CrdtApi;
+        var fwdataApi = _fixture.FwDataApi;
+        var (parentId, childId, snapshot) = await CreateNestedPartsOfSpeechInFwDataAndSync();
+
+        await crdtApi.DeletePartOfSpeech(parentId);
+        await crdtApi.DeletePartOfSpeech(childId);
+        await _syncService.Sync(crdtApi, fwdataApi, snapshot);
+
+        (await fwdataApi.GetPartOfSpeech(parentId)).Should().BeNull();
+        (await fwdataApi.GetPartOfSpeech(childId)).Should().BeNull();
+        AssertSnapshotsAreEquivalent(await fwdataApi.TakeProjectSnapshot(), await crdtApi.TakeProjectSnapshot());
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task DeletingParentPartOfSpeechInCrdt_KeepsSubPartOfSpeechInFwData()
+    {
+        var crdtApi = _fixture.CrdtApi;
+        var fwdataApi = _fixture.FwDataApi;
+        var (parentId, childId, snapshot) = await CreateNestedPartsOfSpeechInFwDataAndSync();
+
+        await crdtApi.DeletePartOfSpeech(parentId);
+        var entry = await crdtApi.CreateEntry(new Entry()
+        {
+            LexemeForm = { { "en", "Pronoun" } },
+            Senses = [new Sense() { Gloss = { { "en", "Pronoun" } }, PartOfSpeechId = childId }]
+        });
+        await _syncService.Sync(crdtApi, fwdataApi, snapshot);
+
+        (await fwdataApi.GetPartOfSpeech(parentId)).Should().BeNull();
+        (await fwdataApi.GetPartOfSpeech(childId)).Should().NotBeNull();
+        var fwdataEntry = await fwdataApi.GetEntry(entry.Id);
+        fwdataEntry.Should().NotBeNull();
+        fwdataEntry!.Senses.Single().PartOfSpeechId.Should().Be(childId);
         AssertSnapshotsAreEquivalent(await fwdataApi.TakeProjectSnapshot(), await crdtApi.TakeProjectSnapshot());
     }
 

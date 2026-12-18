@@ -201,7 +201,7 @@ export function traceEventAttributes(span: Span, event: RequestEvent | Navigatio
     traceBrowserAttributes(span, window);
   } else {
     const {route, url} = event;
-    span.setAttribute(SemanticAttributes.HTTP_ROUTE, route.id as string);
+    span.setAttribute(SemanticAttributes.HTTP_ROUTE, route.id);
     span.setAttribute(SemanticAttributes.HTTP_URL, url.href);
     span.setAttribute(
         SemanticAttributes.HTTP_TARGET,

@@ -83,6 +83,78 @@ public class PartOfSpeechTests(ProjectLoaderFixture fixture) : PartOfSpeechTests
         retrievedEntry!.PartOfSpeechId.Should().BeNull();
     }
 
+    // Nested parts of speech only exist in FwData (CmPossibility.SubPossibilities); MiniLcm sees a flat list.
+    private IPartOfSpeech CreateLcmPartOfSpeech(string name, IPartOfSpeech? parent = null)
+    {
+        var fwApi = (FwDataMiniLcmApi)BaseApi;
+        IPartOfSpeech? pos = null;
+        UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Create POS",
+            "Remove POS",
+            fwApi.Cache.ServiceLocator.ActionHandler,
+            () =>
+            {
+                var factory = fwApi.Cache.ServiceLocator.GetInstance<IPartOfSpeechFactory>();
+                pos = parent is null
+                    ? factory.Create(Guid.NewGuid(), fwApi.Cache.LangProject.PartsOfSpeechOA)
+                    : factory.Create(Guid.NewGuid(), parent);
+                pos.Name.set_String(fwApi.Cache.DefaultAnalWs, name);
+            });
+        return pos!;
+    }
+
+    [Fact]
+    public async Task DeletePartOfSpeech_KeepsSubPartsOfSpeechInPlace()
+    {
+        var fwApi = (FwDataMiniLcmApi)BaseApi;
+        var topLevel = fwApi.Cache.LangProject.PartsOfSpeechOA.PossibilitiesOS;
+        var before = CreateLcmPartOfSpeech("before");
+        var parent = CreateLcmPartOfSpeech("parent");
+        var after = CreateLcmPartOfSpeech("after");
+        var child1 = CreateLcmPartOfSpeech("child 1", parent);
+        var child2 = CreateLcmPartOfSpeech("child 2", parent);
+        var entry = await Api.CreateEntry(new Entry
+        {
+            LexemeForm = { { "en", "test" } },
+            Senses = [new Sense { Gloss = { { "en", "test gloss" } }, PartOfSpeechId = child1.Guid }]
+        });
+
+        await Api.DeletePartOfSpeech(parent.Guid);
+
+        (await Api.GetPartOfSpeech(parent.Guid)).Should().BeNull();
+        (await Api.GetPartOfSpeech(child1.Guid)).Should().NotBeNull();
+        (await Api.GetPartOfSpeech(child2.Guid)).Should().NotBeNull();
+        // the children take the deleted parent's place, in their original order
+        topLevel.Select(p => p.Guid).Should().ContainInConsecutiveOrder(before.Guid, child1.Guid, child2.Guid, after.Guid);
+        var sense = (await Api.GetEntry(entry.Id))!.Senses.Single();
+        sense.PartOfSpeechId.Should().Be(child1.Guid);
+    }
+
+    [Fact]
+    public async Task DeletePartOfSpeech_MovesSubPartsOfSpeechUpToGrandparent()
+    {
+        var grandparent = CreateLcmPartOfSpeech("grandparent");
+        var parent = CreateLcmPartOfSpeech("parent", grandparent);
+        var child = CreateLcmPartOfSpeech("child", parent);
+
+        await Api.DeletePartOfSpeech(parent.Guid);
+
+        (await Api.GetPartOfSpeech(child.Guid)).Should().NotBeNull();
+        grandparent.SubPossibilitiesOS.Select(p => p.Guid).Should().Equal(child.Guid);
+    }
+
+    [Fact]
+    public async Task DeletePartOfSpeech_ParentThenSubPartOfSpeech_DeletesBoth()
+    {
+        var parent = CreateLcmPartOfSpeech("parent");
+        var child = CreateLcmPartOfSpeech("child", parent);
+
+        await Api.DeletePartOfSpeech(parent.Guid);
+        await Api.DeletePartOfSpeech(child.Guid);
+
+        (await Api.GetPartOfSpeech(parent.Guid)).Should().BeNull();
+        (await Api.GetPartOfSpeech(child.Guid)).Should().BeNull();
+    }
+
     [Fact]
     public async Task GetPartsOfSpeech_DoesNotReturnReversalIndexPos()
     {

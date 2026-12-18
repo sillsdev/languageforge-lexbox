@@ -14,6 +14,8 @@ PKG="$("$AAPT2" dump packagename "$APK")"
 LOGCAT="$OUT_DIR/logcat.txt"
 
 adb install -r "$APK"
+# Host environment variables don't reach the app; it turns analytics off when this setting is set, as on Firebase Test Lab.
+adb shell settings put global firebase.test.lab true
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
 found=false

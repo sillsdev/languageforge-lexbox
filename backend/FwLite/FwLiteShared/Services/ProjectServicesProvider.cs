@@ -49,19 +49,20 @@ public class ProjectServicesProvider(
         return crdtProject?.Data?.Name;
     }
 
+    /// <returns>null when the project doesn't exist (any more), e.g. the saved last page points at a deleted project</returns>
     [JSInvokable]
-    public Task<ProjectScope> OpenCrdtProject(string code)
+    public Task<ProjectScope?> OpenCrdtProject(string code)
     {
-        return Task.Run(async () =>
+        return Task.Run<ProjectScope?>(async () =>
         {
             await startupProjectWarmup.WaitFor(code);
+            var project = crdtProjectsService.GetProject(code);
+            if (project is null) return null;
             var serviceScope = serviceProvider.CreateAsyncScope();
             ProjectScope? scope = null;
             try
             {
                 var scopedServices = serviceScope.ServiceProvider;
-                var project = crdtProjectsService.GetProject(code)
-                              ?? throw new InvalidOperationException($"Crdt Project '{code}' not found");
                 var server = lexboxProjectService.GetServer(project.Data);
                 var currentProjectService = scopedServices.GetRequiredService<CurrentProjectService>();
                 var projectData = await currentProjectService.SetupProjectContext(project);
@@ -88,21 +89,22 @@ public class ProjectServicesProvider(
         });
     }
 
+    /// <returns>null when the project doesn't exist (any more)</returns>
     [JSInvokable]
-    public Task<ProjectScope> OpenFwDataProject(string projectName)
+    public Task<ProjectScope?> OpenFwDataProject(string projectName)
     {
-        return Task.Run(async () =>
+        return Task.Run<ProjectScope?>(async () =>
         {
+            var projectProvider = FwDataProjectProvider ??
+                                  throw new InvalidOperationException("FwData Project provider is not available");
+            var project = projectProvider.GetProject(projectName);
+            if (project is null) return null;
             var serviceScope = serviceProvider.CreateAsyncScope();
             ProjectScope? scope = null;
             IMiniLcmApi? api = null;
             try
             {
                 var scopedServices = serviceScope.ServiceProvider;
-                var projectProvider = FwDataProjectProvider ??
-                                      throw new InvalidOperationException("FwData Project provider is not available");
-                var project = projectProvider.GetProject(projectName) ??
-                              throw new InvalidOperationException($"FwData Project '{projectName}' not found");
                 api = await projectProvider.OpenProject(project, scopedServices);
                 var miniLcm = ActivatorUtilities.CreateInstance<MiniLcmJsInvokable>(scopedServices, api, project);
                 scope = ProjectScope.Create(serviceScope, this, projectName, miniLcm);

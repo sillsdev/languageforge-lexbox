@@ -15,7 +15,7 @@ pnpm install
 pnpm run dev
 ```
 
-**Before saying done or committing**, run `task verify` from the repo root once (svelte-check, eslint, vitest unit, i18n extract; 3 to 7 min for both apps). `src/project/demo/demo-project-view.test.ts` mounts the whole demo app there, so a component that breaks the demo fails fast instead of in 60+ Playwright tests.
+**Before saying done or committing**, run `task verify` from the repo root once (svelte-check, eslint, vitest unit, i18n extract; 2 to 4 min for both apps). `src/project/demo/demo-project-view.test.ts` mounts the whole demo app there, so a component that breaks the demo fails fast instead of in 60+ Playwright tests.
 
 **User docs** (`docs/site/fw-lite/`, `docs/site/src/components/SyncExplainer/syncScenarios.ts`) quote UI labels verbatim. Renamed a label or changed a flow? `git grep` the old text under `docs/site/` and update it in the same PR; rules in `docs/site/AGENTS.md`.
 
@@ -121,6 +121,10 @@ Extraction skips `gt` in `<script module>` (those strings never reach `en.po`): 
 # Add ShadCN component
 npx shadcn-svelte@next add context-menu
 ```
+
+## Dialogs, drawers and collapsibles
+
+Pass `open` with `bind:open`, and use a function binding when it's computed: `bind:open={() => !!x, (v) => { if (!v) x = undefined; }}`. Never `open={x}` plus `onOpenChange`: the component keeps its own copy of `open`, and a vaul drawer swiped closed then won't reopen (Manage Custom Views did this).
 
 ## Error Handling
 

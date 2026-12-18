@@ -24,6 +24,7 @@
   import {useWritingSystemService} from '$project/data';
   import {pt} from '$lib/views/view-text';
   import {useFeatures} from '$lib/services/feature-service';
+  import {highlightSearchMatches} from '$lib/utils/search-highlight';
 
   let {
     search = '',
@@ -66,6 +67,8 @@
     sort: () => sort,
     gridifyFilter: () => gridifyFilter,
     matchDiacritics: () => matchDiacritics,
+    // the sort writing system can default to the view's first vernacular, which isn't known until these load
+    ready: () => writingSystemService.loaded,
   };
 
   let entryLoader = $derived(!miniLcmApi ? undefined : untrack(() => new EntryLoaderService(miniLcmApi, deps)));
@@ -224,9 +227,14 @@
 
 <div class="flex-1 h-full" role="table">
   {#if entryLoader?.error}
-    <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
-      <Icon icon="i-mdi-alert-circle-outline" />
-      <p>{$t`Failed to load entries`}</p>
+    <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
+      <div class="flex items-center gap-2 text-muted-foreground">
+        <Icon icon="i-mdi-alert-circle-outline" />
+        <p>{$t`Failed to load entries`}</p>
+      </div>
+      <Button variant="outline" icon="i-mdi-refresh" loading={loading.current} onclick={() => entryLoader?.reset()}>
+        {$t`Try again`}
+      </Button>
     </div>
   {:else}
     <div class="h-full">
@@ -273,7 +281,8 @@
                               selected={selectedEntryId === entry.id}
                               onclick={() => onSelectEntry(entry)}
                               sortWs={sort?.writingSystem}
-                              {previewDictionary}/>
+                              {previewDictionary}
+                              {@attach highlightSearchMatches(search, {matchDiacritics})}/>
                   </EntryMenu>
                 {/if}
               {/snippet}

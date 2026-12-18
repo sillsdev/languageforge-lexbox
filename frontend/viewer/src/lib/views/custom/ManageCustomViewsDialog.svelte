@@ -4,8 +4,7 @@
   import {t} from 'svelte-i18n-lingui';
   import {useViewService} from '../view-service.svelte';
   import {FW_CLASSIC_VIEW, FW_LITE_VIEW} from '../view-data';
-  import {Icon} from '$lib/components/ui/icon';
-  import * as ButtonGroup from '$lib/components/ui/button-group';
+  import {Badge} from '$lib/components/ui/badge';
   import CreateCustomViewDialog from './CreateCustomViewDialog.svelte';
   import EditCustomViewDialog from './EditCustomViewDialog.svelte';
   import {useDialogsService} from '$lib/services/dialogs-service';
@@ -40,6 +39,24 @@
     editOpen = true;
   }
 
+  let usedViewId = $state<string>();
+  // Derived, so it empties when another view becomes current (create, delete).
+  const status = $derived(
+    usedViewId === viewService.currentView.id ? $t`Now using ${viewService.currentView.name}` : '',
+  );
+
+  function use(view: ICustomView, useButton: HTMLElement) {
+    // The Use button is about to be replaced by the Current badge.
+    useButton.closest('li')?.querySelector<HTMLElement>('[data-edit-view]')?.focus();
+    viewService.selectView(view.id);
+    usedViewId = view.id;
+  }
+
+  // Use hands focus to Edit, so an Enter still held down from Use would open the editor.
+  function ignoreHeldEnter(e: KeyboardEvent) {
+    if (e.repeat && e.key === 'Enter') e.preventDefault();
+  }
+
   async function onCreate(result: ICustomView) {
     const created = await customViewService.add(result);
     viewService.selectView(created.id);
@@ -55,49 +72,70 @@
     if (!result.id) throw new Error('Edited custom view missing ID');
     if (result.id !== editValue?.id) throw new Error('Custom view IDs don\'t match')
     await customViewService.update(result);
-    viewService.selectView(result.id);
   }
 </script>
 
-  <ResponsiveDialog open={manageOpen} onOpenChange={(v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
-    <div class="space-y-3">
-      <div class="flex justify-end">
-        <Button icon="i-mdi-plus" onclick={() => createOpen = true}>
-          {$t`New Custom View`}
-        </Button>
-      </div>
-
-      {#if customViews.length === 0}
-        <p class="text-sm text-muted-foreground">{$t`No custom views yet.`}</p>
-      {:else}
-        <div class="space-y-2">
-          {#each customViews as view (view.id)}
-            <ButtonGroup.Root class="w-full">
-              <Button
-                variant="outline"
-                class="flex-1 text-start h-14"
-                onclick={() => openEdit(view)}
-              >
-                <div class="min-w-0 grow">
-                  <div class="truncate text-sm font-medium">{view.name}</div>
-                  <div class="truncate text-xs text-muted-foreground">
-                    {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
-                  </div>
-                </div>
-                <Icon icon="i-mdi-chevron-right" class="text-muted-foreground" />
-              </Button>
-              <Button
-                variant="outline"
-                class="h-14 hover:bg-destructive/20! hover:text-destructive"
-                icon="i-mdi-trash-can-outline"
-                onclick={() => void onDelete(view)}
-              />
-            </ButtonGroup.Root>
-          {/each}
-        </div>
-      {/if}
+<ResponsiveDialog bind:open={() => manageOpen, (v) => { if (!v) open = false; }} title={$t`Manage Custom Views`} contentProps={{class: 'max-w-lg'}}>
+  <div class="space-y-3">
+    <div class="sr-only" role="status">{status}</div>
+    <div class="flex items-center justify-between gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
+      <p class="text-sm text-muted-foreground">{$t`Custom views are shared with everyone in this project. Each person chooses which view they use.`}</p>
+      <Button icon="i-mdi-plus" class="shrink-0" onclick={() => createOpen = true}>
+        {$t`New Custom View`}
+      </Button>
     </div>
-  </ResponsiveDialog>
+
+    {#if customViews.length === 0}
+      <p class="text-sm text-muted-foreground">{$t`No custom views yet. Create one to choose which fields and writing systems are shown.`}</p>
+    {:else}
+      <ul class="space-y-2">
+        {#each customViews as view (view.id)}
+          <li class="flex items-center gap-1 rounded-md border py-2 ps-3 pe-2">
+            <div class="min-w-0 grow">
+              <div class="text-sm font-medium max-sm:line-clamp-2 sm:truncate" title={view.name}>{view.name}</div>
+              <div class="truncate text-xs text-muted-foreground">
+                {$t`Based on ${view.base === ViewBase.FieldWorks ? FW_CLASSIC_VIEW.name : FW_LITE_VIEW.name}`}
+              </div>
+            </div>
+            {#if view.id === viewService.currentView.id}
+              <Badge variant="secondary" class="mx-1">{$t`Current`}</Badge>
+            {:else}
+              <Button
+                variant="outline"
+                size="sm"
+                class="mx-1 shrink-0"
+                title={$t`Use ${view.name}`}
+                aria-label={$t`Use ${view.name}`}
+                onclick={(e) => use(view, e.currentTarget)}
+              >
+                {$t`Use`}
+              </Button>
+            {/if}
+            <Button
+              variant="ghost"
+              size="icon"
+              icon="i-mdi-pencil"
+              data-edit-view
+              title={$t`Edit ${view.name}`}
+              aria-label={$t`Edit ${view.name}`}
+              onkeydown={ignoreHeldEnter}
+              onclick={() => openEdit(view)}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              class="hover:bg-destructive/20! hover:text-destructive"
+              icon="i-mdi-trash-can-outline"
+              title={$t`Delete ${view.name}`}
+              aria-label={$t`Delete ${view.name}`}
+              onclick={() => void onDelete(view)}
+            />
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</ResponsiveDialog>
 
 <CreateCustomViewDialog bind:open={createOpen} {onCreate} />
 

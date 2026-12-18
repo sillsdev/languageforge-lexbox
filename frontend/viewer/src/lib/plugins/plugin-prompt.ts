@@ -105,7 +105,7 @@ export async function buildPluginPrompt(
 
   const writesRequirement = readOnly
     ? `6. **Read-only plugin.** Do not modify the dictionary: never call \`createEntry\`, \`updateEntry\`, or \`applyChanges\`, and do NOT declare the \`edit\` permission. Read, display, and analyze only.`
-    : `6. **Writes need the \`edit\` permission and are user-approved.** Add \`<meta name="fwlite-plugin-permissions" content="edit">\` in \`<head>\` (without it, write calls are rejected outright). Every \`createEntry\`/\`updateEntry\`/\`applyChanges\` call pops up a confirmation dialog in the app showing exactly what will change. If the user declines, the promise rejects with \`error.code === 'permission-denied'\` — handle that as a normal outcome (show "not saved"), never as a crash.`;
+    : `6. **Writes need the \`edit\` permission and are user-approved.** Add \`<meta name="fwlite-plugin-permissions" content="edit">\` in \`<head>\` (without it, write calls are rejected outright). Every \`createEntry\`/\`updateEntry\`/\`applyChanges\` call pops up a confirmation dialog in the app showing exactly what will change. If the user declines, the promise rejects with \`error.code === 'permission-denied'\`: a normal outcome, never a crash. Classify every write failure with the \`writeOutcome\` helper under "Writing" and show its message.`;
 
   const writingSection = readOnly ? '' : `### Writing (each call = one user confirmation dialog)
 
@@ -127,6 +127,25 @@ fwlite.applyChanges(operations): Promise<Entry[]>
 // operations: Array<{type:'createEntry', entry} | {type:'updateEntry', before, after}>
 // Resolves to the resulting entries, in order.
 \`\`\`
+
+Copy this helper verbatim and use it in every write's \`catch\`, so all plugins classify failures and word them the same way:
+
+\`\`\`js
+function writeOutcome(err) {
+  var code = err && err.code;
+  return !err ? 'saved' : code === 'preview' ? 'preview' : code === 'permission-denied' ? 'declined' : code === 'conflict' ? 'conflict' : 'error';
+}
+var WRITE_NOTE = {
+  preview: 'Preview only: nothing was saved. Add the plugin to the project to save for real.',
+  declined: 'Not saved, because the change wasn’t approved.',
+  conflict: 'Not saved, because someone changed this entry at the same time. Try again.'
+};
+\`\`\`
+
+- \`'preview'\`: the plugin is being tried out before it was added to the project. Every write is shown, then rejected. Show \`WRITE_NOTE.preview\`, not the declined message: the user didn't decline anything.
+- \`'declined'\`: show \`WRITE_NOTE.declined\`, keep whatever the user typed or picked so they can try again, and don't retry on your own. FW Lite stops a plugin after three declines in a row. In a batch flow, pause and let the user choose to retry, skip or stop.
+- \`'conflict'\` (updates only): re-fetch the entry and retry once yourself; if it fails again, show \`WRITE_NOTE.conflict\`.
+- \`'error'\`: say what went wrong (\`err.message\`) and keep the user's input.
 
 `;
 
@@ -276,7 +295,9 @@ fwlite.getChangeContext({commitId, changeIndex}): Promise<ChangeContext>
 fwlite.getObjectAtCommit({commitId, entityId}): Promise<object>    // entity state at a point in time
 fwlite.listActivityAuthors(): Promise<{authorId?, authorName?, commitCount}[]>
 fwlite.listActivityChangeTypes(): Promise<{key, label, commitCount}[]>
-// Activity: {commitId, timestamp, changeName, changeTypes, metadata: {authorName?, authorId?}}
+// Activity: {commitId, timestamp, changeName, metadata: {authorName?, authorId?}, changes: ActivityChange[]}
+// ActivityChange: {entity: {entityId, index, change: {$type, ...payload}}, info: {entry?: {id, headword?, homographNumber}, sense?: {label?, number?}, objectName?}}
+// ChangeContext: {previousSnapshot?, snapshot?, currentSnapshot?}  // the entity before the change, right after it, and now
 \`\`\`
 
 Not every host supports history (check \`fwlite.capabilities.history\`; calls reject with \`'not-supported'\` where missing). If your plugin is useless without it, declare \`<meta name="fwlite-plugin-requires" content="history">\` so the app can warn the user up front.
@@ -309,6 +330,18 @@ fwlite.openEntry(entryId, {mode})  // mode: 'view' (default) | 'edit' | 'window'
 
 Prefer \`'view'\`/\`'edit'\` in a running game or tool so the player keeps their place.
 
+Open entries through this helper (copy it verbatim) so a failure is never silent:
+
+\`\`\`js
+function openEntry(id, mode) {
+  return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+    fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+  });
+}
+\`\`\`
+
+Make the way in look the same everywhere: where the headword is shown in a list or card, make it the link (\`<button class="link">headword</button>\` from the skeleton). Otherwise add a trailing \`<button class="btn ghost" aria-label="Open <headword>">Open</button>\`. Label it "Open", not "Open entry", "Open in dictionary" or "Open ↗".
+
 ### Launch context
 
 By default a plugin is launched on its own from the plugins list. If your plugin is meant to act on a
@@ -335,6 +368,7 @@ type Entry = {
   headword: string,              // computed, read-only: how the app displays this entry (see below). Use fwlite.headword(entry).
   lexemeForm: MultiString,       // the word as first entered (vernacular)
   citationForm: MultiString,     // dictionary form; overrides lexemeForm for display when present
+  morphType: string,             // 'Root' | 'Stem' | 'Prefix' | 'Suffix' | 'Enclitic' | 'Phrase' | … (affixes and clitics aren't standalone words)
   note: RichMultiString,
   senses: Sense[],
 };
@@ -365,10 +399,42 @@ ${projectSection}
 ${culturalSection}## Design guidance
 
 ${responsiveGuidance}
-- **Theme & palette**: define a small set of CSS custom properties on \`:root\` (\`--bg\`, \`--surface\`, \`--border\`, \`--text\`, \`--text-muted\`, \`--accent\`, \`--radius\`) and drive every color through them. Provide dark values under \`html[data-theme="dark"]\`, then set \`document.documentElement.dataset.theme = fwlite.theme\` after ready (respecting \`prefers-color-scheme\` as a fallback). Never hard-code raw colors on elements.
-- Use the system font stack; the vernacular writing systems may specify a \`font\` name you can add to a font-family list.
-- Always render **loading**, **empty** ("no entries yet") and **error** states for async data.
+- **Theme & palette**: drive every color through the CSS custom properties in the skeleton (\`--bg\`, \`--surface\`, \`--surface-alt\`, \`--border\`, \`--text\`, \`--text-muted\`, \`--accent\`, \`--accent-soft\`, \`--accent-fg\` (text on \`--accent-fill\`, the background for filled buttons and selected chips), \`--good\`, \`--warn\`, \`--bad\` (each with a \`-soft\` background variant), \`--radius\`, \`--font\`, \`--vern-font\`). Keep the skeleton's values: they match FW Lite's own look (its blue accent, neutral greys, 10px corners), so the plugin feels like part of the app. Dark values live under \`html[data-theme="dark"]\`; set \`data-theme\` from \`fwlite.theme\` after ready, falling back to \`prefers-color-scheme\`. Never hard-code raw colors on elements.
+- **Fonts**: use the system font stack (\`--font\`). Show vernacular text with \`font-family: var(--vern-font)\`, and set \`--vern-font\` with the \`setVernFont(ws)\` helper below for the vernacular writing system being shown.
+- **Layout**: fill the frame rather than leaving wide empty margins: lists and dashboards up to ~1100px wide (\`.wrap\`), wide tables and grids with no width cap (\`.wrap.full\`); one-card-at-a-time flows ~640px wide and full height, with the main action buttons at the bottom on phones; games and visualizations full-window. Touch targets at least 44px tall.
+- **Buttons**: use the skeleton's \`.btn\` (\`.primary\` for the main action, \`.ghost\` for quiet ones). For an icon-only button use \`<button class="btn ghost icon" aria-label="Close">\` around a 24×24 stroke SVG, e.g. \`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>\` (Lucide-style paths); \`.btn.icon\` sizes it (40px square, 44px on touch screens) and styles the strokes. Every icon-only button needs an \`aria-label\`. Don't use Unicode glyphs (✕ ‹ › ▶ ⋯) as icons: they render at different sizes and heights in different fonts.
+- **Controls**: use the skeleton's classes so every plugin looks the same. Put each select or input in \`<div class="field"><label for="ws">Writing system</label><select id="ws"></select></div>\`, and a row of them in \`<div class="toolbar">\` (it wraps on phones). A checkbox or radio goes in \`<label class="check"><input type="checkbox"> Include examples</label>\`. Progress is \`<div class="meter" role="progressbar" aria-label="Recorded" aria-valuenow="40"><span style="width:40%"></span></div>\` (\`.meter.good\` for green); keep \`aria-valuenow\` in step with the width. To switch between views, use \`<div class="seg" role="group" aria-label="View">\` with \`<button aria-pressed="true">\` buttons, not \`role="tab"\` (tabs need arrow-key handling). Wrap keyboard-shortcut hints in \`.kbd-hint\` (hidden on touch screens) and screen-reader-only text in \`.sr-only\`.
+- Always render **loading**, **empty** and **error** states for async data, in the skeleton's \`.center-state\`: a \`.title\` line, then one line saying what to do. Word them one way:
+  - Nothing there yet: title "No <things> yet.", then "<what to do>, then reload." (\`No recordings yet.\` / \`Record some in FW Lite, then reload.\`). If the plugin itself can fix it, offer a \`.btn\` instead.
+  - A search or filter matches nothing: title "No <things> match “<query>”." plus a "Clear search" / "Clear filters" \`.btn\` when there is one to clear.
+  - An icon is optional: \`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">\` with the same stroke paths as icon buttons, first inside the \`.center-state\`. No emoji.
+- **Long lists**: render a page at a time and end with \`<div class="more"><button class="btn">\` labelled by \`moreLabel\` below.
+- **Numbers**: format every count users see with \`toLocaleString()\` ("1,380", not "1380"), including in labels like "Whole dictionary (1,380)".
+
+Copy these helpers verbatim when you need them:
+
+\`\`\`js
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+// "Name", plus " (wsId)" only where two writing systems share a name. Filter out isAudio ones first when the select is for text.
+function fillWsSelect(select, list, chosenId) {
+  var seen = {};
+  list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+  select.replaceChildren();
+  list.forEach(function (w) {
+    var n = w.name || w.wsId;
+    select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+  });
+  if (chosenId) select.value = chosenId;
+}
+function setVernFont(ws) {
+  document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+}
+\`\`\`
 - Escape dictionary data before inserting it into the DOM (\`textContent\`, not \`innerHTML\`) — it can contain any characters.
+- **Games and drills** should skip affixes and clitics (\`entry.morphType\` such as \`Prefix\`/\`Suffix\`, or a headword starting or ending with \`-\`/\`=\`) and glosses that are grammatical tags (e.g. \`PST\`, \`3SG.SBJ\`), so players see real words.
 - Users of this plugin are dictionary editors, not developers — keep the UI friendly and obvious.
 
 ## Capabilities & limits inside the sandbox
@@ -390,19 +456,80 @@ ${responsiveGuidance}
      contexts ("entry" for the entry menu), requires ("comments"/"history" if essential). -->
 ${skeletonPermissionsMeta}<title>My plugin</title>
 <style>
-  :root { --bg: #f5f6f8; --surface: #fff; --border: #e2e4e9; --text: #1c1e21; --text-muted: #6b7280; --accent: #4f46e5; --radius: 12px; }
-  html[data-theme="dark"] { --bg: #16171b; --surface: #1f2126; --border: #33353c; --text: #edeef1; --text-muted: #9aa0ab; --accent: #818cf8; }
-  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+  :root { color-scheme: light; --bg: #fafafa; --surface: #fff; --surface-alt: #f4f4f5; --border: #e4e4e7; --text: #09090b; --text-muted: #71717a;
+    --accent: #005de1; --accent-soft: #e8f0fd; --accent-fg: #fff; --accent-fill: #005de1; --good: #15803d; --good-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fdf3e2;
+    --bad: #dc2626; --bad-soft: #fdecec; --shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 3px rgba(9, 9, 11, 0.06); --radius: 10px; --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; --vern-font: var(--font); }
+  html[data-theme="dark"] { color-scheme: dark; --bg: #09090b; --surface: #18181b; --surface-alt: #27272a; --border: #2e2e33; --text: #fafafa; --text-muted: #a1a1aa;
+    --accent: #3b82f6; --accent-soft: #172a4d; --accent-fg: #eff6ff; --accent-fill: #2563eb; --good: #4ade80; --good-soft: #13301f; --warn: #fbbf24; --warn-soft: #3a2a0c; --bad: #f87171; --bad-soft: #3d1717; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 24px; }
+  .wrap.full { max-width: none; }
+  @media (max-width: 600px) { .wrap { padding: 12px; } }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--surface-alt); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--surface-alt); }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; max-width: 100%; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select { min-height: 44px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
   /* your styles — always reference the variables above */
 </style>
 </head>
 <body>
-<main id="app">Loading…</main>
+<div class="wrap">
+  <h1>My plugin</h1>
+  <div id="loading" class="center-state">Loading…</div>
+  <div id="error" role="alert" hidden></div>
+  <div id="empty" class="center-state" hidden><div class="title">No entries yet.</div><div>Add some in FW Lite, then reload.</div></div>
+  <main id="app" hidden></main>
+</div>
 <script>
 fwlite.ready.then(async () => {
-  document.documentElement.dataset.theme = fwlite.theme;
-  const entries = await fwlite.getEntries({limit: 500});
-  // build your UI…
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = fwlite.theme || (dark ? 'dark' : 'light');
+  try {
+    const entries = await fwlite.getEntries({limit: 500});
+    document.getElementById('loading').hidden = true;
+    if (!entries.length) { document.getElementById('empty').hidden = false; return; }
+    // build your UI in #app…
+    document.getElementById('app').hidden = false;
+  } catch (err) {
+    document.getElementById('loading').hidden = true;
+    const box = document.getElementById('error');
+    box.textContent = 'Something went wrong: ' + err.message;
+    box.hidden = false;
+  }
 });
 </script>
 </body>

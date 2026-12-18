@@ -44,11 +44,15 @@ public class JsEventListener : IDisposable
     /// Returns an empty array when the listener is closed and there are no more events to read.
     /// </summary>
     [JSInvokable]
-    public async ValueTask<IFwEvent[]> NextEventsAsync()
+    public async ValueTask<IFwEvent[]> NextEventsAsync() => await NextEventsAsync(CancellationToken.None);
+
+    /// <inheritdoc cref="NextEventsAsync()"/>
+    /// <remarks>Also returns an empty array once <paramref name="cancellationToken"/> is cancelled.</remarks>
+    public async ValueTask<IFwEvent[]> NextEventsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            if (!await _jsEventChannel.Reader.WaitToReadAsync()) return [];
+            if (!await _jsEventChannel.Reader.WaitToReadAsync(cancellationToken)) return [];
             var events = new List<IFwEvent>();
             while (_jsEventChannel.Reader.TryRead(out var e))
             {

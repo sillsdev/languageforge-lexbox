@@ -114,9 +114,8 @@ const config: Config = {
     navbar: {
       title: 'FieldWorks Lite & Lexbox',
       logo: {
-        alt: 'FieldWorks Lite & Lexbox',
-        src: 'img/logo.svg',
-        srcDark: 'img/logo-dark.svg',
+        src: 'img/logo.png',
+        srcDark: 'img/logo-dark.png',
       },
       items: [
         {to: '/fw-lite/', label: 'FieldWorks Lite', position: 'left'},

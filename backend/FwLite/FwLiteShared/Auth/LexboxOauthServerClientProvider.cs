@@ -27,7 +27,13 @@ public class LexboxOauthServerClientProvider(
         //todo cache the result of this
         var oAuthClient = oAuthClientFactory.GetClient(server);
         var httpClient = await oAuthClient.CreateHttpClient();
-        if (httpClient is null) return MiniLcm.Project.ConnectionStatus.NotLoggedIn;
+        if (httpClient is null)
+        {
+            // signed in but no usable token: it couldn't be refreshed, which SyncService also reads as offline
+            return await oAuthClient.IsSignedIn()
+                ? MiniLcm.Project.ConnectionStatus.Offline
+                : MiniLcm.Project.ConnectionStatus.NotLoggedIn;
+        }
         //todo take code from CrdtHttpSyncService and use it here, then make that code depend on this
         return MiniLcm.Project.ConnectionStatus.Online;
     }

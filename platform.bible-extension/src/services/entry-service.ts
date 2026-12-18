@@ -1,5 +1,12 @@
 import { logger } from '@papi/backend';
-import type { IEntry, IEntryQuery, IEntryService, ISense, PartialEntry } from 'lexicon';
+import type {
+  IEntry,
+  IEntryQuery,
+  IEntryService,
+  ISense,
+  IWritingSystems,
+  PartialEntry,
+} from 'lexicon';
 import { FwLiteApi } from '../utils/fw-lite-api';
 import { HttpStatusError } from '../utils/http-status-error';
 
@@ -36,16 +43,20 @@ export class EntryService implements IEntryService {
 
   async getEntries(lexiconCode: string, query: IEntryQuery): Promise<IEntry[] | undefined> {
     const { semanticDomain, surfaceForm } = query;
-    if (!semanticDomain && !surfaceForm) {
+    const fieldFilter =
+      query.fieldFilter?.text.trim() && query.fieldFilter.fields.length
+        ? query.fieldFilter
+        : undefined;
+    if (!semanticDomain && !surfaceForm && !fieldFilter) {
       logger.debug('No query!');
       return;
     }
     if (!lexiconCode) return;
     logger.info(
-      `Fetching entries for '${surfaceForm}' (semantic domain '${semanticDomain}') in '${lexiconCode}'`,
+      `Fetching entries for '${surfaceForm}' (semantic domain '${semanticDomain}', field filter ${JSON.stringify(fieldFilter)}) in '${lexiconCode}'`,
     );
     return readingLexicon(() =>
-      this.fwLiteApi.getEntries(surfaceForm, semanticDomain, lexiconCode),
+      this.fwLiteApi.getEntries({ fieldFilter, semanticDomain, surfaceForm }, lexiconCode),
     );
   }
 
@@ -57,6 +68,11 @@ export class EntryService implements IEntryService {
   async getSense(lexiconCode: string, id: string): Promise<ISense | undefined> {
     if (!lexiconCode || !id) return;
     return readingLexicon(() => this.fwLiteApi.getSense(id, lexiconCode));
+  }
+
+  async getWritingSystems(lexiconCode: string): Promise<IWritingSystems | undefined> {
+    if (!lexiconCode) return;
+    return readingLexicon(() => this.fwLiteApi.getWritingSystems(lexiconCode));
   }
 
   async addEntry(lexiconCode: string, entry: PartialEntry): Promise<IEntry | undefined> {

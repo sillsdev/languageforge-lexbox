@@ -39,7 +39,7 @@ public class EntrySearchService(LcmCrdtDbContext dbContext, ILogger<EntrySearchS
     /// <summary>
     /// Filters and ranks entries using FTS. Headword matches come first, preferring prefix matches
     /// (e.g. when searching "tan" then "tanan" is before "matan"), then exact diacritic matches, then shorter headwords, then alphabetical.
-    /// Non-headword matches (gloss, definition) fall back to FTS rank.
+    /// Other matches (a gloss, or a lexeme form under a citation form) fall back to FTS rank.
     /// See also: <see cref="Sorting.ApplyRoughBestMatchOrder"/> for the non-FTS equivalent.
     /// </summary>
     public IQueryable<Entry> FilterAndRank(IQueryable<Entry> queryable,

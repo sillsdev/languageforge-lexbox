@@ -72,6 +72,7 @@
     audioId = $bindable(),
     onchange = () => {},
     readonly = false,
+    wsId = undefined,
     wsLabel = undefined,
   }: {
     loader?: (
@@ -80,6 +81,7 @@
     audioId: string | undefined;
     onchange?: (audioId: string | undefined) => void;
     readonly?: boolean;
+    wsId?: string;
     wsLabel?: string;
   } = $props();
   watch(
@@ -101,6 +103,9 @@
           break;
         case ReadFileResult.Offline:
           AppNotification.display($t`Offline, unable to download`, {type: 'warning', timeout: 'long'});
+          break;
+        case ReadFileResult.NotLoggedIn:
+          AppNotification.display($t`Not logged in, unable to download`, {type: 'warning', timeout: 'long'});
           break;
         default:
           AppNotification.error($t`Unknown error ${file.errorMessage ?? file.result}`);
@@ -308,7 +313,13 @@
 
 {#if supportsAudio}
   {#if !readonly}
-    <AudioDialog title={dialogTitle} bind:open={audioDialogOpen} onSubmit={onAudioDialogSubmit}>
+    <AudioDialog
+      title={dialogTitle}
+      fieldId={fieldProps?.fieldId}
+      {wsId}
+      bind:open={audioDialogOpen}
+      onSubmit={onAudioDialogSubmit}
+    >
       {#if subject?.current}
         <OverrideFields shownFields={audioDialogFields}>
           <LexiconEditorPrimitive object={subject.current} />
@@ -360,7 +371,7 @@
             audioRuned.currentTime = sliderValue = value;
           }}
           {onDraggingChange}
-          max={audioRuned?.duration}
+          max={Number.isFinite(audioRuned.duration) ? audioRuned.duration : 0}
           step={0.01}
         />
         <span class="break-keep text-nowrap flex flex-nowrap gap-1">

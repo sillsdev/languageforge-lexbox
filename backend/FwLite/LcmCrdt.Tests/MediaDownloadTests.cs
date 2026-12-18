@@ -9,12 +9,14 @@ using MiniLcm.Media;
 using MiniLcm.Project;
 using Refit;
 using SIL.Harmony.Core;
+using SIL.Harmony.Resource;
 
 namespace LcmCrdt.Tests;
 
 public class MediaDownloadTests : IAsyncLifetime
 {
     private readonly FakeMediaServerClient _server = new();
+    private readonly FakeHttpClientProvider _httpClientProvider = new();
     private readonly MiniLcmApiFixture _fixture;
 
     public MediaDownloadTests()
@@ -22,7 +24,7 @@ public class MediaDownloadTests : IAsyncLifetime
         _fixture = MiniLcmApiFixture.Create(configureServices: services =>
         {
             services.RemoveAll<IServerHttpClientProvider>();
-            services.AddSingleton<IServerHttpClientProvider, OnlineHttpClientProvider>();
+            services.AddSingleton<IServerHttpClientProvider>(_httpClientProvider);
             services.RemoveAll<IRefitHttpServiceFactory>();
             services.AddSingleton<IRefitHttpServiceFactory>(new FakeMediaServerFactory(_server));
         });
@@ -69,6 +71,18 @@ public class MediaDownloadTests : IAsyncLifetime
         Directory.GetFiles(MediaFolder).Should().HaveCount(2);
     }
 
+    [Fact]
+    public async Task OpeningARemoteFileWhileLoggedOut_ReportsNotLoggedIn()
+    {
+        _httpClientProvider.Status = ConnectionStatus.NotLoggedIn;
+        var fileId = Guid.NewGuid();
+        await _fixture.DataModel.AddChange(Guid.NewGuid(), new CreateRemoteResourceChange<LcmFileMetadata>(fileId, fileId.ToString()));
+
+        var file = await MediaService.GetFileStream(fileId);
+
+        file.Result.Should().Be(ReadFileResult.NotLoggedIn);
+    }
+
     private class FailsAfterFirstRead(string firstRead) : Stream
     {
         private readonly byte[] _firstRead = Encoding.UTF8.GetBytes(firstRead);
@@ -93,11 +107,15 @@ public class MediaDownloadTests : IAsyncLifetime
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
-    private class OnlineHttpClientProvider : IServerHttpClientProvider
+    private class FakeHttpClientProvider : IServerHttpClientProvider
     {
-        public ValueTask<HttpClient> GetHttpClient() => ValueTask.FromResult(new HttpClient());
-        public ValueTask<ConnectionStatus> ConnectionStatus(bool forceRefresh = false) =>
-            ValueTask.FromResult(MiniLcm.Project.ConnectionStatus.Online);
+        public ConnectionStatus Status { get; set; } = MiniLcm.Project.ConnectionStatus.Online;
+
+        public ValueTask<HttpClient> GetHttpClient() => Status == MiniLcm.Project.ConnectionStatus.NotLoggedIn
+            ? throw new InvalidOperationException("Unable to create http client, are we logged in?")
+            : ValueTask.FromResult(new HttpClient());
+
+        public ValueTask<ConnectionStatus> ConnectionStatus(bool forceRefresh = false) => ValueTask.FromResult(Status);
     }
 
     private class FakeMediaServerFactory(FakeMediaServerClient client) : IRefitHttpServiceFactory

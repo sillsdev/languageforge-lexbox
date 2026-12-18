@@ -1,5 +1,5 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Net.Http.Headers;
 using System.Text;
 using LexBoxApi.Auth.Attributes;
 using LexBoxApi.Auth.Requirements;
@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Logging;
 using Microsoft.OpenApi;
@@ -246,6 +247,17 @@ public static class AuthKernel
                     var redirectTo = await loginController.CompleteGoogleLogin(context.Principal, context.ReturnUri);
                     context.HttpContext.Response.Redirect(redirectTo);
                 };
+                // unhandled, a cancelled or stale sign-in (e.g. lost correlation cookie) throws and returns a 500
+                googleOptions.Events.OnRemoteFailure = context =>
+                {
+                    context.HandleResponse();
+                    Activity.Current?.SetTag("app.login_failure", context.Failure?.Message);
+                    var query = new Dictionary<string, string?> { ["message"] = "google_login_failed" };
+                    // keep the pending destination (e.g. an app's OAuth authorize request) for the retry
+                    if (context.Properties?.RedirectUri is { } returnUrl) query["ReturnUrl"] = returnUrl;
+                    context.Response.Redirect(QueryHelpers.AddQueryString("/login", query));
+                    return Task.CompletedTask;
+                };
             });
         services.AddSingleton<JwtTicketDataFormat>();
         //configure cooke auth to use jwt as the ticket format, aka the cookie will be a jwt
@@ -362,17 +374,8 @@ public static class AuthKernel
     {
         jwt = null;
         if (!request.Headers.TryGetValue("Authorization", out var authHeader)) return false;
-        if (!AuthenticationHeaderValue.TryParse(authHeader.ToString(), out var header))
+        if (!BasicAuthHeader.TryParse(authHeader.ToString(), Encoding.UTF8, out var username, out var password))
             return false;
-        if (!header.Scheme.Equals("basic", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(header.Parameter)) return false;
-        var basicAuth = Encoding.UTF8.GetString(Convert.FromBase64String(header.Parameter));
-        var (username, password) = basicAuth.Split(':') switch
-        {
-            ["", ""] => (null, null),
-            [var u, var p] => (u, p),
-            _ => (null, null)
-        };
-        if (username is null || password is null) return false;
         if (!username.Equals(JwtOverBasicAuthUsername, StringComparison.OrdinalIgnoreCase)) return false;
         jwt = password;
         return true;

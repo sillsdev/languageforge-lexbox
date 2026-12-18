@@ -4,8 +4,9 @@
 {
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
-    "ignoreDeprecations": "6.0",
+    // TS 7 dropped baseUrl, which @docusaurus/tsconfig still sets.
+    "baseUrl": null,
+    "paths": { "@site/*": ["./*"] },
     "strict": true
   },
   "exclude": [".docusaurus", "build"]

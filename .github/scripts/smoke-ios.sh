@@ -33,6 +33,8 @@ xcrun simctl bootstatus "$UDID" -b
 xcrun simctl install "$UDID" "$APP"
 STDOUT="$OUT_DIR/ios-stdout.log"
 STDERR="$OUT_DIR/ios-stderr.log"
+# The app turns analytics off when it sees CI, but a simulator app only gets the host variables named SIMCTL_CHILD_*.
+export SIMCTL_CHILD_CI=true
 # Prints "<bundle id>: <pid>"; simulator apps are ordinary host processes, so kill -0 works on the pid.
 PID="$(xcrun simctl launch --stdout="$STDOUT" --stderr="$STDERR" "$UDID" "$BUNDLE_ID" | awk '{print $NF}')"
 DATA="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)"

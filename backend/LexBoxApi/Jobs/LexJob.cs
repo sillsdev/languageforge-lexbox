@@ -18,6 +18,16 @@ public abstract class LexJob : IJob
         CancellationToken cancellationToken = default)
     {
         var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
+        await QueueJob(scheduler, key, data, delay, cancellationToken);
+    }
+
+    // Jobs can't take ISchedulerFactory in their constructor (Quartz 4), so they queue through IJobExecutionContext.Scheduler.
+    protected static async Task QueueJob(IScheduler scheduler,
+        JobKey key,
+        JobDataMap data,
+        TimeSpan? delay = null,
+        CancellationToken cancellationToken = default)
+    {
         data[nameof(JobTriggerTraceId)] = Activity.Current?.Context.TraceId.ToHexString() ?? string.Empty;
         data[nameof(JobTriggerSpanParentId)] = Activity.Current?.Context.SpanId.ToHexString() ?? string.Empty;
         if (delay is null)
@@ -31,11 +41,11 @@ public abstract class LexJob : IJob
                 .ForJob(key)
                 .UsingJobData(data)
                 .Build();
-            await scheduler.ScheduleJob(trigger, cancellationToken);
+            await scheduler.ScheduleJob(trigger, cancellationToken: cancellationToken);
         }
     }
 
-    async Task IJob.Execute(IJobExecutionContext context)
+    async ValueTask IJob.Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         using var activity = !JobTriggerWasTraced
             ? null

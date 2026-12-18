@@ -41,6 +41,7 @@ public enum ReadFileResult
     Success,
     NotFound,
     Offline,
+    NotLoggedIn,
     NotSupported,
     Error
 }

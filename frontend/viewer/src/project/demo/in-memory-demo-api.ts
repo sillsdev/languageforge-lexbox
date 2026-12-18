@@ -11,7 +11,7 @@ import {
   type IIndexQueryOptions,
   type IMiniLcmFeatures,
   type IMiniLcmJsInvokable,
-  type IMorphType,
+  type IMorphTypeWithEntryCount,
   type IPartOfSpeech,
   type IPicture,
   type IProjectModel,
@@ -55,6 +55,7 @@ import type {IJsEventListener} from '$lib/dotnet-types/generated-types/FwLiteSha
 import {initProjectStorage} from '$lib/storage';
 import type {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
 import {MorphTypesService} from '$project/data/morph-types.svelte';
+import {foldText} from '$lib/utils/text-match';
 import {useCustomViewService} from '$project/data/custom-view-service.svelte';
 import type {ICommentThread} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ICommentThread';
 import type {IUserComment} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IUserComment';
@@ -161,6 +162,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
         refreshPlatformFeatures();
       },
       addCustomView: (customView: ICustomView) => customViewService.add(customView),
+      updateCustomView: (customView: ICustomView) => customViewService.update(customView),
       setProjectRole(role: UserProjectRole) {
         // The demo has no project data (so it counts as local and manageable) until a test sets a role.
         projectContext.setup({
@@ -235,15 +237,11 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     );
   }
 
-  getMorphTypes(): Promise<IMorphType[]> {
-    return Promise.resolve(
-      morphTypes
-      // [
-      //     {id: 'd7f713e8-e8cf-11d3-9764-00c04f186933', kind: MorphTypeKind.Stem},
-      //     {id: 'd7f713db-e8cf-11d3-9764-00c04f186933', kind: MorphTypeKind.Prefix, postfix='-'},
-      //     {id: 'd7f713dd-e8cf-11d3-9764-00c04f186933', kind: MorphTypeKind.Suffix, prefix='-'},
-      // ]
-    );
+  getMorphTypes(): Promise<IMorphTypeWithEntryCount[]> {
+    return Promise.resolve(morphTypes.map(morphType => ({
+      morphType,
+      entryCount: this._entries.filter(e => e.morphType === morphType.kind).length,
+    })));
   }
 
   getPartsOfSpeech(): Promise<IPartOfSpeech[]> {
@@ -500,8 +498,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
 
   private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
     function fold(value: string) {
-      const lower = value.normalize('NFD').toLowerCase();
-      return matchDiacritics ? lower : lower.replace(/\p{Mn}/gu, '');
+      return foldText(value, {matchDiacritics});
     }
     const foldedQuery = fold(query);
     // "cafe" must not match the start of "café": a match can't end just before a combining mark

@@ -127,7 +127,6 @@ test.describe('Sort by writing system', () => {
     // The demo's "Portuguese and audio" view only shows the Sena audio vernacular.
     await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).click();
     await page.getByRole('tab', {name: 'Preview'}).click();
-    await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).click();
     await page.getByRole('radio', {name: 'Portuguese and audio (Lite)'}).click();
     await expect(page.getByRole('radio', {name: 'Portuguese and audio (Lite)'})).toBeChecked();
     await page.keyboard.press('Escape');

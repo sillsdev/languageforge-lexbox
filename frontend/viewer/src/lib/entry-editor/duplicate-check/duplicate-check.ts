@@ -1,5 +1,6 @@
 import type {IEntry, ISense} from '$lib/dotnet-types';
 import type {WritingSystemService} from '$project/data';
+import {foldText} from '$lib/utils/text-match';
 
 /**
  * Ordered strongest to weakest. Candidates the backend's full-text search returned but that
@@ -65,9 +66,7 @@ const kindRank: Record<DuplicateCheckMatchKind, number> = {
 };
 
 export function normalizeForLooseCompare(value: string | undefined): string {
-  return normalizeForExactCompare(value).toLowerCase()
-    // remove diacritics
-    .replace(/\p{Mn}/gu, '');
+  return foldText(normalizeForExactCompare(value));
 }
 
 export function normalizeForExactCompare(value: string | undefined): string {

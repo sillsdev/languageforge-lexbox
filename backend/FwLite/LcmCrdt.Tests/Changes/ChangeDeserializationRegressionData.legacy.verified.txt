@@ -232,23 +232,24 @@
   {
     "Input": {
       "$type": "CreateExampleSentenceChange",
-      "order": 1,
-      "senseId": "e9188e00-7088-48e3-84e8-526583e5d6b3",
-      "entityId": "f5db4283-2217-4123-8d5e-527d4c51adbe",
-      "sentence": {},
-      "reference": {
-        "spans": []
+      "Order": 1,
+      "SenseId": "e9188e00-7088-48e3-84e8-526583e5d6b3",
+      "EntityId": "f5db4283-2217-4123-8d5e-527d4c51adbe",
+      "Sentence": {},
+      "Reference": {
+        "Spans": []
       },
-      "translation": {}
+      "Translation": {}
     },
     "Output": {
       "$type": "CreateExampleSentenceChange",
-      "SenseId": "00000000-0000-0000-0000-000000000000",
-      "Order": 0,
-      "Sentence": null,
+      "SenseId": "e9188e00-7088-48e3-84e8-526583e5d6b3",
+      "Order": 1,
+      "Sentence": {},
       "Translations": null,
+      "Translation": {},
       "Reference": null,
-      "EntityId": "00000000-0000-0000-0000-000000000000"
+      "EntityId": "f5db4283-2217-4123-8d5e-527d4c51adbe"
     }
   },
   {

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using LcmCrdt.Utils;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -104,13 +106,11 @@ internal class CrdtProjectSync(ISyncHttp restSyncClient, Guid projectId, Guid cl
     async Task<ChangesResult<Commit>> ISyncable.GetChanges(SyncState otherHeads)
     {
         var changesResponse = await restSyncClient.GetChanges(projectId, otherHeads);
-        if (changesResponse.Error is not null)
+        if (changesResponse.Error is { } apiError)
         {
             // The inner exception is almost certainly more interesting than the wrapping ApiException
-            // (e.g. a JsonException if trying to download a change object that is too new for this version of FieldWorks Lite)
-            var error = changesResponse.Error?.InnerException ?? changesResponse.Error!;
-            throw new CrdtSyncException("FieldWorks Lite is likely out of date. Failed to download dictionary changes.",
-                CrdtSyncException.CrdtSyncStep.Download, error);
+            var error = apiError.InnerException ?? apiError;
+            throw new CrdtSyncException(DownloadFailedMessage(apiError), CrdtSyncException.CrdtSyncStep.Download, error);
         }
 
         var changes = changesResponse.Content;
@@ -121,6 +121,19 @@ internal class CrdtProjectSync(ISyncHttp restSyncClient, Guid projectId, Guid cl
             commit.SetSyncDate(null);
         }
         return changes;
+    }
+
+    private static string DownloadFailedMessage(ApiException apiError)
+    {
+        const string failed = "Failed to download dictionary changes.";
+        for (Exception? e = apiError; e is not null; e = e.InnerException)
+        {
+            // a change this version of FieldWorks Lite can't read, e.g. an unknown enum value
+            if (e is JsonException) return $"FieldWorks Lite is likely out of date. {failed}";
+        }
+        return apiError.StatusCode is >= HttpStatusCode.BadRequest
+            ? $"{failed} The server responded with status {(int)apiError.StatusCode}."
+            : failed;
     }
 
     async Task<SyncState> ISyncable.GetSyncState()

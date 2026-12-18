@@ -205,7 +205,7 @@ export class PluginStudio {
   }
 
   async downloadChangePrompt(change: string, html = this.draft.html): Promise<void> {
-    downloadPrompt(await this.buildChangePrompt(change, html), this.draft.name);
+    await downloadPrompt(await this.buildChangePrompt(change, html), this.draft.name);
   }
 
   #downloadRemovalPrompt(permission: PluginPermission, html = this.draft.html): Promise<void> {

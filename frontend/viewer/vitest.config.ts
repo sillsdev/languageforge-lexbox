@@ -40,7 +40,7 @@ export default defineConfig({
           // We can add a node environment test project later if needed.
           environment: 'jsdom',
           // jsdom doesn't provide a working `localStorage` here; the setup polyfills it.
-          setupFiles: ['./src/test-setup/local-storage.ts'],
+          setupFiles: ['./src/test-setup/local-storage.ts', './src/test-setup/locale.ts'],
           exclude: [
             browserTestPattern,
             manualTestPattern,

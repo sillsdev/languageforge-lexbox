@@ -26,7 +26,9 @@ public static class DataKernel
         services.AddPooledDbContextFactory<LexBoxDbContext>((serviceProvider, options) =>
         {
             options.EnableDetailedErrors();
-            options.UseNpgsql(serviceProvider.GetRequiredService<IOptions<DbConfig>>().Value.LexBoxConnectionString);
+            options.UseNpgsql(serviceProvider.GetRequiredService<IOptions<DbConfig>>().Value.LexBoxConnectionString,
+                //the "received-first-response" span event would double the telemetry events per query
+                npgsql => npgsql.ConfigureDataSource(dataSource => dataSource.ConfigureTracing(tracing => tracing.EnableFirstResponseEvent(false))));
             options.UseLinqToDB(builder =>
             {
                 var mappingSchema = new MappingSchema();

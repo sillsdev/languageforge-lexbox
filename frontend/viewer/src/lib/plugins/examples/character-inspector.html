@@ -7,78 +7,140 @@
 <title>Character Inspector</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --bg: #f5f6f8;
+    color-scheme: light;
+    --bg: #fafafa;
     --surface: #ffffff;
-    --surface-alt: #f0f1f4;
-    --border: #e2e4e9;
-    --text: #1c1e21;
-    --text-muted: #6b7280;
-    --accent: #4f46e5;
-    --accent-soft: #eef0ff;
-    --good: #059669;
-    --good-soft: #e3f7ee;
+    --surface-alt: #f4f4f5;
+    --border: #e4e4e7;
+    --text: #09090b;
+    --text-muted: #71717a;
+    --accent: #005de1;
+    --accent-soft: #e8f0fd;
+    --accent-fg: #ffffff;
+    --accent-fill: #005de1;
+    --good: #15803d;
+    --good-soft: #e7f6ec;
     --warn: #b45309;
-    --warn-soft: #fef3e0;
-    --warn-border: #f0c27a;
-    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-    --radius: 14px;
-    --vern-font: inherit;
-    --mono: ui-monospace, "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
+    --warn-soft: #fdf3e2;
+    --bad: #dc2626;
+    --bad-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 1px 3px rgba(9, 9, 11, 0.06);
+    --radius: 10px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --vern-font: var(--font);
   }
   html[data-theme="dark"] {
-    --bg: #16171b;
-    --surface: #1f2126;
-    --surface-alt: #26282e;
-    --border: #33353c;
-    --text: #edeef1;
-    --text-muted: #9aa0ab;
-    --accent: #818cf8;
-    --accent-soft: #2a2b5e;
-    --good: #34d399;
-    --good-soft: #123528;
+    color-scheme: dark;
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-alt: #27272a;
+    --border: #2e2e33;
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --accent: #3b82f6;
+    --accent-soft: #172a4d;
+    --accent-fg: #eff6ff;
+    --accent-fill: #2563eb;
+    --good: #4ade80;
+    --good-soft: #13301f;
     --warn: #fbbf24;
-    --warn-soft: #3a2f12;
-    --warn-border: #6b5320;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --warn-soft: #3a2a0c;
+    --bad: #f87171;
+    --bad-soft: #3d1717;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    padding: 20px;
-    min-height: 100vh;
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden], .hidden { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); }
+  .wrap { width: 100%; max-width: 1100px; margin: 0 auto; padding: 20px 24px 32px; }
+  .wrap.narrow { max-width: 640px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .wrap.full { max-width: none; }
+  .canvas { position: fixed; inset: 0; overflow: hidden; }
+  h1 { font-size: 1.4rem; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .subtitle { color: var(--text-muted); margin: 0 0 16px; }
+  .vern { font-family: var(--vern-font); }
+  .muted { color: var(--text-muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
   }
-  .wrap { max-width: 1000px; margin: 0 auto; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  h2 { font-size: 1.05rem; margin: 0 0 12px; }
-  .subtitle { color: var(--text-muted); margin: 0 0 20px; font-size: 0.92rem; }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 18px 20px;
-    margin-bottom: 18px;
+  .btn:hover { background: var(--surface-alt); }
+  .btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--surface-alt); }
+  .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
+  .btn.icon { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; }
+  .btn.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (pointer: coarse) { .btn.icon { width: 44px; height: 44px; } }
+  .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; text-align: start; }
+  .link:hover { text-decoration: underline; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .field select, .field input:not([type="checkbox"]):not([type="radio"]) { width: 100%; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .toolbar .field { flex: 1 1 140px; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .meter { height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+  .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.3s; }
+  .meter.good > span { background: var(--good); }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--surface-alt); }
+  .seg button {
+    flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 3px);
+    background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer;
   }
-  section { margin-bottom: 6px; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .kbd-hint { font-size: 0.8rem; color: var(--text-muted); }
+  @media (hover: none) { .kbd-hint { display: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input, select, textarea {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; max-width: 100%;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select { min-height: 44px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px;
+    background: var(--surface-alt); color: var(--text-muted); font-size: 0.8rem; font-weight: 600;
+  }
+  .chip.accent { background: var(--accent-soft); color: var(--accent); }
+  .chip.good { background: var(--good-soft); color: var(--good); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .center-state { text-align: center; padding: 56px 16px; color: var(--text-muted); }
+  .center-state > .icon { display: block; width: 40px; height: 40px; margin: 0 auto 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .center-state .title { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .center-state .btn { margin-top: 16px; }
+  .more { display: flex; justify-content: center; margin-top: 12px; }
+  .spinner {
+    width: 32px; height: 32px; margin: 0 auto 14px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: var(--bad-soft); color: var(--text); border: 1px solid var(--bad); border-radius: var(--radius); padding: 12px 16px; margin: 12px 0; }
+  @media (max-width: 600px) {
+    .wrap { padding: 12px 12px 24px; }
+    h1 { font-size: 1.2rem; }
+    .wrap.narrow .actions { position: sticky; bottom: 0; margin: auto -12px -24px; padding: 12px; background: var(--bg); border-top: 1px solid var(--border); }
+    .wrap.narrow .actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+  :root { --warn-border: #f0c27a; --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+  html[data-theme="dark"] { --warn-border: #6b5320; }
+  .card { margin-bottom: 16px; }
 
   /* --- Controls --- */
-  .controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
-  .ctrl { display: flex; flex-direction: column; gap: 6px; }
-  .ctrl.grow { flex: 1; min-width: 180px; }
-  label.fld { font-size: 0.82rem; color: var(--text-muted); }
-  select {
-    font-size: 0.95rem; padding: 9px 12px; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--surface-alt);
-    color: var(--text); font-family: inherit; width: 100%;
-  }
-  select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .checkline { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; padding-bottom: 9px; }
-  .checkline input { width: auto; }
+  .card > .toolbar { margin-bottom: 0; }
 
   /* --- Totals --- */
   .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -113,7 +175,7 @@
     background: var(--good-soft); border: 1px solid var(--good);
     border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
   }
-  .all-clean .big { font-size: 1.8rem; }
+  .all-clean .mark { width: 28px; height: 28px; flex: none; color: var(--good); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .all-clean .msg { font-weight: 600; }
   .all-clean .sub { font-size: 0.85rem; color: var(--text-muted); }
 
@@ -121,7 +183,7 @@
   .detail { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
   .detail-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .detail-head h3 { margin: 0; font-size: 0.98rem; }
-  .list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
   .item { background: var(--surface-alt); border-radius: 10px; padding: 11px 13px; }
   .item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .item .hw { font-weight: 700; font-family: var(--vern-font); word-break: break-word; }
@@ -137,24 +199,16 @@
   .ctx .arrow { color: var(--text-muted); margin: 0 6px; font-family: system-ui; }
   .ctx .after { color: var(--text); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .chip {
+  .cchip {
     display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem;
     background: var(--surface); border: 1px solid var(--warn-border); border-radius: 999px; padding: 2px 9px;
   }
-  .chip .g { font-family: var(--vern-font); font-weight: 700; }
-  .chip .cp { font-family: var(--mono); color: var(--text-muted); }
-  .chip .nm { color: var(--text-muted); }
+  .cchip .g { font-family: var(--vern-font); font-weight: 700; }
+  .cchip .cp { font-family: var(--mono); color: var(--text-muted); }
+  .cchip .nm { color: var(--text-muted); }
   .item-actions { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; align-items: center; }
-  .item-status { font-size: 0.8rem; }
-  .item-status.declined { color: var(--warn); }
-  .item-status.error { color: var(--warn); }
+  .item-status { font-size: 0.8rem; color: var(--warn); }
 
-  .btn { border: none; padding: 7px 14px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; }
-  .btn:disabled { opacity: 0.5; cursor: default; }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
-  .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-  .btn-ghost:hover:not(:disabled) { background: var(--border); }
 
   /* --- Inventory --- */
   .inv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -187,24 +241,19 @@
     background: var(--accent-soft); color: var(--accent);
   }
 
-  /* --- States --- */
-  .center-state { text-align: center; padding: 50px 20px; color: var(--text-muted); }
-  .spinner {
-    width: 34px; height: 34px; border: 3px solid var(--border);
-    border-top-color: var(--accent); border-radius: 50%;
-    margin: 0 auto 16px; animation: spin 0.8s linear infinite;
+  @media (max-width: 600px) {
+    .card { padding: 12px; }
+    .totals { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card { padding: 10px; }
+    .stat-card .value { font-size: 1.4rem; }
+    .flag-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .flag-card { padding: 10px 12px; }
+    .inv-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .error-box {
-    border: 1px solid #f5b5b5; background: color-mix(in srgb, #f5b5b5 20%, var(--surface));
-    color: var(--text); padding: 14px 18px; border-radius: var(--radius);
-  }
-  #app { display: none; }
-  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap full">
   <h1>Character Inspector</h1>
   <p class="subtitle" id="subtitle">Examining the characters used in this project&rsquo;s words&hellip;</p>
 
@@ -213,23 +262,27 @@
     <div id="loading-text">Loading project&hellip;</div>
   </div>
 
-  <div id="error" class="error-box" style="display:none;"></div>
+  <div id="error" class="error-box" role="alert" hidden></div>
+  <div id="empty" class="center-state" hidden>
+    <div class="title" id="empty-title">No entries yet.</div>
+    <div id="empty-text">Add some in FW Lite, then reload.</div>
+  </div>
 
-  <div id="app">
+  <main id="app" hidden>
     <div class="card">
-      <div class="controls">
-        <div class="ctrl grow">
-          <label class="fld" for="ws-select">Writing system to inspect</label>
+      <div class="toolbar">
+        <div class="field">
+          <label for="ws-select">Writing system to inspect</label>
           <select id="ws-select"></select>
         </div>
-        <div class="ctrl">
-          <label class="fld" for="sort-select">Sort characters by</label>
+        <div class="field">
+          <label for="sort-select">Sort characters by</label>
           <select id="sort-select">
             <option value="freq">Frequency</option>
             <option value="code">Code point</option>
           </select>
         </div>
-        <label class="checkline"><input type="checkbox" id="include-examples"> Also scan example sentences</label>
+        <label class="check"><input type="checkbox" id="include-examples"> Also scan example sentences</label>
       </div>
     </div>
 
@@ -268,14 +321,30 @@
         </section>
       </div>
     </div>
-  </div>
+  </main>
 </div>
 
 <script>
 (function () {
   'use strict';
+  function plural(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many); }
+  function moreLabel(left, step) { return 'Show ' + Math.min(left, step).toLocaleString() + ' more (' + left.toLocaleString() + ' left)'; }
+  // "Name", plus " (wsId)" only where two writing systems share a name.
+  function fillWsSelect(select, list, chosenId) {
+    var seen = {};
+    list.forEach(function (w) { var n = w.name || w.wsId; seen[n] = (seen[n] || 0) + 1; });
+    select.replaceChildren();
+    list.forEach(function (w) {
+      var n = w.name || w.wsId;
+      select.add(new Option(seen[n] > 1 ? n + ' (' + w.wsId + ')' : n, w.wsId));
+    });
+    if (chosenId) select.value = chosenId;
+  }
+  function setVernFont(ws) {
+    document.documentElement.style.setProperty('--vern-font', ws && ws.font ? '"' + ws.font.replace(/"/g, '') + '", var(--font)' : 'var(--font)');
+  }
 
-  var PAGE = 1000, CAP = 5000, STORAGE_KEY = 'char-inspector';
+  var PAGE = 1000, CAP = 5000, DETAIL_PAGE = 50, BATCH = 25, STORAGE_KEY = 'char-inspector';
   var fwlite = window.fwlite;
 
   // Regex for Unicode property escapes (ES2018). Script= escapes built via RegExp so an
@@ -326,6 +395,20 @@
   };
 
   function $(id) { return document.getElementById(id); }
+  function openEntry(id, mode) {
+    return fwlite.openEntry(id, {mode: mode || 'view'}).catch(function () {
+      fwlite.notify('Couldn’t open that entry. It may have been deleted.');
+    });
+  }
+  function writeOutcome(err) {
+    var code = err && err.code;
+    return !err ? 'saved' : code === 'preview' ? 'preview' : code === 'permission-denied' ? 'declined' : code === 'conflict' ? 'conflict' : 'error';
+  }
+  var WRITE_NOTE = {
+    preview: 'Preview only: nothing was saved. Add the plugin to the project to save for real.',
+    declined: 'Not saved, because the change wasn’t approved.',
+    conflict: 'Not saved, because someone changed this entry at the same time. Try again.'
+  };
   function hex(cp) { return 'U+' + cp.toString(16).toUpperCase().padStart(4, '0'); }
 
   function applyTheme(theme) {
@@ -333,17 +416,23 @@
     document.documentElement.setAttribute('data-theme', theme || (dark ? 'dark' : 'light'));
   }
   function showError(msg) {
-    $('loading').style.display = 'none';
-    var b = $('error'); b.style.display = 'block'; b.textContent = msg;
+    $('loading').hidden = true;
+    var b = $('error'); b.hidden = false; b.textContent = msg;
   }
   function applyVernFont() {
-    var ws = state.vernacular.find(function (w) { return w.wsId === state.ws; });
-    var font = ws && ws.font ? '"' + ws.font + '", ' : '';
-    document.documentElement.style.setProperty('--vern-font', font + 'inherit');
+    setVernFont(state.vernacular.find(function (w) { return w.wsId === state.ws; }));
   }
 
   // --- Character classification ------------------------------------------------
   function isLetterish(ch) { return RE_LETTERISH.test(ch); }
+  // Exemplars and data may differ in normalization: "é" is expected if the alphabet has "é", or both "e" and U+0301.
+  function isExpected(ch) {
+    var set = state.expectedSet;
+    if (set.has(ch)) return true;
+    var parts = Array.from(ch.normalize('NFD'));
+    return parts.length > 1 && parts.every(function (c) { return set.has(c); });
+  }
+  function isUnexpected(ch) { return !!state.expectedSet && isLetterish(ch) && !isExpected(ch); }
 
   // Returns display info for an invisible / irregular character, or null for a
   // normal printable one. ASCII whitespace is handled by the whitespace check, not here.
@@ -377,7 +466,7 @@
 
   // --- Whitespace normalization (the only auto-fixable issue) ------------------
   // Collapses runs of ASCII whitespace to a single space and trims ends. Leaves
-  // NBSP / zero-width / other invisibles untouched — those need human judgement.
+  // NBSP / zero-width / other invisibles untouched: those need human judgement.
   function cleanWhitespace(t) {
     return t.replace(/[\t\n\r\f\v ]+/g, ' ').replace(/^ +| +$/g, '');
   }
@@ -440,7 +529,7 @@
 
     if (state.expectedSet) {
       var bad = [];
-      chars.forEach(function (ch) { if (!state.expectedSet.has(ch) && isLetterish(ch)) bad.push(ch); });
+      chars.forEach(function (ch) { if (isUnexpected(ch)) bad.push(ch); });
       if (bad.length) addIssue('exemplar', entryId, headword, {key: fieldKey, label: fieldLabel, text: text, chars: uniqChars(bad)});
     }
 
@@ -473,12 +562,11 @@
     if (state.includeExamples && entry.senses) {
       entry.senses.forEach(function (sense) {
         (sense.exampleSentences || []).forEach(function (ex) {
-          var t = fwlite.asText(ex.sentence);
-          // Only the chosen WS's slice of the rich string is relevant.
-          if (ex.sentence && ex.sentence.spans) {
-            t = ex.sentence.spans.filter(function (s) { return s.ws === state.ws; })
-              .map(function (s) { return s.text; }).join('');
-          }
+          var value = ex.sentence && ex.sentence[state.ws];
+          // A sentence can hold runs in other writing systems; only this one's characters belong here.
+          var t = value && Array.isArray(value.spans)
+            ? value.spans.filter(function (s) { return s.ws === state.ws; }).map(function (s) { return s.text || ''; }).join('')
+            : fwlite.asText(value);
           scanText(entry.id, headword, null, 'Example', false, t);
         });
       });
@@ -499,7 +587,9 @@
     if (state.exemplars.length) {
       var set = new Set();
       state.exemplars.forEach(function (ex) {
-        Array.from(ex).forEach(function (c) { set.add(c); set.add(c.toUpperCase()); set.add(c.toLowerCase()); });
+        [ex, ex.normalize('NFC'), ex.normalize('NFD')].forEach(function (form) {
+          Array.from(form).forEach(function (c) { set.add(c); set.add(c.toUpperCase()); set.add(c.toLowerCase()); });
+        });
       });
       state.expectedSet = set;
     } else {
@@ -545,21 +635,10 @@
     });
   }
 
-  function showEmpty() {
-    $('results-loading').hidden = true;
-    $('results-content').hidden = false;
-    $('totals').innerHTML = '';
-    $('cap-wrap').innerHTML = '';
-    $('flag-grid').innerHTML = '';
-    $('all-clean-wrap').innerHTML = '';
-    $('detail').innerHTML = '';
-    $('inv-grid').innerHTML = '';
-    $('inv-summary').textContent = '';
-    $('exemplar-note').innerHTML = '';
-    var msg = document.createElement('div');
-    msg.className = 'center-state';
-    msg.textContent = 'This project has no entries yet, so there are no characters to inspect.';
-    $('totals').appendChild(msg);
+  function showEmpty(title, text) {
+    $('app').hidden = true;
+    $('empty').hidden = false;
+    if (title) { $('empty-title').textContent = title; $('empty-text').textContent = text; }
   }
 
   // --- Render ------------------------------------------------------------------
@@ -615,9 +694,11 @@
     if (totalIssues === 0) {
       var banner = document.createElement('div');
       banner.className = 'all-clean';
-      var big = document.createElement('div'); big.className = 'big'; big.textContent = '✓';
+      var tpl = document.createElement('template');
+      tpl.innerHTML = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+      var big = tpl.content.firstChild;
       var txt = document.createElement('div');
-      var msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = 'No problems found';
+      var msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = 'No problems found.';
       var sub = document.createElement('div'); sub.className = 'sub';
       sub.textContent = 'Every character is in the alphabet, with no stray whitespace, invisible, or mixed-script characters.';
       txt.appendChild(msg); txt.appendChild(sub);
@@ -693,7 +774,7 @@
 
   function charChip(ch, cp, name) {
     var chip = document.createElement('span');
-    chip.className = 'chip';
+    chip.className = 'cchip';
     var g = document.createElement('span'); g.className = 'g';
     var tok = visToken(cp);
     g.textContent = tok || (RE_MARK.test(ch) ? '◌' + ch : ch);
@@ -717,22 +798,48 @@
     head.className = 'detail-head';
     var h = document.createElement('h3');
     var meta = FLAG_META.find(function (m) { return m.key === key; });
-    h.textContent = meta.title + ' — ' + items.length + ' ' + (items.length === 1 ? 'entry' : 'entries');
+    h.textContent = meta.title + ': ' + plural(items.length, 'entry', 'entries');
     head.appendChild(h);
 
     if (key === 'whitespace') {
       var cleanAll = document.createElement('button');
-      cleanAll.className = 'btn btn-primary';
-      cleanAll.textContent = 'Clean all (' + items.length + ')';
-      cleanAll.addEventListener('click', function () { cleanAll.disabled = true; cleanAllWhitespace(); });
+      cleanAll.className = 'btn primary';
+      cleanAll.textContent = items.length <= BATCH ? 'Clean all ' + items.length : 'Clean next ' + BATCH + ' of ' + items.length.toLocaleString();
+      var batchStatus = document.createElement('span');
+      batchStatus.className = 'item-status ' + (state.batchResult || '');
+      if (state.batchResult) batchStatus.textContent = cleanStatus(state.batchResult);
+      state.batchResult = '';
+      cleanAll.addEventListener('click', function () {
+        cleanAll.disabled = true;
+        cleanBatch(items.slice(0, BATCH)).then(function (result) {
+          if (result !== 'done') state.batchResult = result;
+          renderFlags();
+        });
+      });
       head.appendChild(cleanAll);
+      head.appendChild(batchStatus);
     }
     wrap.appendChild(head);
 
     var list = document.createElement('div');
     list.className = 'list';
-    items.forEach(function (item) { list.appendChild(renderItem(key, item)); });
     wrap.appendChild(list);
+    var moreRow = document.createElement('div');
+    moreRow.className = 'more';
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn';
+    moreRow.appendChild(more);
+    wrap.appendChild(moreRow);
+    var shown = 0;
+    function showMore() {
+      items.slice(shown, shown + DETAIL_PAGE).forEach(function (item) { list.appendChild(renderItem(key, item)); });
+      shown = Math.min(items.length, shown + DETAIL_PAGE);
+      moreRow.hidden = shown >= items.length;
+      more.textContent = moreLabel(items.length - shown, DETAIL_PAGE);
+    }
+    more.addEventListener('click', showMore);
+    showMore();
     host.appendChild(wrap);
   }
 
@@ -796,7 +903,7 @@
         row.appendChild(line);
         var sc = document.createElement('div'); sc.className = 'chips';
         Object.keys(counts).forEach(function (s) {
-          var chip = document.createElement('span'); chip.className = 'chip';
+          var chip = document.createElement('span'); chip.className = 'cchip';
           var g = document.createElement('span'); g.className = 'nm'; g.textContent = s + ' ×' + counts[s];
           chip.appendChild(g); sc.appendChild(chip);
         });
@@ -807,20 +914,20 @@
     var actions = document.createElement('div');
     actions.className = 'item-actions';
     var open = document.createElement('button');
-    open.className = 'btn btn-ghost';
+    open.className = 'btn ghost';
     open.textContent = 'Open';
-    open.addEventListener('click', function () { fwlite.openEntry(item.entryId).catch(function () {}); });
+    open.setAttribute('aria-label', 'Open ' + item.headword);
+    open.addEventListener('click', function () { openEntry(item.entryId); });
     actions.appendChild(open);
 
     if (key === 'whitespace') {
       var clean = document.createElement('button');
-      clean.className = 'btn btn-primary';
+      clean.className = 'btn primary';
       clean.textContent = 'Clean whitespace';
       clean.addEventListener('click', function () {
         clean.disabled = true; open.disabled = true;
         cleanOne(item).then(function (result) {
           if (result === 'done') {
-            state.issues.whitespace.delete(item.entryId);
             renderFlags(); // rebuilds counts + detail list (and closes the flag if now empty)
           } else {
             clean.disabled = false; open.disabled = false;
@@ -839,48 +946,65 @@
     if (existing) existing.remove();
     var s = document.createElement('span');
     s.className = 'item-status ' + kind;
-    s.textContent = kind === 'declined' ? 'Not cleaned (you declined)' : 'Could not clean — try again';
+    s.textContent = cleanStatus(kind);
     actions.appendChild(s);
   }
 
-  // Re-fetches, applies whitespace clean to the mono fields, and writes.
-  // Resolves 'done' | 'declined' | 'error'. Never throws.
-  function cleanOne(item) {
+  function cleanStatus(outcome) {
+    return WRITE_NOTE[outcome] || 'Could not clean. Try again.';
+  }
+
+  // Re-fetches each entry and cleans whitespace in the flagged fields. Resolves {before, after} or null when nothing changed.
+  // ws is the one the flagged rows were scanned in, captured before any await.
+  function cleanedPair(item, ws) {
     return fwlite.getEntry(item.entryId).then(function (entry) {
-      if (!entry) return 'done'; // gone; treat as resolved
+      if (!entry) return null;
       var after = JSON.parse(JSON.stringify(entry));
       var changed = false;
       item.fields.forEach(function (f) {
-        var cur = entry[f.key] && entry[f.key][state.ws];
+        var cur = entry[f.key] && entry[f.key][ws];
         if (!cur) return;
         var cl = cleanWhitespace(cur);
-        if (cl !== cur) {
-          if (!after[f.key]) after[f.key] = {};
-          after[f.key][state.ws] = cl;
-          changed = true;
-        }
+        if (cl !== cur) { after[f.key][ws] = cl; changed = true; }
       });
-      if (!changed) return 'done';
-      return fwlite.updateEntry(entry, after).then(function () { return 'done'; }, function (err) {
-        return (err && (err.code === 'permission-denied' || err.code === 'preview')) ? 'declined' : 'error';
-      });
+      return changed ? {before: entry, after: after} : null;
+    });
+  }
+
+  // Drops cleaned rows from the issue list, unless a newer scan has replaced it meanwhile.
+  function markClean(items, token) {
+    if (token !== state.scanToken) return;
+    items.forEach(function (item) { state.issues.whitespace.delete(item.entryId); });
+  }
+
+  // Resolves 'done' or a writeOutcome. Never throws.
+  function cleanOne(item) {
+    var ws = state.ws, token = state.scanToken;
+    var finish = function () { markClean([item], token); return 'done'; };
+    return cleanedPair(item, ws).then(function (pair) {
+      if (!pair) return finish();
+      return fwlite.updateEntry(pair.before, pair.after).then(finish, writeOutcome);
     }, function () { return 'error'; });
   }
 
-  function cleanAllWhitespace() {
-    var items = Array.from(state.issues.whitespace.values());
-    var i = 0;
-    function next() {
-      if (i >= items.length) { renderFlags(); return; }
-      var item = items[i++];
-      cleanOne(item).then(function (result) {
-        if (result === 'done' || result === 'declined') {
-          if (result === 'done') state.issues.whitespace.delete(item.entryId);
-        }
-        next();
+  // One confirmation for the whole batch instead of one per entry.
+  function cleanBatch(items) {
+    var ws = state.ws, token = state.scanToken;
+    function pairs() { return Promise.all(items.map(function (item) { return cleanedPair(item, ws); })); }
+    return pairs().then(function (prepared) {
+      var ops = prepared.filter(Boolean).map(function (p) { return {type: 'updateEntry', before: p.before, after: p.after}; });
+      var finish = function () { markClean(items, token); return 'done'; };
+      if (!ops.length) return finish();
+      return fwlite.applyChanges(ops).then(finish, function (err) {
+        var outcome = writeOutcome(err);
+        if (outcome === 'declined' || outcome === 'preview') return outcome;
+        // The host saves one entry after another, so some may have been cleaned before the failure.
+        return pairs().then(function (left) {
+          markClean(items.filter(function (item, i) { return !left[i]; }), token);
+          return outcome;
+        }, function () { return outcome; });
       });
-    }
-    next();
+    }, function () { return 'error'; });
   }
 
   function renderInventory() {
@@ -909,7 +1033,7 @@
     });
 
     var unexpected = 0;
-    recs.forEach(function (r) { if (state.expectedSet && !state.expectedSet.has(r.ch) && isLetterish(r.ch)) unexpected++; });
+    recs.forEach(function (r) { if (isUnexpected(r.ch)) unexpected++; });
     $('inv-summary').textContent = recs.length.toLocaleString() + ' distinct' +
       (state.expectedSet ? ' · ' + unexpected.toLocaleString() + ' not in the alphabet' : '');
   }
@@ -920,7 +1044,7 @@
     var cp = rec.cp, ch = rec.ch;
     var tok = visToken(cp);
     var invisible = tok != null;
-    var unexpected = state.expectedSet && !state.expectedSet.has(ch) && isLetterish(ch);
+    var unexpected = isUnexpected(ch);
     if (unexpected) tile.className += ' unexpected';
     else if (invisible) tile.className += ' invisible';
 
@@ -961,29 +1085,16 @@
       state.vernacular = (wsData.vernacular || []).filter(function (w) { return !w.isAudio; })
         .map(function (w) { return {wsId: w.wsId, name: w.name, font: w.font, exemplars: w.exemplars || []}; });
 
-      $('loading').style.display = 'none';
-      $('app').style.display = 'block';
+      $('loading').hidden = true;
+      $('app').hidden = false;
 
       if (state.vernacular.length === 0) {
-        $('results-loading').hidden = true;
-        $('results-content').hidden = false;
-        $('ws-select').disabled = true;
-        var msg = document.createElement('div');
-        msg.className = 'center-state';
-        msg.textContent = 'This project has no text vernacular writing systems to inspect.';
-        $('totals').appendChild(msg);
-        $('subtitle').textContent = 'No writing systems available.';
+        showEmpty('No vernacular writing system yet.', 'Add one in FieldWorks, then reload.');
         return;
       }
 
       var select = $('ws-select');
-      select.innerHTML = '';
-      state.vernacular.forEach(function (w) {
-        var opt = document.createElement('option');
-        opt.value = w.wsId;
-        opt.textContent = w.name + ' (' + w.wsId + ')';
-        select.appendChild(opt);
-      });
+      fillWsSelect(select, state.vernacular);
 
       var savedWs = state.vernacular.some(function (w) { return w.wsId === saved.ws; }) ? saved.ws : state.vernacular[0].wsId;
       state.ws = savedWs;

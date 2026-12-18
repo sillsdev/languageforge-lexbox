@@ -5,6 +5,7 @@ using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using LcmCrdt.Culture;
 using LinqToDB.Interceptors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,6 @@ namespace LcmCrdt.Data;
 
 public class SetupCollationInterceptor(
     IMemoryCache cache,
-    IMiniLcmCultureProvider cultureProvider,
     IWritingSystemCollatorProvider collatorProvider,
     IOptions<HarmonyConfig> harmonyConfig)
     : IDbConnectionInterceptor, ISaveChangesInterceptor, IConnectionInterceptor, IProjectedEntityInterceptor
@@ -267,20 +267,29 @@ public class SetupCollationInterceptor(
 
     private void SetupCollation(SqliteConnection connection, WritingSystem writingSystem)
     {
-        if (HasImportedCollation(writingSystem))
+        var name = SqlSortingExtensions.CollationName(writingSystem.WsId);
+        var collator = collatorProvider.GetCollator(writingSystem);
+        if (collator is IcuCollator icuCollator)
         {
-            // ICollator only compares strings, so this path allocates per comparison.
-            CreateSpanCollation(connection, SqlSortingExtensions.CollationName(writingSystem.WsId),
-                collatorProvider.GetCollator(writingSystem),
-                static (collator, x, y) => collator.Compare(x.ToString(), y.ToString()));
+            // SQLite hands the callback UTF-8, which ICU compares as is.
+            CreateUtf8Collation(connection, name, icuCollator);
             return;
         }
 
-        var compareInfo = cultureProvider.GetCompareInfo(writingSystem);
+        // ICollator only compares strings, so this allocates per comparison.
+        CreateSpanCollation(connection, name, collator,
+            static (collator, x, y) => collator.Compare(x.ToString(), y.ToString()));
+    }
 
-        CreateSpanCollation(connection, SqlSortingExtensions.CollationName(writingSystem.WsId),
-            compareInfo,
-            CompareIgnoreCaseLowerFirst);
+    private static void CreateUtf8Collation(SqliteConnection connection, string name, IcuCollator collator)
+    {
+        if (connection.State != ConnectionState.Open)
+            throw new InvalidOperationException("Unable to create custom collation Connection must be open.");
+        var rc = SQLitePCL.raw.sqlite3__create_collation_utf8(connection.Handle,
+            name,
+            collator,
+            static (s, x, y) => ((IcuCollator)s).CompareUtf8(x, y));
+        SqliteException.ThrowExceptionForRC(rc, connection.Handle);
     }
 
     private static int CompareIgnoreCaseLowerFirst(CompareInfo compareInfo, ReadOnlySpan<char> x, ReadOnlySpan<char> y)
@@ -291,10 +300,6 @@ public class SetupCollationInterceptor(
         // When case-insensitively equal, sort lowercase before uppercase
         return compareInfo.Compare(x, y, CompareOptions.None);
     }
-
-    private static bool HasImportedCollation(WritingSystem writingSystem) =>
-        !string.IsNullOrEmpty(writingSystem.SystemCollationLocale)
-        || !string.IsNullOrEmpty(writingSystem.IcuCollationRules);
 
     //this is a premature optimization, but it avoids creating strings for each comparison and instead uses spans which avoids allocations
     //if the new comparison function does not support spans then we can use SqliteConnection.CreateCollation instead which works with strings

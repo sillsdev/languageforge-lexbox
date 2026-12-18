@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FwLiteShared.Services;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
 namespace FwLiteShared.Analytics;
@@ -18,6 +19,10 @@ public static partial class ErrorReporting
     // "TypeError: x" or "System.InvalidOperationException: x" at the start of a viewer error message
     [GeneratedRegex(@"^([\w.]{0,120}?(?:Error|Exception)):")]
     private static partial Regex JsErrorTypeRegex();
+
+    // "https://svelte.dev/e/state_unsafe_mutation": the last segment is Svelte's name for the error
+    [GeneratedRegex(@"\bhttps://svelte\.dev/e/([a-z0-9_]{1,80})\b")]
+    private static partial Regex SvelteErrorRegex();
 
     // A relayed .NET type name: namespaced, PascalCase segments
     [GeneratedRegex(@"^(?:[A-Z]\w*\.)+[A-Z]\w*$")]
@@ -47,30 +52,58 @@ public static partial class ErrorReporting
         if (exception is null)
             return properties;
 
-        properties["exception_type"] = ExceptionType(exception);
-        if (ErrorScrubber.ScrubMessage(exception.Message) is { } message)
+        var reported = ReportedException(exception);
+        properties["exception_type"] = ExceptionType(reported);
+        if (ExceptionMessage(reported) is { } message)
             properties["exception_message"] = message;
-        var stack = ErrorScrubber.ScrubStack(exception.StackTrace);
+        var stack = ErrorScrubber.ScrubStack(reported.StackTrace);
         if (stack.Count > 0)
             properties["exception_stack"] = stack;
 
-        var inner = InnerExceptions(exception)
+        var all = WithInnerExceptions(exception).ToList();
+        var others = all
+            .Where(e => !ReferenceEquals(e, reported))
             .Take(MaxInnerExceptions)
-            .Select(e => ErrorScrubber.Truncate($"{ExceptionType(e)}: {ErrorScrubber.ScrubMessage(e.Message)}",
+            .Select(e => ErrorScrubber.Truncate($"{ExceptionType(e)}: {ExceptionMessage(e)}",
                 ErrorScrubber.MaxStringBytes))
             .ToList();
-        if (inner.Count > 0)
-            properties["inner_exceptions"] = inner;
+        if (others.Count > 0)
+            properties["inner_exceptions"] = others;
+
+        if (all.OfType<SqliteException>().FirstOrDefault() is { } sqlite)
+        {
+            properties["sqlite_error_code"] = sqlite.SqliteErrorCode;
+            properties["sqlite_extended_error_code"] = sqlite.SqliteExtendedErrorCode;
+        }
         return properties;
     }
 
     /// <summary>
-    /// Every nested exception, outermost first. An <see cref="AggregateException"/> (e.g. several failed tasks)
+    /// The exception whose type, message and stack lead the report. A wrapper that was never thrown (the
+    /// <see cref="AggregateException"/> of an unobserved task) has no stack and a generic message, so the
+    /// innermost exception is reported instead and the wrappers go in <c>inner_exceptions</c>.
+    /// </summary>
+    private static Exception ReportedException(Exception exception)
+    {
+        if (exception is not AggregateException && !string.IsNullOrEmpty(exception.StackTrace))
+            return exception;
+        var innermost = exception;
+        while (innermost.InnerException is { } inner)
+            innermost = inner;
+        return innermost;
+    }
+
+    private static string? ExceptionMessage(Exception exception) => exception is SqliteException
+        ? ErrorScrubber.ScrubSqliteMessage(exception.Message)
+        : ErrorScrubber.ScrubMessage(exception.Message);
+
+    /// <summary>
+    /// The exception and every nested one, outermost first. An <see cref="AggregateException"/> (e.g. several failed tasks)
     /// contributes all of its inner exceptions, not just the first one that <see cref="Exception.InnerException"/> returns.
     /// </summary>
-    private static IEnumerable<Exception> InnerExceptions(Exception exception)
+    private static IEnumerable<Exception> WithInnerExceptions(Exception exception)
     {
-        var pending = new Queue<Exception>(Children(exception));
+        var pending = new Queue<Exception>([exception]);
         while (pending.TryDequeue(out var next))
         {
             yield return next;
@@ -90,6 +123,9 @@ public static partial class ErrorReporting
     {
         if (exception is JsErrorException)
         {
+            // Svelte's production errors are just a link, which the scrubber turns into "<url>".
+            if (SvelteErrorRegex().Match(exception.Message) is { Success: true } svelte)
+                return svelte.Groups[1].Value;
             var match = JsErrorTypeRegex().Match(exception.Message);
             var type = match.Groups[1].Value;
             return match.Success && (JsErrorTypes.Contains(type) || DotnetTypeNameRegex().IsMatch(type)) ? type : "Error";

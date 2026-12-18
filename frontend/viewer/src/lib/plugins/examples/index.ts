@@ -47,7 +47,7 @@ export const examplePlugins: ExamplePlugin[] = [
   {
     key: 'rapid-words',
     name: 'Rapid Word Collection',
-    description: 'Work through the semantic-domain framework, rapidly adding new words and glosses to each domain.',
+    description: 'Work through the semantic domains one at a time, quickly adding words and glosses to each, and see how many domains have words.',
     functions: ['collect'],
     loadHtml: async () => (await import('./rapid-words.html?raw')).default,
   },
@@ -61,13 +61,6 @@ export const examplePlugins: ExamplePlugin[] = [
 
   // ---- Enrich & clean up ----
   {
-    key: 'gap-finder',
-    name: 'Gap Finder',
-    description: 'Find entries missing glosses, parts of speech, examples or domains, and fill them in from a worklist.',
-    functions: ['enrich', 'explore'],
-    loadHtml: async () => (await import('./gap-finder.html?raw')).default,
-  },
-  {
     key: 'sentence-sprint',
     name: 'Sentence Sprint',
     description: 'Add example sentences to senses that lack them, one at a time, with streaks that make progress satisfying.',
@@ -77,14 +70,14 @@ export const examplePlugins: ExamplePlugin[] = [
   {
     key: 'orthography-machine',
     name: 'Orthography Change Machine',
-    description: 'Define spelling-reform rules, preview every affected entry, then apply the changes one approval at a time.',
+    description: 'Define spelling-reform rules, preview every affected entry, then approve the changes in batches.',
     functions: ['enrich'],
     loadHtml: async () => (await import('./orthography-machine.html?raw')).default,
   },
   {
     key: 'bulk-editor',
     name: 'Bulk Editor',
-    description: 'Assign a part of speech or semantic domain to many senses at once, previewing and approving each change.',
+    description: 'Assign a part of speech or semantic domain to many senses at once, previewing every change and approving them in batches.',
     functions: ['enrich'],
     loadHtml: async () => (await import('./bulk-editor.html?raw')).default,
   },
@@ -116,7 +109,7 @@ export const examplePlugins: ExamplePlugin[] = [
   {
     key: 'pronunciation-recorder',
     name: 'Pronunciation Recorder',
-    description: 'Walk entries that lack a recording and capture pronunciation audio straight onto each one.',
+    description: 'Record headwords, example sentences or glosses one after another: hold to record, it moves on by itself, and takes are saved in batches.',
     functions: ['record'],
     capabilities: ['microphone', 'entry-menu'],
     listed: false,
@@ -150,7 +143,7 @@ export const examplePlugins: ExamplePlugin[] = [
   {
     key: 'duplicate-finder',
     name: 'Duplicate Finder',
-    description: 'Flag possible duplicate entries — identical, near-identical, or sharing a gloss — for review.',
+    description: 'Flag possible duplicate entries for review: same headword, nearly the same spelling, or the same gloss.',
     functions: ['explore'],
     loadHtml: async () => (await import('./duplicate-finder.html?raw')).default,
   },
@@ -160,13 +153,6 @@ export const examplePlugins: ExamplePlugin[] = [
     description: 'Find words that differ by a single sound, grouped by contrast, as evidence for phonemic analysis.',
     functions: ['explore'],
     loadHtml: async () => (await import('./minimal-pairs.html?raw')).default,
-  },
-  {
-    key: 'domain-coverage',
-    name: 'Domain Coverage',
-    description: "See how much of the semantic-domain framework your project covers, and drill into what's still empty.",
-    functions: ['explore', 'collect'],
-    loadHtml: async () => (await import('./domain-coverage.html?raw')).default,
   },
   {
     key: 'dictionary-stats',
@@ -183,48 +169,47 @@ export const examplePlugins: ExamplePlugin[] = [
     loadHtml: async () => (await import('./lexicon-galaxy.html?raw')).default,
   },
 
-  // ---- Review & history ----
+  // ---- Review ----
   {
     key: 'change-review',
     name: 'Change Review',
-    description: "Work through the project's recent change history one commit at a time, checking each off as reviewed.",
+    description: 'What the team changed recently, one card per entry with each field before and after. Pick up where you left off with "since my last review".',
     functions: ['review'],
     loadHtml: async () => (await import('./change-review.html?raw')).default,
   },
   {
-    key: 'entry-time-machine',
-    name: 'Entry Time Machine',
-    description: "See one entry's full edit history on a timeline and compare any past version with today's.",
+    key: 'comments-feed',
+    name: 'Comments Feed',
+    description: "Every comment thread in the project, newest first, resolved ones included. From an entry's menu, just that entry's threads.",
     functions: ['review'],
     capabilities: ['entry-menu'],
-    loadHtml: async () => (await import('./entry-time-machine.html?raw')).default,
-  },
-  {
-    key: 'comments-inbox',
-    name: 'Comments Inbox',
-    description: "Triage your team's comment threads across the dictionary, with unread tracking and per-entry context.",
-    functions: ['review'],
-    capabilities: ['entry-menu'],
-    loadHtml: async () => (await import('./comments-inbox.html?raw')).default,
+    loadHtml: async () => (await import('./comments-feed.html?raw')).default,
   },
 
   // ---- Publish ----
   {
     key: 'dictionary-preview',
     name: 'Dictionary Preview',
-    description: 'Typeset your dictionary as printable, book-style pages, ready to print or save as PDF.',
+    description: 'See your dictionary as book pages, one letter at a time, and print it or save it as a PDF.',
     functions: ['publish'],
     loadHtml: async () => (await import('./dictionary-preview.html?raw')).default,
   },
   {
     key: 'reversal-index',
     name: 'Reversal Index',
-    description: 'Build a reversal index — meanings in an analysis language pointing back to headwords — to browse or print.',
+    description: 'Look words up by meaning: an index in an analysis language that points back to your headwords, one letter at a time or printed whole.',
     functions: ['publish', 'explore'],
     loadHtml: async () => (await import('./reversal-index.html?raw')).default,
   },
 
   // ---- Play & learn ----
+  {
+    key: 'speaking-isles',
+    name: 'The Speaking Isles',
+    description: 'A 3D island game grown from your dictionary: learn its words to lift the Hush, then add new words and example sentences along the way. Needs a device with WebGL.',
+    functions: ['play', 'collect', 'explore'],
+    loadHtml: async () => (await import('./speaking-isles.html?raw')).default,
+  },
   {
     key: 'crossword',
     name: 'Crossword',
@@ -236,32 +221,19 @@ export const examplePlugins: ExamplePlugin[] = [
   {
     key: 'flashcards',
     name: 'Flashcards',
-    description: 'Study vocabulary with flip cards and spaced-repetition-style progress saved per entry.',
+    description: 'Learn the words in your dictionary with flip cards; words you know come back less often.',
     functions: ['play'],
     loadHtml: async () => (await import('./flashcards.html?raw')).default,
   },
-  {
-    key: 'listening-quiz',
-    name: 'Listening Quiz',
-    description: 'Play a recording and pick the right meaning (or word) — a multiple-choice listening game.',
-    functions: ['play'],
-    loadHtml: async () => (await import('./listening-quiz.html?raw')).default,
-  },
-  {
-    key: 'word-harvest-bingo',
-    name: 'Word Harvest Bingo',
-    description: 'A projector-friendly bingo board that stamps squares as domains fill up during a word-collection event.',
-    functions: ['play', 'collect'],
-    loadHtml: async () => (await import('./word-harvest-bingo.html?raw')).default,
-  },
 ];
+
+/** The examples the gallery offers. */
+export const listedExamplePlugins = examplePlugins.filter((plugin) => plugin.listed !== false);
 
 /**
  * Examples grouped by their PRIMARY function, in {@link exampleFunctions} order, skipping empty
  * sections. This is the gallery's default browse view (each example appears once).
  */
-/** The examples the gallery offers. */
-export const listedExamplePlugins = examplePlugins.filter((plugin) => plugin.listed !== false);
 
 export function examplePluginsByPrimaryFunction(): {function: ExampleFunction; plugins: ExamplePlugin[]}[] {
   return exampleFunctions

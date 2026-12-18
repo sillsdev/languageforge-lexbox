@@ -278,9 +278,9 @@ To debug a sync bug: reproduce it in `FwLiteProjectSync.Tests/`, then run a dry-
    - See `CreateComplexFormType.cs` for create example
    - See `JsonPatchChange.cs` for simple field updates
 
-2. Register in `LcmCrdt/LcmCrdtKernel.cs` → `ConfigureCrdt()`
+2. Register it by listing it in a new model version in `LcmCrdt/LcmCrdtKernel.cs` → `ConfigureCrdt()` (never edit a released version)
    ```csharp
-   config.AddChangeEntity<MyNewChange>()
+   .Add(3, "My feature", v => v.Change<MyNewChange>())
    ```
 
 3. Add test in `LcmCrdt.Tests/Changes/UseChangesTests.cs`
@@ -330,6 +330,9 @@ Error logs and their exceptions are sent to Mixpanel as error reports (`FwLiteSh
 
 - Quote user data in exception messages with single quotes: `$"Project '{code}' not found"`. That covers project names and codes, entry text, writing system codes and filter values. Quoted values, paths, URLs and emails are redacted; anything else is sent as-is.
 - In log calls, pass user data as template arguments: `logger.LogError(e, "Failed to open {Project}", code)`. Only the template is sent, never the argument values.
+- Not reported (`AnalyticsErrorLoggerProvider.ExcludedCategoryPrefixes`): SignalR client logs, EF `Database.Command`, linq2db `DataConnection`, MSAL's `LoggerAdapter`. A failed SQL command shows up only through its exception, so a `catch` that swallows one must `LogError` it to be seen. A push listener that stays down is only in the local log (`LexboxHubConnection` warnings).
+- `SqliteException` messages keep the error kind and table/column/constraint names (`ErrorScrubber.ScrubSqliteMessage`), plus `sqlite_error_code` properties. Never put user data in a table, column or constraint name.
+- Builds whose version isn't `vYYYY-MM-DD-<sha>` (local builds) send to the debug Mixpanel project, whatever the environment.
 
 ---
 
@@ -365,6 +368,9 @@ Tests tagged `Category=Verified` (`task fw-lite:test-verified`) compare against 
 | `LcmCrdt.Tests/{Changes/Change,Data/Snapshot}DeserializationRegressionData.{latest,legacy}` | `RegressionDataUpToDate` in `ChangeSerializationTests` / `SnapshotDeserializationTests` |
 | `LcmCrdt.Tests/DataModelSnapshotTests.VerifyDbModel` (+ 3 siblings) | `DataModelSnapshotTests` |
 | `FwLiteProjectSync.Tests/sena-3-live.verified.sqlite` + `sena-3-live_snapshot` | `Sena3SyncTests.LiveSena3Sync` (writes `sena-3-live.received.sqlite` when CRDT changes) |
+| `FwLiteProjectSync.Tests/Snapshots/sena-3_snapshot.<date>` | Nothing: frozen (`FrozenSena3SnapshotsDeserialize`) |
+
+Of the sena-3 snapshot files, a model change only updates `sena-3-live_snapshot`; `LiveSena3SnapshotRoundTrips` checks that it loads and saves unchanged. Before renaming, moving or retyping a property, freeze the old format: `cp FwLiteProjectSync.Tests/sena-3-live_snapshot.verified.txt FwLiteProjectSync.Tests/Snapshots/sena-3_snapshot.YYYY-MM-DD.verified.txt`. Old files drop a property they don't recognize without an error, so also keep reading the old name (like `ExampleSentenceTranslationModifier`) and assert that field in `FrozenSena3SnapshotsDeserialize`.
 
 `sena-3-live.verified.sqlite` stores applied migration ids in `__EFMigrationsHistory`. When it already records a migration, keep that migration's id and patch the fixture; renaming or re-adding the migration breaks the fixture.
 

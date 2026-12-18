@@ -67,11 +67,11 @@ test('a manager tries an example in one click, and non-managers see no examples'
   const shelf = page.getByRole('region', {name: 'Examples'});
   await expect(shelf).toBeVisible();
 
-  await shelf.getByRole('button', {name: 'Try Gap Finder'}).click();
-  await expect(page).toHaveURL(/\/plugins\/examples\/gap-finder$/);
+  await shelf.getByRole('button', {name: 'Try Sentence Sprint'}).click();
+  await expect(page).toHaveURL(/\/plugins\/examples\/sentence-sprint$/);
   await expect(page.getByText('Example, not in this project')).toBeVisible();
   // Previewing needs no consent card: the example runs straight away, nothing added yet.
-  await expect(page.frameLocator('iframe[title="Gap Finder"]').getByRole('heading', {name: 'Gap Finder'})).toBeVisible({timeout: 15000});
+  await expect(page.frameLocator('iframe[title="Sentence Sprint"]').getByRole('heading', {name: 'Sentence Sprint'})).toBeVisible({timeout: 15000});
   await expect(page.getByRole('button', {name: 'Add to project'})).toBeEnabled();
 
   await page.getByTestId('plugin-studio').getByRole('button', {name: 'Close', exact: true}).click();
@@ -366,9 +366,21 @@ for (const example of examplePlugins) {
     await expect(page.getByTestId('plugin-studio')).toBeVisible();
 
     const frame = page.frameLocator(`iframe[title="${example.name}"]`);
+    // The examples' shared state contract: #loading, #error, #empty/#app and an <h1> named like the example.
+    // toBeHidden alone also passes when an element doesn't exist, so check each one is there first.
+    await expect(frame.locator('#loading')).toBeAttached();
     // Loading clearing proves the plugin finished talking to the project over the bridge.
     await expect(frame.locator('#loading')).toBeHidden({timeout: 20000});
+    await expect(frame.locator('#error')).toBeAttached();
     await expect(frame.locator('#error')).toBeHidden();
-    await expect(frame.getByRole('heading', {name: example.name}).first()).toBeVisible();
+    await expect(frame.locator('h1').first()).toHaveText(example.name);
+    await expect(frame.getByRole('heading', {name: example.name, exact: true, level: 1})).toBeVisible();
+    await expect(frame.locator('#app:visible, #empty:visible').first()).toBeVisible();
+
+    for (const width of [page.viewportSize()!.width, 390]) {
+      await page.setViewportSize({width, height: 844});
+      await expect.poll(() => frame.locator('html').evaluate(html => html.scrollWidth - html.clientWidth),
+        {message: `horizontal overflow at a ${width}px viewport`}).toBeLessThanOrEqual(0);
+    }
   });
 }
