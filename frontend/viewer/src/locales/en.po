@@ -1234,6 +1234,11 @@ msgstr "Couldn't finish syncing with the folder. Nothing on this device was lost
 msgid "Couldn't get the FieldWorks Classic status from Lexbox."
 msgstr "Couldn't get the FieldWorks Classic status from Lexbox."
 
+#. Notice above the entries list when a search failed; the list still shows the results of the search before it
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't load results for this search. Showing the previous results."
+msgstr "Couldn't load results for this search. Showing the previous results."
+
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Couldn't load the plugin file."
 msgstr "Couldn't load the plugin file."
@@ -1261,6 +1266,16 @@ msgstr "Couldn't rebuild search index"
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Couldn't rebuild snapshots"
 msgstr "Couldn't rebuild snapshots"
+
+#. Notice above the entries list when reloading it in the background failed. Words view equivalent: "Couldn't refresh the list. Some words may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some entries may be missing or out of date."
+msgstr "Couldn't refresh the list. Some entries may be missing or out of date."
+
+#. Notice above the entries list when reloading it in the background failed. Classic view equivalent: "Couldn't refresh the list. Some entries may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some words may be missing or out of date."
+msgstr "Couldn't refresh the list. Some words may be missing or out of date."
 
 #: src/project/sync/wifi-sync-messages.ts
 msgid "Couldn't share on that network. Try another one."
@@ -1507,7 +1522,7 @@ msgid "Details"
 msgstr "Details"
 
 #. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Diacritics must match exactly."
 msgstr "Diacritics must match exactly."
 
@@ -1993,6 +2008,7 @@ msgstr "Failed to load activity"
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "Failed to load entries"
 
@@ -2466,7 +2482,7 @@ msgid "If you add it"
 msgstr "If you add it"
 
 #. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Ignore diacritics"
 msgstr "Ignore diacritics"
 
@@ -2680,6 +2696,7 @@ msgid "loading..."
 msgstr "loading..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "Loading..."
 
@@ -3101,7 +3118,7 @@ msgstr "No Dictionaries found"
 #. Relevant view: Classic
 #. Lite view equivalent: "No words found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No entries found"
 msgstr "No entries found"
 
@@ -3210,7 +3227,7 @@ msgstr "No visible changes"
 #. Relevant view: Lite
 #. Classic view equivalent: "No entries found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No words found"
 msgstr "No words found"
 
@@ -5076,6 +5093,7 @@ msgstr "Try {0}"
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/layout/ViewErrorBoundary.svelte
+#: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
 msgid "Try again"
 msgstr "Try again"

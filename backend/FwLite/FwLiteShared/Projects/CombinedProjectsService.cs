@@ -3,6 +3,7 @@ using FwLiteShared.Auth;
 using FwLiteShared.Events;
 using FwLiteShared.KeepAwake;
 using FwLiteShared.LocalSync;
+using FwLiteShared.Services;
 using FwLiteShared.Sync;
 using LcmCrdt;
 using LexCore.Entities;
@@ -50,6 +51,7 @@ public class CombinedProjectsService(LexboxProjectService lexboxProjectService,
     FolderProjectOpener folderProjectOpener,
     IKeepAwake keepAwake,
     ProjectEventBus projectEventBus,
+    StartupProjectWarmup startupProjectWarmup,
     IServiceProvider serviceProvider)
 {
     private IProjectProvider? FwDataProjectProvider => projectProviders.FirstOrDefault(p => p.DataFormat == ProjectDataFormat.FwData);
@@ -276,6 +278,7 @@ public class CombinedProjectsService(LexboxProjectService lexboxProjectService,
     {
         return Task.Run(async () =>
         {
+            await startupProjectWarmup.WaitUntilDone();
             await crdtProjectsService.DeleteProject(code);
         });
     }

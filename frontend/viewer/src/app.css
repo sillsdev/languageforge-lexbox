@@ -36,6 +36,15 @@
   background-repeat: repeat;
 }
 
+@keyframes indeterminate-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@utility animate-indeterminate-bar {
+  animation: indeterminate-bar 1.2s ease-in-out infinite;
+}
+
 @keyframes flash-highlight {
   0%, 35% { background-color: color-mix(in oklab, var(--primary) 22%, transparent); }
   100% { background-color: transparent; }

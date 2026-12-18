@@ -1239,6 +1239,11 @@ msgstr ""
 msgid "Couldn't get the FieldWorks Classic status from Lexbox."
 msgstr "Không thể lấy được trạng thái của FieldWorks Classic từ Lexbox."
 
+#. Notice above the entries list when a search failed; the list still shows the results of the search before it
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't load results for this search. Showing the previous results."
+msgstr ""
+
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Couldn't load the plugin file."
 msgstr ""
@@ -1265,6 +1270,16 @@ msgstr ""
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Couldn't rebuild snapshots"
+msgstr ""
+
+#. Notice above the entries list when reloading it in the background failed. Words view equivalent: "Couldn't refresh the list. Some words may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some entries may be missing or out of date."
+msgstr ""
+
+#. Notice above the entries list when reloading it in the background failed. Classic view equivalent: "Couldn't refresh the list. Some entries may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some words may be missing or out of date."
 msgstr ""
 
 #: src/project/sync/wifi-sync-messages.ts
@@ -1512,7 +1527,7 @@ msgid "Details"
 msgstr "Chi tiết"
 
 #. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Diacritics must match exactly."
 msgstr ""
 
@@ -1998,6 +2013,7 @@ msgstr "Không thể tải hoạt động"
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "Tải mục thất bại"
 
@@ -2471,7 +2487,7 @@ msgid "If you add it"
 msgstr ""
 
 #. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Ignore diacritics"
 msgstr ""
 
@@ -2685,6 +2701,7 @@ msgid "loading..."
 msgstr "đang tải..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "Đang tải..."
 
@@ -3106,7 +3123,7 @@ msgstr "Không tìm thấy từ điển nào"
 #. Relevant view: Classic
 #. Lite view equivalent: "No words found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No entries found"
 msgstr "Không tìm thấy mục nào"
 
@@ -3215,7 +3232,7 @@ msgstr ""
 #. Relevant view: Lite
 #. Classic view equivalent: "No entries found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No words found"
 msgstr "Không tìm thấy từ nào"
 
@@ -5081,6 +5098,7 @@ msgstr ""
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/layout/ViewErrorBoundary.svelte
+#: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
 msgid "Try again"
 msgstr "Hãy thử lại"

@@ -107,10 +107,10 @@ public static class ProjectRoutes
                 };
             });
         group.MapDelete("/crdt/{code}",
-            async (CrdtProjectsService projectService, string code) =>
+            async (CrdtProjectsService projectService, CombinedProjectsService combinedProjectsService, string code) =>
             {
                 if (!projectService.ProjectExists(code)) return Results.NotFound($"Project {code} not found");
-                await projectService.DeleteProject(code);
+                await combinedProjectsService.DeleteProject(code);
                 return Results.Ok();
             });
         return group;

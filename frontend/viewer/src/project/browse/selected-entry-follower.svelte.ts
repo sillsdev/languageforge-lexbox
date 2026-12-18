@@ -1,11 +1,11 @@
-import type {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
+import type {EntryLoaderService, EntryResults} from '$lib/services/entry-loader-service.svelte';
 import type {VListHandle} from 'virtua/svelte';
 import {watch} from 'runed';
 
 type RowPosition = 'above' | 'below' | 'visible';
 
 type ListHandle = Pick<VListHandle, 'getScrollOffset' | 'getViewportSize' | 'getItemOffset' | 'getItemSize' | 'scrollTo' | 'scrollToIndex'>;
-type EntryIndexSource = Pick<EntryLoaderService, 'loading' | 'generation' | 'totalCount' | 'getOrLoadEntryIndex' | 'getCachedEntryIndex'>;
+type EntryIndexSource = Pick<EntryLoaderService, 'loading' | 'error' | 'results' | 'latestRefreshId' | 'getOrLoadEntryIndex'>;
 
 interface FollowerDeps {
   list: () => ListHandle | undefined;
@@ -30,7 +30,8 @@ const USER_SCROLL_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown
  * could move it, and that decides what happens after the change:
  * - a filter load: read when it starts (`#showAfterLoad`). When it ends, the list scrolls to the entry if it
  *   was on screen and is still in the results, else to the top. A new search goes to the top either way
- * - a data change (afterQuietReset): the list scrolls to the entry if it was on screen and has moved
+ * - a data change (onDataChange): once the refresh that includes it lands, the list scrolls to the entry
+ *   if it was on screen and has moved
  * - a selection change or showSelected(): always scrolls to the entry
  *
  * "Show selected" is offered whenever the entry is in the results but off screen.
@@ -49,11 +50,20 @@ export class SelectedEntryFollower {
   /** Bumped by a selection change and a load start, which make a pending lookup stale. */
   #epoch = 0;
   #userInputCount = 0;
+  /** Results with a `refreshId` above `afterRefreshId` include the change, or the last one that may have moved the entry. */
+  #pendingDataChange: {afterRefreshId: number, epoch: number, selectedMayHaveMoved: boolean} | undefined;
   #ownScrollCheck: ReturnType<typeof setTimeout> | undefined;
+  #loadStart: {results: EntryResults | undefined, epoch: number} | undefined;
+
+  // A failed query ends the load: its old results stay on screen and in use.
+  readonly #ready = $derived.by(() => {
+    const loader = this.#deps.loader();
+    return !!this.#deps.list() && !!loader && (!loader.loading || !!loader.error);
+  });
 
   readonly #selectedPosition = $derived.by(() => {
     void this.#layoutVersion;
-    void this.#deps.loader()?.totalCount;
+    void this.#deps.loader()?.results;
     return this.#rowPosition(this.#selectedIndex);
   });
 
@@ -73,9 +83,16 @@ export class SelectedEntryFollower {
       if (this.#ready) void this.#scrollToSelected();
     });
 
-    watch(() => [deps.list(), deps.loader(), deps.loader()?.loading], () => {
+    watch(() => [deps.list(), deps.loader(), this.#ready], () => {
       if (this.#ready) this.#loadEnded();
       else this.#loadStarted();
+    });
+
+    watch(() => deps.loader()?.results, results => {
+      const change = this.#pendingDataChange;
+      if (!results || !change || results.refreshId <= change.afterRefreshId) return;
+      this.#pendingDataChange = undefined;
+      if (change.epoch === this.#epoch) void this.#afterDataChange(change.selectedMayHaveMoved);
     });
   }
 
@@ -93,23 +110,20 @@ export class SelectedEntryFollower {
   }
 
   /**
-   * Call with every quiet reset of the loader. Looking the index up filters and sorts the whole entry set,
+   * Call with every data change the loader refreshes for. Looking the index up filters and sorts the whole entry set,
    * so that only happens when the selected entry may have moved. After any other change the old index is close enough.
    */
-  async afterQuietReset(reset: Promise<void>, selectedMayHaveMoved: boolean): Promise<void> {
-    const epoch = this.#epoch;
-    await reset;
-    const id = this.#deps.selectedEntryId();
+  onDataChange(selectedMayHaveMoved: boolean): void {
     const loader = this.#deps.loader();
-    if (epoch !== this.#epoch || !id || !loader) return;
-    if (!selectedMayHaveMoved) {
-      this.#selectedIndex = loader.getCachedEntryIndex(id) ?? this.#selectedIndex;
-      return;
-    }
-    // #selectedIndex is still where the entry was before the change
-    const wasVisible = this.#rowPosition(this.#selectedIndex) === 'visible';
-    if (wasVisible) await this.#scrollToSelected();
-    else await this.#locate();
+    if (!loader) return;
+    const pending = this.#pendingDataChange;
+    const pendingMove = pending?.epoch === this.#epoch && pending.selectedMayHaveMoved;
+    this.#pendingDataChange = {
+      // an unrelated change must not hold back following a move that a refresh already under way includes
+      afterRefreshId: pendingMove && !selectedMayHaveMoved ? pending.afterRefreshId : loader.latestRefreshId,
+      epoch: this.#epoch,
+      selectedMayHaveMoved: selectedMayHaveMoved || pendingMove,
+    };
   }
 
   onLayoutChange(): void {
@@ -121,29 +135,52 @@ export class SelectedEntryFollower {
     this.#layoutVersion++;
   }
 
-  get #ready(): boolean {
-    return !!this.#deps.list() && this.#deps.loader()?.loading === false;
-  }
-
   #loadStarted(): void {
     // with the index unknown or a scroll of ours under way there is nothing to read, so the last decision stands
     if (this.#selectedIndex !== undefined && this.#deps.list() && !this.#ownScrollPending) {
       this.#showAfterLoad = this.#rowPosition(this.#selectedIndex) === 'visible';
     }
     this.#makeLookupsStale();
+    this.#loadStart = {results: this.#deps.loader()?.results, epoch: this.#epoch};
   }
 
   #loadEnded(): void {
+    const start = this.#loadStart;
+    this.#loadStart = undefined;
+    // The query went back to the shown one, or failed: nothing on screen changed, unless the selection did.
+    if (start && start.results === this.#deps.loader()?.results && start.epoch === this.#epoch) {
+      const change = this.#pendingDataChange;
+      if (change?.epoch === start.epoch - 1) this.#pendingDataChange = {...change, epoch: this.#epoch};
+      void this.#locate();
+      return;
+    }
     const key = this.#deps.searchKey();
     const newSearch = !!key && this.#lastSearchKey !== undefined && key !== this.#lastSearchKey;
     this.#lastSearchKey = key;
-    if (this.#showAfterLoad && !newSearch && this.#deps.selectedEntryId()) {
+    const id = this.#deps.selectedEntryId();
+    if (this.#showAfterLoad && !newSearch && id) {
+      // Looking the index up can take a while, and the new results shouldn't sit at the old offset meanwhile.
+      if (!this.#deps.loader()?.results?.indexById.has(id)) this.#scrollToTop();
       void this.#scrollToSelected(true);
       return;
     }
     this.#showAfterLoad = false;
     this.#scrollToTop();
     void this.#locate();
+  }
+
+  async #afterDataChange(selectedMayHaveMoved: boolean): Promise<void> {
+    const id = this.#deps.selectedEntryId();
+    const loader = this.#deps.loader();
+    if (!id || !loader) return;
+    if (!selectedMayHaveMoved) {
+      this.#selectedIndex = loader.results?.indexById.get(id) ?? this.#selectedIndex;
+      return;
+    }
+    // #selectedIndex is still where the entry was before the change
+    const wasVisible = this.#rowPosition(this.#selectedIndex) === 'visible';
+    if (wasVisible) await this.#scrollToSelected();
+    else await this.#locate();
   }
 
   #makeLookupsStale(): void {
@@ -158,13 +195,13 @@ export class SelectedEntryFollower {
     if (!id || !loader) return undefined;
     const epoch = this.#epoch;
     let index: number;
-    let generation: number;
+    let results: typeof loader.results;
     do {
-      // a quiet reset during the lookup throws its answer away, so ask again
-      generation = loader.generation;
+      // a refresh during the lookup throws its answer away, so ask again
+      results = loader.results;
       index = await loader.getOrLoadEntryIndex(id);
       if (epoch !== this.#epoch) return undefined;
-    } while (generation !== loader.generation);
+    } while (results !== loader.results);
     this.#selectedIndex = index;
     return index;
   }
