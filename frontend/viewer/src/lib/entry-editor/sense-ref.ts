@@ -2,6 +2,8 @@ import type {ISense} from '$lib/dotnet-types';
 import type {WritingSystemService} from '$project/data';
 import type {View} from '$lib/views/view-data';
 import type {ReadonlyDeep} from 'type-fest';
+import {gt} from 'svelte-i18n-lingui';
+import {pt} from '$lib/views/view-text';
 
 /**
  * A sense of an entry, with its number among the entry's senses (only when it has several).
@@ -27,4 +29,20 @@ export function senseLabel(
 ): string | undefined {
   const text = writingSystemService.viewFirstGlossOrDef(sense, view);
   return [number, text].filter(Boolean).join(' ') || undefined;
+}
+
+/** "Sense 2: house", numbered like the sense headers, for a dialog that adds something to the sense. */
+export function senseDialogDescription(
+  writingSystemService: WritingSystemService,
+  view: View,
+  entry: {senses: readonly ReadonlyDeep<ISense>[]},
+  senseId: string | undefined,
+): string | undefined {
+  const index = entry.senses.findIndex(s => s.id === senseId);
+  if (index < 0) return undefined;
+  const n = index + 1;
+  const gloss = writingSystemService.viewFirstGlossOrDef(entry.senses[index], view);
+  return gloss
+    ? pt(gt`Sense ${n}: ${gloss}`, gt`Meaning ${n}: ${gloss}`, view)
+    : pt(gt`Sense ${n}`, gt`Meaning ${n}`, view);
 }

@@ -9,10 +9,10 @@
   import {pt} from '$lib/views/view-text';
   import {useViewService} from '$lib/views/view-service.svelte';
   import type {ReadonlyDeep} from 'type-fest';
-  import {senseInEntry} from '../sense-ref';
+  import {senseDialogDescription, senseInEntry, senseLabel} from '../sense-ref';
 
   type Props = {
-    /** All of the entry's complex forms; only the ones linked to `sense` (or, without it, to the whole entry) are shown */
+    /** All of the entry's complex forms; only the ones linked to `sense` are shown, or without it, the ones the senses don't show */
     value: IComplexFormComponent[];
     readonly: boolean;
     entry: ReadonlyDeep<IEntry>;
@@ -31,8 +31,12 @@
   let writingSystemService = useWritingSystemService();
   const viewService = useViewService();
 
+  // When the view hides the sense field (as custom views saved before it existed do), sense links stay here, labeled
+  const sensesShowTheirs = $derived(viewService.currentView.senseFields.some(f => f.fieldId === 'complexForms' && f.show));
+
   function isShownHere(cf: IComplexFormComponent): boolean {
-    return sense ? cf.componentSenseId === sense.id : !cf.componentSenseId;
+    if (sense) return cf.componentSenseId === sense.id;
+    return !cf.componentSenseId || !sensesShowTheirs;
   }
 
   const shown = $derived(value.filter(isShownHere));
@@ -54,17 +58,16 @@
     onchange?.(value);
   }
 
+  function complexFormLabel(cf: IComplexFormComponent): string | undefined {
+    if (sense) return cf.complexFormHeadword;
+    const found = senseInEntry(entry, cf.componentSenseId);
+    const label = typeof found === 'object' ? senseLabel(writingSystemService, viewService.currentView, found) : undefined;
+    // Without a headword, leave the list its own placeholder rather than show only the sense
+    return label && cf.complexFormHeadword ? `${cf.complexFormHeadword} (${label})` : cf.complexFormHeadword;
+  }
+
   // The dialog covers the sense, so it says which one the complex form will use
-  const pickerDescription = $derived.by(() => {
-    const found = senseInEntry(entry, sense?.id);
-    if (typeof found !== 'object') return undefined;
-    const gloss = writingSystemService.viewFirstGlossOrDef(found.sense, viewService.currentView);
-    const n = found.number;
-    if (n && gloss) return pt($t`Sense ${n}: ${gloss}`, $t`Meaning ${n}: ${gloss}`, viewService.currentView);
-    if (n) return pt($t`Sense ${n}`, $t`Meaning ${n}`, viewService.currentView);
-    if (gloss) return pt($t`Sense: ${gloss}`, $t`Meaning: ${gloss}`, viewService.currentView);
-    return undefined;
-  });
+  const pickerDescription = $derived(senseDialogDescription(writingSystemService, viewService.currentView, entry, sense?.id));
 
   function disableEntry(e: IEntry): false | { reason: string } {
     if (e.id === entry.id) return { reason: pt($t`Current Entry`, $t`Current Word`, viewService.currentView) };
@@ -76,7 +79,7 @@
 </script>
 
 <EntryOrSenseItemList bind:items={() => shown, setShown} {readonly} onchange={() => onchange?.(value)}
-  getEntryId={(e) => e.complexFormEntryId} getHeadword={(e) => e.complexFormHeadword}>
+  getEntryId={(e) => e.complexFormEntryId} getHeadword={complexFormLabel}>
   {#snippet actions()}
     <EntryOrSensePicker title={pt($t`Add complex form`, $t`Add part of`, viewService.currentView)} description={pickerDescription}
       mode="only-entries" pick={(e) => addComplexForm(e)} {disableEntry}>

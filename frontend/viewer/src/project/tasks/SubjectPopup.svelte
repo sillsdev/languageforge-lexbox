@@ -38,7 +38,7 @@
   } = $props();
   const viewService = useViewService();
   // a task's fields all belong to its subject's entity
-  const shownFields = $derived({[taskEntity(task)]: [...task.subjectFields, ...task.optionalFields ?? []]} as ShownFields);
+  const shownFields: ShownFields = $derived({[taskEntity(task)]: [...task.subjectFields, ...task.optionalFields ?? []]});
   const entryPersistence = new EntryPersistence(() => entry);
   //need to create a snapshot, otherwise changes to the subjects will trigger this derived and it will skip to the next subject
   let subjects = $derived(TasksService.subjects(task, $state.snapshot(entry)));

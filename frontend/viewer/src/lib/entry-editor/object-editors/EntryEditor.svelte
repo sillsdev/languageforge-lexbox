@@ -36,6 +36,7 @@
   import AddSenseButton from './AddSenseButton.svelte';
   import AddObjectDialog from './AddObjectDialog.svelte';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
+  import {senseDialogDescription} from '../sense-ref';
 
   let {
     entry = $bindable(),
@@ -51,6 +52,7 @@
 
   const dialogService = useDialogsService();
   const writingSystemService = useWritingSystemService();
+  const viewService = useViewService();
 
   // Entry-scoped image cache: pictures (and the edit/viewer dialogs) share one load per mediaUri.
   initImageService();
@@ -98,15 +100,8 @@
     onchange?.({entry, sense, example});
   }
 
-  const draftExampleDescription = $derived.by(() => {
-    const index = entry.senses.findIndex(s => s.id === draftExample?.senseId);
-    if (index < 0) return undefined;
-    const n = index + 1;
-    const gloss = writingSystemService.viewFirstGlossOrDef(entry.senses[index], viewService.currentView);
-    return gloss
-      ? pt($t`Sense ${n}: ${gloss}`, $t`Meaning ${n}: ${gloss}`, viewService.currentView)
-      : pt($t`Sense ${n}`, $t`Meaning ${n}`, viewService.currentView);
-  });
+  const draftExampleDescription = $derived(
+    senseDialogDescription(writingSystemService, viewService.currentView, entry, draftExample?.senseId));
 
   // Require only what the dialog shows, so the user can always fix what we flag: the key field if shown,
   // else any shown field. With nothing to fill (e.g. a pictures-only view: pictures need a saved sense)
@@ -211,7 +206,6 @@
     return elementRect.top <= viewportHeight;
   }
 
-  const viewService = useViewService();
   const showExamples = $derived(hasVisibleFields(viewService.currentView.exampleFields));
   const showSenses = $derived(showExamples || hasVisibleFields(viewService.currentView.senseFields));
 </script>

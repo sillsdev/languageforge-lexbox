@@ -1,5 +1,6 @@
 import {expect, test, type Page} from '@playwright/test';
 import {MorphTypeKind} from '$lib/dotnet-types/generated-types/MiniLcm/Models/MorphTypeKind';
+import {ViewBase} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ViewBase';
 import {DemoProjectPage} from './demo-project.page';
 
 type Seeded = {componentId: string; senseIds: [string, string]; entryLinked: string; senseLinked: string; unlinked: string};
@@ -78,6 +79,28 @@ test.describe('Sense complex forms', () => {
       const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
       return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
     }, seeded.componentId)).toEqual([null, seeded.senseIds[1], seeded.senseIds[0]]);
+  });
+
+  test('a view without the sense field shows sense links at entry level', async ({page}) => {
+    const projectPage = new DemoProjectPage(page);
+    await projectPage.goto();
+    const seeded = await seed(page);
+    const name = `No sense complex forms ${seeded.entryLinked}`;
+    await page.evaluate(({name, base}) => window.__PLAYWRIGHT_UTILS__.addCustomView({
+      id: crypto.randomUUID(), name, base,
+      entryFields: [{fieldId: 'lexemeForm'}, {fieldId: 'complexForms'}],
+      senseFields: [{fieldId: 'gloss'}],
+      exampleFields: [],
+    }), {name, base: ViewBase.FwLite});
+    await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).first().click();
+    await page.getByRole('radio', {name: `${name} (Lite)`}).click();
+    await page.keyboard.press('Escape');
+    await projectPage.selectEntryByFilter(`cfpart${seeded.entryLinked.slice(-6)}`);
+
+    const entryField = page.locator('[data-field-id="complexForms"]:visible');
+    await expect(entryField).toHaveCount(1);
+    await expect(entryField).toContainText(seeded.entryLinked);
+    await expect(entryField).toContainText(`${seeded.senseLinked} (2 second)`);
   });
 });
 
