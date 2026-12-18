@@ -16,7 +16,7 @@
 <script lang="ts">
   import {useDialogsService} from '$lib/services/dialogs-service';
   import {initImageService} from '../field-editors/image-service.svelte';
-  import {useViewService, hasVisibleFields} from '$lib/views/view-service.svelte';
+  import {useViewService, hasVisibleFields, showsSenseComplexForms} from '$lib/views/view-service.svelte';
   import {cn, defaultExampleSentence, defaultSense} from '$lib/utils';
   import {asString, useWritingSystemService} from '$project/data';
   import EntityListItemActions from '../EntityListItemActions.svelte';
@@ -36,7 +36,7 @@
   import AddSenseButton from './AddSenseButton.svelte';
   import AddObjectDialog from './AddObjectDialog.svelte';
   import OverrideFields from '$lib/views/OverrideFields.svelte';
-  import {senseInEntry, senseLabel} from '../sense-ref';
+  import {senseDialogDescription, senseInEntry, senseLabel} from '../sense-ref';
 
   let {
     entry = $bindable(),
@@ -52,6 +52,7 @@
 
   const dialogService = useDialogsService();
   const writingSystemService = useWritingSystemService();
+  const viewService = useViewService();
 
   // Entry-scoped image cache: pictures (and the edit/viewer dialogs) share one load per mediaUri.
   initImageService();
@@ -99,15 +100,8 @@
     onchange?.({entry, sense, example});
   }
 
-  const draftExampleDescription = $derived.by(() => {
-    const index = entry.senses.findIndex(s => s.id === draftExample?.senseId);
-    if (index < 0) return undefined;
-    const n = index + 1;
-    const gloss = writingSystemService.viewFirstGlossOrDef(entry.senses[index], viewService.currentView);
-    return gloss
-      ? pt($t`Sense ${n}: ${gloss}`, $t`Meaning ${n}: ${gloss}`, viewService.currentView)
-      : pt($t`Sense ${n}`, $t`Meaning ${n}`, viewService.currentView);
-  });
+  const draftExampleDescription = $derived(
+    senseDialogDescription(writingSystemService, viewService.currentView, entry, draftExample?.senseId));
 
   // Require only what the dialog shows, so the user can always fix what we flag: the key field if shown,
   // else any shown field. With nothing to fill (e.g. a pictures-only view: pictures need a saved sense)
@@ -226,9 +220,9 @@
     return elementRect.top <= viewportHeight;
   }
 
-  const viewService = useViewService();
   const showExamples = $derived(hasVisibleFields(viewService.currentView.exampleFields));
-  const showSenses = $derived(showExamples || hasVisibleFields(viewService.currentView.senseFields));
+  const showSenses = $derived(showExamples || hasVisibleFields(viewService.currentView.senseFields)
+    || (!modalMode && showsSenseComplexForms(viewService.currentView)));
 </script>
 
 <div class="flex min-h-0 gap-4">
@@ -251,7 +245,7 @@
                 ondelete={() => deleteSense(sense)} id={sense.id} />
           </ObjectHeader>
 
-          <SenseEditorPrimitive bind:sense={() => sense, replaceSense} {readonly} onchange={() => onSenseChange(sense)}/>
+          <SenseEditorPrimitive bind:sense={() => sense, replaceSense} bind:entry {readonly} {modalMode} onchange={() => onSenseChange(sense)}/>
 
           {#if showExamples && sense.exampleSentences.length}
             <Editor.SubGrid class="border-l border-dashed pl-4 mt-4 space-y-4 rounded-lg">

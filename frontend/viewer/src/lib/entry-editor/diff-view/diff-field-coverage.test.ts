@@ -17,9 +17,10 @@ function renderedFieldIds(file: string): string[] {
   return [...source.matchAll(/fieldId="(\w+)"/g)].map((m) => m[1]);
 }
 
-// Links between entries. Each link is its own ComplexFormComponent change with its own preview, so the entry primitive leaves them out.
+// Links between entries. Each link is its own ComplexFormComponent change with its own preview, so the primitives leave them out.
 const NOT_DIFFED: Partial<Record<EntityType, string[]>> = {
   entry: ['complexForms', 'components'],
+  sense: ['complexForms'],
 };
 
 const cases: {entity: 'entry' | 'sense' | 'example'; model: string; file: string}[] = [

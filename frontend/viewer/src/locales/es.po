@@ -1148,6 +1148,7 @@ msgstr "Tipos de formularios complejos"
 
 #. Field label
 #: src/lib/views/entity-config.ts
+#: src/lib/views/entity-config.ts
 msgid "Complex forms"
 msgstr "Formas complejas"
 
@@ -2804,13 +2805,13 @@ msgstr ""
 msgid "Meaning"
 msgstr "Significado"
 
-#. Add Example dialog subtitle when the meaning has no gloss or definition. {0} is its number.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs when the meaning has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Meaning {0}"
 msgstr ""
 
-#. Add Example dialog subtitle naming the meaning the new example belongs to. {0} is its number, {1} its gloss or definition.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs naming the meaning the new item belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Meaning {0}: {1}"
 msgstr ""
 
@@ -3463,6 +3464,7 @@ msgstr "Pieza"
 #: src/lib/entry-editor/field-editors/ComplexFormComponents.svelte
 #: src/lib/entry-editor/field-editors/ComplexForms.svelte
 #: src/lib/entry-editor/field-editors/ComplexForms.svelte
+#: src/lib/views/entity-config.ts
 #: src/lib/views/entity-config.ts
 msgid "Part of"
 msgstr "Parte de"
@@ -4119,6 +4121,11 @@ msgstr ""
 msgid "Runs in a sandbox, separate from the app"
 msgstr ""
 
+#. Hint after a disabled custom view checkbox (e.g. "Part of" in the Meaning panel) that is always ticked the same as a checkbox in another panel. {0} is that panel (e.g. "Word" or "Entry"), {1} is the checkbox (e.g. "Part of" or "Complex forms")
+#: src/lib/views/custom/CustomViewEntityFields.svelte
+msgid "Same as {0} › {1}"
+msgstr ""
+
 #. Relevant view: Classic
 #. Lite view equivalent: "Same word"
 #. Badge on a possible-duplicate result: its headword is identical to the one being typed in the New Entry dialog
@@ -4292,13 +4299,13 @@ msgstr ""
 msgid "Sense"
 msgstr "Acepción"
 
-#. Add Example dialog subtitle when the sense has no gloss or definition. {0} is its number.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs when the sense has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Sense {0}"
 msgstr ""
 
-#. Add Example dialog subtitle naming the sense the new example belongs to. {0} is its number, {1} its gloss or definition.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs naming the sense the new item belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Sense {0}: {1}"
 msgstr ""
 
