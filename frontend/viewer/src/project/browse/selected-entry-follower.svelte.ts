@@ -23,7 +23,7 @@ const USER_SCROLL_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown
  *
  * The rule: while the selected entry is on screen, the list keeps it there. Once a scroll, search or filter
  * leaves it off screen, the list stays put until the user picks an entry or presses "Show selected".
- * A new search always starts at the top.
+ * A new search always starts at the top; clearing one doesn't count as a new search.
  *
  * The design: nothing tracks who scrolled, with one exception: scroll input during an index lookup
  * cancels the scroll that would follow it. Whether the entry is on screen is read right before a change
@@ -49,6 +49,7 @@ export class SelectedEntryFollower {
   /** Bumped by a selection change and a load start, which make a pending lookup stale. */
   #epoch = 0;
   #userInputCount = 0;
+  #ownScrollCheck: ReturnType<typeof setTimeout> | undefined;
 
   readonly #selectedPosition = $derived.by(() => {
     void this.#layoutVersion;
@@ -63,7 +64,9 @@ export class SelectedEntryFollower {
   constructor(deps: FollowerDeps) {
     this.#deps = deps;
 
-    watch(() => deps.selectedEntryId(), () => {
+    watch(() => deps.selectedEntryId(), (id, previousId) => {
+      // a re-notification of the same id (e.g. a dialog's history pop) isn't a new selection
+      if (id === previousId) return;
       this.#makeLookupsStale();
       this.#showAfterLoad = true;
       // while loading, the load end below scrolls to it
@@ -191,7 +194,7 @@ export class SelectedEntryFollower {
     if (!list) return;
     const {top, bottom, viewTop, viewBottom} = this.#rowBounds(list, index);
     if (top >= viewTop && bottom <= viewBottom) return;
-    //using smooth scroll caused lag, maybe only do it if scrolling a short distance?
+    // smooth scrolling lagged
     this.#startOwnScroll(list, () => list.scrollToIndex(index, {align: 'center'}));
   }
 
@@ -200,7 +203,8 @@ export class SelectedEntryFollower {
     const offset = list.getScrollOffset();
     scroll();
     // a scroll that doesn't move the list (e.g. while it's hidden on mobile) never fires onscrollend
-    setTimeout(() => {
+    clearTimeout(this.#ownScrollCheck);
+    this.#ownScrollCheck = setTimeout(() => {
       if (list.getScrollOffset() === offset) this.#ownScrollPending = false;
     }, OWN_SCROLL_CHECK_MS);
   }
