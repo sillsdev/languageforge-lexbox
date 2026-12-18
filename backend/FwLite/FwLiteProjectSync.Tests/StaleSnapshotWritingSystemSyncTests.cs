@@ -5,10 +5,7 @@ using MiniLcm.Models;
 
 namespace FwLiteProjectSync.Tests;
 
-/// <summary>
-/// A sync that fails after it changed the CRDT leaves the snapshot behind the CRDT.
-/// The next sync diffs that stale snapshot against FwData and must still get through.
-/// </summary>
+/// <summary>A sync that fails after it changed the CRDT leaves the snapshot behind; the next one must still get through.</summary>
 public class StaleSnapshotWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
 {
     private readonly SyncFixture _fixture;

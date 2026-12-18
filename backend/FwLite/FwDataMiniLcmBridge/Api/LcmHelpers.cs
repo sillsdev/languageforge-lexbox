@@ -204,7 +204,7 @@ internal static class LcmHelpers
                 : wsContainer.CurrentVernacularWritingSystems;
             return currentOfType.FirstOrDefault() ?? writingSystemsOfType.FirstOrDefault();
         }
-        return writingSystemsOfType.FirstOrDefault(ws => ws.Id == wsId);
+        return writingSystemsOfType.FirstOrDefault(ws => ws is not null && ws.Id == wsId);
     }
 
     internal static CoreWritingSystemDefinition GetCoreWritingSystem(this LcmCache cache, WritingSystemId wsId, WritingSystemType? type = null)
@@ -231,7 +231,12 @@ internal static class LcmHelpers
     internal static int GetOrCreateWritingSystemHandle(this LcmCache cache, WritingSystemId wsId)
     {
         if (wsId == default) throw new ArgumentException("Cannot create a writing system for the default writing system ID", nameof(wsId));
-        cache.ServiceLocator.WritingSystemManager.GetOrSet(wsId.Code, out var ws);
+        var manager = cache.ServiceLocator.WritingSystemManager;
+        if (manager.TryGet(wsId.Code, out var existing)) return existing.Handle;
+        manager.GetOrSet(wsId.Code, out var ws);
+        // liblcm normalizes some tags (e.g. 'nb-Latn' to 'nb'), which would overwrite the text in that other writing system
+        if (ws.Id != wsId.Code)
+            throw new InvalidOperationException($"Writing system '{wsId.Code}' would be stored as '{ws.Id}'");
         return ws.Handle;
     }
 

@@ -117,7 +117,9 @@ export class WritingSystemService {
 
   filterWs(writingSystems: IWritingSystem[], override?: IViewWritingSystem[]) {
     if (!override) return writingSystems;
-    return writingSystems.filter(ws => override.find(_ws => _ws.wsId === ws.wsId));
+    const filtered = writingSystems.filter(ws => override.find(_ws => _ws.wsId === ws.wsId));
+    // every writing system the view picked can since have been hidden in FieldWorks Classic
+    return filtered.length ? filtered : writingSystems;
   }
 
   pickWritingSystems(

@@ -67,6 +67,7 @@ public static class WritingSystemSync
     {
         private readonly List<(WritingSystem Before, WritingSystem After)> _pendingDisables = [];
         private readonly List<WritingSystem> _pendingDeletes = [];
+        private readonly Dictionary<WritingSystemId, BetweenPosition<WritingSystem>> _moves = [];
 
         public async Task<int> Diff(WritingSystem[] beforeWritingSystems, WritingSystem[] afterWritingSystems)
         {
@@ -108,6 +109,15 @@ public static class WritingSystemSync
             var writingSystems = await api.GetWritingSystems();
             var target = leaving[0].Type == WritingSystemType.Analysis ? writingSystems.Analysis : writingSystems.Vernacular;
             if (target.Any(ws => !ws.IsDisabled && leaving.All(l => l.WsId != ws.WsId))) return 0;
+
+            if (!afterWritingSystems.Any(after => !after.IsDisabled))
+            {
+                // liblcm allows an empty current list. Keep the target's enabled ones; the other direction
+                // then enables them in FieldWorks.
+                _pendingDisables.Clear();
+                _pendingDeletes.Clear();
+                return 0;
+            }
 
             var changes = 0;
             foreach (var ws in target.Where(ws => ws.IsDisabled))
@@ -152,22 +162,32 @@ public static class WritingSystemSync
 
         public async Task<int> Move(WritingSystem value, BetweenPosition<WritingSystem> between)
         {
+            _moves[value.WsId] = between;
+            await MoveWritingSystem(value, between);
+            return 1;
+        }
+
+        private async Task MoveWritingSystem(WritingSystem value, BetweenPosition<WritingSystem> between)
+        {
             var betweenWsId = new BetweenPosition<WritingSystemId?>(
                 between.Previous is null ? new WritingSystemId?() : between.Previous.WsId,
                 between.Next is null ? new WritingSystemId?() : between.Next.WsId
                 );
             await api.MoveWritingSystem(value.WsId, value.Type, betweenWsId);
-            return 1;
         }
 
-        public Task<int> Replace(WritingSystem before, WritingSystem after)
+        public async Task<int> Replace(WritingSystem before, WritingSystem after)
         {
             if (after.IsDisabled && !before.IsDisabled)
             {
                 _pendingDisables.Add((before, after));
-                return Task.FromResult(0);
+                return 0;
             }
-            return Sync(before, after, api);
+            var changes = await Sync(before, after, api);
+            // moves run first, and FieldWorks only moves a writing system within the lists it is in
+            if (before.IsDisabled && !after.IsDisabled && _moves.TryGetValue(after.WsId, out var between))
+                await MoveWritingSystem(after, between);
+            return changes;
         }
     }
 }

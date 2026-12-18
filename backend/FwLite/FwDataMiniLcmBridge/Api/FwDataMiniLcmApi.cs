@@ -109,15 +109,15 @@ public class FwDataMiniLcmApi(
         return Cache.GetWritingSystemHandle(ws, type);
     }
 
-    /// <summary>
-    /// For writing text. A writing system the project doesn't have (e.g. FLEx deleted it while FW Lite had unsynced text in it)
-    /// is registered without adding it to any list, so FLEx shows that text under View Hidden Writing Systems.
-    /// </summary>
     internal int? TryGetWritingSystemHandle(WritingSystemId ws)
     {
         return Cache.ServiceLocator.WritingSystemManager.TryGet(ws.Code, out var lcmWs) ? lcmWs.Handle : null;
     }
 
+    /// <summary>
+    /// For writing text. A writing system the project doesn't have (e.g. FLEx deleted it while FW Lite had unsynced text in it)
+    /// is registered without adding it to any list, so FLEx shows that text under View Hidden Writing Systems.
+    /// </summary>
     internal int GetOrCreateWritingSystemHandle(WritingSystemId ws)
     {
         return Cache.GetOrCreateWritingSystemHandle(ws);
@@ -141,8 +141,9 @@ public class FwDataMiniLcmApi(
     private WritingSystem[] GetWritingSystemsOfType(WritingSystemType type)
     {
         var current = CurrentWritingSystemList(type);
-        var disabled = AllWritingSystemCollection(type).Where(ws => !current.Contains(ws));
-        return current.Concat(disabled)
+        // liblcm yields null for a listed id it can't resolve
+        var disabled = AllWritingSystemCollection(type).Where(ws => ws is not null && !current.Contains(ws));
+        return current.Where(ws => ws is not null).Concat(disabled)
             .Select((definition, index) => FromLcmWritingSystem(definition, type, index))
             .ToArray();
     }
@@ -178,7 +179,8 @@ public class FwDataMiniLcmApi(
             Order = index,
             Type = type,
             WsId = ws.Id,
-            Name = ws.LanguageName,
+            // a writing system without a language name (e.g. 'qaa-x-...') would fail validation on the CRDT side
+            Name = string.IsNullOrEmpty(ws.LanguageName) ? ws.Id : ws.LanguageName,
             Abbreviation = ws.Abbreviation,
             Font = ws.DefaultFontName,
             IsDisabled = !CurrentWritingSystemList(type).Contains(ws),
@@ -231,6 +233,12 @@ public class FwDataMiniLcmApi(
             async () =>
             {
                 Cache.ServiceLocator.WritingSystemManager.GetOrSet(writingSystem.WsId.Code, out ws);
+                // liblcm normalizes some tags (e.g. 'nb-Latn' to 'nb'), so this can be one the list already has
+                if (exitingWs.Contains(ws))
+                    throw new DuplicateObjectException($"Writing system '{writingSystem.WsId.Code}' already exists as '{ws.Id}'");
+                // under another id, the next sync would delete the requested one from the CRDT
+                if (ws.Id != writingSystem.WsId.Code)
+                    throw new InvalidOperationException($"Writing system '{writingSystem.WsId.Code}' would be stored as '{ws.Id}'");
                 ws.Abbreviation = writingSystem.Abbreviation;
                 // writingSystem.Font is intentionally not applied: we want to default to liblcm's per-language default.
                 // If FwLite ever lets users pick fonts, revisit this and UpdateWritingSystemProxy.Font (which already applies changes)
@@ -255,7 +263,7 @@ public class FwDataMiniLcmApi(
                 }
 
                 if (between is not null && (between.Previous is not null || between.Next is not null))
-                    await MoveWritingSystem(writingSystem.WsId, type, between);
+                    await MoveWritingSystem(ws.Id, type, between);
             });
         if (ws is null) throw new InvalidOperationException("Writing system not found");
         // liblcm can store it under another tag than the one asked for
@@ -264,10 +272,8 @@ public class FwDataMiniLcmApi(
 
     public async Task<WritingSystem> UpdateWritingSystem(WritingSystemId id, WritingSystemType type, UpdateObjectInput<WritingSystem> update)
     {
-        if (!Cache.ServiceLocator.WritingSystemManager.TryGet(id.Code, out var lcmWritingSystem))
-        {
-            throw new InvalidOperationException($"Writing system '{id.Code}' not found");
-        }
+        var lcmWritingSystem = Cache.TryGetCoreWritingSystem(id, type)
+            ?? throw new InvalidOperationException($"{type} writing system '{id.Code}' not found");
         await Cache.DoUsingNewOrCurrentUOW("Update WritingSystem",
             "Revert WritingSystem",
             () =>

@@ -77,9 +77,9 @@ public partial class MiniLcmApiWriteNormalizationWrapper(IMiniLcmApi api) : IMin
         return _api.MoveWritingSystem(id, type, between);
     }
 
-    public Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
+    public async Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
     {
-        return _api.DeleteWritingSystem(id, type);
+        await _api.DeleteWritingSystem(id, type);
     }
 
     #endregion

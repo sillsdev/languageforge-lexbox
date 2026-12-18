@@ -90,9 +90,21 @@ public record UpdateWritingSystemProxy : WritingSystem
                     default:
                         throw new ArgumentOutOfRangeException(nameof(Type), Type, null);
                 }
+                // AddToCurrent* appends; keep the position the writing system has in the full list instead
+                var allList = AllList.ToList();
+                var position = allList.IndexOf(_lcmWritingSystem);
+                var index = CurrentList.Count(ws => ws != _lcmWritingSystem && allList.IndexOf(ws) < position);
+                LcmHelpers.AddOrMoveInList(CurrentList, index, _lcmWritingSystem);
             }
         }
     }
+
+    private ICollection<CoreWritingSystemDefinition> AllList => Type switch
+    {
+        WritingSystemType.Analysis => _writingSystemContainer.AnalysisWritingSystems,
+        WritingSystemType.Vernacular => _writingSystemContainer.VernacularWritingSystems,
+        _ => throw new ArgumentOutOfRangeException(nameof(Type), Type, null)
+    };
 
     private IList<CoreWritingSystemDefinition> CurrentList => Type switch
     {

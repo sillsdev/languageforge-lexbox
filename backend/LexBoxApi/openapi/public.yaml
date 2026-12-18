@@ -24,7 +24,7 @@ paths:
       tags:
         - Lexicon
       summary: Get the writing systems
-      description: "The project's vernacular and analysis writing systems, in display order. Their ids key every multilingual field, e.g. `lexemeForm.en`.\n\nExperimental: the lexicon API may change without notice. Errors use `application/problem+json`; a 409 with type `/problems/project-not-ready` means the project has not been synced to FieldWorks Lite on Lexbox yet, a 409 with type `/problems/sync-in-progress` means a write was refused while the project syncs with FieldWorks, and a 409 with type `/problems/sync-blocked` means a write was refused because the project is blocked from syncing."
+      description: "The project's vernacular and analysis writing systems, in display order. Their ids key every multilingual field, e.g. `lexemeForm.en`. Ones hidden in FieldWorks have `isDisabled` set and come last; the first enabled one is the default.\n\nExperimental: the lexicon API may change without notice. Errors use `application/problem+json`; a 409 with type `/problems/project-not-ready` means the project has not been synced to FieldWorks Lite on Lexbox yet, a 409 with type `/problems/sync-in-progress` means a write was refused while the project syncs with FieldWorks, and a 409 with type `/problems/sync-blocked` means a write was refused because the project is blocked from syncing."
       parameters:
         - name: projectId
           in: path

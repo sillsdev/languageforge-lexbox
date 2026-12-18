@@ -320,4 +320,41 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         (await _fixture.FwDataApi.GetEntry(entryId))!.LexemeForm["uk"].Should().Be("kit");
         (await _fixture.CrdtApi.GetEntry(entryId))!.LexemeForm["uk"].Should().Be("kit");
     }
+
+    [Fact]
+    public async Task EnablingInCrdt_KeepsItsPositionInFwData()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("co"));
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("fy", isDisabled: true));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        var fy = (await _fixture.CrdtApi.GetWritingSystem("fy", WritingSystemType.Vernacular))!;
+        var enabled = fy.Copy();
+        enabled.IsDisabled = false;
+        await _fixture.CrdtApi.UpdateWritingSystem(fy, enabled);
+        await _fixture.CrdtApi.MoveWritingSystem("fy", WritingSystemType.Vernacular, new(null, "co"));
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        var result = await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        result.CrdtChanges.Should().Be(0);
+        var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+        var fwDataOrder = (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+        fwDataOrder.Should().Equal(crdtOrder);
+    }
+
+    [Fact]
+    public async Task FwDataWithNoCurrentAnalysisWritingSystem_SyncsAndEnablesOneAgain()
+    {
+        var cache = _fixture.FwDataApi.Cache;
+        NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor,
+            () => cache.ServiceLocator.WritingSystems.CurrentAnalysisWritingSystems.Clear());
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        (await _fixture.FwDataApi.GetWritingSystems()).Analysis.Should().Contain(ws => !ws.IsDisabled);
+        (await _fixture.CrdtApi.GetWritingSystems()).Analysis.Should().Contain(ws => !ws.IsDisabled);
+    }
 }

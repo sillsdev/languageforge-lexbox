@@ -25,9 +25,10 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // (never added or deleted) in normal use, so this is rare.
         var morphTypeChanged = batch.Changes.Any(c => c.ClrType == typeof(MorphType));
         // Only text in a known writing system is indexed, and entries can already hold text in one that is
-        // only now added (or still hold it after one is deleted). An edit can't be told from an add.
-        var writingSystemChanged = batch.Changes.Any(c => c.ClrType == typeof(WritingSystem));
-        if (morphTypeChanged || writingSystemChanged)
+        // only now added (or still hold it after one is deleted). Edits don't change what is indexed.
+        var writingSystemAddedOrDeleted = batch.Changes.Any(c => c.ClrType == typeof(WritingSystem)
+            && (c.Kind == ProjectedChangeKind.Delete || c.Previous is null));
+        if (morphTypeChanged || writingSystemAddedOrDeleted)
         {
             await EntrySearchService.RegenerateEntrySearchTable(dbContext);
             return;
@@ -102,9 +103,9 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         // (Note that morph types can't be added or deleted, so we only need to catch changes, which will be rare)
         var changedMorphTypes = dbContext.ChangeTracker.Entries<MorphType>()
             .Any(e => e.State == EntityState.Modified && (e.Property(m => m.Prefix).IsModified || e.Property(m => m.Postfix).IsModified));
-        var addedWritingSystems = dbContext.ChangeTracker.Entries<WritingSystem>()
-            .Any(e => e.State == EntityState.Added);
-        if (changedMorphTypes || addedWritingSystems)
+        var addedOrDeletedWritingSystems = dbContext.ChangeTracker.Entries<WritingSystem>()
+            .Any(e => e.State is EntityState.Added or EntityState.Deleted);
+        if (changedMorphTypes || addedOrDeletedWritingSystems)
         {
             // The actual table regeneration will happen in the SavedChangesAsync handler; here we just flag that it will be needed
             EntryTableNeedsRegeneration = true;
