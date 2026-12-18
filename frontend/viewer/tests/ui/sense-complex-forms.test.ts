@@ -101,6 +101,18 @@ test.describe('Sense complex forms', () => {
     await expect(entryField).toHaveCount(1);
     await expect(entryField).toContainText(seeded.entryLinked);
     await expect(entryField).toContainText(`${seeded.senseLinked} (2 second)`);
+
+    // Its sense link shows here, but a whole-entry link to the same complex form is still allowed
+    await entryField.getByRole('button', {name: 'Part of'}).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByPlaceholder('Find word...').fill(seeded.senseLinked);
+    await dialog.getByText(seeded.senseLinked, {exact: true}).click();
+    await dialog.getByRole('button', {name: 'Select Word'}).click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => page.evaluate(async (id) => {
+      const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
+      return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
+    }, seeded.componentId)).toEqual([null, seeded.senseIds[1], null]);
   });
 });
 

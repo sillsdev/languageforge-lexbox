@@ -34,9 +34,12 @@
   // When the view hides the sense field (as custom views saved before it existed do), sense links stay here, labeled
   const sensesShowTheirs = $derived(viewService.currentView.senseFields.some(f => f.fieldId === 'complexForms' && f.show));
 
+  function isLinkedHere(cf: IComplexFormComponent): boolean {
+    return sense ? cf.componentSenseId === sense.id : !cf.componentSenseId;
+  }
+
   function isShownHere(cf: IComplexFormComponent): boolean {
-    if (sense) return cf.componentSenseId === sense.id;
-    return !cf.componentSenseId || !sensesShowTheirs;
+    return isLinkedHere(cf) || (!sense && !sensesShowTheirs);
   }
 
   const shown = $derived(value.filter(isShownHere));
@@ -73,7 +76,7 @@
     if (e.id === entry.id) return { reason: pt($t`Current Entry`, $t`Current Word`, viewService.currentView) };
     if (entry.components.some((c) => c.componentEntryId === e.id)) return { reason: pt($t`Component`, $t`Part`, viewService.currentView) };
     // Linking the same complex form to the whole entry and to a sense (or to several senses) is allowed, like for components
-    if (shown.some((cf) => cf.complexFormEntryId === e.id)) return { reason: pt($t`Complex Form`, $t`Part of`, viewService.currentView) };
+    if (value.some((cf) => cf.complexFormEntryId === e.id && isLinkedHere(cf))) return { reason: pt($t`Complex Form`, $t`Part of`, viewService.currentView) };
     return false;
   }
 </script>
