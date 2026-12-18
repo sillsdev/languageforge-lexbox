@@ -2034,7 +2034,6 @@ components:
       enum:
         - Headword
         - SearchRelevance
-        - null
     SyncBlockStatus:
       type: object
       properties:
@@ -2187,7 +2186,7 @@ components:
     WritingSystemType:
       type: integer
 tags:
-  - name: Lexicon
   - name: Crdt
   - name: FwLiteRelease
+  - name: Lexicon
   - name: Sync
