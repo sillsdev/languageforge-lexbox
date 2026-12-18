@@ -952,7 +952,7 @@ msgstr ""
 msgid "Change it before adding"
 msgstr ""
 
-#. Hint under a custom view field checkbox that can't be changed on its own, because it follows the field of the same name on another entity. {0} is that entity (e.g. "Word")
+#. Hint under a disabled custom view checkbox (e.g. "Part of" under Meaning). "it" is that setting, which follows the checkbox of the same name in another panel of the dialog. {0} is that panel's name (e.g. "Word" or "Entry")
 #: src/lib/views/custom/CustomViewEntityFields.svelte
 msgid "Change it under {0}"
 msgstr ""
