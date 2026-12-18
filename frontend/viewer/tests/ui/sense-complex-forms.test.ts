@@ -1,6 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import {MorphTypeKind} from '$lib/dotnet-types/generated-types/MiniLcm/Models/MorphTypeKind';
 import {ViewBase} from '$lib/dotnet-types/generated-types/MiniLcm/Models/ViewBase';
+import {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
 import {DemoProjectPage} from './demo-project.page';
 
 type Seeded = {componentId: string; senseIds: [string, string]; entryLinked: string; senseLinked: string; unlinked: string};
@@ -123,6 +124,37 @@ test.describe('Sense complex forms', () => {
       const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
       return entry?.complexForms.map(cf => cf.componentSenseId ?? null);
     }, seeded.componentId)).toEqual([null, seeded.senseIds[1], null]);
+  });
+
+  test('the custom view editor ties the sense field to the entry field and doesn\'t save it', async ({page}) => {
+    const projectPage = new DemoProjectPage(page);
+    await projectPage.goto();
+    await page.evaluate((role) => window.__PLAYWRIGHT_UTILS__.setProjectRole(role), UserProjectRole.Manager);
+    await page.getByRole('button').filter({has: page.locator('.i-mdi-layers')}).first().click();
+    await page.getByRole('button', {name: 'Manage custom views'}).click();
+    await page.getByRole('button', {name: 'New Custom View'}).click();
+    const create = page.getByRole('dialog', {name: 'Create Custom View'});
+    const entryBox = create.getByRole('checkbox', {name: 'Part of', exact: true});
+    const senseBox = create.getByRole('checkbox', {name: 'Part of (same as Word)'});
+    await expect(senseBox).toBeDisabled();
+    await expect(senseBox).toBeChecked();
+    await entryBox.click();
+    await expect(senseBox).not.toBeChecked();
+    await entryBox.click();
+    await expect(senseBox).toBeChecked();
+
+    const name = `Sense field not saved ${crypto.randomUUID().slice(0, 6)}`;
+    await create.getByPlaceholder('My custom view...').fill(name);
+    await create.getByRole('button', {name: 'Create View'}).click();
+    await expect(create).toBeHidden();
+    const saved = await page.evaluate(async (name) => {
+      const views = await window.__PLAYWRIGHT_UTILS__.demoApi.getCustomViews();
+      const view = views.find(v => v.name === name);
+      return view && {entry: view.entryFields.map(f => f.fieldId), sense: view.senseFields.map(f => f.fieldId)};
+    }, name);
+    expect(saved?.entry).toContain('complexForms');
+    expect(saved?.sense).toContain('gloss');
+    expect(saved?.sense).not.toContain('complexForms');
   });
 });
 

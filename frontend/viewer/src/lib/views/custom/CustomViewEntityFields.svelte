@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends EntityType">
   import * as Checkbox from '$lib/components/ui/checkbox';
+  import {t} from 'svelte-i18n-lingui';
 
   import {type EntityType, getEntityConfig, entityFieldIds, isBorrowedField} from '$lib/views/entity-config';
   import type {IViewField, ViewBase} from '$lib/dotnet-types';
@@ -48,12 +49,14 @@
   <Checkbox.Group>
     {#each fieldIds as fieldId (fieldId)}
       {@const checkboxId = `field-${entityType}-${fieldId as string}`}
+      {@const field = pt($tvt(entity[fieldId].label), baseView)}
+      {@const entryEntity = pt($tvt(getEntityConfig('entry').$label), baseView)}
       <Checkbox.Item
         id={checkboxId}
         checked={isChecked(fieldId)}
         disabled={isBorrowedField(entityType, fieldId)}
         onCheckedChange={(checked) => toggle(fieldId, !!checked)}
-        label={pt($tvt(entity[fieldId].label), baseView)}
+        label={isBorrowedField(entityType, fieldId) ? $t`${field} (same as ${entryEntity})` : field}
       />
     {/each}
   </Checkbox.Group>

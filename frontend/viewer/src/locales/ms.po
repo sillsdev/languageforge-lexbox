@@ -121,6 +121,11 @@ msgstr "{0} (FieldWorks Lite)"
 msgid "{0} (FieldWorks)"
 msgstr "{0} (FieldWorks)"
 
+#. Custom view field checkbox that can't be changed on its own. {0} is the field name (e.g. "Part of"), {1} is the entity whose field of the same name it follows (e.g. "Word")
+#: src/lib/views/custom/CustomViewEntityFields.svelte
+msgid "{0} (same as {1})"
+msgstr ""
+
 #: src/lib/activity/ActivityFilter.svelte
 msgid "{0} activity types"
 msgstr "{0} jenis aktiviti"
