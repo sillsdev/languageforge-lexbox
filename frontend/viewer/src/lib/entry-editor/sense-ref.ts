@@ -4,6 +4,7 @@ import type {View} from '$lib/views/view-data';
 import type {ReadonlyDeep} from 'type-fest';
 import {gt} from 'svelte-i18n-lingui';
 import {pt} from '$lib/views/view-text';
+import {subscribeLanguageChange} from '$lib/i18n';
 
 /**
  * A sense of an entry, with its number among the entry's senses (only when it has several).
@@ -38,6 +39,7 @@ export function senseDialogDescription(
   entry: {senses: readonly ReadonlyDeep<ISense>[]},
   senseId: string | undefined,
 ): string | undefined {
+  subscribeLanguageChange();
   const index = entry.senses.findIndex(s => s.id === senseId);
   if (index < 0) return undefined;
   const n = index + 1;
