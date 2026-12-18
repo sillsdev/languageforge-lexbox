@@ -392,7 +392,7 @@ export class PluginApiAdapter implements PluginApiMethods {
     return this.#headwordDeps ??= Promise.all([this.api.getWritingSystems(), this.api.getMorphTypes()])
       .then(([writingSystems, morphTypes]) => {
         const morphTokens: MorphTokens = {};
-        for (const morphType of morphTypes) morphTokens[morphType.kind] = {prefix: morphType.prefix, postfix: morphType.postfix};
+        for (const {morphType} of morphTypes) morphTokens[morphType.kind] = {prefix: morphType.prefix, postfix: morphType.postfix};
         return {vernacular: writingSystems.vernacular, morphTokens};
       });
   }

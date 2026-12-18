@@ -11,11 +11,8 @@ export function render(dir, { pngs, icos, faviconSvg, copies = {} }) {
   mkdirSync(join(dir, 'png'), { recursive: true })
 
   for (const [name, [svg, px, opaque]] of Object.entries(pngs)) {
-    const image = new Resvg(src(svg), { fitTo: { mode: 'width', value: px } }).render()
-    const png = opaque
-      ? PNG.sync.write({ width: image.width, height: image.height, data: image.pixels }, { colorType: 2 })
-      : image.asPng()
-    writeFileSync(out(name), png)
+    const data = supersample(src(svg), px)
+    writeFileSync(out(name), PNG.sync.write({ width: px, height: px, data }, opaque ? { colorType: 2 } : {}))
   }
 
   // An .ico is a 6-byte header, a 16-byte entry per image, then the PNGs themselves. A size byte of 0 means 256.
@@ -58,4 +55,27 @@ export function render(dir, { pngs, icos, faviconSvg, copies = {} }) {
     '</svg>\n')
 
   for (const [to, from] of Object.entries(copies)) copyFileSync(join(dir, from), join(dir, to))
+}
+
+// resvg smooths edges with only a few coverage levels, which shows as steps on the books' slightly tilted edges at icon
+// sizes. Drawing k times larger and averaging each k x k block gives a smooth ramp. resvg's pixels are premultiplied.
+function supersample(svg, px) {
+  const k = Math.max(1, Math.min(8, Math.floor(2048 / px)))
+  const big = new Resvg(svg, { fitTo: { mode: 'width', value: px * k } }).render()
+  const w = big.width, src = big.pixels, out = Buffer.alloc(px * px * 4)
+  for (let y = 0; y < px; y++) {
+    for (let x = 0; x < px; x++) {
+      let r = 0, g = 0, b = 0, a = 0
+      for (let dy = 0; dy < k; dy++) {
+        for (let dx = 0; dx < k; dx++) {
+          const i = ((y * k + dy) * w + x * k + dx) * 4
+          r += src[i]; g += src[i + 1]; b += src[i + 2]; a += src[i + 3]
+        }
+      }
+      const o = (y * px + x) * 4
+      if (a) { out[o] = Math.round(255 * r / a); out[o + 1] = Math.round(255 * g / a); out[o + 2] = Math.round(255 * b / a) }
+      out[o + 3] = Math.round(a / (k * k))
+    }
+  }
+  return out
 }

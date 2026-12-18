@@ -65,3 +65,8 @@ public class MorphType : IPossibility, IObjectWithId<MorphType>
         };
     }
 }
+
+/// <summary>
+/// A morph type and how many entries in the project are of that type.
+/// </summary>
+public record MorphTypeWithEntryCount(MorphType MorphType, int EntryCount);

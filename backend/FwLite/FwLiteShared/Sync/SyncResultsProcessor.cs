@@ -1,5 +1,6 @@
 using FwLiteShared.Events;
 using LcmCrdt;
+using LcmCrdt.Changes;
 using LcmCrdt.Changes.Comments;
 using LcmCrdt.Data;
 using Microsoft.Extensions.Logging;
@@ -45,6 +46,7 @@ public class SyncResultsProcessor(
                                .SelectMany(c => c.Snapshots, (commit, snapshot) => snapshot.Entity)
                                .ToAsyncEnumerable()
                                .SelectMany(e => GetEntryId(e.DbObject as IObjectWithId))
+                               .Concat(syncResults.MissingFromLocal.ToAsyncEnumerable().SelectMany(MovedFromEntryIds))
                                .Distinct())
             {
                 if (entryId is null || deletedEntryIds.Contains(entryId.Value)) continue;
@@ -117,6 +119,24 @@ public class SyncResultsProcessor(
         var commentIds = changes.OfType<DeleteChange<UserComment>>().Select(change => change.EntityId);
         var threadIds = changes.OfType<DeleteChange<CommentThread>>().Select(change => change.EntityId);
         return (commentIds, threadIds);
+    }
+
+    // A snapshot only names the new parent, so a moved sense or example's old entry is read from before the move.
+    private async IAsyncEnumerable<Guid?> MovedFromEntryIds(Commit commit)
+    {
+        foreach (var change in commit.ChangeEntities.Select(c => c.Change))
+        {
+            switch (change)
+            {
+                case MoveSenseToEntryChange move:
+                    yield return (await dataModel.GetBeforeCommit<Sense>(commit.Id, move.EntityId))?.EntryId;
+                    break;
+                case MoveExampleSentenceToSenseChange move:
+                    var example = await dataModel.GetBeforeCommit<ExampleSentence>(commit.Id, move.EntityId);
+                    if (example is not null) yield return (await dataModel.GetLatest<Sense>(example.SenseId))?.EntryId;
+                    break;
+            }
+        }
     }
 
     private async IAsyncEnumerable<Guid?> GetEntryId(IObjectWithId? entity)

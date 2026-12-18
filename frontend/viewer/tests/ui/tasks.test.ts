@@ -187,6 +187,41 @@ test('task drawer: a ticked semantic domain is saved by Next and dropped by Skip
   });
 });
 
+test('task drawer on a phone: a semantic domain picked in the drawer list stays picked after Done', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 812});
+  await page.goto(`${tasksUrl}?taskId=missing-semantic-domain`);
+  await page.waitForFunction(() => window.__PLAYWRIGHT_UTILS__?.demoApi);
+  const entryId = await page.evaluate(async () => {
+    const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+    const id = crypto.randomUUID();
+    await api.createEntry({
+      id, lexemeForm: {seh: '!!phonedomain'}, citationForm: {}, note: {}, literalMeaning: {},
+      senses: [{id: crypto.randomUUID(), entryId: id, gloss: {en: 'gloss'}, definition: {}, semanticDomains: [], exampleSentences: [], pictures: []}],
+      components: [], complexForms: [], complexFormTypes: [], publishIn: [],
+    } as unknown as Parameters<typeof api.createEntry>[0], {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+    return id;
+  });
+
+  await page.getByRole('row', {name: /phonedomain/}).click();
+  const field = page.locator('[data-field-id="semanticDomains"]');
+  const next = page.getByRole('button', {name: 'Next'});
+  await expect(next).toBeDisabled();
+  await field.getByRole('combobox').click();
+  await page.getByRole('option', {name: 'Fruit'}).click();
+  await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', {name: 'Done', exact: true}).last().click();
+  await expect(page.getByRole('option', {name: 'Fruit'})).toBeHidden();
+
+  await expect(field.getByRole('combobox')).toContainText('Fruit');
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', /^1 of /);
+  expect(await page.evaluate(async (id) => {
+    const entry = await window.__PLAYWRIGHT_UTILS__.demoApi.getEntry(id);
+    return entry?.senses[0].semanticDomains.map((d) => d.name['en']);
+  }, entryId)).toEqual(['Fruit']);
+});
+
 test('read-only projects send /tasks to Browse and hide Tasks in the sidebar', async ({page}) => {
   await page.goto(tasksUrl);
   await expect(page.getByRole('heading', {name: 'All tasks'})).toBeVisible();
@@ -197,4 +232,36 @@ test('read-only projects send /tasks to Browse and hide Tasks in the sidebar', a
   await expect(page).toHaveURL(/\/browse/);
   await expect(page.getByRole('heading', {name: 'All tasks'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Tasks', exact: true})).toHaveCount(0);
+});
+
+test('task drawer: a tall entry on a short screen keeps Next on screen', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 420});
+  await page.goto(`${tasksUrl}?taskId=sense-no-gloss-en`);
+  await page.waitForFunction(() => window.__PLAYWRIGHT_UTILS__?.demoApi);
+  await page.evaluate(async () => {
+    const id = crypto.randomUUID();
+    function sense() {
+      return {
+        id: crypto.randomUUID(), entryId: id, gloss: {}, semanticDomains: [], exampleSentences: [], pictures: [],
+        definition: {en: {spans: [{text: 'a definition long enough to wrap over a couple of lines on a phone', ws: 'en'}]}},
+      };
+    }
+    await window.__PLAYWRIGHT_UTILS__.demoApi.createEntry({
+      id, lexemeForm: {seh: '!!tallentry'}, citationForm: {}, note: {}, literalMeaning: {},
+      senses: [sense(), sense()],
+      components: [], complexForms: [], complexFormTypes: [], publishIn: [],
+    } as unknown as Parameters<typeof window.__PLAYWRIGHT_UTILS__.demoApi.createEntry>[0], {includeComplexFormsAndComponents: true, autoAddMainPublication: false});
+  });
+
+  await page.getByRole('row', {name: /tallentry/}).click();
+  const dialog = page.getByRole('dialog');
+  const gloss = dialog.getByRole('textbox', {name: 'Eng'});
+  // fill() scrolls the field into view itself, so check it opened on screen first
+  await expect(gloss).toBeFocused();
+  await expect(gloss).toBeInViewport({ratio: 1});
+  await gloss.fill('gloss');
+  const next = dialog.getByRole('button', {name: 'Next'});
+  await expect(next).toBeInViewport({ratio: 1});
+  await next.click();
+  await expect(dialog.getByRole('progressbar', {name: 'Progress'})).toHaveAttribute('aria-valuetext', '1 of 10 done');
 });

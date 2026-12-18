@@ -236,9 +236,14 @@
     </div>
   {/if}
   {#if entryLoader?.error}
-    <div class="flex items-center justify-center h-full text-muted-foreground gap-2">
-      <Icon icon="i-mdi-alert-circle-outline" />
-      <p>{$t`Failed to load entries`}</p>
+    <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
+      <div class="flex items-center gap-2 text-muted-foreground">
+        <Icon icon="i-mdi-alert-circle-outline" />
+        <p>{$t`Failed to load entries`}</p>
+      </div>
+      <Button variant="outline" icon="i-mdi-refresh" loading={loading.current} onclick={() => entryLoader?.reset()}>
+        {$t`Try again`}
+      </Button>
     </div>
   {:else}
     <div class={cn('h-full transition-opacity', dimResults && 'opacity-60')}>

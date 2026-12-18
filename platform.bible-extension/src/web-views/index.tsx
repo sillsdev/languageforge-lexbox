@@ -12,7 +12,7 @@ import findWordWindow from './find-word.web-view?inline';
 import mainWindow from './main.web-view?inline';
 
 // The reversed logo's light outline keeps it visible on both light and dark tab bars.
-const iconUrl = 'papi-extension://lexicon/assets/fieldworks-lite.svg';
+const iconUrl = 'papi-extension://lexicon/assets/fieldworks-lite.png';
 
 /* eslint-disable @typescript-eslint/require-await */
 

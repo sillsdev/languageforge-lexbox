@@ -1,6 +1,10 @@
 import papi, { logger } from '@papi/backend';
 import type {
+  EntryQueryField,
+  EntryQueryMatch,
   IEntry,
+  IEntryFieldFilter,
+  IEntryQuery,
   IProjectModel,
   ISense,
   IWritingSystems,
@@ -79,6 +83,50 @@ function validateUrlComponent(urlComponent?: string): string {
   return urlComponent;
 }
 
+/** Each field's Gridify name and the kind of writing system its values are in. */
+const gridifyFields: Record<EntryQueryField, { name: string; wsKind: keyof IWritingSystems }> = {
+  lexemeForm: { name: 'LexemeForm', wsKind: 'vernacular' },
+  citationForm: { name: 'CitationForm', wsKind: 'vernacular' },
+  gloss: { name: 'Senses.Gloss', wsKind: 'analysis' },
+  definition: { name: 'Senses.Definition', wsKind: 'analysis' },
+};
+
+/** The last character of FW Lite's text operators, which compare like its search does. */
+const textMatchSymbols: Record<EntryQueryMatch, string> = {
+  contains: '*',
+  exact: '=',
+  startsWith: '^',
+  endsWith: '$',
+};
+
+/**
+ * FW Lite's text operator for the match: `#`, then `d` to ignore diacritics and `i` to ignore case,
+ * then the match symbol. Gridify's own operators ignore only ASCII case in Harmony lexicons and
+ * never ignore diacritics.
+ */
+function textMatchOperator(match: EntryQueryMatch, matchCase = false, matchDiacritics = false) {
+  return `#${matchDiacritics ? '' : 'd'}${matchCase ? '' : 'i'}${textMatchSymbols[match]}`;
+}
+
+/**
+ * Escapes what Gridify would read as syntax in a filter value: `( ) , | \`, any `/i`, and the first
+ * character. Gridify reads a leading `*`, `^`, `=`, `#`, or the like as part of the operator, and
+ * drops leading whitespace. A backslash makes any character literal.
+ */
+function escapeGridifyValue(value: string): string {
+  const escaped = value.replace(/[(),|\\]|\/i/g, '\\$&');
+  return escaped === '' || escaped.startsWith('\\') ? escaped : `\\${escaped}`;
+}
+
+/** Writing system ids by kind, without audio ones, whose values are media references, not text. */
+function textWritingSystemIds(
+  writingSystems: IWritingSystems,
+): Record<keyof IWritingSystems, string[]> {
+  const ids = (list: IWritingSystems[keyof IWritingSystems]): string[] =>
+    list.filter((ws) => !ws.isAudio).map((ws) => ws.wsId);
+  return { analysis: ids(writingSystems.analysis), vernacular: ids(writingSystems.vernacular) };
+}
+
 /**
  * Backend error bodies are JSON: either a bare string or a `ProblemDetails` object with a `detail`
  * field. Unwrap either shape to plain text so it doesn't reach the user still wrapped in
@@ -154,20 +202,30 @@ export class FwLiteApi {
 
   /* eslint-disable no-type-assertion/no-type-assertion */
 
+  /** Resolves empty when the field filter has no writing system to search. */
   async getEntries(
-    search?: string,
-    semanticDomain?: string,
+    {
+      fieldFilter,
+      semanticDomain,
+      surfaceForm,
+    }: Pick<IEntryQuery, 'fieldFilter' | 'semanticDomain' | 'surfaceForm'>,
     lexiconCode?: string,
   ): Promise<IEntry[]> {
     const { code, type } = await this.checkLexiconCode(lexiconCode);
-    const params = new URLSearchParams();
-    if (search) params.append('search', search);
+    const filters: string[] = [];
     if (semanticDomain) {
-      params.append(
-        'gridifyFilter',
-        `senses.semanticDomains.code${GridifyConditionalOperator.Equal}${semanticDomain}`,
+      filters.push(
+        `senses.semanticDomains.code${GridifyConditionalOperator.Equal}${escapeGridifyValue(semanticDomain)}`,
       );
     }
+    if (fieldFilter) {
+      const filter = await this.buildFieldFilter(fieldFilter, lexiconCode);
+      if (!filter) return [];
+      filters.push(filter);
+    }
+    const params = new URLSearchParams();
+    if (surfaceForm) params.append('search', surfaceForm);
+    if (filters.length) params.append('gridifyFilter', filters.join(','));
     const query = params.toString();
     const path = `mini-lcm/${type}/${code}/entries${query ? `?${query}` : ''}`;
     return (await this.fetchPath(path)) as IEntry[];
@@ -348,6 +406,28 @@ export class FwLiteApi {
     if (analysisWs) params.append('analysisWs', analysisWs);
     await this.fetchPath(`project/create?${params.toString()}`, 'POST');
     FwLiteApi.projectTypeByCode.set(code, 'Harmony');
+  }
+
+  /** @returns `undefined` when there is no writing system to search. */
+  private async buildFieldFilter(
+    fieldFilter: IEntryFieldFilter,
+    lexiconCode?: string,
+  ): Promise<string | undefined> {
+    const { fields, match, matchCase, matchDiacritics, text, writingSystem } = fieldFilter;
+    // The id goes between the field's brackets unescaped, so it must not carry filter syntax.
+    if (writingSystem && !/^[\w-]+$/.test(writingSystem)) {
+      throw new Error(`Invalid writing system: '${writingSystem}'`);
+    }
+    const wsIdsByKind = writingSystem
+      ? { analysis: [writingSystem], vernacular: [writingSystem] }
+      : textWritingSystemIds(await this.getWritingSystems(lexiconCode));
+    const operator = textMatchOperator(match ?? 'contains', matchCase, matchDiacritics);
+    const value = escapeGridifyValue(text);
+    const conditions = fields.flatMap((field) => {
+      const { name, wsKind } = gridifyFields[field];
+      return wsIdsByKind[wsKind].map((ws) => `${name}[${ws}]${operator}${value}`);
+    });
+    return conditions.length ? `(${conditions.join('|')})` : undefined;
   }
 
   private async checkLexiconCode(lexiconCode?: string): Promise<LexiconRef> {

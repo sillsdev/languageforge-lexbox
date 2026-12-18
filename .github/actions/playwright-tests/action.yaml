@@ -6,16 +6,12 @@ inputs:
   lexbox-default-password:
     description: 'The default password for the lexbox server'
     required: true
-  viewer-tests:
-    description: 'Whether to run viewer tests'
-    required: false
-    default: 'true'
 
 runs:
   using: composite
   steps:
     # First we need to setup Node...
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: 'frontend/package.json'
     # Then we can set up pnpm...
@@ -23,7 +19,7 @@ runs:
       with:
         package_json_file: 'frontend/package.json'
     # Then we can have Node set up package caching
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: 'frontend/package.json'
         cache: 'pnpm'
@@ -45,7 +41,7 @@ runs:
         TEST_SERVER_HOSTNAME: ${{ inputs.lexbox-hostname }}
         TEST_DEFAULT_PASSWORD: ${{ inputs.lexbox-default-password }}
       working-directory: frontend
-      run: pnpm run test ${{ inputs.viewer-tests != 'true' && '-g "^(?!.*Viewer Page).*"' || '' }}
+      run: pnpm run test
 
     - name: Upload playwright results
       if: ${{ always() && steps.playwright-tests.outcome != 'skipped' }}
