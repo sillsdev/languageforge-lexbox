@@ -157,6 +157,6 @@
     <PackageVersion Include="zxcvbn-core" Version="7.0.92" />
   </ItemGroup>
   <ItemGroup>
-    <GlobalPackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+    <GlobalPackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
   </ItemGroup>
 </Project>
