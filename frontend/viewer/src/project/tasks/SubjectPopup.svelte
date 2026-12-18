@@ -123,6 +123,8 @@
         && (input instanceof HTMLInputElement ? !input.readOnly : input.isContentEditable));
       const target = candidates.find(input => !(input instanceof HTMLInputElement ? input.value : input.textContent)) ?? candidates[0];
       target?.focus();
+      // WebKit scrolls only a contenteditable's caret line into view, leaving the field's bottom cut off
+      target?.scrollIntoView({block: 'nearest'});
     });
   });
 </script>
@@ -135,37 +137,42 @@
       <span class="text-sm text-muted-foreground tabular-nums whitespace-nowrap" aria-hidden="true">{$t`${completed} of ${total} done`}</span>
 <!--      <Drawer.Title class="text-3xl text-center">{entry ? writingSystemService.headword(entry) : ''}</Drawer.Title>-->
     </Drawer.Header>
-    <div class="mx-2 md:mx-4 shadow-inner rounded-md p-4">
-      {#if entry}
-        <DictionaryEntry {entry} headwordClass="text-2xl" highlightSenseId={subject?.sense?.id} highlightExampleId={subject?.exampleSentence?.id} hideExamples={task.subjectType !== 'example-sentence'}/>
-      {/if}
+    <!-- Without this a tall entry on a short screen pushes the field and buttons off the bottom. -->
+    <div class="min-h-0 overflow-y-auto">
+      <div class="mx-2 md:mx-4 shadow-inner rounded-md p-4">
+        {#if entry}
+          <DictionaryEntry {entry} headwordClass="text-2xl" highlightSenseId={subject?.sense?.id} highlightExampleId={subject?.exampleSentence?.id} hideExamples={task.subjectType !== 'example-sentence'}/>
+        {/if}
+      </div>
+      <div class="flex flex-col gap-4 p-4 pb-0">
+        <Separator/>
+        <p class="text-lg">
+          {pt(task.prompt, viewService.currentView)}
+        </p>
+        {#if subject}
+          {#key subject}
+            <form bind:this={form} onsubmit={(e) => {e.preventDefault(); void onNext()}}>
+              <!--        lets us submit by pressing enter on any field-->
+              <input type="submit" style="display: none;"/>
+              <Editor.Root bind:this={editor}>
+                <Editor.Grid>
+                  <OverrideFields {shownFields} {overrides}>
+                    {#if task.subjectType === 'entry' && subject.entry}
+                      <EntryEditorPrimitive autofocus modalMode bind:entry={subject.entry}/>
+                    {:else if task.subjectType === 'sense' && subject.sense}
+                      <SenseEditorPrimitive bind:sense={subject.sense}/>
+                    {:else if task.subjectType === 'example-sentence' && subject.exampleSentence}
+                      <ExampleEditorPrimitive bind:example={subject.exampleSentence}/>
+                    {/if}
+                  </OverrideFields>
+                </Editor.Grid>
+              </Editor.Root>
+            </form>
+          {/key}
+        {/if}
+      </div>
     </div>
-    <Drawer.Footer class="gap-4">
-      <Separator/>
-      <p class="text-lg">
-        {pt(task.prompt, viewService.currentView)}
-      </p>
-      {#if subject}
-        {#key subject}
-          <form bind:this={form} onsubmit={(e) => {e.preventDefault(); void onNext()}}>
-            <!--        lets us submit by pressing enter on any field-->
-            <input type="submit" style="display: none;"/>
-            <Editor.Root bind:this={editor}>
-              <Editor.Grid>
-                <OverrideFields {shownFields} {overrides}>
-                  {#if task.subjectType === 'entry' && subject.entry}
-                    <EntryEditorPrimitive autofocus modalMode bind:entry={subject.entry}/>
-                  {:else if task.subjectType === 'sense' && subject.sense}
-                    <SenseEditorPrimitive bind:sense={subject.sense}/>
-                  {:else if task.subjectType === 'example-sentence' && subject.exampleSentence}
-                    <ExampleEditorPrimitive bind:example={subject.exampleSentence}/>
-                  {/if}
-                </OverrideFields>
-              </Editor.Grid>
-            </Editor.Root>
-          </form>
-        {/key}
-      {/if}
+    <Drawer.Footer>
       <div class="flex flex-row gap-2 justify-end">
         <Drawer.Close>
           {#snippet child({props})}

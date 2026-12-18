@@ -1,5 +1,5 @@
 import type { OpenWebViewOptions, WebViewProps } from '@papi/core';
-import type { IEntryService, IProjectModel, SuccessHolder } from 'lexicon';
+import type { IEntryService, IProjectModel, LexiconEntriesChanged, SuccessHolder } from 'lexicon';
 import type {
   AuthServerStatus,
   DownloadAndSelectResult,
@@ -26,6 +26,19 @@ declare module 'lexicon' {
   export type PartialEntry = Omit<Partial<IEntry>, 'senses'> & {
     senses?: Partial<ISense>[];
   };
+
+  /**
+   * Entries of one lexicon that were changed or deleted, whether through `lexicon.entryService`, in
+   * FW Lite, or by a sync with Lexbox. Best effort: a change can occasionally go unreported, as
+   * while FW Lite is starting, and an FwData lexicon edited in FieldWorks reports nothing.
+   */
+  export interface LexiconEntriesChanged {
+    lexiconCode: string;
+    lexiconType: LexiconRef['type'];
+    /** Entries added or edited, a change to one of their senses included. */
+    changedEntryIds: string[];
+    deletedEntryIds: string[];
+  }
 
   export interface LexiconRef {
     code: string;
@@ -244,5 +257,13 @@ declare module 'papi-shared-types' {
 
   export interface NetworkableObject {
     'lexicon.entryService': IEntryService;
+  }
+
+  export interface NetworkEvents {
+    /**
+     * Emitted when entries of a lexicon change, so that what was read through
+     * `lexicon.entryService` can be read again.
+     */
+    'lexicon.onEntriesChanged': LexiconEntriesChanged;
   }
 }
