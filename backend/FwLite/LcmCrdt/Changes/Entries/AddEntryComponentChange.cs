@@ -37,10 +37,12 @@ public class AddEntryComponentChange : CreateChange<ComplexFormComponent>, ISelf
     public override async ValueTask<ComplexFormComponent> NewEntity(Commit commit, IChangeContext context)
     {
         var complexFormEntry = await context.GetCurrent<Entry>(ComplexFormEntryId);
-        var componentEntry = await context.GetCurrent<Entry>(ComponentEntryId);
         Sense? componentSense = null;
         if (ComponentSenseId is not null)
             componentSense = await context.GetCurrent<Sense>(ComponentSenseId.Value);
+        // Matches FwData, where a sense component's entry is always the sense's owner.
+        var componentEntryId = componentSense?.EntryId ?? ComponentEntryId;
+        var componentEntry = await context.GetCurrent<Entry>(componentEntryId);
         var shouldBeDeleted = (complexFormEntry is null or {DeletedAt: not null } ||
                                componentEntry is null or { DeletedAt: not null } ||
                                (ComponentSenseId.HasValue && componentSense?.DeletedAt is not null));
@@ -50,7 +52,7 @@ public class AddEntryComponentChange : CreateChange<ComplexFormComponent>, ISelf
             Order = Order,
             ComplexFormEntryId = ComplexFormEntryId,
             ComplexFormHeadword = complexFormEntry?.Headword(),
-            ComponentEntryId = ComponentEntryId,
+            ComponentEntryId = componentEntryId,
             ComponentHeadword = componentEntry?.Headword(),
             ComponentSenseId = ComponentSenseId,
             DeletedAt = shouldBeDeleted

@@ -242,6 +242,7 @@ public partial class MiniLcmApiValidationWrapper(
     public async Task<Entry> CreateEntry(Entry entry, CreateEntryOptions? options = null)
     {
         await validators.ValidateAndThrow(entry);
+        await ThrowIfComponentSenseNotInEntry(entry, [..entry.Components, ..entry.ComplexForms]);
         return await _api.CreateEntry(entry, options);
     }
 
@@ -258,7 +259,34 @@ public partial class MiniLcmApiValidationWrapper(
     public async Task<Entry> UpdateEntry(Entry before, Entry after, IMiniLcmApi? api = null)
     {
         await validators.ValidateAndThrow(after);
+        // Only new links: an existing one may point at a sense that has since moved to another entry.
+        var existing = before.Components.Concat(before.ComplexForms).Select(ComponentKey).ToHashSet();
+        await ThrowIfComponentSenseNotInEntry(after,
+            after.Components.Concat(after.ComplexForms).Where(c => !existing.Contains(ComponentKey(c))));
         return await _api.UpdateEntry(before, after, api ?? this);
+    }
+
+    private static (Guid, Guid, Guid?) ComponentKey(ComplexFormComponent c) =>
+        (c.ComplexFormEntryId, c.ComponentEntryId, c.ComponentSenseId);
+
+    private async Task ThrowIfComponentSenseNotInEntry(Entry entry, IEnumerable<ComplexFormComponent> components)
+    {
+        foreach (var component in components)
+        {
+            if (component.ComponentSenseId is not { } senseId) continue;
+            var componentEntryId = component.ComponentEntryId == Guid.Empty ? entry.Id : component.ComponentEntryId;
+            var senseEntryId = entry.Senses.Any(s => s.Id == senseId)
+                ? entry.Id
+                : (await ReadApi.GetSense(senseId))?.EntryId;
+            ThrowIfSenseEntryMismatch(senseId, senseEntryId, componentEntryId);
+        }
+    }
+
+    private static void ThrowIfSenseEntryMismatch(Guid senseId, Guid? senseEntryId, Guid componentEntryId)
+    {
+        if (senseEntryId is not null && senseEntryId != componentEntryId)
+            throw new ValidationException(
+                $"Component sense {senseId} belongs to entry {senseEntryId}, not to component entry {componentEntryId}");
     }
 
     public Task DeleteEntry(Guid id)
@@ -266,9 +294,11 @@ public partial class MiniLcmApiValidationWrapper(
         return _api.DeleteEntry(id);
     }
 
-    public Task<ComplexFormComponent> CreateComplexFormComponent(ComplexFormComponent complexFormComponent, BetweenPosition<ComplexFormComponent>? position = null)
+    public async Task<ComplexFormComponent> CreateComplexFormComponent(ComplexFormComponent complexFormComponent, BetweenPosition<ComplexFormComponent>? position = null)
     {
-        return _api.CreateComplexFormComponent(complexFormComponent, position);
+        if (complexFormComponent.ComponentSenseId is { } senseId)
+            ThrowIfSenseEntryMismatch(senseId, (await ReadApi.GetSense(senseId))?.EntryId, complexFormComponent.ComponentEntryId);
+        return await _api.CreateComplexFormComponent(complexFormComponent, position);
     }
 
     public Task SubmitCreateComplexFormComponent(ComplexFormComponent complexFormComponent, BetweenPosition<ComplexFormComponent>? position = null)
