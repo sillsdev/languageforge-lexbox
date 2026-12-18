@@ -350,6 +350,31 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
     }
 
     [Fact]
+    public async Task EnablingTwoInCrdtAndMovingThemFirst_KeepsThatOrderInFwData()
+    {
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("gd", isDisabled: true));
+        await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("gv", isDisabled: true));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+
+        foreach (var code in new[] { "gv", "gd" })
+        {
+            var ws = (await _fixture.CrdtApi.GetWritingSystem(code, WritingSystemType.Vernacular))!;
+            var enabled = ws.Copy();
+            enabled.IsDisabled = false;
+            await _fixture.CrdtApi.UpdateWritingSystem(ws, enabled);
+            var first = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular[0].WsId;
+            await _fixture.CrdtApi.MoveWritingSystem(code, WritingSystemType.Vernacular, new(null, first));
+        }
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        var crdtOrder = (await _fixture.CrdtApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code);
+        crdtOrder.Take(2).Should().Equal("gd", "gv");
+        (await _fixture.FwDataApi.GetWritingSystems()).Vernacular.Select(ws => ws.WsId.Code).Should().Equal(crdtOrder);
+    }
+
+    [Fact]
     public async Task FwDataWithNoCurrentAnalysisWritingSystem_SyncsAndEnablesOneAgain()
     {
         var cache = _fixture.FwDataApi.Cache;

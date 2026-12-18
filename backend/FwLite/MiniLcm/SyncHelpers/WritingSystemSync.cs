@@ -182,12 +182,15 @@ public static class WritingSystemSync
         /// </summary>
         private async Task MoveEnabledAgain(WritingSystem[] sortedAfter)
         {
-            for (var i = 0; i < sortedAfter.Length; i++)
+            bool ToMove(WritingSystem ws) => _moved.Contains(ws.WsId) && _enabled.Contains(ws.WsId);
+            // right to left, so both anchors are already where they belong
+            for (var i = sortedAfter.Length - 1; i >= 0; i--)
             {
-                if (sortedAfter.Length == 1 || !_moved.Contains(sortedAfter[i].WsId) || !_enabled.Contains(sortedAfter[i].WsId)) continue;
-                await MoveWritingSystem(sortedAfter[i], new(
-                    i > 0 ? sortedAfter[i - 1] : null,
-                    i + 1 < sortedAfter.Length ? sortedAfter[i + 1] : null));
+                if (!ToMove(sortedAfter[i])) continue;
+                var previous = sortedAfter.Take(i).LastOrDefault(ws => !ToMove(ws));
+                var next = i + 1 < sortedAfter.Length ? sortedAfter[i + 1] : null;
+                if (previous is null && next is null) continue;
+                await MoveWritingSystem(sortedAfter[i], new(previous, next));
             }
             _moved.Clear();
             _enabled.Clear();
