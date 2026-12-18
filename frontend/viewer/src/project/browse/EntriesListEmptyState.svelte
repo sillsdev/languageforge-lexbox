@@ -18,7 +18,7 @@
 </script>
 
 <div class="flex flex-col items-center justify-center h-full gap-4 px-4">
-  <div class="flex flex-col items-center gap-1 text-center">
+  <div class="flex flex-col items-center gap-1 text-center" role="status">
     <p class="text-muted-foreground">{pt($t`No entries found`, $t`No words found`, viewService.currentView)}</p>
     {#if showDiacriticsHint}
       <p class="text-sm text-muted-foreground">

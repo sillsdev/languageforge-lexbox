@@ -34,6 +34,7 @@ flowchart TD
 | `querying` | A query for a changed query is running. The list uses it for the delayed progress bar |
 | `error` | The last failed query or batch load. Cleared when a refresh succeeds |
 | `refreshSoon()` | The data may have changed: reload the rows on screen, quietly |
+| `retry()` | Refresh now after a failure. The list's "Try again" button calls it |
 | `loadRow(index)` | Load the batch holding a row, once. The list calls it for skeleton rows that stay on screen |
 
 ## Rules

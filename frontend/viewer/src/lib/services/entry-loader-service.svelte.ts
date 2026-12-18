@@ -58,9 +58,8 @@ function toError(e: unknown): Error {
 
 export class EntryLoaderService {
   #results = $state.raw<LoadedResults>();
-  /** True while a query for a changed search, filter or sort is running. */
-  querying = $state(false);
-  error = $state.raw<Error>();
+  #querying = $state(false);
+  #error = $state.raw<Error>();
 
   readonly #queryKey = $derived.by(() => JSON.stringify(this.options.query()));
   /** True while `results` are not yet the results of the current search, filter and sort. */
@@ -89,6 +88,16 @@ export class EntryLoaderService {
     return this.#results;
   }
 
+  /** True while a query for a changed search, filter or sort is running. */
+  get querying(): boolean {
+    return this.#querying;
+  }
+
+  /** The last failed query or batch load. Cleared when a refresh succeeds. */
+  get error(): Error | undefined {
+    return this.#error;
+  }
+
   /** The `refreshId` of the newest refresh started so far. */
   get latestRefreshId(): number {
     return this.#latestRefresh;
@@ -109,6 +118,13 @@ export class EntryLoaderService {
       return;
     }
     this.#refreshAfter(DATA_CHANGE_DEBOUNCE_MS);
+  }
+
+  /** Refreshes now, after a failure. Resolves once the refresh has landed or failed again. */
+  retry(): Promise<void> {
+    clearTimeout(this.#refreshTimer);
+    this.#refreshTimer = undefined;
+    return this.#refresh();
   }
 
   /** Loads the batch that holds this row, unless it is loaded or loading already. A failure shows only through `error`. */
@@ -169,20 +185,21 @@ export class EntryLoaderService {
     const [firstRow, lastRow] = queryChanged ? [0, 0] : this.options.renderedRows();
     const firstBatch = this.#batchOf(firstRow);
     const batchCount = this.#batchOf(lastRow) - firstBatch + 1;
-    if (queryChanged) this.querying = true;
+    // Older refreshes can't land anymore, so a revert to the shown query stops the progress bar.
+    this.#querying = queryChanged;
 
     const fetched = await this.#fetchCountAndRows(query, firstBatch * this.batchSize, batchCount * this.batchSize)
       .catch((e: unknown) => ({error: toError(e)}));
     // Refreshes can overlap, and only the newest one counts. A query that changed meanwhile has its own refresh coming.
     if (refreshId !== this.#latestRefresh || queryKey !== this.#queryKey) return;
 
-    this.querying = false;
+    this.#querying = false;
     if (this.#dataChangedDuringQuery) {
       this.#dataChangedDuringQuery = false;
       this.#refreshAfter(DATA_CHANGE_DEBOUNCE_MS);
     }
     if ('error' in fetched) {
-      this.error = fetched.error;
+      this.#error = fetched.error;
       return;
     }
 
@@ -200,7 +217,7 @@ export class EntryLoaderService {
     for (let i = 0; i < batchCount; i++) results.batchLoads.set(firstBatch + i, Promise.resolve());
     // One assignment, so the list swaps from the old results to the new ones in a single update.
     this.#results = results;
-    this.error = undefined;
+    this.#error = undefined;
   }
 
   #loadBatch(results: LoadedResults, batch: number): Promise<void> {
@@ -211,7 +228,7 @@ export class EntryLoaderService {
         rows => this.#storeRows(results, offset, rows),
         (e: unknown) => {
           results.batchLoads.delete(batch);
-          if (results === this.#results) this.error = toError(e);
+          if (results === this.#results) this.#error = toError(e);
           throw e;
         },
       );

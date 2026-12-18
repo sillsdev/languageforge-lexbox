@@ -90,6 +90,8 @@
   // Everything shown comes from `results`, so the rows, the create row and the empty state always change together.
   const results = $derived(entryLoader?.results);
   const shownSearch = $derived(results?.query.search ?? '');
+  const shownMatchDiacritics = $derived(results?.query.matchDiacritics ?? matchDiacritics);
+  const shownSortWs = $derived(results ? results.query.sort?.writingSystem : sort?.writingSystem);
   const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
   const showCreateRow = $derived(canCreateFromSearch && !!results?.count);
 
@@ -119,6 +121,13 @@
   $effect(() => {
     entryCount = results?.count ?? null;
   });
+
+  let retrying = $state(false);
+  async function retry() {
+    retrying = true;
+    await entryLoader?.retry();
+    retrying = false;
+  }
 
   $effect(() => {
     if (entryLoader?.error) {
@@ -181,6 +190,7 @@
 
   export async function selectNextEntry(): Promise<IEntry | undefined> {
     if (!entryLoader) return undefined;
+    const results = entryLoader.results;
     const indexOfSelected = selectedEntryId
       ? await entryLoader.getOrLoadEntryIndex(selectedEntryId)
       : -1;
@@ -191,6 +201,8 @@
     }
 
     const nextEntry = await entryLoader.getOrLoadEntryByIndex(nextIndex);
+    // A refresh during the lookups makes both indexes meaningless.
+    if (!nextEntry || results !== entryLoader.results) return undefined;
     onSelectEntry(nextEntry);
     return nextEntry;
   }
@@ -241,7 +253,7 @@
         <Icon icon="i-mdi-alert-circle-outline" />
         <p>{$t`Failed to load entries`}</p>
       </div>
-      <Button variant="outline" icon="i-mdi-refresh" loading={loading.current} onclick={() => entryLoader?.reset()}>
+      <Button variant="outline" icon="i-mdi-refresh" loading={retrying} onclick={retry}>
         {$t`Try again`}
       </Button>
     </div>
@@ -249,7 +261,7 @@
     <div class={cn('h-full transition-opacity', dimResults && 'opacity-60')}>
       {#if results?.count === 0}
         <EntriesListEmptyState
-          showDiacriticsHint={matchDiacritics && !!shownSearch}
+          showDiacriticsHint={shownMatchDiacritics && !!shownSearch}
           onIgnoreDiacritics={() => matchDiacritics = false}>
           {#if canCreateFromSearch}
             {@render newEntryFromSearchRow('max-w-md')}
@@ -273,9 +285,9 @@
                         class="mb-2"
                         selected={selectedEntryId === entry.id}
                         onclick={() => onSelectEntry(entry)}
-                        sortWs={sort?.writingSystem}
+                        sortWs={shownSortWs}
                         {previewDictionary}
-                        {@attach highlightSearchMatches(search, {matchDiacritics})}/>
+                        {@attach highlightSearchMatches(shownSearch, {matchDiacritics: shownMatchDiacritics})}/>
             </EntryMenu>
           {:else if index === results?.count}
             {@render newEntryFromSearchRow()}

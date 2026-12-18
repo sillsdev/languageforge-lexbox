@@ -149,6 +149,27 @@ describe('EntryLoaderService', () => {
       expect(service.results?.count).toBe(1);
     });
 
+    it('stops querying when the search goes back to the shown one before the new results land', async () => {
+      const entries = makeEntries(3);
+      const {api, service, setQuery} = await createService(entries);
+      vi.useFakeTimers();
+      const slowCount = deferred<number>();
+      const slowRevertCount = deferred<number>();
+      api.countEntries.mockReturnValueOnce(slowCount.promise).mockReturnValueOnce(slowRevertCount.promise);
+      setQuery({search: 'abc'});
+      flushSync();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(service.querying).toBe(true);
+
+      setQuery({search: ''});
+      flushSync();
+      await vi.advanceTimersByTimeAsync(150);
+
+      expect(service.querying).toBe(false);
+      slowCount.resolve(0);
+      slowRevertCount.resolve(entries.length);
+    });
+
     it('loads the top of the new results again, wherever the list was', async () => {
       const entries = makeEntries(4 * BATCH_SIZE);
       const {api, service, setQuery, list} = await createService(entries);
@@ -341,6 +362,23 @@ describe('EntryLoaderService', () => {
       setQuery({search: 'abcd'});
       await vi.waitFor(() => expect(service.loading).toBe(false));
       expect(service.error).toBeUndefined();
+    });
+
+    it('retries a failed query right away and clears the error once it succeeds', async () => {
+      const entries = makeEntries(3);
+      const {api, service, setQuery} = await createService(entries);
+      vi.useFakeTimers();
+      api.countEntries.mockRejectedValueOnce(new Error('boom'));
+      setQuery({search: 'abc'});
+      flushSync();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(service.error?.message).toBe('boom');
+
+      await service.retry();
+
+      expect(service.error).toBeUndefined();
+      expect(service.loading).toBe(false);
+      expect(service.results?.query.search).toBe('abc');
     });
   });
 
