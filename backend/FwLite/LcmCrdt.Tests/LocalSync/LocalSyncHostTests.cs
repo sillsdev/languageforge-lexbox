@@ -80,6 +80,56 @@ public class LocalSyncHostTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ASenseMovedOnTheJoiner_AnnouncesBothEntriesOnTheHost()
+    {
+        var senseId = Guid.NewGuid();
+        var from = await _joiner.Api.CreateEntry(new Entry
+        {
+            LexemeForm = { ["en"] = "from" },
+            Senses = [new Sense { Id = senseId, Gloss = { ["en"] = "moved" } }]
+        });
+        var to = await _joiner.Api.CreateEntry(new Entry { LexemeForm = { ["en"] = "to" } });
+        await _joiner.DataModel.SyncWith(HostWire());
+        await _joiner.Api.MoveSense(to.Id, senseId, new MiniLcm.SyncHelpers.BetweenPosition(null, null), MoveKind.Reparent);
+
+        var hostProject = _host.GetService<CurrentProjectService>().Project;
+        var announced = new List<Guid>();
+        using var subscription = _host.GetService<ProjectEventBus>().OnEntriesChanged(hostProject)
+            .Subscribe(e => announced.AddRange(e.ChangedEntryIds));
+        await _joiner.DataModel.SyncWith(HostWire());
+
+        announced.Should().Contain([from.Id, to.Id]);
+    }
+
+    [Fact]
+    public async Task AnExampleMovedOnTheJoiner_AnnouncesBothEntriesOnTheHost()
+    {
+        var exampleId = Guid.NewGuid();
+        var fromSenseId = Guid.NewGuid();
+        var toSenseId = Guid.NewGuid();
+        var from = await _joiner.Api.CreateEntry(new Entry
+        {
+            LexemeForm = { ["en"] = "from" },
+            Senses = [new Sense { Id = fromSenseId, ExampleSentences = [new ExampleSentence { Id = exampleId }] }]
+        });
+        var to = await _joiner.Api.CreateEntry(new Entry
+        {
+            LexemeForm = { ["en"] = "to" },
+            Senses = [new Sense { Id = toSenseId }]
+        });
+        await _joiner.DataModel.SyncWith(HostWire());
+        await _joiner.Api.MoveExampleSentence(to.Id, toSenseId, exampleId, new MiniLcm.SyncHelpers.BetweenPosition(null, null), MoveKind.Reparent);
+
+        var hostProject = _host.GetService<CurrentProjectService>().Project;
+        var announced = new List<Guid>();
+        using var subscription = _host.GetService<ProjectEventBus>().OnEntriesChanged(hostProject)
+            .Subscribe(e => announced.AddRange(e.ChangedEntryIds));
+        await _joiner.DataModel.SyncWith(HostWire());
+
+        announced.Should().Contain([from.Id, to.Id]);
+    }
+
+    [Fact]
     public async Task ResentCommits_DoNotMarkTheHostsReadCommentsUnreadAgain()
     {
         await _joiner.Api.CreateCommentThread(

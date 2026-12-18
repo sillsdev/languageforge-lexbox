@@ -43,6 +43,8 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
             {
                 // A sense change (including deletion) updates its parent entry's search record.
                 entryIdsToUpdate.Add(sense.EntryId);
+                // a moved sense also leaves its old entry
+                if (change.Previous is Sense previous) entryIdsToUpdate.Add(previous.EntryId);
             }
         }
         // A deleted entry is removed, not re-indexed, even if one of its senses also changed.
@@ -114,16 +116,8 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
             .Select(e => e.Entity).ToList();
         foreach (var group in dbContext.ChangeTracker.Entries()
                      .Where(e => e is { State: EntityState.Added or EntityState.Modified or EntityState.Deleted, Entity: Entry or Sense })
-                     .GroupBy(e =>
-                     {
-                         return e.Entity switch
-                         {
-                             Entry entry => entry.Id,
-                             Sense sense => sense.EntryId,
-                             _ => throw new InvalidOperationException(
-                                 $"Entity is not Entry or Sense: {e.Entity.GetType().Name}")
-                         };
-                     }))
+                     .SelectMany(AffectedEntryIds, (e, entryId) => (e, entryId))
+                     .GroupBy(t => t.entryId, t => t.e))
         {
             var (updatedEntry, removed) = await ForUpdate(group, group.Key, dbContext);
             if (updatedEntry is not null) toUpdate.Add(updatedEntry);
@@ -131,6 +125,25 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         }
         if (toUpdate is [] && toRemove is []) return;
         await EntrySearchService.UpdateEntrySearchTable(toUpdate, toRemove, newWritingSystems, dbContext);
+    }
+
+    private static IEnumerable<Guid> AffectedEntryIds(EntityEntry e)
+    {
+        switch (e.Entity)
+        {
+            case Entry entry:
+                yield return entry.Id;
+                break;
+            case Sense sense:
+                yield return sense.EntryId;
+                if (e.State == EntityState.Modified
+                    && e.Property(nameof(Sense.EntryId)).OriginalValue is Guid oldEntryId
+                    && oldEntryId != sense.EntryId)
+                    yield return oldEntryId;
+                break;
+            default:
+                throw new InvalidOperationException($"Entity is not Entry or Sense: {e.Entity.GetType().Name}");
+        }
     }
 
     private async Task RegenerateSearchTableAfterSave(DbContext? maybeDbContext)
@@ -168,7 +181,7 @@ public class UpdateEntrySearchTableInterceptor : ISaveChangesInterceptor, IProje
         {
             if (entity.Entity is Sense sense)
             {
-                if (entity.State == EntityState.Deleted)
+                if (entity.State == EntityState.Deleted || sense.EntryId != entryId)
                 {
                     sensesToRemove.Add(sense.Id);
                     continue;

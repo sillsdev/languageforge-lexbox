@@ -1,4 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+using LcmCrdt.Changes;
 using LcmCrdt.FullTextSearch;
+using MiniLcm.SyncHelpers;
+using SIL.Harmony.Changes;
+using SIL.Harmony.Core;
 using Microsoft.EntityFrameworkCore;
 using MiniLcm.Tests.AutoFakerHelpers;
 using Soenneker.Utils.AutoBogus;
@@ -149,7 +154,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "cat" },
             MorphType = MorphTypeKind.Suffix
         });
-        (await Headword(id)).Should().Be("-cat");
+        (await SearchRecordHeadword(id)).Should().Be("-cat");
 
         var suffix = await fixture.Api.GetMorphType(MorphTypeKind.Suffix);
         suffix.Should().NotBeNull();
@@ -158,7 +163,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateMorphType(suffix, updated);
 
         // Changing the prefix token must regenerate the search record's headword.
-        (await Headword(id)).Should().Be("~cat");
+        (await SearchRecordHeadword(id)).Should().Be("~cat");
     }
 
     [Fact]
@@ -172,7 +177,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "un" },
             MorphType = MorphTypeKind.Prefix
         });
-        (await Headword(id)).Should().Be("un-");
+        (await SearchRecordHeadword(id)).Should().Be("un-");
 
         var prefix = await fixture.Api.GetMorphType(MorphTypeKind.Prefix);
         prefix.Should().NotBeNull();
@@ -181,7 +186,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateMorphType(prefix, updated);
 
         // Changing the postfix token must regenerate the search record's headword.
-        (await Headword(id)).Should().Be("un~");
+        (await SearchRecordHeadword(id)).Should().Be("un~");
     }
 
     [Fact]
@@ -195,7 +200,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Infix
         });
-        (await Headword(id)).Should().Be("-in-");
+        (await SearchRecordHeadword(id)).Should().Be("-in-");
 
         var infix = await fixture.Api.GetMorphType(MorphTypeKind.Infix);
         infix.Should().NotBeNull();
@@ -205,7 +210,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateMorphType(infix, updated);
 
         // Changing both tokens in a single update must regenerate the search record's headword.
-        (await Headword(id)).Should().Be("~in~");
+        (await SearchRecordHeadword(id)).Should().Be("~in~");
     }
 
     [Fact]
@@ -218,7 +223,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Suffix
         });
-        (await Headword(id)).Should().Be("-in");
+        (await SearchRecordHeadword(id)).Should().Be("-in");
 
         var suffix = await fixture.Api.GetMorphType(MorphTypeKind.Suffix);
         suffix.Should().NotBeNull();
@@ -227,7 +232,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateMorphType(suffix, updated);
 
         // Adding a new token must regenerate the search record's headword.
-        (await Headword(id)).Should().Be("-in~");
+        (await SearchRecordHeadword(id)).Should().Be("-in~");
     }
 
     [Fact]
@@ -240,7 +245,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Infix
         });
-        (await Headword(id)).Should().Be("-in-");
+        (await SearchRecordHeadword(id)).Should().Be("-in-");
 
         var infix = await fixture.Api.GetMorphType(MorphTypeKind.Infix);
         infix.Should().NotBeNull();
@@ -249,7 +254,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateMorphType(infix, updated);
 
         // Deleting a token must regenerate the search record's headword.
-        (await Headword(id)).Should().Be("-in");
+        (await SearchRecordHeadword(id)).Should().Be("-in");
     }
 
     [Fact]
@@ -262,7 +267,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Infix
         });
-        (await Headword(id)).Should().Be("-in-");
+        (await SearchRecordHeadword(id)).Should().Be("-in-");
 
         var entry = await _context.FindAsync<Entry>(id);
         entry.Should().NotBeNull();
@@ -271,7 +276,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateEntry(entry, updated);
 
         // Changing morph type of an entry must regenerate its search record's headword.
-        (await Headword(id)).Should().Be("=in=");
+        (await SearchRecordHeadword(id)).Should().Be("=in=");
     }
 
     [Fact]
@@ -284,7 +289,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Infix
         });
-        (await Headword(id)).Should().Be("-in-");
+        (await SearchRecordHeadword(id)).Should().Be("-in-");
 
         var simulfix = await fixture.Api.GetMorphType(MorphTypeKind.Simulfix);
         simulfix.Should().NotBeNull();
@@ -301,7 +306,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await fixture.Api.UpdateEntry(entry, updated);
 
         // Changing morph type of an entry must regenerate its search record's headword.
-        (await Headword(id)).Should().Be("~out~");
+        (await SearchRecordHeadword(id)).Should().Be("~out~");
     }
 
     [Fact]
@@ -314,7 +319,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Infix
         });
-        (await Headword(id)).Should().Be("-in-");
+        (await SearchRecordHeadword(id)).Should().Be("-in-");
 
         // Here we make changes directly in the DbContext, then call SaveChanges once at the end
         var simulfix = await _context.Set<MorphType>().FirstOrDefaultAsync(mt => mt.Kind == MorphTypeKind.Simulfix);
@@ -331,7 +336,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await _context.SaveChangesAsync();
 
         // Changing morph type of an entry must regenerate its search record's headword.
-        (await Headword(id)).Should().Be("~out~");
+        (await SearchRecordHeadword(id)).Should().Be("~out~");
     }
 
     [Fact]
@@ -344,7 +349,7 @@ public class EntrySearchServiceTests : IAsyncLifetime
             LexemeForm = { ["en"] = "in" },
             MorphType = MorphTypeKind.Infix
         });
-        (await Headword(id)).Should().Be("-in-");
+        (await SearchRecordHeadword(id)).Should().Be("-in-");
 
         // Here we make changes directly in the DbContext, then call SaveChanges once at the end
         var entry = await _context.FindAsync<Entry>(id);
@@ -361,10 +366,135 @@ public class EntrySearchServiceTests : IAsyncLifetime
         await _context.SaveChangesAsync();
 
         // Changing morph type of an entry must regenerate its search record's headword.
-        (await Headword(id)).Should().Be("~out~");
+        (await SearchRecordHeadword(id)).Should().Be("~out~");
     }
 
-    private async Task<string?> Headword(Guid entryId)
+    [Fact]
+    public async Task SearchTableIsUpdatedAutomaticallyWhenSenseMovesToAnotherEntry()
+    {
+        var (fromId, toId, senseId) = await CreateEntriesWithSenseToMove();
+
+        await fixture.Api.MoveSense(toId, senseId, new BetweenPosition(null, null), MoveKind.Reparent);
+
+        (await SearchRecordGloss(fromId)).Should().BeEmpty();
+        (await SearchRecordGloss(toId)).Should().Be("moved");
+    }
+
+    [Fact]
+    public async Task SearchTableIsUpdatedAutomaticallyWhenSenseMovesToAnotherEntry_ViaDbContext()
+    {
+        var (fromId, toId, senseId) = await CreateEntriesWithSenseToMove();
+
+        var sense = await _context.Set<Sense>().SingleAsync(s => s.Id == senseId);
+        sense.EntryId = toId;
+        await _context.SaveChangesAsync();
+
+        (await SearchRecordGloss(fromId)).Should().BeEmpty();
+        (await SearchRecordGloss(toId)).Should().Be("moved");
+    }
+
+    [Fact]
+    public async Task SearchTableIsUpdatedAutomaticallyWhenSenseMovesToADeletedEntry()
+    {
+        var (fromId, toId, senseId) = await CreateEntriesWithSenseToMove();
+        await fixture.Api.DeleteEntry(toId);
+
+        // the move deletes the sense (delete wins)
+        await fixture.Api.SubmitMoveSense(toId, senseId, new BetweenPosition(null, null), MoveKind.Reparent);
+
+        (await fixture.Api.GetSense(fromId, senseId)).Should().BeNull();
+        (await SearchRecordGloss(fromId)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SearchTableIsUpdatedAutomaticallyWhenAnOutOfOrderCommitMovesASense()
+    {
+        var (fromId, toId, senseId) = await CreateEntriesWithSenseToMove();
+        await Task.Delay(10);
+        var moveTime = DateTimeOffset.UtcNow;
+        await Task.Delay(10);
+        // a later local edit makes the synced move below land mid-history, so Harmony rewinds and replays
+        var sense = (await fixture.Api.GetSense(fromId, senseId))!;
+        var edited = sense.Copy();
+        edited.Gloss["es"] = "edited";
+        await fixture.Api.UpdateSense(fromId, sense, edited);
+
+        await ((ISyncable)fixture.DataModel).AddRangeFromSync([
+            SyncedCommit.Create(moveTime, [(senseId, new MoveSenseToEntryChange(senseId, toId, 1))])
+        ]);
+
+        (await fixture.Api.GetSense(toId, senseId)).Should().NotBeNull();
+        (await SearchRecordGloss(fromId)).Should().BeEmpty();
+        (await SearchRecordGloss(toId)).Should().Be("edited");
+    }
+
+    [Fact]
+    public async Task SearchTableIsUpdatedAutomaticallyWhenAWholeHistoryReplayMovesASense()
+    {
+        var (fromId, toId, senseId) = await CreateEntriesWithSenseToMove();
+
+        // the old commit predates every checkpoint, so Harmony replays all of history and passes no Previous;
+        // the old entry is still re-indexed because a full replay re-emits every entity
+        await ((ISyncable)fixture.DataModel).AddRangeFromSync([
+            SyncedCommit.Create(DateTimeOffset.UnixEpoch, []),
+            SyncedCommit.Create(DateTimeOffset.UtcNow, [(senseId, new MoveSenseToEntryChange(senseId, toId, 1))])
+        ]);
+
+        (await fixture.Api.GetSense(toId, senseId)).Should().NotBeNull();
+        (await SearchRecordGloss(fromId)).Should().BeEmpty();
+        (await SearchRecordGloss(toId)).Should().Be("moved");
+    }
+
+    private async Task<(Guid fromId, Guid toId, Guid senseId)> CreateEntriesWithSenseToMove()
+    {
+        var fromId = Guid.NewGuid();
+        var toId = Guid.NewGuid();
+        var senseId = Guid.NewGuid();
+        await fixture.Api.CreateEntry(new Entry()
+        {
+            Id = fromId,
+            LexemeForm = { ["fr"] = "from" },
+            Senses = [new Sense() { Id = senseId, Gloss = { ["es"] = "moved" } }]
+        });
+        await fixture.Api.CreateEntry(new Entry() { Id = toId, LexemeForm = { ["fr"] = "to" } });
+        (await SearchRecordGloss(fromId)).Should().Be("moved");
+        (await SearchRecordGloss(toId)).Should().BeEmpty();
+        return (fromId, toId, senseId);
+    }
+
+    private async Task<string> SearchRecordGloss(Guid entryId)
+    {
+        var record = await _service.EntrySearchRecords.AsNoTracking().SingleOrDefaultAsync(e => e.Id == entryId);
+        record.Should().NotBeNull();
+        return record!.Gloss;
+    }
+
+    private class SyncedCommit : Commit
+    {
+        [SetsRequiredMembers]
+        public SyncedCommit(Guid id, HybridDateTime hybridDateTime) : base(id, hybridDateTime)
+        {
+            HybridDateTime = hybridDateTime;
+        }
+
+        public static SyncedCommit Create(DateTimeOffset time, (Guid entityId, IChange change)[] changes)
+        {
+            var id = Guid.NewGuid();
+            return new SyncedCommit(id, new HybridDateTime(time, 0))
+            {
+                ClientId = Guid.NewGuid(),
+                ChangeEntities =
+                [
+                    ..changes.Select((c, i) => new ChangeEntity<IChange>
+                    {
+                        Index = i, CommitId = id, EntityId = c.entityId, Change = c.change
+                    })
+                ]
+            };
+        }
+    }
+
+    private async Task<string?> SearchRecordHeadword(Guid entryId)
     {
         // .AsNoTracking() needed here because RegenerateEntrySearchTable() has just cleared
         // and recreated the table using Linq2DB, but EF Core doesn't know that yet and so it
