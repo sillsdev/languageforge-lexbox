@@ -1,4 +1,4 @@
-import type {EntityFields, EntityType, EntryFieldId, ExampleFieldId, FieldId, SenseFieldId} from './entity-config';
+import type {EntityType, EntryFieldId, ExampleFieldId, FieldId, SenseFieldId, ViewFieldId} from './entity-config';
 
 import {ViewBase, type ICustomView, type IViewField} from '$lib/dotnet-types';
 import type {Merge} from 'type-fest';
@@ -37,7 +37,7 @@ interface BuiltInFieldView {
   show: boolean;
   order: number;
 }
-type BuiltInEntityFields<T extends EntityType> = {[F in EntityFields<T>]: BuiltInFieldView};
+type BuiltInEntityFields<T extends EntityType> = {[F in ViewFieldId<T>]: BuiltInFieldView};
 type BuiltInFieldsView = {[T in EntityType]: BuiltInEntityFields<T>};
 
 export const FW_LITE_VIEW: RootView = {
@@ -92,8 +92,8 @@ function builtInFieldsToViewFields(fields: BuiltInFieldsView): Pick<View, 'entry
   };
 }
 
-function builtInEntityFieldsToViewFields<T extends EntityType>(entityFields: BuiltInEntityFields<T>): TypedViewField<EntityFields<T> & FieldId>[] {
-  return (Object.entries(entityFields) as [EntityFields<T>, BuiltInFieldView][])
+function builtInEntityFieldsToViewFields<T extends EntityType>(entityFields: BuiltInEntityFields<T>): TypedViewField<ViewFieldId<T> & FieldId>[] {
+  return (Object.entries(entityFields) as [ViewFieldId<T>, BuiltInFieldView][])
     .toSorted(([, a], [, b]) => a.order - b.order)
-    .map(([fieldId, config]) => ({fieldId: fieldId as EntityFields<T> & FieldId, show: config.show}));
+    .map(([fieldId, config]) => ({fieldId: fieldId as ViewFieldId<T> & FieldId, show: config.show}));
 }

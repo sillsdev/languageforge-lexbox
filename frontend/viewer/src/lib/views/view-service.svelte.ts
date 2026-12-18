@@ -68,6 +68,11 @@ export class ViewService {
   }
 }
 
+/** A sense's complex forms aren't a view field: they show with the entry's */
+export function showsSenseComplexForms(view: View): boolean {
+  return view.entryFields.some((field) => field.fieldId === 'complexForms' && field.show);
+}
+
 export function hasVisibleFields(fields: TypedViewField<FieldId>[]): boolean {
   return fields.some((field) => field.show);
 }
