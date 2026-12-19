@@ -8,7 +8,7 @@ msgstr ""
 "Language: ko\n"
 "Project-Id-Version: language-depot\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-08 08:03\n"
+"PO-Revision-Date: 2026-12-19 11:43\n"
 "Last-Translator: \n"
 "Language-Team: Korean\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -1148,6 +1148,7 @@ msgstr "복잡한 양식 유형"
 
 #. Field label
 #: src/lib/views/entity-config.ts
+#: src/lib/views/entity-config.ts
 msgid "Complex forms"
 msgstr "복잡한 양식"
 
@@ -1238,6 +1239,11 @@ msgstr "폴더와의 동기화를 완료할 수 없습니다. 이 기기에서 �
 msgid "Couldn't get the FieldWorks Classic status from Lexbox."
 msgstr "Lexbox에서 FieldWorks Classic의 상태를 확인할 수 없었습니다."
 
+#. Notice above the entries list when a search failed; the list still shows the results of the search before it
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't load results for this search. Showing the previous results."
+msgstr "이 검색어에 대한 결과를 불러올 수 없습니다. 이전 결과를 표시합니다."
+
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Couldn't load the plugin file."
 msgstr "플러그인 파일을 불러올 수 없습니다."
@@ -1265,6 +1271,16 @@ msgstr "검색 인덱스를 다시 구축할 수 없습니다."
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Couldn't rebuild snapshots"
 msgstr "스냅샷을 다시 생성할 수 없습니다"
+
+#. Notice above the entries list when reloading it in the background failed. Words view equivalent: "Couldn't refresh the list. Some words may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some entries may be missing or out of date."
+msgstr "목록을 새로 고칠 수 없습니다. 일부 항목이 누락되었거나 최신 정보가 아닐 수 있습니다."
+
+#. Notice above the entries list when reloading it in the background failed. Classic view equivalent: "Couldn't refresh the list. Some entries may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some words may be missing or out of date."
+msgstr "목록을 새로 고칠 수 없습니다. 일부 단어가 누락되었거나 최신 정보가 아닐 수 있습니다."
 
 #: src/project/sync/wifi-sync-messages.ts
 msgid "Couldn't share on that network. Try another one."
@@ -1511,7 +1527,7 @@ msgid "Details"
 msgstr "세부 정보"
 
 #. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Diacritics must match exactly."
 msgstr "발음 기호는 정확히 일치해야 합니다."
 
@@ -1997,6 +2013,7 @@ msgstr "활동을 불러오는 데 실패했습니다."
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "항목을 로드하지 못했습니다."
 
@@ -2470,7 +2487,7 @@ msgid "If you add it"
 msgstr "만약 그것을 추가한다면"
 
 #. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Ignore diacritics"
 msgstr "발음 기호 무시하기"
 
@@ -2684,6 +2701,7 @@ msgid "loading..."
 msgstr "로딩 중..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "로딩 중..."
 
@@ -2804,13 +2822,13 @@ msgstr "의미"
 msgid "Meaning"
 msgstr "의미"
 
-#. Add Example dialog subtitle when the meaning has no gloss or definition. {0} is its number.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs when the meaning has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Meaning {0}"
 msgstr "의미 {0}"
 
-#. Add Example dialog subtitle naming the meaning the new example belongs to. {0} is its number, {1} its gloss or definition.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs naming the meaning the new item belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Meaning {0}: {1}"
 msgstr "{0}의 의미: {1}"
 
@@ -3105,7 +3123,7 @@ msgstr "사전을 찾을 수 없습니다."
 #. Relevant view: Classic
 #. Lite view equivalent: "No words found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No entries found"
 msgstr "항목을 찾을 수 없습니다."
 
@@ -3214,7 +3232,7 @@ msgstr "눈에 띄는 변화는 없음"
 #. Relevant view: Lite
 #. Classic view equivalent: "No entries found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No words found"
 msgstr "단어를 찾을 수 없습니다."
 
@@ -3463,6 +3481,7 @@ msgstr "Part"
 #: src/lib/entry-editor/field-editors/ComplexFormComponents.svelte
 #: src/lib/entry-editor/field-editors/ComplexForms.svelte
 #: src/lib/entry-editor/field-editors/ComplexForms.svelte
+#: src/lib/views/entity-config.ts
 #: src/lib/views/entity-config.ts
 msgid "Part of"
 msgstr "의 일부"
@@ -4119,6 +4138,11 @@ msgstr "항목의 메뉴에서 실행됩니다"
 msgid "Runs in a sandbox, separate from the app"
 msgstr "앱과는 별도로 샌드박스 환경에서 실행됩니다."
 
+#. Hint after a disabled custom view checkbox (e.g. "Part of" in the Meaning panel) that is always ticked the same as a checkbox in another panel. {0} is that panel (e.g. "Word" or "Entry"), {1} is the checkbox (e.g. "Part of" or "Complex forms")
+#: src/lib/views/custom/CustomViewEntityFields.svelte
+msgid "Same as {0} › {1}"
+msgstr "{0} 와 동일합니다 › {1}"
+
 #. Relevant view: Classic
 #. Lite view equivalent: "Same word"
 #. Badge on a possible-duplicate result: its headword is identical to the one being typed in the New Entry dialog
@@ -4292,13 +4316,13 @@ msgstr "의미"
 msgid "Sense"
 msgstr "Sense"
 
-#. Add Example dialog subtitle when the sense has no gloss or definition. {0} is its number.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs when the sense has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Sense {0}"
 msgstr "의미 {0}"
 
-#. Add Example dialog subtitle naming the sense the new example belongs to. {0} is its number, {1} its gloss or definition.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs naming the sense the new item belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Sense {0}: {1}"
 msgstr "Sense {0}: {1}"
 
@@ -4420,6 +4444,11 @@ msgstr "예시 더 적게 보기"
 #: src/lib/entry-editor/field-editors/PictureViewerDialog.svelte
 msgid "Show or hide captions"
 msgstr "설명 표시 또는 숨기기"
+
+#. Floating button over the entries list, shown when the selected entry is off screen. Scrolls back to it.
+#: src/project/browse/ShowSelectedButton.svelte
+msgid "Show selected"
+msgstr "선택한 항목 표시"
 
 #. Button in the activity view's change preview. It also shows the fields that this change did not modify
 #: src/lib/entry-editor/diff-view/DiffCollapsed.svelte
@@ -5069,6 +5098,8 @@ msgstr "한 번 해보세요 {0}"
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/layout/ViewErrorBoundary.svelte
+#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Try again"
 msgstr "다시 시도"
 
