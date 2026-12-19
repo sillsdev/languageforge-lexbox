@@ -1143,6 +1143,7 @@ msgstr "Complex form types"
 
 #. Field label
 #: src/lib/views/entity-config.ts
+#: src/lib/views/entity-config.ts
 msgid "Complex forms"
 msgstr "Complex forms"
 
@@ -1233,6 +1234,11 @@ msgstr "Couldn't finish syncing with the folder. Nothing on this device was lost
 msgid "Couldn't get the FieldWorks Classic status from Lexbox."
 msgstr "Couldn't get the FieldWorks Classic status from Lexbox."
 
+#. Notice above the entries list when a search failed; the list still shows the results of the search before it
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't load results for this search. Showing the previous results."
+msgstr "Couldn't load results for this search. Showing the previous results."
+
 #: src/lib/plugins/studio/PluginStudioView.svelte
 msgid "Couldn't load the plugin file."
 msgstr "Couldn't load the plugin file."
@@ -1260,6 +1266,16 @@ msgstr "Couldn't rebuild search index"
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Couldn't rebuild snapshots"
 msgstr "Couldn't rebuild snapshots"
+
+#. Notice above the entries list when reloading it in the background failed. Words view equivalent: "Couldn't refresh the list. Some words may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some entries may be missing or out of date."
+msgstr "Couldn't refresh the list. Some entries may be missing or out of date."
+
+#. Notice above the entries list when reloading it in the background failed. Classic view equivalent: "Couldn't refresh the list. Some entries may be missing or out of date."
+#: src/project/browse/EntriesList.svelte
+msgid "Couldn't refresh the list. Some words may be missing or out of date."
+msgstr "Couldn't refresh the list. Some words may be missing or out of date."
 
 #: src/project/sync/wifi-sync-messages.ts
 msgid "Couldn't share on that network. Try another one."
@@ -1506,7 +1522,7 @@ msgid "Details"
 msgstr "Details"
 
 #. Shown under "No words found" when the "Match diacritics exactly" search setting is on. Diacritics are accent and tone marks on letters, e.g. á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Diacritics must match exactly."
 msgstr "Diacritics must match exactly."
 
@@ -1992,6 +2008,7 @@ msgstr "Failed to load activity"
 #. Error message when entries fail to load
 #: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Failed to load entries"
 msgstr "Failed to load entries"
 
@@ -2465,7 +2482,7 @@ msgid "If you add it"
 msgstr "If you add it"
 
 #. Button that turns off the "Match diacritics exactly" search setting, so searching "a" also finds á, à, ã.
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "Ignore diacritics"
 msgstr "Ignore diacritics"
 
@@ -2679,6 +2696,7 @@ msgid "loading..."
 msgstr "loading..."
 
 #: src/lib/media-manager/MediaManagerView.svelte
+#: src/project/browse/EntriesList.svelte
 msgid "Loading..."
 msgstr "Loading..."
 
@@ -2799,13 +2817,13 @@ msgstr "meaning"
 msgid "Meaning"
 msgstr "Meaning"
 
-#. Add Example dialog subtitle when the meaning has no gloss or definition. {0} is its number.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs when the meaning has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Meaning {0}"
 msgstr "Meaning {0}"
 
-#. Add Example dialog subtitle naming the meaning the new example belongs to. {0} is its number, {1} its gloss or definition.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs naming the meaning the new item belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Meaning {0}: {1}"
 msgstr "Meaning {0}: {1}"
 
@@ -3100,7 +3118,7 @@ msgstr "No Dictionaries found"
 #. Relevant view: Classic
 #. Lite view equivalent: "No words found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No entries found"
 msgstr "No entries found"
 
@@ -3209,7 +3227,7 @@ msgstr "No visible changes"
 #. Relevant view: Lite
 #. Classic view equivalent: "No entries found"
 #: src/lib/entry-editor/EntryOrSensePicker.svelte
-#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesListEmptyState.svelte
 msgid "No words found"
 msgstr "No words found"
 
@@ -3458,6 +3476,7 @@ msgstr "Part"
 #: src/lib/entry-editor/field-editors/ComplexFormComponents.svelte
 #: src/lib/entry-editor/field-editors/ComplexForms.svelte
 #: src/lib/entry-editor/field-editors/ComplexForms.svelte
+#: src/lib/views/entity-config.ts
 #: src/lib/views/entity-config.ts
 msgid "Part of"
 msgstr "Part of"
@@ -4114,6 +4133,11 @@ msgstr "Runs from an entry's menu"
 msgid "Runs in a sandbox, separate from the app"
 msgstr "Runs in a sandbox, separate from the app"
 
+#. Hint after a disabled custom view checkbox (e.g. "Part of" in the Meaning panel) that is always ticked the same as a checkbox in another panel. {0} is that panel (e.g. "Word" or "Entry"), {1} is the checkbox (e.g. "Part of" or "Complex forms")
+#: src/lib/views/custom/CustomViewEntityFields.svelte
+msgid "Same as {0} › {1}"
+msgstr "Same as {0} › {1}"
+
 #. Relevant view: Classic
 #. Lite view equivalent: "Same word"
 #. Badge on a possible-duplicate result: its headword is identical to the one being typed in the New Entry dialog
@@ -4287,13 +4311,13 @@ msgstr "sense"
 msgid "Sense"
 msgstr "Sense"
 
-#. Add Example dialog subtitle when the sense has no gloss or definition. {0} is its number.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs when the sense has no gloss or definition. {0} is its number.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Sense {0}"
 msgstr "Sense {0}"
 
-#. Add Example dialog subtitle naming the sense the new example belongs to. {0} is its number, {1} its gloss or definition.
-#: src/lib/entry-editor/object-editors/EntryEditor.svelte
+#. Subtitle of the Add Example and Add complex form dialogs naming the sense the new item belongs to. {0} is its number, {1} its gloss or definition.
+#: src/lib/entry-editor/sense-ref.ts
 msgid "Sense {0}: {1}"
 msgstr "Sense {0}: {1}"
 
@@ -4415,6 +4439,11 @@ msgstr "Show fewer examples"
 #: src/lib/entry-editor/field-editors/PictureViewerDialog.svelte
 msgid "Show or hide captions"
 msgstr "Show or hide captions"
+
+#. Floating button over the entries list, shown when the selected entry is off screen. Scrolls back to it.
+#: src/project/browse/ShowSelectedButton.svelte
+msgid "Show selected"
+msgstr "Show selected"
 
 #. Button in the activity view's change preview. It also shows the fields that this change did not modify
 #: src/lib/entry-editor/diff-view/DiffCollapsed.svelte
@@ -5064,6 +5093,7 @@ msgstr "Try {0}"
 
 #: src/lib/entry-editor/field-editors/PictureImage.svelte
 #: src/lib/layout/ViewErrorBoundary.svelte
+#: src/project/browse/EntriesList.svelte
 #: src/project/browse/EntriesList.svelte
 msgid "Try again"
 msgstr "Try again"
