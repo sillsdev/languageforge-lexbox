@@ -61,7 +61,7 @@ To read a log file, open `tools/log-browser.html` in a browser and drop the file
 
 Two MAUI data folders (`FwLiteMauiConfig.cs`): `BaseDataDir` holds app-local state only (logs, auth cache, settings file) and is deleted when an MSIX install is uninstalled. Projects, media and failed syncs live in the folder `FwLiteMauiConfig.ResolveProjectDataDir()` returns (override with env `FwLiteMaui__OverrideProjectDataDir`), which is `C:\ProgramData\SIL\FieldWorks Lite\<profile folder>\` on MSIX (the `C:\Users\<name>` folder name, which survives account renames) and `BaseDataDir` elsewhere. In code, read the folder in use from `LcmCrdtConfig.ProjectPath`, not `ResolveProjectDataDir()`: a failed migration falls back to `BaseDataDir`.
 
-Isolated Windows launch (scripted QA, no real data): `FwLiteMaui.exe --start-url /` skips the saved last page; env `FwDataBridge__ProjectsFolder` replaces the registry FieldWorks projects folder.
+Isolated Windows launch (scripted QA, no real data): `FwLiteMaui.exe --start-url /` skips the saved last page; env `FwDataBridge__ProjectsFolder` replaces the registry FieldWorks projects folder. A second launch with the same `BaseDataDir` is handed to the running app and exits (`SingleInstance.cs`), so give each instance its own.
 
 ## Testing on Android (agents)
 

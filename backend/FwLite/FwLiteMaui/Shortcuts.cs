@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace FwLiteMaui;
 
 public static class Shortcuts
@@ -16,6 +18,11 @@ public static class Shortcuts
         new(Home, "Home"),
         new(ShareLogOut, "Share Debug Log"),
     ];
+
+    /// <summary>MAUI starts the app with "XE_APP_ACTIONS-" and the base64 id when a Windows jump list item is clicked.</summary>
+    public static string? GetIdFromJumpListArgs(IReadOnlyList<string> args) =>
+        Declarations.FirstOrDefault(action =>
+            args.Contains("XE_APP_ACTIONS-" + Convert.ToBase64String(Encoding.UTF8.GetBytes(action.Id))))?.Id;
 
     public static bool TryGetUrl(string? id, out string url)
     {
