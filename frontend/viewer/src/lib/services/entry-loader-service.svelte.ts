@@ -18,6 +18,8 @@ export interface EntryQuery {
   sort: SortConfig | undefined;
   gridifyFilter: string | undefined;
   matchDiacritics: boolean;
+  /** MiniLcm `ExtraSearchFields` flags. Left out, the search covers the core fields only. */
+  searchFields?: number;
 }
 
 /** What one query returned: its count, plus the entries loaded so far by row index. */
@@ -307,6 +309,7 @@ export class EntryLoaderService {
     return {
       filter: query.gridifyFilter ? {gridifyFilter: query.gridifyFilter} : undefined,
       matchDiacritics: query.matchDiacritics,
+      searchFields: query.searchFields,
     };
   }
 

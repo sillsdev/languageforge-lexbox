@@ -18,8 +18,8 @@
   import {AppNotification} from '$lib/notifications/notifications';
   import {Icon} from '$lib/components/ui/icon';
   import {useProjectContext} from '$project/project-context.svelte';
-  import {EntryLoaderService, type EntryResults} from '$lib/services/entry-loader-service.svelte';
-  import {onDestroy, untrack} from 'svelte';
+  import {EntryLoaderService, type EntryQuery, type EntryResults} from '$lib/services/entry-loader-service.svelte';
+  import {onDestroy, tick, untrack} from 'svelte';
   import type {Attachment} from 'svelte/attachments';
   import {useViewService} from '$lib/views/view-service.svelte';
   import {useWritingSystemService} from '$project/data';
@@ -30,6 +30,7 @@
   import {highlightSearchMatches} from '$lib/utils/search-highlight';
   import {pt} from '$lib/views/view-text';
   import {foldText} from '$lib/utils/text-match';
+  import type {SearchMoreFieldsMode} from './SearchFilter.svelte';
 
   let {
     search = '',
@@ -46,6 +47,7 @@
     entryCount = $bindable(null),
     filtersActive = false,
     onClearFilters = undefined,
+    moreFieldsMode = $bindable('off'),
   }: {
     search?: string;
     selectedEntryId?: string;
@@ -62,6 +64,8 @@
     /** The user narrowed the list with a filter; an empty list then offers to clear it. */
     filtersActive?: boolean,
     onClearFilters?: () => void,
+    /** Whether a search also lists results from definitions and examples, in a section after the word results. */
+    moreFieldsMode?: SearchMoreFieldsMode,
   } = $props();
   const projectContext = useProjectContext();
   const miniLcmApi = $derived(projectContext.maybeApi);
@@ -134,18 +138,123 @@
   const searchIsNewWord = $derived(headwordCheck?.results === results && !headwordCheck?.exists);
   const showCreateRow = $derived(!!canCreateFromSearch && !!results && searchIsNewWord);
 
+  // --- Results from definitions and examples: a second section under the word results ---
+  // MiniLcm ExtraSearchFields.AllOnly: definitions, examples and their translations, minus the entries the word results have.
+  const MORE_SEARCH_FIELDS = 7;
+  const MORE_COUNT_CAP = 100;
+  // The rule of MiniLcm SearchQuery.SupportsExtraFields: 3 letters, combining marks not counted.
+  function supportsMoreFields(text: string): boolean {
+    return [...text.normalize('NFC')].filter(char => !/\p{Mn}/u.test(char)).length >= 3;
+  }
+  const moreFields = $derived(moreFieldsMode !== 'off');
+  // The section follows the word results on screen, so it never runs ahead of them.
+  const moreQuery = $derived<EntryQuery | undefined>(results && supportsMoreFields(results.query.search)
+    ? {...results.query, searchFields: MORE_SEARCH_FIELDS} : undefined);
+  const moreLoaderOptions = {
+    query: () => moreQuery ?? {search: '', sort: undefined, gridifyFilter: undefined, matchDiacritics: false},
+    renderedRows: (): [number, number] => {
+      const [first, last] = renderedRows();
+      return [Math.max(0, first - moreStart), Math.max(0, last - moreStart)];
+    },
+    ready: () => !!moreQuery,
+  };
+  // A boolean, so the loader lives across searches and keeps its rows on screen while the next ones load.
+  const hasMoreQuery = $derived(!!moreQuery);
+  const moreLoader = $derived(!miniLcmApi || !moreFields || !hasMoreQuery ? undefined
+    : untrack(() => new EntryLoaderService(miniLcmApi, moreLoaderOptions)));
+  watch(
+    () => moreLoader,
+    (_current, previous) => previous?.destroy()
+  );
+  onDestroy(() => moreLoader?.destroy());
+  const moreResults = $derived(moreLoader?.results);
+  // Rows of an earlier search stay until the new ones are in.
+  const morePending = $derived(!!moreLoader?.loading && !moreLoader.error);
+
+  // While the section is closed, a capped count says whether opening it would find anything, and how much.
+  // Only where the count is cheap: a FieldWorks project has no index for it, so there the button is always offered.
+  const countsInBackground = $derived(projectContext.projectType !== 'fwdata');
+  let moreAvailable = $state<number>();
+  let moreCounting = $state(false);
+  let moreCountRun = 0;
+  watch(() => [moreQuery, moreFields, countsInBackground, miniLcmApi] as const, ([query, shown, counts, api]) => {
+    const run = ++moreCountRun;
+    moreCounting = false;
+    // Shown, the section's own results have the count; the last answer stays for its first load.
+    if (shown) return;
+    if (!query || !counts || !api) {
+      moreAvailable = undefined;
+      return;
+    }
+    moreCounting = true;
+    void api.countEntries(query.search, {
+      filter: query.gridifyFilter ? {gridifyFilter: query.gridifyFilter} : undefined,
+      matchDiacritics: query.matchDiacritics,
+      searchFields: MORE_SEARCH_FIELDS,
+      countLimit: MORE_COUNT_CAP + 1,
+    }).then(count => {
+      if (run === moreCountRun) moreAvailable = count;
+    }).finally(() => {
+      if (run === moreCountRun) moreCounting = false;
+    });
+  });
+  const offerMoreFields = $derived(countsInBackground ? !!moreAvailable : true);
+
+  const shownMoreCount = $derived(moreFields ? moreResults?.count ?? moreAvailable : moreAvailable);
+  const moreTitle = $derived.by(() => {
+    if (shownMoreCount === undefined) return moreFields ? $t`Searching...` : $t`Search definitions and examples`;
+    if (shownMoreCount === 0) return $t`No more results`;
+    if (shownMoreCount > MORE_COUNT_CAP && !moreResults) return $t`Over ${MORE_COUNT_CAP} more results`;
+    return $plural(shownMoreCount, {one: '# more result', other: '# more results'});
+  });
+  const moreBusy = $derived(moreFields ? morePending || !moreResults : moreCounting);
+  // Off: the button, when there is something to find. Auto: the label, also while searching and without results,
+  // since the user just asked. Always on: the label only when it has results, so most searches end as they did.
+  const showMoreSection = $derived(!!moreQuery && (
+    moreFieldsMode === 'off' ? offerMoreFields : moreFieldsMode === 'auto' ? true : moreResults?.count !== 0));
+  const moreFirstLoad = $derived(moreFields && !moreResults);
+  // A first load stands in a few skeleton rows: as many as the count promised, up to 3.
+  const moreRowCount = $derived(!moreFields || !showMoreSection ? 0
+    : moreResults ? moreResults.count : Math.min(moreAvailable ?? 2, 3));
+
+  let revealMoreFields = false;
+  async function showMoreFields() {
+    moreFieldsMode = 'auto';
+    revealMoreFields = true;
+    // The button is gone, so focus goes to the label that took its place: the next Tab reaches the section's first row.
+    await tick();
+    tableElem?.querySelector<HTMLElement>('[data-more-label]')?.focus({preventScroll: true});
+  }
+  // The pressed section is brought up once it has rows, unless it already sits in the upper part of the list.
+  watch(() => moreResults, () => {
+    if (!revealMoreFields || !moreResults || !vList) return;
+    revealMoreFields = false;
+    if (!moreResults.count) return;
+    const labelIndex = moreStart - 1;
+    if (vList.getItemOffset(labelIndex) - vList.getScrollOffset() < vList.getViewportSize() * 0.4) return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    vList.scrollToIndex(labelIndex, {align: 'start', smooth});
+  });
+
   // Without a search an empty list is one centered line. With one, the list keeps its shape: a status line
   // where the results would be, then the same rows as after any results.
   const emptySearch = $derived(results?.count === 0 && !!shownSearch.trim());
-  type ExtraRow = 'empty' | 'create';
-  const extraRows = $derived<ExtraRow[]>([...(emptySearch ? ['empty' as const] : []), ...(showCreateRow ? ['create' as const] : [])]);
+  type ExtraRow = 'empty' | 'create' | 'more-label';
+  const extraRows = $derived<ExtraRow[]>([
+    ...(emptySearch ? ['empty' as const] : []),
+    ...(showCreateRow ? ['create' as const] : []),
+    ...(showMoreSection ? ['more-label' as const] : []),
+  ]);
+  // The section's rows come last, after the word results and the rows above.
+  const moreStart = $derived((results?.count ?? 0) + extraRows.length);
 
   // Before the first load there is no count, so a few rows stand in as skeletons.
   const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
-  const rowCount = $derived(results ? results.count + extraRows.length : skeletonRowCount);
+  const rowCount = $derived(results ? moreStart + moreRowCount : skeletonRowCount);
   // A new array per results, so virtua asks for the row keys again.
   const rowIndexes = $derived.by(() => {
     void results;
+    void moreResults;
     return Array.from({length: rowCount}, (_, index) => index);
   });
   function extraRowAt(index: number): ExtraRow | undefined {
@@ -156,13 +265,22 @@
   function rowKey(index: number): string {
     const extraRow = extraRowAt(index);
     if (extraRow) return `extra-${extraRow}`;
+    if (results && index >= moreStart) {
+      const moreIndex = index - moreStart;
+      const moreId = moreResults?.entries.get(moreIndex)?.id;
+      return moreId && moreResults?.indexById.get(moreId) === moreIndex ? `more-${moreId}` : `more-row-${moreIndex}`;
+    }
     const id = results?.entries.get(index)?.id;
     return id && results?.indexById.get(id) === index ? id : `row-${index}`;
   }
 
   // Read out when a search lands; the rows themselves are virtualized and silent. An empty list announces itself.
-  const resultsAnnouncement = $derived(shownSearch.trim() && results?.count
-    ? $plural(results.count, {one: '# result', other: '# results'}) : '');
+  const resultsAnnouncement = $derived.by(() => {
+    if (!shownSearch.trim() || !results) return '';
+    const parts = results.count ? [$plural(results.count, {one: '# result', other: '# results'})] : [];
+    if (showMoreSection && !moreBusy && shownMoreCount !== undefined) parts.push(`${moreTitle}. ${$t`In definitions and examples`}`);
+    return parts.join('. ');
+  });
 
   // A row without its entry loads it only after staying mounted a moment, so flinging past rows fetches nothing.
   function loadIfRowStays(index: number): Attachment {
@@ -170,6 +288,13 @@
       // Reading `results` re-arms the timer when they are replaced: a load started for the old ones is lost.
       if (!results) return;
       const timer = setTimeout(() => void entryLoader?.loadRow(index), 250);
+      return () => clearTimeout(timer);
+    };
+  }
+  function loadIfMoreRowStays(moreIndex: number): Attachment {
+    return () => {
+      if (!moreResults) return;
+      const timer = setTimeout(() => void moreLoader?.loadRow(moreIndex), 250);
       return () => clearTimeout(timer);
     };
   }
@@ -228,6 +353,7 @@
     follower.onDataChange(!!selectedEntryId
       && (changedEntryIds.includes(selectedEntryId) || deletedEntryIds.includes(selectedEntryId)));
     entryLoader.refreshSoon();
+    moreLoader?.refreshSoon();
   });
 
   // Only a comment-filtered list can change on a comment event.
@@ -236,6 +362,7 @@
     // a comment can move the selected entry into or out of the results
     follower.onDataChange(true);
     entryLoader.refreshSoon();
+    moreLoader?.refreshSoon();
   });
 
   function currentFilters() {
@@ -277,6 +404,43 @@
     <span class="min-w-0 font-medium text-xl wrap-break-word">{shownSearch.trim()}</span>
     <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
   </ListItem>
+{/snippet}
+
+{#snippet moreFieldsContent()}
+  <!-- Busy for longer than a blink, the icon gives way to a spinner. Both stay in place, so nothing moves. -->
+  <span class="relative w-6 h-5 shrink-0 flex justify-center text-muted-foreground" aria-hidden="true">
+    <Icon icon="i-mdi-text-search" class={cn('size-5', moreBusy && 'late-out')} />
+    {#if moreBusy}<Icon icon="i-mdi-loading" class="size-5 absolute animate-spin late-in" />{/if}
+  </span>
+  <span class="min-w-0 grow flex flex-col">
+    <span class="text-sm font-medium">{moreTitle}</span>
+    {#if moreFields || shownMoreCount !== undefined}<span class="text-xs text-muted-foreground">{$t`In definitions and examples`}</span>{/if}
+  </span>
+{/snippet}
+
+{#snippet moreFieldsLabel()}
+  <!-- Under the separator, one row with one layout: icon, then two lines. Offered, it is a button in an outline.
+       Pressed (or with the filters popup's box ticked), the outline and the chevron go and the rest stays where
+       it is, as the label of the rows under it. The label does nothing, so it has no hover. -->
+  <div class={cn('mt-1 mb-1 border-t pt-3', moreFieldsMode === 'on' && moreFirstLoad && 'late-in')}>
+    <h3 data-more-label tabindex="-1" aria-busy={moreBusy}
+      class={cn('rounded-md border outline-hidden transition-[background-color,border-color,box-shadow] duration-200',
+        moreFields ? 'border-transparent' : 'border-input bg-background shadow-xs dark:bg-input/30')}>
+      {#if moreFields}
+        <div class="min-h-[54px] ps-5 pe-3 py-2 flex items-center gap-4">
+          {@render moreFieldsContent()}
+        </div>
+      {:else}
+        <button type="button" onclick={showMoreFields}
+          class={cn('group w-full min-h-[54px] ps-5 pe-3 py-2 flex items-center gap-4 rounded-[5px] text-start font-[inherit] transition-colors',
+            'outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'hover:bg-accent active:bg-accent/70 dark:hover:bg-input/50')}>
+          {@render moreFieldsContent()}
+          <Icon icon="i-mdi-chevron-down" class="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+        </button>
+      {/if}
+    </h3>
+  </div>
 {/snippet}
 
 {#snippet emptyState(className: string)}
@@ -365,6 +529,28 @@
             {@render emptyState('ps-5 pe-4 pt-3 pb-2')}
           {:else if extraRow === 'create'}
             {@render newEntryFromSearchRow()}
+          {:else if extraRow === 'more-label'}
+            {@render moreFieldsLabel()}
+          {:else if results && index >= moreStart}
+            {@const moreEntry = moreResults?.entries.get(index - moreStart)}
+            {#if moreEntry}
+              <!-- Rows of an earlier search stay until the new ones are in, dimmed once that takes longer than a blink. -->
+              <div class={cn('pb-2', morePending && 'late-dim')} data-more-row>
+                <EntryMenu entry={moreEntry} contextMenu>
+                  <EntryRow entry={moreEntry}
+                            selected={selectedEntryId === moreEntry.id}
+                            onclick={() => onSelectEntry(moreEntry)}
+                            sortWs={shownSortWs}
+                            {previewDictionary}
+                            searchMatch={{query: shownSearch, matchDiacritics: shownMatchDiacritics}}
+                            {@attach highlightSearchMatches(shownSearch, {matchDiacritics: shownMatchDiacritics})}/>
+                </EntryMenu>
+              </div>
+            {:else}
+              <div class={cn('pb-2', moreFirstLoad && 'late-in')} data-more-row>
+                <EntryRow skeleton={true} {@attach loadIfMoreRowStays(index - moreStart)}/>
+              </div>
+            {/if}
           {:else if entry}
             <EntryMenu {entry} contextMenu>
               <EntryRow {entry}
@@ -383,3 +569,31 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* Loading states that only show when loading is slow (250ms): a fast answer changes nothing on the way. */
+  :global(.late-in) {
+    animation: late-in 150ms 250ms both;
+  }
+  :global(.late-out) {
+    animation: late-out 150ms 250ms both;
+  }
+  :global(.late-dim) {
+    animation: late-dim 150ms 250ms both;
+  }
+  @keyframes -global-late-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes -global-late-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes -global-late-dim {
+    to {
+      opacity: 0.45;
+    }
+  }
+</style>

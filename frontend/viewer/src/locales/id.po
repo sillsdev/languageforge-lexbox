@@ -201,6 +201,10 @@ msgstr "{num, plural, other {# perubahan}}"
 msgid "{num, plural, one {# entry to go} other {# entries to go}}"
 msgstr "{num, plural, one {# sisa entri} other {# sisa entri}}"
 
+#: src/project/browse/EntriesList.svelte
+msgid "{num, plural, one {# more result} other {# more results}}"
+msgstr ""
+
 #. Text on the morph type filter dropdown trigger, summarizing the selection. # is the number of selected morph types.
 #. Morph type: linguistic category of an entry (e.g. stem, prefix, clitic).
 #: src/project/browse/filter/MorphTypeSelect.svelte
@@ -640,6 +644,10 @@ msgstr ""
 
 #: src/project/sync/WifiSyncSection.svelte
 msgid "Also on this network"
+msgstr ""
+
+#: src/project/browse/SearchFilter.svelte
+msgid "Also search definitions and examples"
 msgstr ""
 
 #: src/lib/plugins/PluginWriteConfirmDialog.svelte
@@ -1433,6 +1441,7 @@ msgstr ""
 #. Appears under each Sense/Meaning in entry editor
 #: src/lib/plugins/plugin-api-adapter.ts
 #: src/lib/views/entity-config.ts
+#: src/project/browse/EntryRow.svelte
 #: src/project/dashboard/DashboardView.svelte
 msgid "Definition"
 msgstr "Definisi"
@@ -1936,6 +1945,7 @@ msgstr ""
 #: src/lib/entry-editor/object-editors/ObjectHeader.svelte
 #: src/lib/plugins/plugin-api-adapter.ts
 #: src/lib/views/entity-config.ts
+#: src/project/browse/EntryRow.svelte
 msgid "Example"
 msgstr "Contoh"
 
@@ -2513,6 +2523,11 @@ msgstr "Impor"
 #: src/lib/components/ui/format/format-relative-date-fn.svelte.ts
 msgid "in {0}"
 msgstr "di {0}"
+
+#: src/project/browse/EntriesList.svelte
+#: src/project/browse/EntriesList.svelte
+msgid "In definitions and examples"
+msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
 #: src/lib/plugins/studio/StudioHeader.svelte
@@ -3182,6 +3197,10 @@ msgstr ""
 msgid "No media files found"
 msgstr "Tidak ditemukan berkas media"
 
+#: src/project/browse/EntriesList.svelte
+msgid "No more results"
+msgstr ""
+
 #. Sync status indicator in the FwLite↔Classic sync panel. Shown when there are no pending changes. Paired with "New data".
 #: src/project/sync/FwClassicSyncView.svelte
 msgid "No new data"
@@ -3366,6 +3385,10 @@ msgstr ""
 msgid "Oldest first"
 msgstr "Yang tertua terlebih dahulu"
 
+#: src/project/browse/SearchFilter.svelte
+msgid "On for this search, from \"more results\". Turns off when you clear the search."
+msgstr ""
+
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "On large projects this may take a long time. Do not close the app until it finishes."
 msgstr ""
@@ -3474,6 +3497,10 @@ msgstr ""
 
 #: src/project/SyncDialog.svelte
 msgid "Other FieldWorks Lite users"
+msgstr ""
+
+#: src/project/browse/EntriesList.svelte
+msgid "Over {0} more results"
 msgstr ""
 
 #. Relevant view: Lite
@@ -4112,6 +4139,10 @@ msgstr "Mulai Ulang"
 msgid "Restore"
 msgstr "Mengembalikan"
 
+#: src/project/browse/SearchFilter.svelte
+msgid "Results from definitions, example sentences and translations are listed after the words. Needs 3 letters or more."
+msgstr ""
+
 #: src/lib/plugins/PluginsView.svelte
 msgid "Review & history"
 msgstr ""
@@ -4226,6 +4257,10 @@ msgstr ""
 msgid "Search # or #"
 msgstr "Cari # atau #"
 
+#: src/project/browse/EntriesList.svelte
+msgid "Search definitions and examples"
+msgstr ""
+
 #. Search placeholder
 #: src/project/ProjectDropdown.svelte
 msgid "Search Dictionaries"
@@ -4233,6 +4268,10 @@ msgstr "Cari Kamus"
 
 #: src/lib/troubleshoot/TroubleshootDialog.svelte
 msgid "Search index rebuilt"
+msgstr ""
+
+#: src/project/browse/EntriesList.svelte
+msgid "Searching..."
 msgstr ""
 
 #: src/lib/plugins/PluginsView.svelte
@@ -5083,6 +5122,7 @@ msgstr ""
 #: src/lib/entry-editor/object-editors/ExampleEditorPrimitive.svelte
 #: src/lib/plugins/plugin-api-adapter.ts
 #: src/lib/views/entity-config.ts
+#: src/project/browse/EntryRow.svelte
 msgid "Translation"
 msgstr "Terjemahan"
 

@@ -39,6 +39,7 @@ export class ProjectStorage {
   readonly recentTasks: ProjectStorageProp;
   readonly tasksHelpDismissed: ProjectStorageProp;
   readonly searchMatchDiacritics: ProjectStorageProp;
+  readonly searchMoreFields: ProjectStorageProp;
 
   constructor(projectCode: string, backend: IPreferencesService) {
     this.currentView = new ProjectStorageProp(projectCode, 'currentView', backend);
@@ -47,5 +48,6 @@ export class ProjectStorage {
     this.recentTasks = new ProjectStorageProp(projectCode, 'recentTasks', backend);
     this.tasksHelpDismissed = new ProjectStorageProp(projectCode, 'tasksHelpDismissed', backend);
     this.searchMatchDiacritics = new ProjectStorageProp(projectCode, 'searchMatchDiacritics', backend);
+    this.searchMoreFields = new ProjectStorageProp(projectCode, 'searchMoreFields', backend);
   }
 }

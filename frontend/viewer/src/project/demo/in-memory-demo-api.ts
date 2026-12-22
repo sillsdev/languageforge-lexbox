@@ -53,6 +53,7 @@ import {type IAvailableUpdate, UpdateResult} from '$lib/dotnet-types/generated-t
 import {type EventBus, useEventBus, ProjectEventBus} from '$lib/services/event-bus';
 import type {IJsEventListener} from '$lib/dotnet-types/generated-types/FwLiteShared/Events/IJsEventListener';
 import {initProjectStorage} from '$lib/storage';
+import type {IRichString} from '$lib/dotnet-types/generated-types/MiniLcm/Models/IRichString';
 import type {UserProjectRole} from '$lib/dotnet-types/generated-types/LcmCrdt/UserProjectRole';
 import {MorphTypesService} from '$project/data/morph-types.svelte';
 import {foldText} from '$lib/utils/text-match';
@@ -472,7 +473,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
 
   countEntries(query?: string, options?: IFilterQueryOptions): Promise<number> {
     const entries = this.getFilteredEntries(query, options);
-    return Promise.resolve(entries.length);
+    return Promise.resolve(Math.min(entries.length, options?.countLimit ?? Infinity));
   }
 
   async getEntryIndex(entryId: string, query?: string, options?: IIndexQueryOptions): Promise<number> {
@@ -496,7 +497,8 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
     return entries.slice(options.offset, options.offset + options.count);
   }
 
-  private filterEntries(entries: IEntry[], query: string, matchDiacritics = false): IEntry[] {
+  /** `searchFields` are MiniLcm `ExtraSearchFields` flags: 1 definitions, 2 examples and their translations, 4 leave out core matches. */
+  private filterEntries(entries: IEntry[], query: string, matchDiacritics = false, searchFields = 0): IEntry[] {
     function fold(value: string) {
       return foldText(value, {matchDiacritics});
     }
@@ -509,14 +511,29 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
       }
       return false;
     }
-    return entries.filter(entry =>
+    const core = (entry: IEntry) =>
       [
         ...this.#writingSystemService.vernacular.map(ws => this.#writingSystemService.headword(entry, ws.wsId)),
         ...Object.values(entry.lexemeForm ?? {}),
         ...entry.senses.flatMap(sense => [
           ...Object.values(sense.gloss ?? {}),
         ]),
+      ].some(value => value && matches(value));
+    if (!searchFields) return entries.filter(core);
+    // the rule of MiniLcm SearchQuery.SupportsExtraFields: 3 letters, combining marks not counted
+    const supportsExtra = [...query.normalize('NFC')].filter(c => !/\p{Mn}/u.test(c)).length >= 3;
+    function rich(value: Record<string, IRichString> | undefined): string[] {
+      return Object.values(value ?? {}).map(v => v.spans.map(span => span.text).join(''));
+    }
+    function extra(entry: IEntry): boolean {
+      return supportsExtra && entry.senses.some(sense => [
+        ...(searchFields & 1 ? rich(sense.definition) : []),
+        ...(searchFields & 2 ? sense.exampleSentences.flatMap(example => [...rich(example.sentence), ...example.translations.flatMap(translation => rich(translation.text))]) : []),
       ].some(value => value && matches(value)));
+    }
+    return searchFields & 4
+      ? entries.filter(entry => extra(entry) && !core(entry))
+      : entries.filter(entry => core(entry) || extra(entry));
   }
 
   private getFilteredSortedEntries(query?: string, options?: Omit<IQueryOptions, 'count' | 'offset'>): IEntry[] {
@@ -545,7 +562,7 @@ export class InMemoryDemoApi implements IMiniLcmJsInvokable {
 
   private getFilteredEntries(query?: string, options?: IFilterQueryOptions): IEntry[] {
     let entries = this._Entries();
-    if (query) entries = this.filterEntries(entries, query, options?.matchDiacritics);
+    if (query) entries = this.filterEntries(entries, query, options?.matchDiacritics, options?.searchFields);
     if (!options) return entries;
 
     const defaultWs = writingSystems.vernacular[0].wsId;

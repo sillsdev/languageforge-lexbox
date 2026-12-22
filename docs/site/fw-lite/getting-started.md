@@ -78,6 +78,20 @@ list, then under **View** choose **FieldWorks Classic**. Some FieldWorks Classic
 <Screenshot name="view-options" width={271} alt="The view options, with FieldWorks Lite and FieldWorks Classic under View" />
 :::
 
+## Search your words
+
+Type in the box above the word list. FieldWorks Lite looks in the word itself and in its
+glosses, and marks what matched.
+
+When your search has 3 letters or more, it can also look in definitions, example sentences
+and their translations. If it finds any there, a button after the words says how many, for
+example **3 more results**, **In definitions and examples**. Select it to list them. Each
+one shows the text that matched. On a project you opened from FieldWorks Classic on this
+computer, the button says **Search definitions and examples** and looks only when you select it.
+
+To get these results for every search, select the filter icon in the search box and check
+**Also search definitions and examples**.
+
 ## Your changes sync on their own
 
 You don't have to save your work to the server by hand. While the app is open and online,
