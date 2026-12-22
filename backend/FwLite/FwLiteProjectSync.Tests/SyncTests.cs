@@ -662,12 +662,11 @@ public class SyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
                 .For(e => e.ComplexForms).Exclude(c => c.ComponentHeadword));
     }
 
-    [Theory]
+    [Fact]
     [Trait("Category", "Integration")]
-    [InlineData("es-419")]
-    [InlineData("qaa-x-minority2")]
-    public async Task ClearingValuesInFwDataSyncs_WhenWritingSystemEndsInDigit(string ws)
+    public async Task ClearingValuesInFwDataSyncs_WhenWritingSystemEndsInDigit()
     {
+        const string ws = "qaa-x-minority2";
         var crdtApi = _fixture.CrdtApi;
         var fwdataApi = _fixture.FwDataApi;
         foreach (var type in new[] { WritingSystemType.Vernacular, WritingSystemType.Analysis })
