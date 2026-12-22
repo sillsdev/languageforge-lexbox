@@ -4,6 +4,7 @@
   import t from '$lib/i18n';
   import {PageTitle} from '$lib/layout';
   import {login, logout, preloadZxcvbn} from '$lib/user';
+  import {parseReturnUrl} from '$lib/util/returnUrl';
   import {onMount} from 'svelte';
   import Markdown from 'svelte-exmarkdown';
   import flexLogo from '$lib/assets/flex-logo.png';
@@ -52,7 +53,7 @@
 
   onMount(() => {
     const urlSearchParams = new URLSearchParams(window.location.search);
-    returnUrl = parseReturnUrl(urlSearchParams.get('ReturnUrl'));
+    returnUrl = parseReturnUrl(urlSearchParams.get('ReturnUrl'), window.location.origin);
     const code = urlSearchParams.get('message');
     if (code === 'link_expired') {
       $message = $t('login.link_expired');
@@ -63,21 +64,6 @@
     }
     logout();
   });
-
-  function parseReturnUrl(value: string | null): string {
-    if (!value) return '';
-    try {
-      const url = new URL(value, window.location.origin);
-      //protect against open redirect attacks
-      if (url.origin === window.location.origin) {
-        return url.pathname + url.search;
-      }
-    } catch (e) {
-      console.error(e);
-      return '';
-    }
-    return '';
-  }
 
   let badCredentials = $state(false);
 
