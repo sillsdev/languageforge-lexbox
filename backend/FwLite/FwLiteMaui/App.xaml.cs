@@ -55,13 +55,12 @@ public partial class App : Application
     internal async Task OnLaunchedAgain(nint frontWindow, string[] args)
     {
         _logger.LogInformation("Another launch was handed over to this app");
-        var actionId = Shortcuts.GetIdFromJumpListArgs(args);
-        if (actionId == Shortcuts.ShareLogOut)
+        if (Shortcuts.GetIdFromJumpListArgs(args) == Shortcuts.ShareLogOut)
         {
             await ShareLogFile();
             return;
         }
-        var url = Shortcuts.TryGetUrl(actionId, out var actionUrl) ? actionUrl : StartupArgs.GetStartUrl(args);
+        var url = StartupArgs.GetStartUrl(args);
         if (url is null) return;
         //not _mainPage: its window may be behind another one, or closed
         var window = Windows.FirstOrDefault(w =>
