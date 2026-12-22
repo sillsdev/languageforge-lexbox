@@ -56,3 +56,9 @@ test('signed-in user with an external return url is sent home', async ({ page })
   await page.goto(`/login?ReturnUrl=${encodeURIComponent('//example.com')}`);
   await new AdminDashboardPage(page).waitFor();
 });
+
+test('signed-in user with an oauth return url can log in again', async ({ page }) => {
+  await LoginPage.loginAsAdmin(page);
+  await page.goto(`/login?ReturnUrl=${encodeURIComponent('/api/oauth/open-id-auth?client_id=x')}`);
+  await new LoginPage(page).waitFor();
+});
