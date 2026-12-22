@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using LcmCrdt.Objects;
 using SIL.Harmony.Changes;
 using SIL.Harmony.Core;
@@ -12,6 +13,11 @@ namespace LcmCrdt.Changes.CustomJsonPatches;
 public class JsonPatchExampleSentenceChange : JsonPatchChange<ExampleSentence>
 {
     public JsonPatchExampleSentenceChange(Guid entityId, JsonPatchDocument<ExampleSentence> patchDocument) : base(entityId, patchDocument)
+    {
+    }
+
+    [JsonConstructor]
+    private JsonPatchExampleSentenceChange(Guid entityId) : base(entityId)
     {
     }
 

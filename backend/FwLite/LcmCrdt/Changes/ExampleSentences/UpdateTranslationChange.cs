@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SIL.Harmony.Changes;
 using SIL.Harmony.Core;
 using SIL.Harmony.Entities;
@@ -14,8 +15,13 @@ public class UpdateTranslationChange : EditChange<ExampleSentence>, ISelfNamedTy
         Patch = patch;
     }
 
-    public Guid TranslationId { get; }
-    public JsonPatchDocument<Translation> Patch { get; }
+    [JsonConstructor]
+    private UpdateTranslationChange(Guid entityId) : base(entityId)
+    {
+    }
+
+    public Guid TranslationId { get; init; }
+    public JsonPatchDocument<Translation> Patch { get; init; } = new();
 
     public override ValueTask ApplyChange(ExampleSentence entity, IChangeContext context)
     {

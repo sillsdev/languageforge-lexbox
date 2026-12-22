@@ -13,14 +13,19 @@ public class JsonPatchChange<T> : EditChange<T>, IPolyType where T : class
 {
     public static string TypeName => "jsonPatch:" + typeof(T).Name;
 
-    [JsonConstructor]
     public JsonPatchChange(Guid entityId, JsonPatchDocument<T> patchDocument) : base(entityId)
     {
         PatchDocument = patchDocument;
         JsonPatchValidator.ValidatePatchDocument(PatchDocument);
     }
 
-    public JsonPatchDocument<T> PatchDocument { get; }
+    // Doesn't validate: a stored change must stay readable, or one bad path blocks sync.
+    [JsonConstructor]
+    protected JsonPatchChange(Guid entityId) : base(entityId)
+    {
+    }
+
+    public JsonPatchDocument<T> PatchDocument { get; init; } = new();
 
     public override ValueTask ApplyChange(T entity, IChangeContext context)
     {
@@ -40,9 +45,10 @@ internal static class JsonPatchValidator
         foreach (var operation in patchDocument.GetOperations())
         {
             var path = new ParsedPath(operation.Path);
+            // "-" is the last item, whichever that is on each client.
             // int.TryParse is how the patch library recognizes an index, so this also catches signed ones like "-0".
             // A key that only ends in a digit is fine, e.g. the writing system in /LexemeForm/es-419.
-            if (operation.OperationType == OperationType.Remove && int.TryParse(path.LastSegment, out _))
+            if (operation.OperationType == OperationType.Remove && (path.LastSegment == "-" || int.TryParse(path.LastSegment, out _)))
             {
                 throw new NotSupportedException("remove at index not supported, op " + JsonSerializer.Serialize(operation));
             }
