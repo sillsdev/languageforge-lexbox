@@ -16,7 +16,7 @@ sudo dotnet workload restore
 ```
 * XCode (for MacOS and iOS)
 * Android SDK API 35+ (can be installed via Android Studio)
-  * Java SDK 17 (for Android)
+  * Java SDK 21 (for Android; `JAVA_HOME` must point to it)
 
 ### Running FWLite Web (typical workflow)
 
