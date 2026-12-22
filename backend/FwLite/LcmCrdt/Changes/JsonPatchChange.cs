@@ -42,7 +42,7 @@ internal static class JsonPatchValidator
             var path = new ParsedPath(operation.Path);
             // int.TryParse is how the patch library recognizes an index, so this also catches signed ones like "-0".
             // A key that only ends in a digit is fine, e.g. the writing system in /LexemeForm/es-419.
-            if (operation.OperationType == OperationType.Remove && int.TryParse(path.LastSegment, out _))
+            if (operation.OperationType == OperationType.Remove && path.Segments.Any(s => int.TryParse(s, out _)))
             {
                 throw new NotSupportedException("remove at index not supported, op " + JsonSerializer.Serialize(operation));
             }

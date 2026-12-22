@@ -32,6 +32,7 @@ public class JsonPatchChangeTests
     [InlineData("/Senses/-1")]
     [InlineData("/Senses/+1")]
     [InlineData("/Senses/0/Gloss/es-419")]
+    [InlineData("/Senses/-0/Gloss/es-419")]
     public void NewChange_ThrowsForRemoveWithIndexInPath(string path)
     {
         var act = () => new JsonPatchChange<Entry>(Guid.NewGuid(), RemovePatch<Entry>(path));
