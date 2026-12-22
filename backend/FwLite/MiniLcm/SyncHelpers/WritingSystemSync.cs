@@ -85,7 +85,7 @@ public static class WritingSystemSync
             );
             await MoveEnabledAgain(sortedAfter);
             // Disables and deletes go last, so the target never passes through a state with no enabled
-            // writing system of a type, which validation rejects.
+            // writing system of a type, which sync's validation would skip.
             changes += await EnableBeforeDisablingTheLast(afterWritingSystems);
             foreach (var (before, after) in _pendingDisables)
             {
@@ -112,21 +112,6 @@ public static class WritingSystemSync
             var writingSystems = await api.GetWritingSystems();
             var target = leaving[0].Type == WritingSystemType.Analysis ? writingSystems.Analysis : writingSystems.Vernacular;
             if (target.Any(ws => !ws.IsDisabled && leaving.All(l => l.WsId != ws.WsId))) return 0;
-
-            if (!afterWritingSystems.Any(after => !after.IsDisabled))
-            {
-                // liblcm allows an empty current list. Keep the target's enabled ones; the other direction
-                // then enables them in FieldWorks.
-                for (var i = 0; i < _pendingDisables.Count; i++)
-                {
-                    var (before, after) = _pendingDisables[i];
-                    var keptEnabled = after.Copy();
-                    keptEnabled.IsDisabled = false;
-                    _pendingDisables[i] = (before, keptEnabled);
-                }
-                _pendingDeletes.RemoveAll(deleted => target.Any(ws => ws.WsId == deleted.WsId && !ws.IsDisabled));
-                return 0;
-            }
 
             var changes = 0;
             foreach (var ws in target.Where(ws => ws.IsDisabled))

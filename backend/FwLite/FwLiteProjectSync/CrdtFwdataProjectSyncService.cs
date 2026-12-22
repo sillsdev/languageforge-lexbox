@@ -78,8 +78,8 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
 
         // No write normalization: Data is already normalised on both sides.
         // No query normalization: The sync doesn't do any querying.
-        crdtApi = validationWrapperFactory.Create(crdtApi);
-        fwdataApi = validationWrapperFactory.Create(fwdataApi);
+        crdtApi = validationWrapperFactory.CreateForSync(crdtApi);
+        fwdataApi = validationWrapperFactory.CreateForSync(fwdataApi);
 
         if (dryRun)
         {

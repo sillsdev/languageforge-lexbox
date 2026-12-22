@@ -3,6 +3,7 @@ using MiniLcm.Media;
 using MiniLcm.Models;
 using MiniLcm.SyncHelpers;
 using MiniLcm.Wrappers;
+using SystemTextJsonPatch;
 
 namespace MiniLcm.Validators;
 
@@ -14,11 +15,21 @@ public class MiniLcmApiValidationWrapperFactory(MiniLcmValidators validators) : 
     {
         return new MiniLcmApiValidationWrapper(api, validators);
     }
+
+    public IMiniLcmApi CreateForSync(IMiniLcmApi api)
+    {
+        return new MiniLcmApiValidationWrapper(api, validators, forSync: true);
+    }
 }
 
+/// <param name="forSync">
+/// Sync skips disabling or deleting the last enabled writing system of a type instead of failing on it,
+/// so a project that ends up with none enabled (e.g. hidden in FieldWorks) can't stop it.
+/// </param>
 public partial class MiniLcmApiValidationWrapper(
     IMiniLcmApi api,
-    MiniLcmValidators validators) : IMiniLcmApi
+    MiniLcmValidators validators,
+    bool forSync = false) : IMiniLcmApi
 {
     private readonly IMiniLcmApi _api = api;
 
@@ -47,8 +58,14 @@ public partial class MiniLcmApiValidationWrapper(
             update.Apply(patched);
             await validators.ValidateAndThrow(patched);
             // id can be the default alias, so check the writing system it resolved to
-            if (patched.IsDisabled && !current.IsDisabled)
-                await ThrowIfLastEnabled(current.WsId, type);
+            if (patched.IsDisabled && !current.IsDisabled && !await CanDisableOrDelete(current.WsId, type))
+            {
+                var patch = new JsonPatchDocument<WritingSystem>();
+                patch.Operations.AddRange(update.Patch.Operations.Where(op =>
+                    !string.Equals(op.Path, $"/{nameof(WritingSystem.IsDisabled)}", StringComparison.OrdinalIgnoreCase)));
+                if (patch.Operations.Count == 0) return current;
+                update = new UpdateObjectInput<WritingSystem>(patch);
+            }
         }
         return await _api.UpdateWritingSystem(id, type, update);
     }
@@ -56,17 +73,22 @@ public partial class MiniLcmApiValidationWrapper(
     public async Task<WritingSystem> UpdateWritingSystem(WritingSystem before, WritingSystem after, IMiniLcmApi? api = null)
     {
         await validators.ValidateAndThrow(after);
-        if (after.IsDisabled && !before.IsDisabled)
-            await ThrowIfLastEnabled(after.WsId, after.Type);
+        if (after.IsDisabled && !before.IsDisabled && !await CanDisableOrDelete(after.WsId, after.Type))
+        {
+            after = after.Copy();
+            after.IsDisabled = false;
+        }
         return await _api.UpdateWritingSystem(before, after, api ?? this);
     }
 
-    private async Task ThrowIfLastEnabled(WritingSystemId id, WritingSystemType type)
+    /// <returns>False when sync should skip it; throws when it isn't sync.</returns>
+    private async Task<bool> CanDisableOrDelete(WritingSystemId id, WritingSystemType type)
     {
         var writingSystems = await _api.GetWritingSystems();
         var ofType = type == WritingSystemType.Analysis ? writingSystems.Analysis : writingSystems.Vernacular;
-        if (!ofType.Any(ws => !ws.IsDisabled && ws.WsId != id))
-            throw new ValidationException($"Cannot disable or delete the last enabled {type} writing system '{id}'. At least one must remain enabled.");
+        if (ofType.Any(ws => !ws.IsDisabled && ws.WsId != id)) return true;
+        if (forSync) return false;
+        throw new ValidationException($"Cannot disable or delete the last enabled {type} writing system '{id}'. At least one must remain enabled.");
     }
 
     public Task MoveWritingSystem(WritingSystemId id, WritingSystemType type, BetweenPosition<WritingSystemId?> between)
@@ -77,8 +99,7 @@ public partial class MiniLcmApiValidationWrapper(
     public async Task DeleteWritingSystem(WritingSystemId id, WritingSystemType type)
     {
         var current = await ReadApi.GetWritingSystem(id, type);
-        if (current is { IsDisabled: false })
-            await ThrowIfLastEnabled(current.WsId, type);
+        if (current is { IsDisabled: false } && !await CanDisableOrDelete(current.WsId, type)) return;
         await _api.DeleteWritingSystem(id, type);
     }
 

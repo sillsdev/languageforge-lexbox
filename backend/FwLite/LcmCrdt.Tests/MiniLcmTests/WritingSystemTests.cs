@@ -67,6 +67,30 @@ public class WritingSystemTests : WritingSystemTestsBase
     }
 
     [Fact]
+    public async Task SyncDisablingTheLastEnabledWritingSystem_KeepsItEnabledAndAppliesTheRest()
+    {
+        var syncApi = TestMiniLcmWrappers.CreateValidationFactory().CreateForSync(_fixture.Api);
+
+        await syncApi.UpdateWritingSystem("en", WritingSystemType.Vernacular, new UpdateObjectInput<WritingSystem>()
+            .Set(ws => ws.IsDisabled, true)
+            .Set(ws => ws.Abbreviation, "Eng"));
+
+        var en = await Api.GetWritingSystem("en", WritingSystemType.Vernacular);
+        en!.IsDisabled.Should().BeFalse();
+        en.Abbreviation.Should().Be("Eng");
+    }
+
+    [Fact]
+    public async Task SyncDeletingTheLastEnabledWritingSystem_IsSkipped()
+    {
+        var syncApi = TestMiniLcmWrappers.CreateValidationFactory().CreateForSync(_fixture.Api);
+
+        await syncApi.DeleteWritingSystem("en", WritingSystemType.Vernacular);
+
+        (await Api.GetWritingSystem("en", WritingSystemType.Vernacular)).Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task GetEntries_SortedByAWritingSystemTheProjectLacks_FallsBackToTheDefault()
     {
         await Api.CreateEntry(new Entry { Id = Guid.NewGuid(), LexemeForm = { ["en"] = "apple" } });
