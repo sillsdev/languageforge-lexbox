@@ -52,20 +52,23 @@ public partial class App : Application
 
 #if WINDOWS
     /// <summary>Does what another launch of the app asked for. MAUI only handles the arguments of this process.</summary>
-    internal void OnLaunchedAgain(nint frontWindow, string[] args)
+    internal async Task OnLaunchedAgain(nint frontWindow, string[] args)
     {
         _logger.LogInformation("Another launch was handed over to this app");
+        //before that, the start page would replace the requested one
+        await ServiceProvider.GetRequiredService<ViewerLoadState>().Finished;
         var actionId = Shortcuts.GetIdFromJumpListArgs(args);
         if (actionId == Shortcuts.ShareLogOut)
         {
-            _ = ShareLogFile();
+            await ShareLogFile();
             return;
         }
         var url = Shortcuts.TryGetUrl(actionId, out var actionUrl) ? actionUrl : StartupArgs.GetStartUrl(args);
         if (url is null) return;
         //not _mainPage: its window may be behind another one, or closed
         var window = Windows.FirstOrDefault(w =>
-            w.Handler?.PlatformView is Microsoft.UI.Xaml.Window platformWindow && platformWindow.GetWindowHandle() == frontWindow);
+            w.Handler?.PlatformView is Microsoft.UI.Xaml.Window platformWindow && platformWindow.GetWindowHandle() == frontWindow)
+            ?? Windows.FirstOrDefault();
         (window?.Page as MainPage)?.LoadAppUrl(url);
     }
 #endif

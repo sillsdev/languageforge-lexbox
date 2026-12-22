@@ -22,7 +22,10 @@ internal static class SingleInstance
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(5);
     /// <summary>Long enough for a closing app to stop its services.</summary>
     private static readonly TimeSpan ClaimTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TaskCompletionSource WindowCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private static volatile bool _closing;
+
+    public static void MarkWindowCreated() => WindowCreated.TrySetResult();
 
     /// <summary>The last window closed. The process still holds its files, so new launches have to wait for it to exit.</summary>
     public static void MarkClosing() => _closing = true;
@@ -130,11 +133,17 @@ internal static class SingleInstance
         if (accepted)
         {
             var window = BringToFront();
-            Application.Current?.Dispatcher.Dispatch(() => (Application.Current as FwLiteMaui.App)?.OnLaunchedAgain(window, args));
+            _ = PassOn(window, args);
         }
         await pipe.WriteAsync(new[] { (byte)(accepted ? 1 : 0) }, timeout);
         //disconnecting drops a reply that hasn't been read yet, so wait for the other end to close
         await pipe.ReadAsync(new byte[1], timeout);
+    }
+
+    private static async Task PassOn(nint window, string[] args)
+    {
+        await WindowCreated.Task;
+        if (Application.Current is FwLiteMaui.App app) await app.Dispatcher.DispatchAsync(() => app.OnLaunchedAgain(window, args));
     }
 
     /// <summary>The window used last, or 0 while the app is still starting. Plain Win32, so it works while the UI thread is busy.</summary>

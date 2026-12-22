@@ -105,8 +105,11 @@ public static class MauiProgram
 #endif
 #if WINDOWS
             events.AddWindows(windows => windows
-                .OnWindowCreated(window => WinUI.SplashHandOff.HoldUntilViewerLoaded(window,
-                    holder.App?.Services.GetService<ViewerLoadState>()))
+                .OnWindowCreated(window =>
+                {
+                    WinUI.SplashHandOff.HoldUntilViewerLoaded(window, holder.App?.Services.GetService<ViewerLoadState>());
+                    WinUI.SingleInstance.MarkWindowCreated();
+                })
                 .OnClosed((window, args) =>
                 {
                     //only shutdown if there are no windows open
