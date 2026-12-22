@@ -82,6 +82,110 @@ public abstract class UpdateEntryTestsBase : MiniLcmTestBase
     }
 
     [Fact]
+    public async Task UpdateEntry_SupportsRemovingEntryValues_WhenWsEndsInDigit()
+    {
+        var entry = await CreateEntryWithWsEndingInDigit();
+        var before = entry.Copy();
+        entry.LexemeForm.Remove(WsEndingInDigit);
+        entry.CitationForm.Remove(WsEndingInDigit);
+        entry.Note.Remove(WsEndingInDigit);
+
+        var updatedEntry = await Api.UpdateEntry(before, entry);
+
+        updatedEntry.LexemeForm.Values.Keys.Should().Equal("en");
+        updatedEntry.CitationForm.Values.Keys.Should().Equal("en");
+        updatedEntry.Note.Keys.Should().Equal("en");
+    }
+
+    [Fact]
+    public async Task UpdateEntry_SupportsRemovingSenseValues_WhenWsEndsInDigit()
+    {
+        var entry = await CreateEntryWithWsEndingInDigit();
+        var before = entry.Copy();
+        entry.Senses[0].Gloss.Remove(WsEndingInDigit);
+        entry.Senses[0].Definition.Remove(WsEndingInDigit);
+
+        var updatedEntry = await Api.UpdateEntry(before, entry);
+
+        updatedEntry.Senses[0].Gloss.Values.Keys.Should().Equal("en");
+        updatedEntry.Senses[0].Definition.Keys.Should().Equal("en");
+    }
+
+    [Fact]
+    public async Task UpdateEntry_SupportsRemovingExampleSentenceValues_WhenWsEndsInDigit()
+    {
+        var entry = await CreateEntryWithWsEndingInDigit();
+        var before = entry.Copy();
+        entry.Senses[0].ExampleSentences[0].Sentence.Remove(WsEndingInDigit);
+
+        var updatedEntry = await Api.UpdateEntry(before, entry);
+
+        updatedEntry.Senses[0].ExampleSentences[0].Sentence.Keys.Should().Equal("en");
+    }
+
+    [Fact]
+    public async Task UpdateEntry_SupportsRemovingTranslationValues_WhenWsEndsInDigit()
+    {
+        var entry = await CreateEntryWithWsEndingInDigit();
+        var before = entry.Copy();
+        entry.Senses[0].ExampleSentences[0].Translations[0].Text.Remove(WsEndingInDigit);
+
+        var updatedEntry = await Api.UpdateEntry(before, entry);
+
+        updatedEntry.Senses[0].ExampleSentences[0].Translations[0].Text.Keys.Should().Equal("en");
+    }
+
+    private const string WsEndingInDigit = "es-419";
+
+    private async Task<Entry> CreateEntryWithWsEndingInDigit()
+    {
+        foreach (var type in new[] { WritingSystemType.Vernacular, WritingSystemType.Analysis })
+        {
+            await Api.CreateWritingSystem(new WritingSystem
+            {
+                Id = Guid.NewGuid(),
+                Type = type,
+                WsId = WsEndingInDigit,
+                Name = "Spanish (Latin America)",
+                Abbreviation = "es",
+                Font = "Arial"
+            });
+        }
+
+        var entry = await Api.CreateEntry(new Entry
+        {
+            LexemeForm = Text(),
+            CitationForm = Text(),
+            Note = Rich(),
+            Senses =
+            [
+                new Sense
+                {
+                    Gloss = Text(),
+                    Definition = Rich(),
+                    ExampleSentences =
+                    [
+                        new ExampleSentence
+                        {
+                            Sentence = Rich(),
+                            Translations = [new Translation { Id = Guid.NewGuid(), Text = Rich() }]
+                        }
+                    ]
+                }
+            ]
+        });
+        entry.LexemeForm[WsEndingInDigit].Should().Be("manzana");
+        return entry;
+
+        static MultiString Text() => new() { { "en", "apple" }, { WsEndingInDigit, "manzana" } };
+        static RichMultiString Rich() => new()
+        {
+            { "en", new RichString("apple", "en") },
+            { WsEndingInDigit, new RichString("manzana", WsEndingInDigit) }
+        };
+    }
+
+    [Fact]
     public async Task UpdateEntry_RoundTripsEmptyStrings()
     {
         // Empty MultiString values are rejected by validation, so this exercises the raw storage layer:
