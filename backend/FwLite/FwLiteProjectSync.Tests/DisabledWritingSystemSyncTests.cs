@@ -415,4 +415,26 @@ public class DisabledWritingSystemSyncTests : IClassFixture<SyncFixture>, IAsync
         crdtAnalysis.Should().Contain(ws => !ws.IsDisabled);
         crdtAnalysis.Single(ws => ws.WsId == enabled[0]).Abbreviation.Should().Be("Edited");
     }
+
+    [Fact]
+    public async Task FwDataWithNoCurrentVernacularWritingSystem_KeepsTheDefault()
+    {
+        await MoveEnglishFirst();
+        if (await _fixture.FwDataApi.GetWritingSystem("nl", WritingSystemType.Vernacular) is null)
+            await _fixture.FwDataApi.CreateWritingSystem(NewVernacularWs("nl"));
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+        await _snapshotService.RegenerateProjectSnapshot(_fixture.CrdtApi, _fixture.FwDataApi.Project, keepBackup: false);
+        var cache = _fixture.FwDataApi.Cache;
+        NonUndoableUnitOfWorkHelper.Do(cache.ActionHandlerAccessor,
+            () => cache.ServiceLocator.WritingSystems.CurrentVernacularWritingSystems.Clear());
+
+        await _syncService.Sync(_fixture.CrdtApi, _fixture.FwDataApi, await GetSnapshot());
+
+        foreach (IMiniLcmApi api in new IMiniLcmApi[] { _fixture.CrdtApi, _fixture.FwDataApi })
+        {
+            var enabled = (await api.GetWritingSystems()).Vernacular.Where(ws => !ws.IsDisabled).ToArray();
+            enabled.Should().HaveCountGreaterThan(0);
+            enabled[0].WsId.Code.Should().Be("en");
+        }
+    }
 }

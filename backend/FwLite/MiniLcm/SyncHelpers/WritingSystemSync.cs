@@ -87,7 +87,8 @@ public static class WritingSystemSync
             // Disables and deletes go last, so the target never passes through a state with no enabled
             // writing system of a type, which sync's validation would skip.
             changes += await EnableBeforeDisablingTheLast(afterWritingSystems);
-            foreach (var (before, after) in _pendingDisables)
+            // Reversed: if sync has to keep one enabled, it's the first, so the default doesn't change
+            foreach (var (before, after) in Enumerable.Reverse(_pendingDisables))
             {
                 changes += await Sync(before, after, api);
             }
