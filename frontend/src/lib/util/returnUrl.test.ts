@@ -10,6 +10,7 @@ describe('parseReturnUrl', () => {
     ['/project/my-project#history', '/project/my-project'],
     [`${origin}/project/my-project`, '/project/my-project'],
     ['/login-help', '/login-help'],
+    ['/project/caf%C3%A9', '/project/caf%C3%A9'],
     ['/api/oauth/open-id-auth?client_id=x&redirect_uri=http%3A%2F%2Flocalhost', '/api/oauth/open-id-auth?client_id=x&redirect_uri=http%3A%2F%2Flocalhost'],
   ])('accepts %s', (value, expected) => {
     expect(parseReturnUrl(value, origin)).toBe(expected);
@@ -32,6 +33,7 @@ describe('parseReturnUrl', () => {
     'javascript:alert(1)',
     'data:text/html,x',
     `blob:${origin}/x`,
+    '/project/%zz',
   ])('rejects %j', (value) => {
     expect(parseReturnUrl(value, origin)).toBe('');
   });
@@ -53,6 +55,7 @@ describe('parseReturnUrl', () => {
     '/login?ReturnUrl=%2Flogin',
     '/project/../login',
     '/logout',
+    '/%6cogout',
   ])('rejects %s, which leads back to the login page', (value) => {
     expect(parseReturnUrl(value, origin)).toBe('');
   });
