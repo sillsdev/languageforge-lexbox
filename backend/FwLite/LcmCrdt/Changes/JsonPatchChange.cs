@@ -39,14 +39,17 @@ internal static class JsonPatchValidator
     {
         foreach (var operation in patchDocument.GetOperations())
         {
-            if (operation.OperationType == OperationType.Remove && char.IsDigit(operation.Path?[^1] ?? default))
+            var path = new ParsedPath(operation.Path);
+            // int.TryParse is how the patch library recognizes an index, so this also catches signed ones like "-0".
+            // A key that only ends in a digit is fine, e.g. the writing system in /LexemeForm/es-419.
+            if (operation.OperationType == OperationType.Remove && path.Segments.Any(s => int.TryParse(s, out _)))
             {
                 throw new NotSupportedException("remove at index not supported, op " + JsonSerializer.Serialize(operation));
             }
 
             // we want to make sure that the path is not an index, as a shortcut we just check the first character is not a digit, because it's invalid for fields to start with a digit.
             //however this could be overriden with a json path name
-            if (new ParsedPath(operation.Path).Segments.Any(s => char.IsDigit(s[0])))
+            if (path.Segments.Any(s => char.IsDigit(s[0])))
             {
                 throw new NotSupportedException($"no path operation can be made with an index, path: {operation.Path}");
             }

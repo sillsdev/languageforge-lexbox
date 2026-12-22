@@ -664,6 +664,55 @@ public class SyncTests : IClassFixture<SyncFixture>, IAsyncLifetime
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ClearingValuesInFwDataSyncs_WhenWritingSystemEndsInDigit()
+    {
+        const string ws = "qaa-x-minority2";
+        var crdtApi = _fixture.CrdtApi;
+        var fwdataApi = _fixture.FwDataApi;
+        foreach (var type in new[] { WritingSystemType.Vernacular, WritingSystemType.Analysis })
+        {
+            await fwdataApi.CreateWritingSystem(new WritingSystem() { Id = Guid.NewGuid(), Type = type, WsId = ws, Name = ws, Abbreviation = ws, Font = "Arial" });
+        }
+        var before = await fwdataApi.CreateEntry(new Entry()
+        {
+            LexemeForm = { { "en", "Pear" }, { ws, "Pera" } },
+            Senses =
+            [
+                new Sense()
+                {
+                    Gloss = { { "en", "Pear" }, { ws, "Pera" } },
+                    Definition = { { "en", new RichString("a fruit", "en") }, { ws, new RichString("una fruta", ws) } },
+                    ExampleSentences =
+                    [
+                        new ExampleSentence() { Sentence = { { "en", new RichString("I ate a pear", "en") }, { ws, new RichString("Comí una pera", ws) } } }
+                    ]
+                }
+            ]
+        });
+        await _syncService.Import(crdtApi, fwdataApi);
+        var projectSnapshot = await _fixture.RegenerateAndGetSnapshot();
+        (await crdtApi.GetEntry(before.Id))!.LexemeForm[ws].Should().Be("Pera");
+
+        var after = before.Copy();
+        after.LexemeForm.Remove(ws);
+        after.Senses[0].Gloss.Remove(ws);
+        after.Senses[0].Definition.Remove(ws);
+        after.Senses[0].ExampleSentences[0].Sentence.Remove(ws);
+        await fwdataApi.UpdateEntry(before, after);
+
+        var results = await _syncService.Sync(crdtApi, fwdataApi, projectSnapshot);
+
+        results.CrdtChanges.Should().Be(3, "the entry, sense and example sentence each changed");
+        results.FwdataChanges.Should().Be(0);
+        var crdtEntry = (await crdtApi.GetEntry(before.Id))!;
+        crdtEntry.LexemeForm.Values.Keys.Should().Equal("en");
+        crdtEntry.Senses[0].Gloss.Values.Keys.Should().Equal("en");
+        crdtEntry.Senses[0].Definition.Keys.Should().Equal("en");
+        crdtEntry.Senses[0].ExampleSentences[0].Sentence.Keys.Should().Equal("en");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task CanSyncAnyEntryWithDeletedComplexForm()
     {
         var crdtApi = _fixture.CrdtApi;
