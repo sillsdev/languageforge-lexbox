@@ -10,6 +10,7 @@ using LexCore.Auth;
 using LexData;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.Security.Claims;
@@ -50,24 +51,22 @@ public class LoginController(
 
         await HttpContext.SignInAsync(User,
             new AuthenticationProperties { IsPersistent = true });
-        var destination = ValidateRedirectUrl(returnTo);
-        return Redirect(destination);
+        return Redirect(LocalUrlOrHome(returnTo));
     }
 
-    private string ValidateRedirectUrl(string url)
+    /// <summary>
+    /// Prevents open redirects, e.g. phishing links that go through our login to a lookalike site.
+    /// </summary>
+    public static string LocalUrlOrHome(string? url)
     {
-        // Redirect URLs must be relative, to avoid phishing attacks where user is redirected to
-        // a lookalike site. So we strip off the host if there is one.
-        var uri = new Uri(url, UriKind.RelativeOrAbsolute);
-        return uri.IsAbsoluteUri ? uri.PathAndQuery : uri.ToString();
+        return RedirectHttpResult.IsLocalUrl(url) ? url : "/home";
     }
 
     [HttpGet("google")]
     [AllowAnonymous]
     public IActionResult GoogleLogin(string? redirectTo = null)
     {
-        if (string.IsNullOrEmpty(redirectTo)) redirectTo = "/home";
-        var authProps = new AuthenticationProperties { RedirectUri = redirectTo };
+        var authProps = new AuthenticationProperties { RedirectUri = LocalUrlOrHome(redirectTo) };
         // If we want, we could look for expired-but-otherwise-valid JWT cookies and extract the user's email address, then:
         // authProps.SetParameter("login_hint", email);
         return Challenge(authProps, GoogleDefaults.AuthenticationScheme);
@@ -179,7 +178,7 @@ public class LoginController(
         user.UpdateUpdatedDate();
         await lexBoxDbContext.SaveChangesAsync();
         await RefreshJwt();
-        return Redirect(returnTo);
+        return Redirect(LocalUrlOrHome(returnTo));
     }
 
 

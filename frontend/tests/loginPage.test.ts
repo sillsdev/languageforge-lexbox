@@ -44,3 +44,21 @@ test('after login user is sent to original page', async ({ page }) => {
   await loginPage.submit();//should redirect user to project page
   await projectPage.waitFor();
 });
+
+test('signed-in user opening the login page is sent to the return url', async ({ page }) => {
+  await LoginPage.loginAsAdmin(page);
+  await page.goto(`/login?ReturnUrl=${encodeURIComponent('/project/sena-3')}`);
+  await new ProjectPage(page, 'Sena 3', 'sena-3').waitFor();
+});
+
+test('signed-in user with an external return url is sent home', async ({ page }) => {
+  await LoginPage.loginAsAdmin(page);
+  await page.goto(`/login?ReturnUrl=${encodeURIComponent('//example.com')}`);
+  await new AdminDashboardPage(page).waitFor();
+});
+
+test('signed-in user with an oauth return url can log in again', async ({ page }) => {
+  await LoginPage.loginAsAdmin(page);
+  await page.goto(`/login?ReturnUrl=${encodeURIComponent('/api/oauth/open-id-auth?client_id=x')}`);
+  await new LoginPage(page).waitFor();
+});
