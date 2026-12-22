@@ -48,7 +48,7 @@ internal static class JsonPatchValidator
             // "-" is the last item, whichever that is on each client.
             // int.TryParse is how the patch library recognizes an index, so this also catches signed ones like "-0".
             // A key that only ends in a digit is fine, e.g. the writing system in /LexemeForm/es-419.
-            if (operation.OperationType == OperationType.Remove && (path.LastSegment == "-" || int.TryParse(path.LastSegment, out _)))
+            if (operation.OperationType == OperationType.Remove && (path.LastSegment == "-" || path.Segments.Any(s => int.TryParse(s, out _))))
             {
                 throw new NotSupportedException("remove at index not supported, op " + JsonSerializer.Serialize(operation));
             }
