@@ -121,6 +121,7 @@ internal static class NativeMethods
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] internal static extern nint GetModuleHandleW(string? name);
     [DllImport("kernel32.dll")] internal static extern void GetStartupInfoW(out STARTUPINFOW startupInfo);
     [DllImport("kernel32.dll")] internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out int processId);
+    [DllImport("kernel32.dll")] internal static extern bool DisconnectNamedPipe(SafePipeHandle pipe);
     [DllImport("user32.dll")] internal static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32.dll")] internal static extern nint GetLastActivePopup(nint hwnd);

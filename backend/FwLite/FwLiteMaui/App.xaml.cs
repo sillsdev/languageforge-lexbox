@@ -55,8 +55,6 @@ public partial class App : Application
     internal async Task OnLaunchedAgain(nint frontWindow, string[] args)
     {
         _logger.LogInformation("Another launch was handed over to this app");
-        //before that, the start page would replace the requested one
-        await ServiceProvider.GetRequiredService<ViewerLoadState>().Finished;
         var actionId = Shortcuts.GetIdFromJumpListArgs(args);
         if (actionId == Shortcuts.ShareLogOut)
         {

@@ -15,7 +15,7 @@ namespace FwLiteMaui.WinUI;
 internal static class SplashHandOff
 {
     /// <summary>If the viewer never reports in, show the window anyway so its error is visible.</summary>
-    private static readonly TimeSpan RevealTimeout = TimeSpan.FromSeconds(20);
+    internal static readonly TimeSpan RevealTimeout = TimeSpan.FromSeconds(20);
     private static bool _started;
 
     public static void HoldUntilViewerLoaded(Microsoft.UI.Xaml.Window window, ViewerLoadState? viewerLoadState)

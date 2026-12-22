@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FwLiteShared.Services;
 using static FwLiteMaui.WinUI.NativeMethods;
 
 namespace FwLiteMaui.WinUI;
@@ -22,10 +23,18 @@ internal static class SingleInstance
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(5);
     /// <summary>Long enough for a closing app to stop its services.</summary>
     private static readonly TimeSpan ClaimTimeout = TimeSpan.FromSeconds(15);
-    private static readonly TaskCompletionSource WindowCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private static readonly TaskCompletionSource Loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private static volatile bool _closing;
 
-    public static void MarkWindowCreated() => WindowCreated.TrySetResult();
+    /// <summary>Any earlier, the start page would replace the page a launch asked for.</summary>
+    public static async Task PassOnLaunchesOnceLoaded(ViewerLoadState? viewerLoadState)
+    {
+        //a viewer that never loads mustn't block sharing the log
+#pragma warning disable VSTHRD003 // completed by the viewer, which never waits for this
+        if (viewerLoadState is not null) await Task.WhenAny(viewerLoadState.Finished, Task.Delay(SplashHandOff.RevealTimeout));
+#pragma warning restore VSTHRD003
+        Loaded.TrySetResult();
+    }
 
     /// <summary>The last window closed. The process still holds its files, so new launches have to wait for it to exit.</summary>
     public static void MarkClosing() => _closing = true;
@@ -100,7 +109,7 @@ internal static class SingleInstance
         return await pipe.ReadAsync(reply, timeout.Token) == 1 && reply[0] == 1;
     }
 
-    private static async Task ListenForLaunches(NamedPipeServerStream pipe)
+    internal static async Task ListenForLaunches(NamedPipeServerStream pipe)
     {
         while (true)
         {
@@ -120,7 +129,8 @@ internal static class SingleInstance
             }
             catch
             {
-                //it never connected
+                //.NET refuses when a launch came and went before we waited for it, but the pipe is unusable until it's reset
+                DisconnectNamedPipe(pipe.SafePipeHandle);
             }
         }
     }
@@ -137,12 +147,14 @@ internal static class SingleInstance
         }
         await pipe.WriteAsync(new[] { (byte)(accepted ? 1 : 0) }, timeout);
         //disconnecting drops a reply that hasn't been read yet, so wait for the other end to close
-        await pipe.ReadAsync(new byte[1], timeout);
+        await pipe.ReadAtLeastAsync(new byte[1], 1, throwOnEndOfStream: false, timeout);
     }
 
     private static async Task PassOn(nint window, string[] args)
     {
-        await WindowCreated.Task;
+#pragma warning disable VSTHRD003 // completed by the UI thread, which never waits for this
+        await Loaded.Task;
+#pragma warning restore VSTHRD003
         if (Application.Current is FwLiteMaui.App app) await app.Dispatcher.DispatchAsync(() => app.OnLaunchedAgain(window, args));
     }
 

@@ -107,8 +107,9 @@ public static class MauiProgram
             events.AddWindows(windows => windows
                 .OnWindowCreated(window =>
                 {
-                    WinUI.SplashHandOff.HoldUntilViewerLoaded(window, holder.App?.Services.GetService<ViewerLoadState>());
-                    WinUI.SingleInstance.MarkWindowCreated();
+                    var viewerLoadState = holder.App?.Services.GetService<ViewerLoadState>();
+                    WinUI.SplashHandOff.HoldUntilViewerLoaded(window, viewerLoadState);
+                    _ = WinUI.SingleInstance.PassOnLaunchesOnceLoaded(viewerLoadState);
                 })
                 .OnClosed((window, args) =>
                 {
