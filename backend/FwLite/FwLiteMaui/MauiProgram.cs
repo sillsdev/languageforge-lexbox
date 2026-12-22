@@ -82,19 +82,7 @@ public static class MauiProgram
                 }
                 else if (action.Id == Shortcuts.ShareLogOut)
                 {
-                    _ = app.Dispatcher.DispatchAsync(async () =>
-                    {
-                        try
-                        {
-                            await app.ServiceProvider.GetRequiredService<ITroubleshootingService>()
-                                .ShareLogFile();
-                        }
-                        catch (Exception e)
-                        {
-                            app.ServiceProvider.GetService<ILogger<App>>()?
-                                .LogError(e, "Failed to share log file from app action");
-                        }
-                    });
+                    _ = app.Dispatcher.DispatchAsync(app.ShareLogFile);
                 }
             });
         });
@@ -117,13 +105,18 @@ public static class MauiProgram
 #endif
 #if WINDOWS
             events.AddWindows(windows => windows
-                .OnWindowCreated(window => WinUI.SplashHandOff.HoldUntilViewerLoaded(window,
-                    holder.App?.Services.GetService<ViewerLoadState>()))
+                .OnWindowCreated(window =>
+                {
+                    var viewerLoadState = holder.App?.Services.GetService<ViewerLoadState>();
+                    WinUI.SplashHandOff.HoldUntilViewerLoaded(window, viewerLoadState);
+                    _ = WinUI.SingleInstance.PassOnLaunchesOnceLoaded(viewerLoadState);
+                })
                 .OnClosed((window, args) =>
                 {
                     //only shutdown if there are no windows open
                     if (Application.Current?.Windows is [])
                     {
+                        WinUI.SingleInstance.MarkClosing();
                         holder.Shutdown();
                     }
                 }));

@@ -21,12 +21,16 @@ public static class FwLiteMauiConfiguration
 
     public static void AddFwLiteMauiConfiguration(this ConfigurationManager configuration)
     {
-        //the settings file lives in the data dir, so only an env var (or the platform default) can say where that is
-        var envOnly = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-        var baseDataDir = (envOnly.GetSection("FwLiteMaui").Get<FwLiteMauiConfig>() ?? new()).BaseDataDir;
-        configuration.AddFwLiteMauiConfiguration(Path.Combine(baseDataDir, SettingsFileName),
+        configuration.AddFwLiteMauiConfiguration(Path.Combine(ResolveBaseDataDir(), SettingsFileName),
             //a file watcher is only useful where users edit the file by hand; the in-app toggle calls Reload() itself
             reloadOnChange: OperatingSystem.IsWindows() || OperatingSystem.IsMacCatalyst());
+    }
+
+    internal static string ResolveBaseDataDir()
+    {
+        //the settings file lives in the data dir, so only an env var (or the platform default) can say where that is
+        var envOnly = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+        return (envOnly.GetSection("FwLiteMaui").Get<FwLiteMauiConfig>() ?? new()).BaseDataDir;
     }
 
     internal static void AddFwLiteMauiConfiguration(this IConfigurationBuilder builder,

@@ -3,6 +3,7 @@ namespace FwLiteMaui;
 /// <summary>
 /// Command-line options for desktop launches, e.g. <c>FwLiteMaui.exe --start-url /</c> opens the home page instead of
 /// the last visited page. Lets scripted launches (QA harnesses, test runs) start from a known page.
+/// Windows jump list items (e.g. Home) arrive as arguments too.
 /// </summary>
 public static class StartupArgs
 {
@@ -19,6 +20,7 @@ public static class StartupArgs
             //app-relative paths only, same rule as the saved last url
             if (value?.StartsWith('/') == true) return value;
         }
-        return null;
+        //not left to MAUI's app action handler: on a cold start the last visited page replaces the one it sets
+        return Shortcuts.TryGetUrl(Shortcuts.GetIdFromJumpListArgs(args), out var url) ? url : null;
     }
 }

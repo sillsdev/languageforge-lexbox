@@ -1,8 +1,9 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace FwLiteMaui.WinUI;
 
-/// <summary>Win32 declarations for <see cref="StartupSplash"/> and <see cref="SplashHandOff"/>.</summary>
+/// <summary>Win32 declarations for <see cref="StartupSplash"/>, <see cref="SplashHandOff"/> and <see cref="SingleInstance"/>.</summary>
 internal static class NativeMethods
 {
     internal const uint WM_DESTROY = 0x0002, WM_PAINT = 0x000F, WM_CLOSE = 0x0010, WM_ERASEBKGND = 0x0014,
@@ -13,8 +14,10 @@ internal static class NativeMethods
     internal const uint AW_BLEND = 0x00080000, AW_HIDE = 0x00010000, SRCCOPY = 0x00CC0020;
     internal const uint DT_CENTER = 0x1, DT_VCENTER = 0x4, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800, DT_END_ELLIPSIS = 0x8000;
     internal const int SM_YVIRTUALSCREEN = 77, SM_CYVIRTUALSCREEN = 79;
-    internal const int SW_SHOW = 5, HTCAPTION = 2, TRANSPARENT = 1, IDC_ARROW = 32512, CLEARTYPE_QUALITY = 5;
+    internal const int SW_SHOW = 5, SW_RESTORE = 9, HTCAPTION = 2, TRANSPARENT = 1, IDC_ARROW = 32512, CLEARTYPE_QUALITY = 5;
     internal const int DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2;
+    /// <summary>Undocumented: hStdOutput is the monitor the shell wants the app on.</summary>
+    internal const uint STARTF_HASSHELLDATA = 0x400;
     internal const int InterpolationModeHighQualityBicubic = 7;
 
     [ComImport, Guid("56FDF342-FD6D-11d0-958A-006097C9A090"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -42,6 +45,26 @@ internal static class NativeMethods
         public string? lpszMenuName;
         public string lpszClassName;
         public nint hIconSm;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    internal delegate bool EnumWindowsProc(nint hwnd, nint lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct STARTUPINFOW
+    {
+        public int cb;
+        public nint lpReserved, lpDesktop, lpTitle;
+        public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute;
+        public uint dwFlags;
+        public short wShowWindow, cbReserved2;
+        public nint lpReserved2, hStdInput, hStdOutput, hStdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct POINT
+    {
+        public int X, Y;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -96,6 +119,19 @@ internal static class NativeMethods
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] internal static extern nint GetModuleHandleW(string? name);
+    [DllImport("kernel32.dll")] internal static extern void GetStartupInfoW(out STARTUPINFOW startupInfo);
+    [DllImport("kernel32.dll")] internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out int processId);
+    [DllImport("kernel32.dll")] internal static extern bool DisconnectNamedPipe(SafePipeHandle pipe);
+    [DllImport("user32.dll")] internal static extern bool AllowSetForegroundWindow(int processId);
+    [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] internal static extern nint GetLastActivePopup(nint hwnd);
+    [DllImport("user32.dll")] internal static extern bool EnumWindows(EnumWindowsProc callback, nint lParam);
+    [DllImport("user32.dll")] internal static extern int GetWindowThreadProcessId(nint hwnd, out int processId);
+    [DllImport("user32.dll")] internal static extern bool IsWindowVisible(nint hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern int GetClassNameW(nint hwnd, [Out] char[] name, int length);
+    [DllImport("user32.dll")] internal static extern bool ShowWindowAsync(nint hwnd, int command);
+    [DllImport("user32.dll")] internal static extern bool GetCursorPos(out POINT point);
+    [DllImport("user32.dll")] internal static extern nint MonitorFromPoint(POINT point, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern ushort RegisterClassExW(ref WNDCLASSEXW windowClass);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern nint CreateWindowExW(uint exStyle, string className, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
     [DllImport("user32.dll")] internal static extern nint DefWindowProcW(nint hwnd, uint msg, nint wParam, nint lParam);
@@ -103,6 +139,7 @@ internal static class NativeMethods
     [DllImport("user32.dll")] internal static extern bool ShowWindow(nint hwnd, int command);
     [DllImport("user32.dll")] internal static extern bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] internal static extern bool IsIconic(nint hwnd);
+    [DllImport("user32.dll")] internal static extern bool IsZoomed(nint hwnd);
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(nint hwnd, out RECT rect);
     [DllImport("user32.dll")] internal static extern bool GetWindowPlacement(nint hwnd, ref WINDOWPLACEMENT placement);
     [DllImport("user32.dll")] internal static extern bool SetWindowPlacement(nint hwnd, ref WINDOWPLACEMENT placement);

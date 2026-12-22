@@ -13,6 +13,14 @@ public static class Program
     {
         try
         {
+            if (SingleInstance.HandOffToRunningApp(args)) return;
+        }
+        catch
+        {
+            //whatever goes wrong here, the app must still open
+        }
+        try
+        {
             StartupSplash.Show(args);
         }
         catch

@@ -30,11 +30,18 @@ internal static class StartupSplash
     private static volatile string _status = "";
     private static bool _requested;
 
+    /// <summary>
+    /// The monitor the app was launched from: the one the shell names, else the one with the mouse pointer.
+    /// Taskbar clicks on the installed app don't name one, and Windows then opens windows on the primary monitor.
+    /// </summary>
+    public static nint LaunchMonitor { get; } = GetLaunchMonitor();
+
     public static void Show(string[] args)
     {
         //a toast click starts the process as a COM server, which may never open a window
         if (args.Contains("-ToastActivated")) return;
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(DisableVariable))) return;
+        if (_requested) return;
         _requested = true;
         new Thread(Run) { IsBackground = true, Name = "Startup splash" }.Start();
     }
@@ -54,13 +61,20 @@ internal static class StartupSplash
         if (WaitUntilShowing()) InvalidateRect(_hwnd, 0, false);
     }
 
-    /// <summary>Windows opens the main window on the monitor the app was launched from, which may not be the primary one.</summary>
-    public static void MoveToMonitorOf(nint window)
+    public static void BringToFront()
     {
         var splash = _hwnd;
-        if (splash == 0) return;
-        var monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
-        if (monitor != MonitorFromWindow(splash, MONITOR_DEFAULTTONEAREST)) CenterOn(splash, monitor);
+        if (splash != 0) SetForegroundWindow(splash);
+    }
+
+    private static nint GetLaunchMonitor()
+    {
+        GetStartupInfoW(out var startupInfo);
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if ((startupInfo.dwFlags & STARTF_HASSHELLDATA) != 0 && GetMonitorInfoW(startupInfo.hStdOutput, ref info))
+            return startupInfo.hStdOutput;
+        GetCursorPos(out var pointer);
+        return MonitorFromPoint(pointer, MONITOR_DEFAULTTOPRIMARY);
     }
 
     /// <summary>Once the main window has a taskbar button, so the app doesn't show as two windows there.</summary>
@@ -108,7 +122,7 @@ internal static class StartupSplash
             if (hwnd == 0) return;
 
             _dpi = GetDpiForWindow(hwnd);
-            CenterOn(hwnd, MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY));
+            CenterOn(hwnd, LaunchMonitor);
             //rounded corners on Windows 11, ignored on Windows 10
             var round = DWMWCP_ROUND;
             DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));

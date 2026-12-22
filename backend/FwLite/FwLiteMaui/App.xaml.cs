@@ -1,6 +1,7 @@
 using FwLiteShared.Projects;
 using FwLiteShared.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Platform;
 
 namespace FwLiteMaui;
 
@@ -36,6 +37,38 @@ public partial class App : Application
     {
         _mainPage.LoadAppUrl(url);
     }
+
+    internal async Task ShareLogFile()
+    {
+        try
+        {
+            await ServiceProvider.GetRequiredService<ITroubleshootingService>().ShareLogFile();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to share log file from app action");
+        }
+    }
+
+#if WINDOWS
+    /// <summary>Does what another launch of the app asked for. MAUI only handles the arguments of this process.</summary>
+    internal async Task OnLaunchedAgain(nint frontWindow, string[] args)
+    {
+        _logger.LogInformation("Another launch was handed over to this app");
+        if (Shortcuts.GetIdFromJumpListArgs(args) == Shortcuts.ShareLogOut)
+        {
+            await ShareLogFile();
+            return;
+        }
+        var url = StartupArgs.GetStartUrl(args);
+        if (url is null) return;
+        //not _mainPage: its window may be behind another one, or closed
+        var window = Windows.FirstOrDefault(w =>
+            w.Handler?.PlatformView is Microsoft.UI.Xaml.Window platformWindow && platformWindow.GetWindowHandle() == frontWindow)
+            ?? Windows.FirstOrDefault();
+        (window?.Page as MainPage)?.LoadAppUrl(url);
+    }
+#endif
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
