@@ -217,6 +217,10 @@ msgstr "{num, plural, one {# kumbuka mpya ya FieldWorks Classic} other {# kumbuk
 msgid "{num, plural, one {# new FieldWorks Lite commit} other {# new FieldWorks Lite commits}}"
 msgstr "{num, plural, one {# kumbuka mpya ya FieldWorks Lite} other {# kumbukas mpya za FieldWorks Lite}}"
 
+#: src/project/browse/EntriesList.svelte
+msgid "{num, plural, one {# result} other {# results}}"
+msgstr ""
+
 #: src/project/browse/filter/UnreadCommentBadge.svelte
 msgid "{num, plural, one {# unread comment} other {# unread comments}}"
 msgstr "{num, plural, one {# maoni yasiyosomewa} other {# maoni yasiyosomewa}}"
@@ -1033,6 +1037,10 @@ msgstr "futa"
 #: src/lib/components/field-editors/multi-select.svelte
 #: src/lib/components/field-editors/select.svelte
 msgid "Clear filter"
+msgstr ""
+
+#: src/project/browse/EntriesListEmptyState.svelte
+msgid "Clear filters"
 msgstr ""
 
 #. Activity-log line. {0} = field label (e.g. "Gloss", "Definition"). Means the field's value was erased.
@@ -2223,6 +2231,10 @@ msgstr "Kichuja..."
 #: src/project/browse/SearchFilter.svelte
 msgid "Filters"
 msgstr "Vichujio"
+
+#: src/project/browse/EntriesListEmptyState.svelte
+msgid "Filters are on."
+msgstr ""
 
 #. Relevant view: Classic
 #. Lite view equivalent: "Find word..."
@@ -5424,6 +5436,8 @@ msgstr ""
 
 #. Title/tooltip for an icon button that opens the view picker (switch between Classic, Lite, or a custom view).
 #: src/lib/activity/ActivityViewPicker.svelte
+#: src/project/browse/EntryListViewOptions.svelte
+#: src/project/browse/EntryListViewOptions.svelte
 msgid "View options"
 msgstr ""
 

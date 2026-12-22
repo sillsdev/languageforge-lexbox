@@ -241,22 +241,112 @@ test.describe('EntriesList', () => {
       await expect(projectPage.entriesList.showSelectedButton).not.toBeVisible();
     });
 
-    test('searching an existing entry after load shows it', async () => {
-      const {headword} = await projectPage.api.getEntryWithEnglishGloss();
-      expect(headword.length).toBeGreaterThan(0);
-
-      await projectPage.entriesList.searchInput.fill(headword);
-      await expect(projectPage.entriesList.skeletons).toHaveCount(0);
-
-      const entryRow = projectPage.entriesList.entryRows
-        .filter({hasText: headword})
+    test('searching an existing headword shows it without offering to add it again', async ({page}) => {
+      const headword = 'qcreaterowword';
+      await projectPage.api.createEntryWithHeadword(headword);
+      const {entryRows, searchInput, skeletons} = projectPage.entriesList;
+      const createRow = entryRows.filter({hasText: 'Add to dictionary'});
+      const entryRow = entryRows
+        .filter({has: page.getByRole('heading', {name: headword, exact: true})})
         .filter({hasNotText: 'Add to dictionary'});
-      const createFromSearchRow = projectPage.entriesList.entryRows
-        .filter({hasText: 'Add to dictionary'});
 
-      await expect(projectPage.entriesList.entryRows).toHaveCount(2);
-      await expect(entryRow).toBeVisible();
-      await expect(createFromSearchRow).toBeVisible();
+      await test.step('Part of the word: the entry, then the create row', async () => {
+        await searchInput.fill(headword.slice(0, -1));
+        await expect(skeletons).toHaveCount(0);
+        await expect(entryRow).toBeVisible();
+        await expect(createRow).toContainText(headword.slice(0, -1));
+        await expect(entryRows).toHaveCount(2);
+        await expect(entryRows.last()).toContainText('Add to dictionary');
+      });
+
+      await test.step('The whole word, in any case: only the entry', async () => {
+        await searchInput.fill(headword);
+        await expect(entryRows).toHaveCount(1);
+        await expect(entryRow).toBeVisible();
+        await searchInput.fill(headword.toUpperCase());
+        await expect(entryRow).toBeVisible();
+        await expect(createRow).toHaveCount(0);
+      });
+
+      await test.step('A different diacritic is a different word', async () => {
+        const accented = headword.replace('a', 'á');
+        await searchInput.fill(accented);
+        await expect(entryRow).toBeVisible();
+        await expect(createRow).toContainText(accented);
+      });
+    });
+
+    test('a filter that hides the searched headword still does not offer to add it', async ({page}) => {
+      const headword = 'qcreaterowhidden';
+      await projectPage.api.createEntryWithHeadword(headword);
+      const {entryRows, searchInput} = projectPage.entriesList;
+      const createRow = entryRows.filter({hasText: 'Add to dictionary'});
+      const status = projectPage.entriesList.table.getByRole('status');
+      const filtersToggle = page.getByRole('button', {name: 'Toggle filters'});
+
+      // A new word under a filter: the status line says why the list is empty, and the word can still be added.
+      await filtersToggle.click();
+      await page.getByRole('button', {name: 'Entries missing...'}).click();
+      await page.getByRole('option', {name: 'Example sentences'}).click();
+      await page.keyboard.press('Escape');
+      await searchInput.fill('qcreaterownew');
+      await expect(status).toContainText('Filters are on.');
+      await expect(createRow).toContainText('qcreaterownew');
+
+      // The demo API doesn't apply this filter, so the list is emptied here: what a filter that excludes the entry does.
+      await page.evaluate(term => {
+        const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+        const searchEntries = api.searchEntries.bind(api);
+        const countEntries = api.countEntries.bind(api);
+        api.searchEntries = (query, options) => query === term && options?.filter?.gridifyFilter?.includes('ExampleSentences') ? Promise.resolve([]) : searchEntries(query, options);
+        api.countEntries = (query, options) => query === term && options?.filter?.gridifyFilter?.includes('ExampleSentences') ? Promise.resolve(0) : countEntries(query, options);
+      }, headword);
+      await searchInput.fill(headword);
+      await expect(status).toContainText(/No (entries|words) found/);
+      await expect(status).toContainText('Filters are on.');
+      await expect(entryRows).toHaveCount(0);
+
+      await test.step('Clear filters keeps the search and brings the entry back', async () => {
+        await expect(filtersToggle.locator('.i-mdi-filter')).toBeVisible();
+        await status.getByRole('button', {name: 'Clear filters'}).click();
+        await expect(searchInput).toHaveValue(headword);
+        await expect(entryRows.filter({has: page.getByRole('heading', {name: headword, exact: true})})).toBeVisible();
+        await expect(status).toHaveCount(0);
+        await expect(createRow).toHaveCount(0);
+        await expect(filtersToggle.locator('.i-mdi-filter-outline')).toBeVisible();
+      });
+    });
+
+    test('a search without results lists its status line and the create row from the top', async () => {
+      const list = projectPage.entriesList;
+      await list.searchInput.fill('zzqx-no-such-word');
+      const status = list.table.getByRole('status');
+      const createRow = list.entryRows.filter({hasText: 'Add to dictionary'});
+      await expect(status).toContainText(/No (entries|words) found/);
+      // no filter of the user's is on, so nothing offers to clear one
+      await expect(status).not.toContainText('Filters are on.');
+      await expect(createRow).toContainText('zzqx-no-such-word');
+
+      const tableBox = (await list.table.boundingBox())!;
+      const statusBox = (await status.boundingBox())!;
+      const createBox = (await createRow.boundingBox())!;
+      expect(statusBox.y - tableBox.y).toBeLessThan(40);
+      expect(createBox.y).toBeGreaterThan(statusBox.y);
+      expect(createBox.y - tableBox.y).toBeLessThan(140);
+    });
+
+    test('a search announces its result count to screen readers', async ({page}) => {
+      const headword = 'qannouncecount';
+      await projectPage.api.createEntryWithHeadword(headword);
+      await projectPage.entriesList.searchInput.fill(headword);
+      await expect(page.getByRole('status').filter({hasText: '1 result'})).toHaveCount(1);
+      await projectPage.entriesList.searchInput.fill('');
+      await expect(page.getByRole('status').filter({hasText: /\d+ results?/})).toHaveCount(0);
+    });
+
+    test('the view options button has a name', async ({page}) => {
+      await page.getByRole('button', {name: 'View options'}).click();
+      await expect(page.getByRole('heading', {name: 'List mode'})).toBeVisible();
     });
 
     test('read-only projects offer no "Add to dictionary" row', async ({page}) => {

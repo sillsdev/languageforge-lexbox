@@ -1,12 +1,12 @@
 <script lang="ts">
-  import {type IEntry, type IPartOfSpeech, type IPublication, type ISemanticDomain} from '$lib/dotnet-types';
+  import {SortField, type IEntry, type IPartOfSpeech, type IPublication, type ISemanticDomain} from '$lib/dotnet-types';
   import {watch} from 'runed';
   import EntryRow from './EntryRow.svelte';
   import Button from '$lib/components/ui/button/button.svelte';
   import ListItem from '$lib/components/ListItem.svelte';
   import EntriesListEmptyState from './EntriesListEmptyState.svelte';
   import {cn} from '$lib/utils';
-  import {t} from 'svelte-i18n-lingui';
+  import {plural, t} from 'svelte-i18n-lingui';
   import DevContent from '$lib/layout/DevContent.svelte';
   import PrimaryNewEntryButton from '../PrimaryNewEntryButton.svelte';
   import {useDialogsService} from '$lib/services/dialogs-service';
@@ -18,7 +18,7 @@
   import {AppNotification} from '$lib/notifications/notifications';
   import {Icon} from '$lib/components/ui/icon';
   import {useProjectContext} from '$project/project-context.svelte';
-  import {EntryLoaderService} from '$lib/services/entry-loader-service.svelte';
+  import {EntryLoaderService, type EntryResults} from '$lib/services/entry-loader-service.svelte';
   import {onDestroy, untrack} from 'svelte';
   import type {Attachment} from 'svelte/attachments';
   import {useViewService} from '$lib/views/view-service.svelte';
@@ -29,6 +29,7 @@
   import ShowSelectedButton from './ShowSelectedButton.svelte';
   import {highlightSearchMatches} from '$lib/utils/search-highlight';
   import {pt} from '$lib/views/view-text';
+  import {foldText} from '$lib/utils/text-match';
 
   let {
     search = '',
@@ -43,6 +44,8 @@
     previewDictionary = false,
     disableNewEntry = false,
     entryCount = $bindable(null),
+    filtersActive = false,
+    onClearFilters = undefined,
   }: {
     search?: string;
     selectedEntryId?: string;
@@ -56,6 +59,9 @@
     previewDictionary?: boolean,
     disableNewEntry?: boolean,
     entryCount?: number | null,
+    /** The user narrowed the list with a filter; an empty list then offers to clear it. */
+    filtersActive?: boolean,
+    onClearFilters?: () => void,
   } = $props();
   const projectContext = useProjectContext();
   const miniLcmApi = $derived(projectContext.maybeApi);
@@ -94,22 +100,69 @@
   const shownMatchDiacritics = $derived(results?.query.matchDiacritics ?? matchDiacritics);
   const shownSortWs = $derived(results ? results.query.sort?.writingSystem : sort?.writingSystem);
   const canCreateFromSearch = $derived(shownSearch.trim() && !disableNewEntry && features.write);
-  const showCreateRow = $derived(canCreateFromSearch && !!results?.count);
+
+  // "Add to dictionary" is offered only for a word the dictionary doesn't have yet, so the row never sits
+  // under the very word it offers to add. Same spelling counts: case is ignored, diacritics are not.
+  function isHeadwordOf(entry: IEntry, foldedText: string): boolean {
+    return writingSystemService.vernacularNoAudio.some(({wsId}) =>
+      [writingSystemService.headword(entry, wsId), entry.lexemeForm?.[wsId], entry.citationForm?.[wsId]]
+        .some(form => !!form && foldText(form, {matchDiacritics: true}) === foldedText));
+  }
+  // The answer belongs to the results it was worked out for; until it is in, no row is offered.
+  let headwordCheck = $state.raw<{results: EntryResults, exists: boolean}>();
+  watch(() => [results, canCreateFromSearch, miniLcmApi] as const, () => {
+    const checked = results;
+    if (!checked || !canCreateFromSearch || !miniLcmApi) return;
+    const text = checked.query.search.trim();
+    const foldedText = foldText(text, {matchDiacritics: true});
+    const loaded = [...checked.entries.values()];
+    // Among the loaded rows the answer is free. A miss there is only final when they are all the dictionary has for the text.
+    if (loaded.some(entry => isHeadwordOf(entry, foldedText))) {
+      headwordCheck = {results: checked, exists: true};
+    } else if (!checked.query.gridifyFilter && loaded.length === checked.count) {
+      headwordCheck = {results: checked, exists: false};
+    } else {
+      // A filter may hide the word, or it may sit in a row that isn't loaded: ask for it, unfiltered.
+      void miniLcmApi.searchEntries(text, {
+        offset: 0, count: 5, matchDiacritics: true,
+        order: {field: SortField.SearchRelevance, writingSystem: 'default', ascending: true},
+      }).then(candidates => {
+        headwordCheck = {results: checked, exists: candidates.some(entry => isHeadwordOf(entry, foldedText))};
+      });
+    }
+  });
+  const searchIsNewWord = $derived(headwordCheck?.results === results && !headwordCheck?.exists);
+  const showCreateRow = $derived(!!canCreateFromSearch && !!results && searchIsNewWord);
+
+  // Without a search an empty list is one centered line. With one, the list keeps its shape: a status line
+  // where the results would be, then the same rows as after any results.
+  const emptySearch = $derived(results?.count === 0 && !!shownSearch.trim());
+  type ExtraRow = 'empty' | 'create';
+  const extraRows = $derived<ExtraRow[]>([...(emptySearch ? ['empty' as const] : []), ...(showCreateRow ? ['create' as const] : [])]);
 
   // Before the first load there is no count, so a few rows stand in as skeletons.
   const skeletonRowCount = Math.ceil(Math.random() * 3) + 3;
-  const rowCount = $derived((results?.count ?? skeletonRowCount) + (showCreateRow ? 1 : 0));
+  const rowCount = $derived(results ? results.count + extraRows.length : skeletonRowCount);
   // A new array per results, so virtua asks for the row keys again.
   const rowIndexes = $derived.by(() => {
     void results;
     return Array.from({length: rowCount}, (_, index) => index);
   });
+  function extraRowAt(index: number): ExtraRow | undefined {
+    return results ? extraRows[index - results.count] : undefined;
+  }
   // Keyed by entry, so a row's open menu or dialog can't end up acting on another entry after a refresh.
   // A batch loaded after the data changed can repeat an entry at a second row; only one of them may use its id.
   function rowKey(index: number): string {
+    const extraRow = extraRowAt(index);
+    if (extraRow) return `extra-${extraRow}`;
     const id = results?.entries.get(index)?.id;
     return id && results?.indexById.get(id) === index ? id : `row-${index}`;
   }
+
+  // Read out when a search lands; the rows themselves are virtualized and silent. An empty list announces itself.
+  const resultsAnnouncement = $derived(shownSearch.trim() && results?.count
+    ? $plural(results.count, {one: '# result', other: '# results'}) : '');
 
   // A row without its entry loads it only after staying mounted a moment, so flinging past rows fetches nothing.
   function loadIfRowStays(index: number): Attachment {
@@ -213,16 +266,26 @@
   }
 </script>
 
-{#snippet newEntryFromSearchRow(className: string = '')}
+{#snippet newEntryFromSearchRow()}
+  <!-- The result that isn't there yet: shaped like a row (headword, then a line under it), dashed and a size smaller. -->
   <ListItem
-    class={cn('bg-transparent shadow-none hover:shadow-none border-2 border-dashed border-muted-foreground/40', className)}
+    class="mb-2 py-2.5 ps-5 bg-transparent shadow-none hover:shadow-none border-[1.5px] border-dashed border-muted-foreground/45 border-l-[1.5px] border-l-muted-foreground/45"
     onclick={() => handleNewEntry(shownSearch, shownFilters)}>
     {#snippet icon()}
-      <Icon icon="i-mdi-plus-thick" class="size-6 text-primary/60" />
+      <Icon icon="i-mdi-plus" class="size-6 text-primary/80" />
     {/snippet}
-    <span class="font-medium text-2xl">{shownSearch}</span>
+    <span class="min-w-0 font-medium text-xl wrap-break-word">{shownSearch.trim()}</span>
     <span class="text-sm text-muted-foreground">{$t`Add to dictionary`}</span>
   </ListItem>
+{/snippet}
+
+{#snippet emptyState(className: string)}
+  <EntriesListEmptyState
+    class={className}
+    showDiacriticsHint={shownMatchDiacritics && !!shownSearch}
+    onIgnoreDiacritics={() => matchDiacritics = false}
+    showFiltersHint={filtersActive}
+    {onClearFilters} />
 {/snippet}
 
 <FabContainer>
@@ -246,6 +309,7 @@
   {/if}
 </FabContainer>
 
+<p class="sr-only" role="status">{resultsAnnouncement}</p>
 <div class="flex-1 h-full relative flex flex-col" role="table" aria-busy={!entryLoader || (entryLoader.loading && !entryLoader.error)} bind:this={tableElem}>
   {#if progressBar.visible}
     <div class="absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary/20" role="progressbar" aria-label={$t`Loading...`}>
@@ -280,27 +344,28 @@
       </div>
     {/if}
     <div class={cn('flex-1 min-h-0 transition-opacity', dimResults && 'opacity-60')}>
-      {#if results?.count === 0}
-        <EntriesListEmptyState
-          showDiacriticsHint={shownMatchDiacritics && !!shownSearch}
-          onIgnoreDiacritics={() => matchDiacritics = false}>
-          {#if canCreateFromSearch}
-            {@render newEntryFromSearchRow('max-w-md')}
-          {/if}
-        </EntriesListEmptyState>
+      {#if results?.count === 0 && !emptySearch}
+        <div class="flex items-center justify-center h-full px-4">
+          {@render emptyState('text-center')}
+        </div>
       {/if}
 
       <VList bind:this={vList}
             data={rowIndexes}
             getKey={rowKey}
-            class="h-full p-0.5 md:pr-3 after:h-36 after:block"
+            class="h-full p-0.5 md:pr-3 after:h-24 after:block"
             onscroll={() => follower.onLayoutChange()}
             onresize={() => follower.onLayoutChange()}
             onscrollend={() => follower.onScrollEnd()}
             bufferSize={BUFFER_PX}>
         {#snippet children(index: number)}
           {@const entry = results?.entries.get(index)}
-          {#if entry}
+          {@const extraRow = extraRowAt(index)}
+          {#if extraRow === 'empty'}
+            {@render emptyState('ps-5 pe-4 pt-3 pb-2')}
+          {:else if extraRow === 'create'}
+            {@render newEntryFromSearchRow()}
+          {:else if entry}
             <EntryMenu {entry} contextMenu>
               <EntryRow {entry}
                         class="mb-2"
@@ -310,8 +375,6 @@
                         {previewDictionary}
                         {@attach highlightSearchMatches(shownSearch, {matchDiacritics: shownMatchDiacritics})}/>
             </EntryMenu>
-          {:else if index === results?.count}
-            {@render newEntryFromSearchRow()}
           {:else}
             <EntryRow class="mb-2" skeleton={true} {@attach loadIfRowStays(index)}/>
           {/if}
