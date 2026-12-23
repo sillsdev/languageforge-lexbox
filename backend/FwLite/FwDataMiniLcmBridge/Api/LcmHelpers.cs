@@ -196,8 +196,15 @@ internal static class LcmHelpers
             WritingSystemType.Vernacular => wsContainer.VernacularWritingSystems,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
         };
-        if (wsId == default) return writingSystemsOfType.FirstOrDefault();
-        return writingSystemsOfType.FirstOrDefault(ws => ws.Id == wsId);
+        if (wsId == default)
+        {
+            // the default WS is the first *current* one; the full list can start with a disabled WS
+            var currentOfType = type == WritingSystemType.Analysis
+                ? wsContainer.CurrentAnalysisWritingSystems
+                : wsContainer.CurrentVernacularWritingSystems;
+            return currentOfType.FirstOrDefault() ?? writingSystemsOfType.FirstOrDefault();
+        }
+        return writingSystemsOfType.FirstOrDefault(ws => ws is not null && ws.Id == wsId);
     }
 
     internal static CoreWritingSystemDefinition GetCoreWritingSystem(this LcmCache cache, WritingSystemId wsId, WritingSystemType? type = null)
@@ -219,6 +226,18 @@ internal static class LcmHelpers
         }
 
         return lcmWs ?? throw new NullReferenceException($"unable to find writing system with id {wsId}");
+    }
+
+    internal static int GetOrCreateWritingSystemHandle(this LcmCache cache, WritingSystemId wsId)
+    {
+        if (wsId == default) throw new ArgumentException("Cannot create a writing system for the default writing system ID", nameof(wsId));
+        var manager = cache.ServiceLocator.WritingSystemManager;
+        if (manager.TryGet(wsId.Code, out var existing)) return existing.Handle;
+        manager.GetOrSet(wsId.Code, out var ws);
+        // liblcm normalizes some tags (e.g. 'nb-Latn' to 'nb'), which would overwrite the text in that other writing system
+        if ((WritingSystemId)ws.Id != wsId)
+            throw new InvalidOperationException($"Writing system '{wsId.Code}' would be stored as '{ws.Id}'");
+        return ws.Handle;
     }
 
     internal static int GetWritingSystemHandle(this LcmCache cache, WritingSystemId wsId, WritingSystemType? type = null)
@@ -289,7 +308,7 @@ internal static class LcmHelpers
 
     internal static void SetString(this ITsMultiString multiString, FwDataMiniLcmApi api, WritingSystemId ws, string value)
     {
-        var writingSystemHandle = api.GetWritingSystemHandle(ws);
+        var writingSystemHandle = api.GetOrCreateWritingSystemHandle(ws);
         if (!ws.IsAudio)
         {
             multiString.set_String(writingSystemHandle, TsStringUtils.MakeString(value, writingSystemHandle));
@@ -313,11 +332,11 @@ internal static class LcmHelpers
     }
     internal static void SetString(this ITsMultiString multiString, FwDataMiniLcmApi api, WritingSystemId ws, RichString value)
     {
-        var writingSystemHandle = api.GetWritingSystemHandle(ws);
+        var writingSystemHandle = api.GetOrCreateWritingSystemHandle(ws);
         if (!ws.IsAudio)
         {
             multiString.set_String(writingSystemHandle,
-                RichTextMapping.ToTsString(value, id => api.GetWritingSystemHandle(id)));
+                RichTextMapping.ToTsString(value, api.GetOrCreateWritingSystemHandle));
         }
         else
         {

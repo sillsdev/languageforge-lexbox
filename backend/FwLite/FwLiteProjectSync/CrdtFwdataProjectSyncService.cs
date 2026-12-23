@@ -78,8 +78,8 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
 
         // No write normalization: Data is already normalised on both sides.
         // No query normalization: The sync doesn't do any querying.
-        crdtApi = validationWrapperFactory.Create(crdtApi);
-        fwdataApi = validationWrapperFactory.Create(fwdataApi);
+        crdtApi = validationWrapperFactory.CreateForSync(crdtApi);
+        fwdataApi = validationWrapperFactory.CreateForSync(fwdataApi);
 
         if (dryRun)
         {
@@ -127,7 +127,7 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
     private async Task<SyncResult> SyncInternal(IMiniLcmApi crdtApi, IMiniLcmApi fwdataApi, ProjectSnapshot projectSnapshot)
     {
         var currentFwDataWritingSystems = await fwdataApi.GetWritingSystems();
-        var crdtChanges = await WritingSystemSync.Sync(projectSnapshot.WritingSystems, currentFwDataWritingSystems, crdtApi);
+        var crdtChanges = await WritingSystemSync.Sync(projectSnapshot.WritingSystems, currentFwDataWritingSystems, crdtApi, deleteRemoved: true);
         var fwdataChanges = await WritingSystemSync.Sync(currentFwDataWritingSystems, await crdtApi.GetWritingSystems(), fwdataApi);
 
         var currentFwDataPublications = await fwdataApi.GetPublications().ToArrayAsync();

@@ -102,15 +102,19 @@ public class MiniLcmRepository(
         {
             return type switch
             {
-                WritingSystemType.Analysis => _defaultAnalysisWs ??=
-                    await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.Type == type),
-                WritingSystemType.Vernacular => _defaultVernacularWs ??=
-                    await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.Type == type),
+                WritingSystemType.Analysis => _defaultAnalysisWs ??= await GetDefaultWritingSystem(type),
+                WritingSystemType.Vernacular => _defaultVernacularWs ??= await GetDefaultWritingSystem(type),
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             } ?? throw NotFoundException.ForWs(id, type);
         }
 
         return await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.WsId == id && ws.Type == type);
+    }
+
+    private async ValueTask<WritingSystem?> GetDefaultWritingSystem(WritingSystemType type)
+    {
+        return await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.Type == type && !ws.IsDisabled)
+            ?? await AsyncExtensions.FirstOrDefaultAsync(WritingSystemsOrdered, ws => ws.Type == type);
     }
 
     public async Task<AddEntryComponentChange> CreateComplexFormComponentChange(
@@ -199,7 +203,10 @@ public class MiniLcmRepository(
 
     private async Task<QueryOptions> EnsureWritingSystemIsPopulated(QueryOptions queryOptions)
     {
-        if (queryOptions.Order.WritingSystem != default) return queryOptions;
+        // a client can still ask for a writing system that a sync has deleted since; its collation is gone
+        var requested = queryOptions.Order.WritingSystem;
+        if (requested != default && await AsyncExtensions.AnyAsync(WritingSystems, ws => ws.WsId == requested))
+            return queryOptions;
 
         var writingSystem = await GetWritingSystem(default, WritingSystemType.Vernacular)
             ?? throw NotFoundException.ForWs(default, WritingSystemType.Vernacular);
