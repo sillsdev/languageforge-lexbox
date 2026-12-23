@@ -5,7 +5,7 @@
   import type {IconClass} from '$lib/icon-class';
   import XButton from '../button/x-button.svelte';
   import type {ComponentProps} from 'svelte';
-  import {DONE_LABEL, OPEN_CHEVRON, OPEN_TRIGGER} from './select-list';
+  import {DONE_LABEL, OPEN_CHEVRON, OPEN_MULTI_TRIGGER, OPEN_TRIGGER} from './select-list';
   import {t} from 'svelte-i18n-lingui';
 
   let {
@@ -42,8 +42,7 @@
       'text-start',
       'x-ellipsis mr-4',
       OPEN_TRIGGER,
-      multiple &&
-        'aria-expanded:bg-primary/10 aria-expanded:hover:bg-primary/20 aria-expanded:pe-20 dark:aria-expanded:bg-primary/15 dark:aria-expanded:hover:bg-primary/25',
+      multiple && [OPEN_MULTI_TRIGGER, 'aria-expanded:pe-20'],
     )}
     {...restProps}
   >

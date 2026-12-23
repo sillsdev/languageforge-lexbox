@@ -7,6 +7,10 @@ export const OPTION_ROW = 'min-h-12 md:min-h-9';
 /** Marks the trigger of an open select; focus is in the list by then, so the focus ring is gone */
 export const OPEN_TRIGGER = 'aria-expanded:border-primary aria-expanded:ring-[3px] aria-expanded:ring-primary/20';
 
+/** Tints the trigger of an open multi-select, whose list stays open after a pick */
+export const OPEN_MULTI_TRIGGER =
+  'aria-expanded:bg-primary/10 aria-expanded:hover:bg-primary/20 dark:aria-expanded:bg-primary/15 dark:aria-expanded:hover:bg-primary/25';
+
 /** The chevron of an open select points up, as it does on the app's other expandable triggers */
 export const OPEN_CHEVRON = 'transition-transform motion-reduce:transition-none';
 
