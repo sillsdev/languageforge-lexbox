@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BypassCloudflareEmailObfuscation from '$lib/components/BypassCloudflareEmailObfuscation.svelte';
   import EditableText from '$lib/components/EditableText.svelte';
   import type { ErrorMessage } from '$lib/forms';
 
@@ -26,6 +27,8 @@
     {title}:
   </div>
   <span class="text-secondary">
-    <EditableText {value} {disabled} {saveHandler} {placeholder} {multiline} />
+    <BypassCloudflareEmailObfuscation>
+      <EditableText {value} {disabled} {saveHandler} {placeholder} {multiline} />
+    </BypassCloudflareEmailObfuscation>
   </span>
 </div>
