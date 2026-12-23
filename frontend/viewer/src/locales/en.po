@@ -212,6 +212,10 @@ msgstr "{num, plural, one {# new FieldWorks Classic commit} other {# new FieldWo
 msgid "{num, plural, one {# new FieldWorks Lite commit} other {# new FieldWorks Lite commits}}"
 msgstr "{num, plural, one {# new FieldWorks Lite commit} other {# new FieldWorks Lite commits}}"
 
+#: src/project/browse/EntriesList.svelte
+msgid "{num, plural, one {# result} other {# results}}"
+msgstr "{num, plural, one {# result} other {# results}}"
+
 #: src/project/browse/filter/UnreadCommentBadge.svelte
 msgid "{num, plural, one {# unread comment} other {# unread comments}}"
 msgstr "{num, plural, one {# unread comment} other {# unread comments}}"
@@ -1029,6 +1033,10 @@ msgstr "clear"
 #: src/lib/components/field-editors/select.svelte
 msgid "Clear filter"
 msgstr "Clear filter"
+
+#: src/project/browse/EntriesListEmptyState.svelte
+msgid "Clear filters"
+msgstr "Clear filters"
 
 #. Activity-log line. {0} = field label (e.g. "Gloss", "Definition"). Means the field's value was erased.
 #: src/lib/activity/ChangeSummary.svelte
@@ -2218,6 +2226,10 @@ msgstr "Filter..."
 #: src/project/browse/SearchFilter.svelte
 msgid "Filters"
 msgstr "Filters"
+
+#: src/project/browse/EntriesListEmptyState.svelte
+msgid "Filters are on."
+msgstr "Filters are on."
 
 #. Relevant view: Classic
 #. Lite view equivalent: "Find word..."
@@ -5419,6 +5431,8 @@ msgstr "View {0}"
 
 #. Title/tooltip for an icon button that opens the view picker (switch between Classic, Lite, or a custom view).
 #: src/lib/activity/ActivityViewPicker.svelte
+#: src/project/browse/EntryListViewOptions.svelte
+#: src/project/browse/EntryListViewOptions.svelte
 msgid "View options"
 msgstr "View options"
 
