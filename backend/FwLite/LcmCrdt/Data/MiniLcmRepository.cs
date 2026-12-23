@@ -322,6 +322,11 @@ public class MiniLcmRepository(
         }
     }
 
+    public async Task<Guid?> GetSenseEntryId(Guid senseId)
+    {
+        return await AsyncExtensions.SingleOrDefaultAsync(Senses.Where(s => s.Id == senseId).Select(s => (Guid?)s.EntryId));
+    }
+
     public async Task<Sense?> GetSense(Guid senseId)
     {
         var sense = await AsyncExtensions.SingleOrDefaultAsync(Senses.LoadWith(s => s.PartOfSpeech)

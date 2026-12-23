@@ -44,6 +44,29 @@ public class ComplexFormTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcm
     }
 
     [Fact]
+    public async Task AddEntryComponent_SenseFromAnotherEntry_UsesTheSensesEntry()
+    {
+        var complexEntry = await fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "Coat rack" } }, });
+        var senseId = Guid.NewGuid();
+        var coatEntry = await fixture.Api.CreateEntry(new()
+        {
+            LexemeForm = { { "en", "Coat" } },
+            Senses = [new Sense { Id = senseId, Gloss = { { "en", "garment" } } }]
+        });
+        var rackEntry = await fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "Rack" } }, });
+
+        await fixture.DataModel.AddChange(Guid.NewGuid(),
+            new AddEntryComponentChange(Guid.NewGuid(), 1, complexEntry.Id, rackEntry.Id, senseId));
+
+        var component = (await fixture.Api.GetEntry(complexEntry.Id))!.Components.Should().ContainSingle().Subject;
+        component.ComponentEntryId.Should().Be(coatEntry.Id);
+        component.ComponentSenseId.Should().Be(senseId);
+        component.ComponentHeadword.Should().Be("Coat");
+        (await fixture.Api.GetEntry(coatEntry.Id))!.ComplexForms.Should().ContainSingle();
+        (await fixture.Api.GetEntry(rackEntry.Id))!.ComplexForms.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task AddEntryComponent()
     {
         var complexEntry = await fixture.Api.CreateEntry(new() { LexemeForm = { { "en", "Coat rack" } }, });

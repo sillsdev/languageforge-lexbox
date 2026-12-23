@@ -1239,7 +1239,8 @@ public class FwDataMiniLcmApi(
                 AddComplexFormComponent(lexEntry, complexFormComponent, position);
             });
         return Task.FromResult(ToComplexFormComponents(EntriesRepository.GetObject(complexFormComponent.ComplexFormEntryId))
-            .Single(c => c.ComponentEntryId == complexFormComponent.ComponentEntryId && c.ComponentSenseId == complexFormComponent.ComponentSenseId));
+            .Single(c => c.ComponentSenseId == complexFormComponent.ComponentSenseId
+                && (c.ComponentSenseId is not null || c.ComponentEntryId == complexFormComponent.ComponentEntryId)));
     }
 
     public Task MoveComplexFormComponent(ComplexFormComponent component, BetweenPosition<ComplexFormComponent> between)

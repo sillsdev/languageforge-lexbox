@@ -11,6 +11,11 @@ public class CrdtComplexFormComponentApi(MiniLcmRepositoryFactory repoFactory, H
     public async Task SubmitCreateComplexFormComponent(ComplexFormComponent complexFormComponent, BetweenPosition<ComplexFormComponent>? between = null)
     {
         await using var repo = await repoFactory.CreateRepoAsync();
+        if (complexFormComponent.ComponentSenseId is { } senseId
+            && await repo.GetSenseEntryId(senseId) is { } senseEntryId)
+        {
+            complexFormComponent.ComponentEntryId = senseEntryId;
+        }
         var existing = await repo.FindComplexFormComponent(complexFormComponent);
         if (existing is null)
         {
