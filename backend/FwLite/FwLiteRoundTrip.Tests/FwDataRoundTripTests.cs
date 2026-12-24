@@ -28,6 +28,12 @@ public class FwDataRoundTripTests(ITestOutputHelper output)
     public Task RoundTripPreservesData(string project) =>
         RoundTrip(project, RoundTripRoute.Crdt, "roundtrip-blacklist.json");
 
+    /// <summary>Through CRDT with the FieldWorks data stored there too, held to the FieldWorks route's stricter blacklist.</summary>
+    [RoundTripTheory]
+    [MemberData(nameof(Projects))]
+    public Task FieldWorksDataSurvivesCrdt(string project) =>
+        RoundTrip(project, RoundTripRoute.CrdtWithFieldWorksData, "roundtrip-blacklist-fieldworks.json");
+
     /// <summary>Without CRDT: do the objects the FLEx API returns carry enough to rebuild the project?</summary>
     [RoundTripTheory]
     [MemberData(nameof(Projects))]

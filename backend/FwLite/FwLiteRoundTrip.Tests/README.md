@@ -8,7 +8,14 @@ Checks that FLEx data survives FwData → CRDT → FwData. For each FLEx project
 4. Fills it from CRDT using the same sync helpers, in the same order, as the FwData side of `CrdtFwdataProjectSyncService`.
 5. Compares the two `.fwdata` files object by object (matched by guid) and field by field, then writes a report.
 
-That is `RoundTripPreservesData`. A second route, `FieldWorksModelsPreserveData`, leaves CRDT out: it checks that the
+That is `RoundTripPreservesData`: what the product's import and sync keep today. It fails for projects with data MiniLcm
+doesn't model, such as variants, subsenses or affixes.
+
+`FieldWorksDataSurvivesCrdt` also goes through CRDT. After step 2 it copies the FieldWorks subclasses' data into the CRDT
+project with `FieldWorksDataService`, which the product doesn't call yet, and closes the original. After step 4
+`FieldWorksWriter` writes that data from CRDT. It uses the stricter `roundtrip-blacklist-fieldworks.json`.
+
+A third route, `FieldWorksModelsPreserveData`, leaves CRDT out: it checks that the
 FieldWorks subclasses (`MiniLcm/Models/FieldWorks`) carry a FLEx lexicon whole. It reads the copy through
 `FwDataMiniLcmApi`, fills the blank project with the same sync helpers and then with `FieldWorksWriter`, test code that
 writes only what those classes hold. It calls the FwData API without the validators, which reject some data FLEx lets
@@ -27,7 +34,7 @@ LCM_ROUNDTRIP=1 LCM_ROUNDTRIP_PROJECTS="sena-3*" \
   --logger "console;verbosity=detailed"
 ```
 
-Add `&FullyQualifiedName~FieldWorksModels` (or `~RoundTripPreserves`) to the filter to run one route.
+Add `&FullyQualifiedName~FieldWorksDataSurvives` (or `~FieldWorksModels`, `~RoundTripPreserves`) to the filter to run one route.
 
 PowerShell: `$env:LCM_ROUNDTRIP=1; $env:LCM_ROUNDTRIP_PROJECTS="sena-3*"; dotnet test ...`. From the IDE, set the
 variables in the test runner's environment.

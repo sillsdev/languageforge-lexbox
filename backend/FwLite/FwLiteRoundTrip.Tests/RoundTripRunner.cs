@@ -6,10 +6,12 @@ using FwLiteProjectSync;
 using FwLiteProjectSync.Tests.Fixtures;
 using FwLiteRoundTrip.Tests.Compare;
 using LcmCrdt;
+using LcmCrdt.FieldWorks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MiniLcm;
+using MiniLcm.Models.FieldWorks;
 using MiniLcm.SyncHelpers;
 using MiniLcm.Validators;
 using SIL.LCModel.Infrastructure;
@@ -22,6 +24,8 @@ public enum RoundTripRoute
 {
     /// <summary>The production import into CRDT and back: what a sync keeps.</summary>
     Crdt,
+    /// <summary>The same import, then <see cref="FieldWorksDataService"/>: everything CRDT can store.</summary>
+    CrdtWithFieldWorksData,
     /// <summary>The FLEx API's own objects, with no CRDT: what the FieldWorks subclasses of the MiniLcm models carry.</summary>
     FieldWorks,
 }
@@ -38,7 +42,8 @@ public sealed record RoundTripPaths(string Root, string FwDataFolder, string Crd
 /// <summary>
 /// FwData copy → CRDT (the production import, <see cref="MiniLcmImport"/>) → a blank FwData project made
 /// from the liblcm template (as FwHeadless does) → filled from CRDT with the same sync helpers, in the same
-/// order, that <see cref="CrdtFwdataProjectSyncService"/> uses for the FwData side. The FieldWorks route leaves CRDT
+/// order, that <see cref="CrdtFwdataProjectSyncService"/> uses for the FwData side. The CrdtWithFieldWorksData route also
+/// stores the FieldWorks subclasses in CRDT, and <see cref="FieldWorksWriter"/> writes them from there. The FieldWorks route leaves CRDT
 /// out: the sync helpers read the copy's own API, then <see cref="FieldWorksWriter"/> adds what its objects carry
 /// beyond MiniLcm.
 /// </summary>
@@ -89,13 +94,24 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
                 Log($"Opened, {originalApi.EntryCount} entries");
             }
 
-            IMiniLcmApi source;
-            if (route == RoundTripRoute.Crdt)
+            IMiniLcmReadApi source;
+            if (route != RoundTripRoute.FieldWorks)
             {
                 Log("Importing into CRDT");
                 var crdtProject = (CrdtProject)await sp.GetRequiredService<MiniLcmImport>().Import(original);
+                var crdtApi = await sp.OpenCrdtProject(crdtProject);
+                source = crdtApi;
+                if (route == RoundTripRoute.CrdtWithFieldWorksData)
+                {
+                    var fieldWorksData = sp.GetRequiredService<FieldWorksDataService>();
+                    using var originalApi = fwDataFactory.GetFwDataMiniLcmApi(original, false);
+                    Log($"Copied the FieldWorks data into CRDT with {await fieldWorksData.CopyFrom(originalApi)} changes");
+                    var repeated = await fieldWorksData.CopyFrom(originalApi);
+                    if (repeated > 0) throw new InvalidOperationException($"Copying the same data again made {repeated} changes");
+                    source = fieldWorksData.OpenReader();
+                }
+                // From here on everything comes from CRDT.
                 await fwDataFactory.CloseProjectAsync(original);
-                source = await sp.OpenCrdtProject(crdtProject);
             }
             else
             {
@@ -123,17 +139,17 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
                     : roundTripApi;
                 var changes = await Fill(source, target, route);
                 Log($"Applied {changes} changes");
-                if (source is FwDataMiniLcmApi fieldWorks)
+                if (route != RoundTripRoute.Crdt)
                 {
                     Log("Writing what the FieldWorks subclasses add");
-                    await new FieldWorksWriter(roundTripApi).Write(fieldWorks);
+                    await new FieldWorksWriter(roundTripApi).Write(source, (IFieldWorksReadApi)source);
                 }
                 roundTripApi.Save();
             }
             await fwDataFactory.CloseProjectAsync(roundTrip);
             if (route == RoundTripRoute.FieldWorks)
             {
-                source.Dispose();
+                ((IDisposable)source).Dispose();
                 await fwDataFactory.CloseProjectAsync(original);
             }
 
@@ -147,7 +163,7 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
     }
 
     /// <summary>The FwData half of <c>CrdtFwdataProjectSyncService.SyncInternal</c>, diffing against the blank project.</summary>
-    private static async Task<int> Fill(IMiniLcmApi source, IMiniLcmApi fw, RoundTripRoute route)
+    private static async Task<int> Fill(IMiniLcmReadApi source, IMiniLcmApi fw, RoundTripRoute route)
     {
         var changes = await WritingSystemSync.Sync(await fw.GetWritingSystems(), await source.GetWritingSystems(), fw);
         changes += await PublicationSync.Sync(await fw.GetPublications().ToArrayAsync(), await source.GetPublications().ToArrayAsync(), fw);

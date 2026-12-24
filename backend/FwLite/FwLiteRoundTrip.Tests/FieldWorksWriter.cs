@@ -22,19 +22,19 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
     private ILcmServiceLocator Services => target.Cache.ServiceLocator;
     private readonly Dictionary<CustomFieldId, int> _customFields = [];
 
-    public async Task Write<TSource>(TSource source) where TSource : IMiniLcmReadApi, IFieldWorksReadApi
+    public async Task Write(IMiniLcmReadApi source, IFieldWorksReadApi fieldWorks)
     {
         var partsOfSpeech = (await source.GetPartsOfSpeech().ToListAsync()).Cast<FwPartOfSpeech>().OrderBy(pos => pos.Index).ToList();
         var semanticDomains = (await source.GetSemanticDomains().ToListAsync()).Cast<FwSemanticDomain>().OrderBy(domain => domain.Index).ToList();
         var complexFormTypes = (await source.GetComplexFormTypes().ToListAsync()).Cast<FwComplexFormType>().ToList();
-        var variantTypes = await source.GetFwVariantTypes().ToListAsync();
-        var relationTypes = await source.GetLexicalRelationTypes().ToListAsync();
+        var variantTypes = await fieldWorks.GetFwVariantTypes().ToListAsync();
+        var relationTypes = await fieldWorks.GetLexicalRelationTypes().ToListAsync();
         var lists = new List<(FwPossibilityListKind Kind, List<FwPossibility> Items)>();
         foreach (var kind in Enum.GetValues<FwPossibilityListKind>())
-            lists.Add((kind, await source.GetPossibilities(kind) ?? []));
+            lists.Add((kind, await fieldWorks.GetPossibilities(kind) ?? []));
         var customFields = new List<(CustomFieldDefinition Definition, List<FwPossibility> ListItems)>();
-        await foreach (var definition in source.GetCustomFieldDefinitions())
-            customFields.Add((definition, definition.ListId is { } listId ? await source.GetPossibilities(listId) ?? [] : []));
+        await foreach (var definition in fieldWorks.GetCustomFieldDefinitions())
+            customFields.Add((definition, definition.ListId is { } listId ? await fieldWorks.GetPossibilities(listId) ?? [] : []));
         var entries = (await source.GetAllEntries().ToListAsync()).Cast<FwEntry>().ToList();
 
         NonUndoableUnitOfWorkHelper.Do(target.Cache.ActionHandlerAccessor, () =>
