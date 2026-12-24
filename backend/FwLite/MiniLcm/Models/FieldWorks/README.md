@@ -31,8 +31,10 @@ renderer.
 ## CRDT storage
 
 `FieldWorksDataService.CopyFrom` (in `LcmCrdt/FieldWorks`) stores these types in a CRDT project, and
-`FieldWorksDataService.OpenReader` reads them back as the same classes. **The import and the sync don't call it yet**;
-only tests do.
+`FieldWorksDataService.OpenReader` reads them back as the same classes. The import (`MiniLcmImport.Import`) and the sync
+(`CrdtFwdataProjectSyncService`) call `CopyFrom` last, so it includes what the sync just wrote to FLEx. A project synced
+before this existed gets all of its data as new changes on its next sync. A dry run leaves it out, and `SyncResult`
+doesn't count it.
 
 - Each FLEx object with extra data is one `FieldWorksData` entity, in a table of its own. `Entry`, `Sense` and the other
   entities, and their changes, are the same as before.
@@ -42,11 +44,11 @@ only tests do.
   the same property (all of an entry's etymologies, for example) aren't merged: the later one wins.
 - Deleting an entity deletes its data, and removes its id from other objects' data.
 
-To settle before the product uses it:
+Limits:
 
 - Some data is stored twice and nothing keeps the copies the same when it is edited in FW Lite: `FwEntry.EntryRefs` and
   `Entry.Components`, `LexemeFormAllomorph.Form` and `Entry.LexemeForm`, `FwGrammaticalInfo` and `Sense.PartOfSpeech`.
-  Only copying from FLEx again corrects them.
+  They match again after the next sync with FLEx.
 - `CopyFrom` goes one way. Writing the data back to an existing FLEx project needs a diff, like the sync helpers do for
   MiniLcm. The only writer is `FieldWorksWriter` in `FwLiteRoundTrip.Tests`, which fills a new project.
 - An id that refers to an object another client deleted at the same time can stay in the data.

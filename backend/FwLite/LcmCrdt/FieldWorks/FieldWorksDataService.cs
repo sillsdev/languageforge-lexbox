@@ -8,7 +8,7 @@ namespace LcmCrdt.FieldWorks;
 
 /// <summary>
 /// Copies the FLEx data MiniLcm has no place for into the open CRDT project, and reads it back.
-/// Not part of the FieldWorks sync: only tests use it so far. See MiniLcm/Models/FieldWorks/README.md.
+/// The import and the FieldWorks sync call it last. See MiniLcm/Models/FieldWorks/README.md.
 /// </summary>
 public class FieldWorksDataService(
     IDbContextFactory<LcmCrdtDbContext> dbContextFactory,

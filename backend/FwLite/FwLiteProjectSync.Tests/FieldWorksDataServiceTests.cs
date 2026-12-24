@@ -94,8 +94,10 @@ public class FieldWorksDataServiceTests : IAsyncLifetime
             data.SetObjProp(entry.Hvo, listField, lexDb.DomainTypesOA.PossibilitiesOS[0].Hvo);
             data.SetInt(entry.Hvo, numberField, 42);
         });
-        await _fixture.Services.GetRequiredService<MiniLcmImport>().ImportProject(_fixture.CrdtApi, api, api.EntryCount);
     }
+
+    private async Task ImportMiniLcmPart() => await _fixture.Services.GetRequiredService<MiniLcmImport>()
+        .ImportProject(_fixture.CrdtApi, _fixture.FwDataApi, _fixture.FwDataApi.EntryCount);
 
     public Task DisposeAsync() => _fixture.DisposeAsync();
 
@@ -108,6 +110,7 @@ public class FieldWorksDataServiceTests : IAsyncLifetime
     [Fact]
     public async Task ReadsBackWhatTheFieldWorksApiReturns()
     {
+        await ImportMiniLcmPart();
         var expected = _fixture.FwDataApi;
 
         await Service.CopyFrom(expected);
@@ -149,6 +152,7 @@ public class FieldWorksDataServiceTests : IAsyncLifetime
     [Fact]
     public async Task CopyingAgainWritesOnlyWhatChanged()
     {
+        await ImportMiniLcmPart();
         (await Service.CopyFrom(_fixture.FwDataApi)).Should().BePositive();
         (await Service.CopyFrom(_fixture.FwDataApi)).Should().Be(0);
 
@@ -165,6 +169,31 @@ public class FieldWorksDataServiceTests : IAsyncLifetime
         ((FwEntry)(await reader.GetEntry(_entryId))!).LexemeFormAllomorph!.IsAbstract.Should().BeTrue();
         (await reader.GetLexicalRelationTypes().ToListAsync()).SelectMany(t => t.Relations).Should().BeEmpty();
         (await Service.CopyFrom(_fixture.FwDataApi)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ImportAndSyncStoreTheData()
+    {
+        var (fwdata, crdt) = (_fixture.FwDataApi, _fixture.CrdtApi);
+        await _fixture.SyncService.Import(crdt, fwdata);
+        (await Read()).Should().BeEquivalentTo(await fwdata.GetEntry(_entryId), Same);
+        (await Service.CopyFrom(fwdata)).Should().Be(0, "the import stored all of it");
+
+        var snapshot = await _fixture.RegenerateAndGetSnapshot();
+        Write(services => services.GetInstance<ILexEntryRepository>().GetObject(_entryId).LexemeFormOA.IsAbstract = true);
+        var created = await crdt.CreateEntry(new Entry { LexemeForm = { { "en", "made in FW Lite" } } });
+
+        await _fixture.SyncService.SyncDryRun(crdt, fwdata, snapshot);
+        (await Read()).LexemeFormAllomorph!.IsAbstract.Should().BeFalse("a dry run changes nothing");
+
+        await _fixture.SyncService.Sync(crdt, fwdata, snapshot);
+
+        (await Read()).LexemeFormAllomorph!.IsAbstract.Should().BeTrue();
+        ((FwEntry)(await Service.OpenReader().GetEntry(created.Id))!).LexemeFormAllomorph
+            .Should().NotBeNull("the entry was synced to FwData first");
+        (await Service.CopyFrom(fwdata)).Should().Be(0);
+
+        async Task<FwEntry> Read() => (FwEntry)(await Service.OpenReader().GetEntry(_entryId))!;
     }
 
     /// <summary>The runtime types' properties, except the ones CRDT is known to number or fill in its own way.</summary>

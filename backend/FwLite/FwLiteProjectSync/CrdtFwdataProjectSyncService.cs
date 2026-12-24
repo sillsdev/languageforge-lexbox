@@ -2,6 +2,7 @@ using System.Diagnostics;
 using FwDataMiniLcmBridge;
 using FwDataMiniLcmBridge.Api;
 using LcmCrdt;
+using LcmCrdt.FieldWorks;
 using LexCore.Sync;
 using Microsoft.Extensions.Logging;
 using MiniLcm;
@@ -14,7 +15,8 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
     ILogger<CrdtFwdataProjectSyncService> logger,
     MiniLcmApiValidationWrapperFactory validationWrapperFactory,
     CrdtProjectsService crdtProjectsService,
-    FwDataFactory fwDataFactory)
+    FwDataFactory fwDataFactory,
+    FieldWorksDataService fieldWorksDataService)
 {
     public record DryRunSyncResult(
         int CrdtChanges,
@@ -108,6 +110,10 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
 
         if (!dryRun)
         {
+            // Last, so it includes what the sync just wrote to FwData. One way: FW Lite can't edit this data. Not in the
+            // result's counts, which are about the MiniLcm data a dry run reports too.
+            var fieldWorksChanges = await fieldWorksDataService.CopyFrom(fwdata);
+            logger.LogInformation("Copied the FieldWorks data to CRDT with {Count} changes", fieldWorksChanges);
             fwdata.Save();
             return syncResult;
         }

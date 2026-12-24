@@ -3,6 +3,7 @@ using FwDataMiniLcmBridge;
 using FwLiteProjectSync.Import;
 using Humanizer;
 using LcmCrdt;
+using LcmCrdt.FieldWorks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MiniLcm;
@@ -35,6 +36,8 @@ public class MiniLcmImport(
                 {
                     var crdtApi = validationWrapperFactory.Create(provider.GetRequiredService<IMiniLcmApi>());
                     await ImportProject(crdtApi, fwDataApi, fwDataApi.EntryCount);
+                    var changes = await provider.GetRequiredService<FieldWorksDataService>().CopyFrom(fwDataApi);
+                    logger.LogInformation("Imported the FieldWorks data with {Count} changes", changes);
                 }));
             var timeSpent = Stopwatch.GetElapsedTime(startTime);
             logger.LogInformation("Import of {ProjectName} complete, took {TimeSpend}",

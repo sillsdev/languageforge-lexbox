@@ -85,6 +85,11 @@ morph types are synced before entries, because entries reference them. Complex f
 reason. On the hg side, Chorus does the merging between FwHeadless's copy and other users' commits; FwHeadless
 never resolves those itself.
 
+FieldWorks data that FieldWorks Lite has no fields for (variants, subsenses, affix details, lexical relations, custom
+fields and more) isn't merged. After the merge, or after an import, FwHeadless copies it one way, from FwData into
+Harmony. Nothing in FieldWorks Lite shows or edits it, and it isn't in the snapshot or in the counts of changes. The
+first sync after this was added creates a change for every entry and sense that has such data.
+
 ## Failure modes
 
 A job ends in success (with counts of the changes made on each side) or a failure that names the step: the
