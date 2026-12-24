@@ -18,6 +18,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FwDataMiniLcmBridge.Tests" />
     <InternalsVisibleTo Include="FwLiteProjectSync.Tests" />
+    <InternalsVisibleTo Include="FwLiteRoundTrip.Tests" />
     <InternalsVisibleTo Include="LcmDebugger" />
   </ItemGroup>
   <ItemGroup>

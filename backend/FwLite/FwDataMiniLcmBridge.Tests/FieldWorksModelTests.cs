@@ -5,7 +5,10 @@ using MiniLcm.Media;
 using MiniLcm.Models;
 using MiniLcm.Models.FieldWorks;
 using SIL.LCModel;
+using SIL.LCModel.Application;
+using SIL.LCModel.Core.Cellar;
 using SIL.LCModel.Core.Text;
+using SIL.LCModel.DomainServices;
 using SIL.LCModel.Infrastructure;
 
 namespace FwDataMiniLcmBridge.Tests;
@@ -164,6 +167,147 @@ public class FieldWorksModelTests(ProjectLoaderFixture fixture) : IAsyncLifetime
             PartOfSpeechId = _partOfSpeechId,
         });
         sense.GrammaticalInfo!.Slots.Should().ContainSingle().Which.Name["en"].Should().Be("tense");
+    }
+
+    [Fact]
+    public async Task Entry_CarriesFlexStructure()
+    {
+        var services = _api.Cache.ServiceLocator;
+        var lexDb = _api.Cache.LangProject.LexDbOA;
+        var lexEntry = services.GetInstance<ILexEntryRepository>().GetObject(_entryId);
+        var lexSense = services.GetInstance<ILexSenseRepository>().GetObject(_senseId);
+        var main = await _api.CreateEntry(new Entry { Id = Guid.NewGuid(), LexemeForm = { { "en", "home" } }, Senses = [new Sense { Id = Guid.NewGuid() }] });
+        var parentDomain = await _api.CreateSemanticDomain(new SemanticDomain { Id = Guid.NewGuid(), Code = "1", Name = { { "en", "Sky" } }, Abbreviation = { { "en", "1" } } });
+        var en = _api.GetWritingSystemHandle("en", WritingSystemType.Analysis);
+        var (subsenseId, variantTypeId, relationTypeId, noteId, domainId) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        ILexEntryRef variantRef = null!;
+        ILexReference relation = null!;
+        ILexPronunciation pronunciation = null!;
+        UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Set FLEx structure", "Undo", services.ActionHandler, () =>
+        {
+            services.GetInstance<ILexSenseFactory>().Create(subsenseId, lexSense);
+
+            var variantType = services.GetInstance<ILexEntryTypeFactory>().Create(variantTypeId);
+            lexDb.VariantEntryTypesOA.PossibilitiesOS[0].SubPossibilitiesOS.Add(variantType);
+            variantType.Name.set_String(en, "respelling");
+            variantRef = services.GetInstance<ILexEntryRefFactory>().Create();
+            lexEntry.EntryRefsOS.Add(variantRef);
+            variantRef.RefType = LexEntryRefTags.krtVariant;
+            variantRef.ComponentLexemesRS.Add(services.GetInstance<ILexEntryRepository>().GetObject(main.Id));
+            variantRef.VariantEntryTypesRS.Clear();
+            variantRef.VariantEntryTypesRS.Add(variantType);
+            variantRef.HideMinorEntry = 1;
+
+            lexDb.ReferencesOA ??= services.GetInstance<ICmPossibilityListFactory>().Create();
+            var relationType = services.GetInstance<ILexRefTypeFactory>().Create(relationTypeId);
+            lexDb.ReferencesOA.PossibilitiesOS.Add(relationType);
+            relationType.Name.set_String(en, "part");
+            relationType.ReverseName.set_String(en, "whole");
+            relationType.MappingType = (int)LexRefTypeTags.MappingTypes.kmtSenseTree;
+            relation = services.GetInstance<ILexReferenceFactory>().Create();
+            relationType.MembersOC.Add(relation);
+            relation.TargetsRS.Add(lexSense);
+            relation.TargetsRS.Add(services.GetInstance<ILexSenseRepository>().GetObject(subsenseId));
+
+            pronunciation = services.GetInstance<ILexPronunciationFactory>().Create();
+            lexEntry.PronunciationsOS.Add(pronunciation);
+            pronunciation.Form.set_String(en, "haus");
+            var note = services.GetInstance<ILexExtendedNoteFactory>().Create(noteId);
+            lexSense.ExtendedNoteOS.Add(note);
+            note.Discussion.set_String(en, "rarely said");
+
+            services.GetInstance<ICmSemanticDomainRepository>().GetObject(parentDomain.Id).SubPossibilitiesOS.Add(services.GetInstance<ICmSemanticDomainFactory>().Create(domainId));
+            lexEntry.LexemeFormOA.IsAbstract = true;
+        });
+
+        var entry = (await _api.GetEntry(_entryId)).Should().BeOfType<FwEntry>().Subject;
+        entry.Senses.Cast<FwSense>().Select(s => (s.Id, s.ParentSenseId)).Should().Equal((_senseId, null), (subsenseId, _senseId));
+        var entryRef = entry.EntryRefs.Should().ContainSingle(r => r.Kind == FwEntryRefKind.Variant).Subject;
+        entryRef.Should().BeEquivalentTo(new
+        {
+            Id = variantRef.Guid,
+            HideMinorEntry = true,
+            ComponentIds = new[] { main.Id },
+            VariantTypeIds = new[] { variantTypeId },
+        });
+        entry.EntryRefs.Should().ContainSingle(r => r.Kind == FwEntryRefKind.ComplexForm)
+            .Which.ComplexFormTypeIds.Should().Equal(_complexFormType.Id);
+        entry.LexemeFormAllomorph.Should().BeEquivalentTo(new { Id = lexEntry.LexemeFormOA.Guid, IsAbstract = true, IsAffix = false });
+        entry.Pronunciations.Should().ContainSingle().Which.Form["en"].Should().Be("haus");
+        entry.Senses.Cast<FwSense>().First().ExtendedNotes.Should().ContainSingle()
+            .Which.Discussion["en"].GetPlainText().Should().Be("rarely said");
+
+        (await _api.GetFwVariantTypes().SingleAsync(t => t.Id == variantTypeId)).ParentId
+            .Should().Be(lexDb.VariantEntryTypesOA.PossibilitiesOS[0].Guid);
+        var type = await _api.GetLexicalRelationTypes().SingleAsync(t => t.Id == relationTypeId);
+        type.ReverseName["en"].Should().Be("whole");
+        type.Relations.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Id = relation.Guid, TargetIds = new[] { _senseId, subsenseId } });
+        (await _api.GetSemanticDomain(domainId)).Should().BeOfType<FwSemanticDomain>()
+            .Which.ParentId.Should().Be(parentDomain.Id);
+    }
+
+    [Fact]
+    public async Task CustomFields_AreReadWithTheirDefinitions()
+    {
+        using var api = fixture.NewProjectApi("FieldWorksCustomFieldTests", "en", "en");
+        var services = api.Cache.ServiceLocator;
+        var en = api.GetWritingSystemHandle("en", WritingSystemType.Analysis);
+        var (listId, itemId) = (Guid.NewGuid(), Guid.NewGuid());
+        var fields = new Dictionary<string, int>();
+        NonUndoableUnitOfWorkHelper.Do(services.ActionHandler, () =>
+        {
+            var list = services.GetInstance<ICmPossibilityListFactory>().CreateUnowned(listId, "Articles", WritingSystemServices.kwsAnals);
+            var item = services.GetInstance<ICmCustomItemFactory>().Create(itemId);
+            list.PossibilitiesOS.Add(item);
+            item.Name.set_String(en, "the");
+
+            var metadata = services.GetInstance<IFwMetaDataCacheManaged>();
+            void Add(string className, string name, CellarPropertyType type, int destination = 0, Guid listRoot = default) =>
+                fields[name] = metadata.AddCustomField(className, name, type, destination, "help", WritingSystemServices.kwsAnal, listRoot);
+            Add("LexEntry", "Plural", CellarPropertyType.String);
+            metadata.UpdateCustomField(fields["Plural"], "help", WritingSystemServices.kwsAnal, "Plural form");
+            Add("LexEntry", "Count", CellarPropertyType.Integer);
+            Add("LexEntry", "Seen", CellarPropertyType.GenDate);
+            Add("LexEntry", "Unused", CellarPropertyType.String);
+            Add("LexSense", "Comment 2", CellarPropertyType.MultiUnicode);
+            Add("LexSense", "Article", CellarPropertyType.ReferenceAtomic, CmCustomItemTags.kClassId, listId);
+        });
+        var created = await api.CreateEntry(new Entry { Id = Guid.NewGuid(), LexemeForm = { { "en", "house" } }, Senses = [new Sense { Id = Guid.NewGuid() }] });
+        var lexEntry = services.GetInstance<ILexEntryRepository>().GetObject(created.Id);
+        var lexSense = lexEntry.SensesOS[0];
+        NonUndoableUnitOfWorkHelper.Do(services.ActionHandler, () =>
+        {
+            var data = (ISilDataAccessManaged)api.Cache.DomainDataByFlid;
+            data.SetString(lexEntry.Hvo, fields["Plural"], TsStringUtils.MakeString("houses", en));
+            data.SetInt(lexEntry.Hvo, fields["Count"], 3);
+            data.SetGenDate(lexEntry.Hvo, fields["Seen"], new GenDate(GenDate.PrecisionType.Approximate, 0, 0, 1985, true));
+            data.get_MultiStringProp(lexSense.Hvo, fields["Comment 2"]).set_String(en, TsStringUtils.MakeString("hm", en));
+            data.SetObjProp(lexSense.Hvo, fields["Article"], services.GetObject(itemId).Hvo);
+        });
+
+        var definitions = await api.GetCustomFieldDefinitions().ToArrayAsync();
+        definitions.Select(d => (d.EntityType, d.Id.Name, d.Id.Type)).Should().BeEquivalentTo(new[]
+        {
+            (CustomFieldEntityType.Entry, "Plural", CustomFieldType.SingleLineString),
+            (CustomFieldEntityType.Entry, "Count", CustomFieldType.Number),
+            (CustomFieldEntityType.Entry, "Seen", CustomFieldType.Date),
+            (CustomFieldEntityType.Entry, "Unused", CustomFieldType.SingleLineString),
+            (CustomFieldEntityType.Sense, "Comment 2", CustomFieldType.SingleLineMultiString),
+            (CustomFieldEntityType.Sense, "Article", CustomFieldType.SingleItemReference),
+        });
+        CustomFieldDefinition Definition(string name) => definitions.Single(d => d.Id.Name == name);
+        Definition("Plural").Should().BeEquivalentTo(new { Label = "Plural form", Description = "help", WritingSystem = CustomFieldWritingSystem.FirstAnalysis });
+        Definition("Article").ListId.Should().Be(listId);
+        (await api.GetPossibilities(listId)).Should().ContainSingle().Which.Name["en"].Should().Be("the");
+
+        var entry = (FwEntry)(await api.GetEntry(created.Id))!;
+        entry.CustomFields.Keys.Select(id => id.Name).Should().BeEquivalentTo("Plural", "Count", "Seen");
+        entry.CustomFields[Definition("Plural").Id].Should().Match<CustomFieldValue>(v => ((RichString)v.Value!).GetPlainText() == "houses");
+        entry.CustomFields[Definition("Count").Id].Value.Should().Be(3m);
+        entry.CustomFields[Definition("Seen").Id].Value.Should().Be(new CustomFieldDate(1985, 0, 0, CustomFieldDatePrecision.Approximate, false));
+        var sense = (FwSense)entry.Senses.Single();
+        sense.CustomFields[Definition("Comment 2").Id].Value.Should().BeOfType<MultiString>().Which["en"].Should().Be("hm");
+        sense.CustomFields[Definition("Article").Id].Value.Should().Be(itemId);
     }
 
     [Fact]

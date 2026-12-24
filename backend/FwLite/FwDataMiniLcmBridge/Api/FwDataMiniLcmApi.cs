@@ -35,7 +35,7 @@ public class FwDataMiniLcmApi(
     FwDataProject project,
     IMediaAdapter mediaAdapter,
     IOptions<FwDataBridgeConfig> config,
-    Action? onDispose = null) : IMiniLcmApi, IMiniLcmSaveApi
+    Action? onDispose = null) : IMiniLcmApi, IMiniLcmSaveApi, IFieldWorksReadApi
 {
     private Action? _onDispose = onDispose;
     private FwDataBridgeConfig Config => config.Value;
@@ -482,9 +482,11 @@ public class FwDataMiniLcmApi(
 
     internal SemanticDomain FromLcmSemanticDomain(ICmSemanticDomain semanticDomain)
     {
-        return new SemanticDomain
+        return new FwSemanticDomain
         {
             Id = semanticDomain.Guid,
+            ParentId = ParentPossibilityId(semanticDomain),
+            Index = semanticDomain.IndexInOwner,
             Name = FromLcmMultiString(semanticDomain.Name),
             Abbreviation = FromLcmMultiString(semanticDomain.Abbreviation),
             Code = LcmHelpers.GetSemanticDomainCode(semanticDomain),
@@ -586,8 +588,10 @@ public class FwDataMiniLcmApi(
         return new FwComplexFormType
         {
             Id = t.Guid,
+            ParentId = ParentPossibilityId(t),
             Name = FromLcmMultiString(t.Name),
             Abbreviation = FromLcmMultiString(t.Abbreviation),
+            ReverseName = FromLcmMultiString(t.ReverseName),
             ReverseAbbr = FromLcmMultiString(t.ReverseAbbr),
         };
     }
@@ -715,6 +719,82 @@ public class FwDataMiniLcmApi(
             .Select(t => new VariantType() { Id = t.Guid, Name = FromLcmMultiString(t.Name) })
             .ToAsyncEnumerable();
     }
+
+    public IAsyncEnumerable<FwVariantType> GetFwVariantTypes()
+    {
+        return VariantTypes.PossibilitiesOS.Cast<ILexEntryType>().Flatten()
+            .Select(t => new FwVariantType
+            {
+                Id = t.Guid,
+                ParentId = ParentPossibilityId(t),
+                Name = FromLcmMultiString(t.Name),
+                Abbreviation = FromLcmMultiString(t.Abbreviation),
+                ReverseName = FromLcmMultiString(t.ReverseName),
+                ReverseAbbr = FromLcmMultiString(t.ReverseAbbr),
+                Inflectional = t is ILexEntryInflType infl
+                    ? new() { GlossPrepend = FromLcmMultiString(infl.GlossPrepend), GlossAppend = FromLcmMultiString(infl.GlossAppend) }
+                    : null,
+            })
+            .ToAsyncEnumerable();
+    }
+
+    public IAsyncEnumerable<FwLexicalRelationType> GetLexicalRelationTypes()
+    {
+        return ((IEnumerable<ICmPossibility>?)Cache.LangProject.LexDbOA.ReferencesOA?.PossibilitiesOS ?? []).Cast<ILexRefType>().Flatten()
+            .Select(t => new FwLexicalRelationType
+            {
+                Id = t.Guid,
+                ParentId = ParentPossibilityId(t),
+                Name = FromLcmMultiString(t.Name),
+                Abbreviation = FromLcmMultiString(t.Abbreviation),
+                ReverseName = FromLcmMultiString(t.ReverseName),
+                ReverseAbbreviation = FromLcmMultiString(t.ReverseAbbreviation),
+                MappingType = t.MappingType,
+                Relations = [.. t.MembersOC.Select(relation => new FwLexicalRelation
+                {
+                    Id = relation.Guid,
+                    Name = FromLcmMultiString(relation.Name),
+                    Comment = FromLcmMultiString(relation.Comment),
+                    TargetIds = [.. relation.TargetsRS.Select(target => target.Guid)],
+                })],
+            })
+            .ToAsyncEnumerable();
+    }
+
+    public Task<List<FwPossibility>?> GetPossibilities(FwPossibilityListKind list)
+    {
+        return Task.FromResult(GetLcmPossibilityList(list)?.PossibilitiesOS.Flatten().Select(FromLcmFwPossibility).ToList());
+    }
+
+    public Task<List<FwPossibility>?> GetPossibilities(Guid listId)
+    {
+        return Task.FromResult(Cache.ServiceLocator.GetInstance<ICmPossibilityListRepository>().TryGetObject(listId, out var list)
+            ? list.PossibilitiesOS.Flatten().Select(FromLcmFwPossibility).ToList()
+            : null);
+    }
+
+    public IAsyncEnumerable<CustomFieldDefinition> GetCustomFieldDefinitions() => CustomFieldReader.Definitions.ToAsyncEnumerable();
+
+    private CustomFieldReader CustomFieldReader => field ??= new CustomFieldReader(this);
+
+    internal ICmPossibilityList? GetLcmPossibilityList(FwPossibilityListKind list)
+    {
+        var lexDb = Cache.LangProject.LexDbOA;
+        return list switch
+        {
+            FwPossibilityListKind.UsageTypes => lexDb.UsageTypesOA,
+            FwPossibilityListKind.DialectLabels => lexDb.DialectLabelsOA,
+            FwPossibilityListKind.DomainTypes => lexDb.DomainTypesOA,
+            FwPossibilityListKind.SenseTypes => lexDb.SenseTypesOA,
+            FwPossibilityListKind.ExtendedNoteTypes => lexDb.ExtendedNoteTypesOA,
+            FwPossibilityListKind.Languages => lexDb.LanguagesOA,
+            FwPossibilityListKind.Status => Cache.LangProject.StatusOA,
+            _ => throw new ArgumentOutOfRangeException(nameof(list), list, null)
+        };
+    }
+
+    private static Guid? ParentPossibilityId(ICmPossibility possibility) => (possibility.Owner as ICmPossibility)?.Guid;
+
     public IAsyncEnumerable<Publication> GetPublications()
     {
         return Publications.PossibilitiesOS
@@ -739,6 +819,9 @@ public class FwDataMiniLcmApi(
             Id = lcmPos.Guid,
             Name = FromLcmMultiString(lcmPos.Name),
             Abbreviation = FromLcmMultiString(lcmPos.Abbreviation),
+            ParentId = ParentPossibilityId(lcmPos),
+            Index = lcmPos.IndexInOwner,
+            AffixSlots = [.. lcmPos.AffixSlotsOC.Select(FromLcmAffixSlot)],
             Predefined = CanonicalGuidsPartOfSpeech.CanonicalPosGuids.Contains(lcmPos.Guid),
         };
     }
@@ -765,14 +848,22 @@ public class FwDataMiniLcmApi(
                 ],
                 // ILexEntry.PublishIn is a virtual property that inverts DoNotPublishInRC against all publications
                 PublishIn = entry.PublishIn.Select(FromLcmPossibility).ToList(),
-                Etymology = [.. entry.EtymologyOS.Select(FromLcmEtymology)],
-                AlternateForms = [.. entry.AlternateFormsOS.Select(form => new FwAllomorph
+                CustomFields = CustomFieldReader.Read(CustomFieldEntityType.Entry, entry),
+                LexemeFormAllomorph = entry.LexemeFormOA is { } lexemeForm ? FromLcmAllomorph(lexemeForm) : null,
+                EntryRefs = [.. entry.EntryRefsOS.Select(FromLcmEntryRef)],
+                GrammaticalInfos = [.. entry.MorphoSyntaxAnalysesOC.Select(msa => FromLcmMsa(msa)!)],
+                Pronunciations = [.. entry.PronunciationsOS.Select(pronunciation => new FwPronunciation
                 {
-                    Id = form.Guid,
-                    Form = FromLcmMultiString(form.Form),
-                    MorphTypeId = form.MorphTypeRA?.Guid,
-                    IsAffix = form is IMoAffixForm,
+                    Id = pronunciation.Guid,
+                    Form = FromLcmMultiString(pronunciation.Form),
+                    CvPattern = ToRichString(pronunciation.CVPattern),
+                    Tone = ToRichString(pronunciation.Tone),
+                    DoNotPublishIn = [.. pronunciation.DoNotPublishInRC.Select(FromLcmPossibility)],
                 })],
+                Restrictions = FromLcmMultiString(entry.Restrictions),
+                Bibliography = FromLcmMultiString(entry.Bibliography),
+                Etymology = [.. entry.EtymologyOS.Select(FromLcmEtymology)],
+                AlternateForms = [.. entry.AlternateFormsOS.Select(FromLcmAllomorph)],
                 DialectLabels = [.. entry.DialectLabelsRS.Select(FromLcmFwPossibility)],
                 SummaryDefinition = FromLcmMultiString(entry.SummaryDefinition),
                 DoNotShowMainEntryIn = [.. entry.DoNotShowMainEntryInRC.Select(FromLcmPossibility)],
@@ -786,6 +877,29 @@ public class FwDataMiniLcmApi(
             throw new InvalidOperationException($"Failed to map FW entry to MiniLCM entry '{headword}' ({entry.Guid})", e);
         }
     }
+
+    private FwAllomorph FromLcmAllomorph(IMoForm form) => new()
+    {
+        Id = form.Guid,
+        Form = FromLcmMultiString(form.Form),
+        CustomFields = CustomFieldReader.Read(CustomFieldEntityType.Allomorph, form),
+        MorphTypeId = form.MorphTypeRA?.Guid,
+        IsAffix = form is IMoAffixForm,
+        IsAbstract = form.IsAbstract,
+    };
+
+    private FwEntryRef FromLcmEntryRef(ILexEntryRef entryRef) => new()
+    {
+        Id = entryRef.Guid,
+        Kind = (FwEntryRefKind)entryRef.RefType,
+        HideMinorEntry = entryRef.HideMinorEntry != 0,
+        Summary = FromLcmMultiString(entryRef.Summary),
+        ComponentIds = [.. entryRef.ComponentLexemesRS.Select(o => o.Guid)],
+        PrimaryComponentIds = [.. entryRef.PrimaryLexemesRS.Select(o => o.Guid)],
+        ShowComplexFormInIds = [.. entryRef.ShowComplexFormsInRS.Select(o => o.Guid)],
+        ComplexFormTypeIds = [.. entryRef.ComplexEntryTypesRS.Select(t => t.Guid)],
+        VariantTypeIds = [.. entryRef.VariantEntryTypesRS.Select(t => t.Guid)],
+    };
 
     private List<ComplexFormType> ToComplexFormTypes(ILexEntry entry)
     {
@@ -888,7 +1002,10 @@ public class FwDataMiniLcmApi(
             Pictures = [.. sense.PicturesOS.Select(picture => FromLcmPicture(sense.Guid, picture))],
             SemanticDomains = [.. sense.SemanticDomainsRC.Select(FromLcmSemanticDomain)],
             ExampleSentences = [.. sense.ExamplesOS.Select(sentence => FromLexExampleSentence(sense.Guid, sentence))],
+            CustomFields = CustomFieldReader.Read(CustomFieldEntityType.Sense, sense),
+            ParentSenseId = (sense.Owner as ILexSense)?.Guid,
             GrammaticalInfo = FromLcmMsa(sense.MorphoSyntaxAnalysisRA),
+            Exemplar = FromLcmMultiString(sense.Exemplar),
             ScientificName = ToRichString(sense.ScientificName),
             Restrictions = FromLcmMultiString(sense.Restrictions),
             EncyclopedicInfo = FromLcmMultiString(sense.EncyclopedicInfo),
@@ -896,6 +1013,24 @@ public class FwDataMiniLcmApi(
             DialectLabels = [.. sense.DialectLabelsRS.Select(FromLcmFwPossibility)],
             DomainTypes = [.. sense.DomainTypesRC.Select(FromLcmFwPossibility)],
             SenseType = sense.SenseTypeRA is { } senseType ? FromLcmFwPossibility(senseType) : null,
+            Status = sense.StatusRA is { } status ? FromLcmFwPossibility(status) : null,
+            ExtendedNotes = [.. sense.ExtendedNoteOS.Select(note => new FwExtendedNote
+            {
+                Id = note.Guid,
+                Type = note.ExtendedNoteTypeRA is { } noteType ? FromLcmFwPossibility(noteType) : null,
+                Discussion = FromLcmMultiString(note.Discussion),
+                Examples = [.. note.ExamplesOS.Select(example => FromLexExampleSentence(sense.Guid, example))],
+            })],
+            GeneralNote = FromLcmMultiString(sense.GeneralNote),
+            AnthropologyNote = FromLcmMultiString(sense.AnthroNote),
+            DiscourseNote = FromLcmMultiString(sense.DiscourseNote),
+            GrammarNote = FromLcmMultiString(sense.GrammarNote),
+            PhonologyNote = FromLcmMultiString(sense.PhonologyNote),
+            SemanticsNote = FromLcmMultiString(sense.SemanticsNote),
+            SociolinguisticsNote = FromLcmMultiString(sense.SocioLinguisticsNote),
+            Bibliography = FromLcmMultiString(sense.Bibliography),
+            Source = ToRichString(sense.Source),
+            DoNotPublishIn = [.. sense.DoNotPublishInRC.Select(FromLcmPossibility)],
         };
         return s;
     }
@@ -903,9 +1038,12 @@ public class FwDataMiniLcmApi(
     private FwPossibility FromLcmFwPossibility(ICmPossibility possibility) => new()
     {
         Id = possibility.Guid,
+        ParentId = ParentPossibilityId(possibility),
         Name = FromLcmMultiString(possibility.Name),
         Abbreviation = FromLcmMultiString(possibility.Abbreviation),
     };
+
+    private FwPossibility FromLcmAffixSlot(IMoInflAffixSlot slot) => new() { Id = slot.Guid, Name = FromLcmMultiString(slot.Name) };
 
     private FwEtymology FromLcmEtymology(ILexEtymology etymology) => new()
     {
@@ -929,7 +1067,7 @@ public class FwDataMiniLcmApi(
             Id = msa.Guid,
             Kind = FwGrammaticalInfoKind.InflectionalAffix,
             PartOfSpeechId = infl.PartOfSpeechRA?.Guid,
-            Slots = [.. infl.SlotsRC.Select(slot => new FwPossibility { Id = slot.Guid, Name = FromLcmMultiString(slot.Name) })],
+            Slots = [.. infl.SlotsRC.Select(FromLcmAffixSlot)],
         },
         IMoDerivAffMsa deriv => new()
         {
@@ -944,7 +1082,8 @@ public class FwDataMiniLcmApi(
             Kind = FwGrammaticalInfoKind.UnclassifiedAffix,
             PartOfSpeechId = unclassified.PartOfSpeechRA?.Guid,
         },
-        _ => new() { Id = msa.Guid, Kind = FwGrammaticalInfoKind.DerivationalStep },
+        IMoDerivStepMsa step => new() { Id = msa.Guid, Kind = FwGrammaticalInfoKind.DerivationalStep, PartOfSpeechId = step.PartOfSpeechRA?.Guid },
+        _ => throw new NotSupportedException($"grammatical info type {msa.ClassName} not supported"),
     };
 
     private ExampleSentence FromLexExampleSentence(Guid senseGuid, ILexExampleSentence sentence)
@@ -959,7 +1098,9 @@ public class FwDataMiniLcmApi(
             {
                 Id = t.Guid,
                 Text = t.Translation is null ? [] : FromLcmMultiString(t.Translation),
-            }).ToList()
+            }).ToList(),
+            CustomFields = CustomFieldReader.Read(CustomFieldEntityType.ExampleSentence, sentence),
+            DoNotPublishIn = [.. sentence.DoNotPublishInRC.Select(FromLcmPossibility)],
         };
     }
 
@@ -981,10 +1122,12 @@ public class FwDataMiniLcmApi(
             Caption = FromLcmMultiString(picture.Caption),
             MediaUri = MediaUriFromLcmPicture(picture),
             Order = picture.IndexInOwner + 1, // Order property in CRDT indexes from 1
+            FilePath = picture.PictureFileRA?.InternalPath,
+            DoNotPublishIn = [.. picture.DoNotPublishInRC.Select(FromLcmPossibility)],
         };
     }
 
-    private MultiString FromLcmMultiString(ITsMultiString? multiString)
+    internal MultiString FromLcmMultiString(ITsMultiString? multiString)
     {
         if (multiString is null) return [];
         var result = new MultiString(multiString.StringCount);
@@ -1009,7 +1152,9 @@ public class FwDataMiniLcmApi(
         return result;
     }
 
-    private RichMultiString FromLcmMultiString(IMultiString multiString)
+    private RichMultiString FromLcmMultiString(IMultiString multiString) => FromLcmRichMultiString(multiString);
+
+    internal RichMultiString FromLcmRichMultiString(ITsMultiString multiString)
     {
         var result = new RichMultiString(multiString.StringCount);
         for (var i = 0; i < multiString.StringCount; i++)
