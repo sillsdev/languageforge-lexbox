@@ -26,24 +26,18 @@ public class FwDataRoundTripTests(ITestOutputHelper output)
     [RoundTripTheory]
     [MemberData(nameof(Projects))]
     public Task RoundTripPreservesData(string project) =>
-        RoundTrip(project, RoundTripRoute.Crdt, "roundtrip-blacklist.json");
-
-    /// <summary>Through CRDT with the FieldWorks data stored there too, held to the FieldWorks route's stricter blacklist.</summary>
-    [RoundTripTheory]
-    [MemberData(nameof(Projects))]
-    public Task FieldWorksDataSurvivesCrdt(string project) =>
-        RoundTrip(project, RoundTripRoute.CrdtWithFieldWorksData, "roundtrip-blacklist-fieldworks.json");
+        RoundTrip(project, RoundTripRoute.Crdt);
 
     /// <summary>Without CRDT: do the objects the FLEx API returns carry enough to rebuild the project?</summary>
     [RoundTripTheory]
     [MemberData(nameof(Projects))]
     public Task FieldWorksModelsPreserveData(string project) =>
-        RoundTrip(project, RoundTripRoute.FieldWorks, "roundtrip-blacklist-fieldworks.json");
+        RoundTrip(project, RoundTripRoute.FieldWorks);
 
-    private async Task RoundTrip(string project, RoundTripRoute route, string blacklistFile)
+    private async Task RoundTrip(string project, RoundTripRoute route)
     {
         Directory.Exists(Path.Combine(Settings.SourceFolder, project)).Should().BeTrue(project);
-        var blacklist = Blacklist.Load(Path.Combine(AppContext.BaseDirectory, blacklistFile));
+        var blacklist = Blacklist.Load(Path.Combine(AppContext.BaseDirectory, "roundtrip-blacklist.json"));
         var clock = Stopwatch.StartNew();
         RoundTripReport.ProjectReport report;
         RoundTripPaths? paths = null;

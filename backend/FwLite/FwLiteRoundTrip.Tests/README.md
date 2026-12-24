@@ -8,18 +8,15 @@ Checks that FLEx data survives FwData → CRDT → FwData. For each FLEx project
 4. Fills it from CRDT using the same sync helpers, in the same order, as the FwData side of `CrdtFwdataProjectSyncService`.
 5. Compares the two `.fwdata` files object by object (matched by guid) and field by field, then writes a report.
 
-That is `RoundTripPreservesData`: what the product's import and sync keep today. It fails for projects with data MiniLcm
-doesn't model, such as variants, subsenses or affixes.
+That is `RoundTripPreservesData`. The import also stores what the FieldWorks subclasses (`MiniLcm/Models/FieldWorks`) add,
+and after step 4 `FieldWorksWriter` writes that from CRDT. The writer is test code: a real sync only updates the FLEx
+project it came from, which still has that data. The original is closed once the import is done.
+Both routes fill the blank project without the validators, which reject some data FLEx lets people save.
 
-`FieldWorksDataSurvivesCrdt` also goes through CRDT. After step 2 it copies the FieldWorks subclasses' data into the CRDT
-project with `FieldWorksDataService`, which the product doesn't call yet, and closes the original. After step 4
-`FieldWorksWriter` writes that data from CRDT. It uses the stricter `roundtrip-blacklist-fieldworks.json`.
-
-A third route, `FieldWorksModelsPreserveData`, leaves CRDT out: it checks that the
+A second route, `FieldWorksModelsPreserveData`, leaves CRDT out: it checks that the
 FieldWorks subclasses (`MiniLcm/Models/FieldWorks`) carry a FLEx lexicon whole. It reads the copy through
 `FwDataMiniLcmApi`, fills the blank project with the same sync helpers and then with `FieldWorksWriter`, test code that
-writes only what those classes hold. It calls the FwData API without the validators, which reject some data FLEx lets
-people save. Its blacklist is `roundtrip-blacklist-fieldworks.json`. Passing this route says nothing about CRDT.
+writes only what those classes hold. Passing this route says nothing about CRDT.
 
 It reads real project data, so it never runs in CI: the theory is skipped unless `LCM_ROUNDTRIP=1`. The
 comparer's own tests (`FwDataComparerTests`) run normally.
@@ -34,7 +31,7 @@ LCM_ROUNDTRIP=1 LCM_ROUNDTRIP_PROJECTS="sena-3*" \
   --logger "console;verbosity=detailed"
 ```
 
-Add `&FullyQualifiedName~FieldWorksDataSurvives` (or `~FieldWorksModels`, `~RoundTripPreserves`) to the filter to run one route.
+Add `&FullyQualifiedName~FieldWorksModels` (or `~RoundTripPreserves`) to the filter to run one route.
 
 PowerShell: `$env:LCM_ROUNDTRIP=1; $env:LCM_ROUNDTRIP_PROJECTS="sena-3*"; dotnet test ...`. From the IDE, set the
 variables in the test runner's environment.
@@ -45,6 +42,7 @@ variables in the test runner's environment.
 | `LCM_ROUNDTRIP_PROJECTS` | `*` | Comma-separated project-name globs, case-insensitive |
 | `LCM_ROUNDTRIP_SOURCE` | FieldWorks projects folder from the registry | Where projects are read from (never written) |
 | `LCM_ROUNDTRIP_WORKDIR` | `%TEMP%\lcm-roundtrip` | Copies, CRDT dbs, round-tripped projects, reports |
+| `LCM_ROUNDTRIP_REUSE` | unset | `1` skips the copy and import if the last run's are still in the work folder. For work on the harness: it hides changes to the import |
 | `LCM_ROUNDTRIP_KEEP` | unset | `1` keeps work files after a pass (they're always kept after a failure) |
 
 Almost all the time goes into the FwData → CRDT import: about 2 min for 12k entries, 50 min for a 105k-entry
@@ -66,7 +64,7 @@ of a custom field's definition, `Class.custom:Name` a custom field's value.
 
 ## The blacklist
 
-`roundtrip-blacklist.json` and `roundtrip-blacklist-fieldworks.json` list what isn't supported yet, each with a reason. Syntax is in `Compare/Blacklist.cs`:
+`roundtrip-blacklist.json` lists what isn't supported yet, each with a reason. Syntax is in `Compare/Blacklist.cs`:
 `Class.Field` (matches subclasses), bare `Class`, `*` globs, and the pseudo fields above. Ignoring an owning
 field also skips every object it owns.
 

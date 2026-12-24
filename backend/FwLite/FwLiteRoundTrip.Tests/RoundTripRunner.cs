@@ -11,9 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MiniLcm;
+using MiniLcm.Models;
 using MiniLcm.Models.FieldWorks;
 using MiniLcm.SyncHelpers;
-using MiniLcm.Validators;
 using SIL.LCModel.Infrastructure;
 using Xunit.Abstractions;
 
@@ -24,8 +24,6 @@ public enum RoundTripRoute
 {
     /// <summary>The production import into CRDT and back: what a sync keeps.</summary>
     Crdt,
-    /// <summary>The same import, then <see cref="FieldWorksDataService"/>: everything CRDT can store.</summary>
-    CrdtWithFieldWorksData,
     /// <summary>The FLEx API's own objects, with no CRDT: what the FieldWorks subclasses of the MiniLcm models carry.</summary>
     FieldWorks,
 }
@@ -42,8 +40,8 @@ public sealed record RoundTripPaths(string Root, string FwDataFolder, string Crd
 /// <summary>
 /// FwData copy → CRDT (the production import, <see cref="MiniLcmImport"/>) → a blank FwData project made
 /// from the liblcm template (as FwHeadless does) → filled from CRDT with the same sync helpers, in the same
-/// order, that <see cref="CrdtFwdataProjectSyncService"/> uses for the FwData side. The CrdtWithFieldWorksData route also
-/// stores the FieldWorks subclasses in CRDT, and <see cref="FieldWorksWriter"/> writes them from there. The FieldWorks route leaves CRDT
+/// order, that <see cref="CrdtFwdataProjectSyncService"/> uses for the FwData side. Then
+/// <see cref="FieldWorksWriter"/> adds the FieldWorks subclasses' data, which the import stored in CRDT too. The FieldWorks route leaves CRDT
 /// out: the sync helpers read the copy's own API, then <see cref="FieldWorksWriter"/> adds what its objects carry
 /// beyond MiniLcm.
 /// </summary>
@@ -54,14 +52,19 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
     public async Task<(RoundTripComparison Result, RoundTripPaths Paths, TimeSpan Elapsed)> Run(string projectName, RoundTripRoute route, Blacklist blacklist)
     {
         var paths = RoundTripPaths.For(settings.WorkFolder, projectName, route);
-        if (Directory.Exists(paths.Root)) Directory.Delete(paths.Root, true);
+        var reuse = settings.ReuseImport && Directory.Exists(paths.CrdtFolder);
+        if (reuse) Directory.Delete(paths.RoundTripFolder, true);
+        else if (Directory.Exists(paths.Root)) Directory.Delete(paths.Root, true);
         Directory.CreateDirectory(paths.FwDataFolder);
         Directory.CreateDirectory(paths.CrdtFolder);
         Directory.CreateDirectory(paths.RoundTripFolder);
 
         var original = new FwDataProject(projectName, paths.FwDataFolder);
-        Log($"Copying '{projectName}'");
-        CopyProject(Path.Combine(settings.SourceFolder, projectName), original.ProjectFolder);
+        if (!reuse)
+        {
+            Log($"Copying '{projectName}'");
+            CopyProject(Path.Combine(settings.SourceFolder, projectName), original.ProjectFolder);
+        }
 
         var services = new ServiceCollection()
             .AddSyncServices(paths.Root, mockFwProjectLoader: false)
@@ -97,21 +100,14 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
             IMiniLcmReadApi source;
             if (route != RoundTripRoute.FieldWorks)
             {
-                Log("Importing into CRDT");
-                var crdtProject = (CrdtProject)await sp.GetRequiredService<MiniLcmImport>().Import(original);
-                var crdtApi = await sp.OpenCrdtProject(crdtProject);
-                source = crdtApi;
-                if (route == RoundTripRoute.CrdtWithFieldWorksData)
-                {
-                    var fieldWorksData = sp.GetRequiredService<FieldWorksDataService>();
-                    using var originalApi = fwDataFactory.GetFwDataMiniLcmApi(original, false);
-                    Log($"Copied the FieldWorks data into CRDT with {await fieldWorksData.CopyFrom(originalApi)} changes");
-                    var repeated = await fieldWorksData.CopyFrom(originalApi);
-                    if (repeated > 0) throw new InvalidOperationException($"Copying the same data again made {repeated} changes");
-                    source = fieldWorksData.OpenReader();
-                }
+                Log(reuse ? "Reusing the last run's import" : "Importing into CRDT");
+                var crdtProject = reuse
+                    ? sp.GetRequiredService<CrdtProjectsService>().ListProjects().Single()
+                    : (CrdtProject)await sp.GetRequiredService<MiniLcmImport>().Import(original);
                 // From here on everything comes from CRDT.
                 await fwDataFactory.CloseProjectAsync(original);
+                await sp.OpenCrdtProject(crdtProject);
+                source = sp.GetRequiredService<FieldWorksDataService>().OpenReader();
             }
             else
             {
@@ -132,18 +128,12 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
                 NonUndoableUnitOfWorkHelper.Do(roundTripApi.Cache.ActionHandlerAccessor,
                     () => roundTripApi.Cache.LangProject.LinkedFilesRootDir = linkedFilesRoot);
                 Log("Syncing into the blank FwData project");
-                // FLEx lets people save data the validators reject, such as a semantic domain without a code. That stops a
-                // real sync, but says nothing about whether the FieldWorks models carry the data.
-                IMiniLcmApi target = route == RoundTripRoute.Crdt
-                    ? sp.GetRequiredService<MiniLcmApiValidationWrapperFactory>().Create(roundTripApi)
-                    : roundTripApi;
-                var changes = await Fill(source, target, route);
+                // Without the validators: FLEx lets people save data they reject, such as a semantic domain without a code.
+                // A real sync doesn't create those in FwData, since that's where they came from.
+                var changes = await Fill(source, roundTripApi);
                 Log($"Applied {changes} changes");
-                if (route != RoundTripRoute.Crdt)
-                {
-                    Log("Writing what the FieldWorks subclasses add");
-                    await new FieldWorksWriter(roundTripApi).Write(source, (IFieldWorksReadApi)source);
-                }
+                Log("Writing what the FieldWorks subclasses add");
+                await new FieldWorksWriter(roundTripApi).Write(source, (IFieldWorksReadApi)source);
                 roundTripApi.Save();
             }
             await fwDataFactory.CloseProjectAsync(roundTrip);
@@ -163,7 +153,7 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
     }
 
     /// <summary>The FwData half of <c>CrdtFwdataProjectSyncService.SyncInternal</c>, diffing against the blank project.</summary>
-    private static async Task<int> Fill(IMiniLcmReadApi source, IMiniLcmApi fw, RoundTripRoute route)
+    private static async Task<int> Fill(IMiniLcmReadApi source, IMiniLcmApi fw)
     {
         var changes = await WritingSystemSync.Sync(await fw.GetWritingSystems(), await source.GetWritingSystems(), fw);
         changes += await PublicationSync.Sync(await fw.GetPublications().ToArrayAsync(), await source.GetPublications().ToArrayAsync(), fw);
@@ -173,10 +163,21 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
         changes += await MorphTypeSync.Sync(await fw.GetMorphTypes().ToArrayAsync(), await source.GetMorphTypes().ToArrayAsync(), fw);
         var before = await fw.GetAllEntries().ToArrayAsync();
         var after = await source.GetAllEntries().ToArrayAsync();
-        if (route == RoundTripRoute.Crdt) return changes + await EntrySync.SyncFull(before, after, fw);
+        AssertComponentsMatchEntryRefs(after.Cast<FwEntry>());
         // FieldWorksWriter writes components from FwEntry.EntryRefs, and deleting the ones made here first takes liblcm
         // more than ten minutes on a project with 12,000 entries.
         return changes + (await EntrySync.SyncWithoutComplexFormsAndComponents(before, after, fw)).Changes;
+    }
+
+    /// <summary>
+    /// The blank project gets its components from <see cref="FwEntry.EntryRefs"/>, so nothing else would notice that
+    /// <see cref="Entry.Components"/> lost some.
+    /// </summary>
+    private static void AssertComponentsMatchEntryRefs(IEnumerable<FwEntry> entries)
+    {
+        var different = entries.Where(entry => !entry.Components.Select(c => c.ComponentSenseId ?? c.ComponentEntryId).ToHashSet()
+            .SetEquals(entry.EntryRefs.Where(r => r.Kind == FwEntryRefKind.ComplexForm).SelectMany(r => r.ComponentIds)));
+        different.Select(entry => entry.Id).Should().BeEmpty("the components are the same data as the complex form references");
     }
 
     private static void CopyMissingWritingSystemDefinitions(string originalFolder, string roundTripFolder)

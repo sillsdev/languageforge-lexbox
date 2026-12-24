@@ -4,7 +4,7 @@ using FwDataMiniLcmBridge;
 namespace FwLiteRoundTrip.Tests;
 
 /// <summary>Read from environment variables so the same settings work from the IDE and the CLI. See README.md.</summary>
-public sealed record RoundTripSettings(bool Enabled, string SourceFolder, string WorkFolder, string[] ProjectFilters, bool KeepWorkFiles)
+public sealed record RoundTripSettings(bool Enabled, string SourceFolder, string WorkFolder, string[] ProjectFilters, bool KeepWorkFiles, bool ReuseImport)
 {
     public const string EnabledVar = "LCM_ROUNDTRIP";
 
@@ -16,7 +16,8 @@ public sealed record RoundTripSettings(bool Enabled, string SourceFolder, string
             SourceFolder: Env("LCM_ROUNDTRIP_SOURCE") ?? new FwDataBridgeConfig().ProjectsFolder,
             WorkFolder: Env("LCM_ROUNDTRIP_WORKDIR") ?? Path.Combine(Path.GetTempPath(), "lcm-roundtrip"),
             ProjectFilters: (Env("LCM_ROUNDTRIP_PROJECTS") ?? "*").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-            KeepWorkFiles: Env("LCM_ROUNDTRIP_KEEP") is "1" or "true");
+            KeepWorkFiles: Env("LCM_ROUNDTRIP_KEEP") is "1" or "true",
+            ReuseImport: Env("LCM_ROUNDTRIP_REUSE") is "1" or "true");
     }
 
     /// <summary>Project folders under <see cref="SourceFolder"/> that hold a matching .fwdata and pass the filters.</summary>
