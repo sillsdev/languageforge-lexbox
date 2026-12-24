@@ -70,12 +70,15 @@ public class AddEntryComponentChange : CreateChange<ComplexFormComponent>, ISelf
         if (parent.ComplexFormEntryId == parent.ComponentEntryId) return true;
         //used to avoid checking the same ComplexFormComponent multiple times
         HashSet<Guid> visited = [parent.Id];
+        //an entry's references are only worth querying once: a second time every one of them has been visited
+        HashSet<Guid> queriedEntries = [];
         Queue<ComplexFormComponent> queue = new Queue<ComplexFormComponent>();
         queue.Enqueue(parent);
         while (queue.Count > 0)
         {
             var current = queue.Dequeue();
             if (current.ComplexFormEntryId == parent.ComponentEntryId) return true;
+            if (!queriedEntries.Add(current.ComplexFormEntryId)) continue;
             await foreach (var o in context.GetObjectsReferencing(current.ComplexFormEntryId))
             {
                 if (o is not ComplexFormComponent cfc) continue;
