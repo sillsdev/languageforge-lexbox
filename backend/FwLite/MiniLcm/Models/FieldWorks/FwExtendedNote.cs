@@ -6,5 +6,5 @@ public record FwExtendedNote
     public required Guid Id { get; init; }
     public FwPossibility? Type { get; init; }
     public RichMultiString Discussion { get; init; } = new();
-    public List<ExampleSentence> Examples { get; init; } = [];
+    public List<FwExampleSentence> Examples { get; init; } = [];
 }

@@ -10,6 +10,7 @@ public class ActivityChangeInfoResolverCoverageTests : HistoryServiceActivityTes
     {
         ["RemoteResource"] = "Media upload plumbing (Harmony type, not IObjectWithId); the filename lives on " +
             "the resource service, not a projected table, and only one of its change types carries it inline.",
+        ["FieldWorksData"] = "Copied from FLEx in bulk, never by a user's edit in FW Lite.",
     };
 
     [Fact]

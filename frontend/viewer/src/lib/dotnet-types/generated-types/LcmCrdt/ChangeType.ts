@@ -14,6 +14,7 @@ export type ChangeType =
   | 'CreateCustomViewChange'
   | 'CreateEntryChange'
   | 'CreateExampleSentenceChange'
+  | 'CreateFieldWorksDataChange'
   | 'CreateMorphTypeChange'
   | 'CreatePartOfSpeechChange'
   | 'CreatePluginChange'
@@ -24,6 +25,7 @@ export type ChangeType =
   | 'CreateUserCommentChange'
   | 'CreateWritingSystemChange'
   | 'EditCustomViewChange'
+  | 'EditFieldWorksDataChange'
   | 'EditPluginChange'
   | 'EditUserCommentChange'
   | 'MoveExampleSentenceToSenseChange'
@@ -54,6 +56,7 @@ export type ChangeType =
   | 'delete:CustomView'
   | 'delete:Entry'
   | 'delete:ExampleSentence'
+  | 'delete:FieldWorksData'
   | 'delete:PartOfSpeech'
   | 'delete:Plugin'
   | 'delete:Publication'
@@ -85,6 +88,7 @@ export const knownChangeTypes = [
   'CreateCustomViewChange',
   'CreateEntryChange',
   'CreateExampleSentenceChange',
+  'CreateFieldWorksDataChange',
   'CreateMorphTypeChange',
   'CreatePartOfSpeechChange',
   'CreatePluginChange',
@@ -95,6 +99,7 @@ export const knownChangeTypes = [
   'CreateUserCommentChange',
   'CreateWritingSystemChange',
   'EditCustomViewChange',
+  'EditFieldWorksDataChange',
   'EditPluginChange',
   'EditUserCommentChange',
   'MoveExampleSentenceToSenseChange',
@@ -125,6 +130,7 @@ export const knownChangeTypes = [
   'delete:CustomView',
   'delete:Entry',
   'delete:ExampleSentence',
+  'delete:FieldWorksData',
   'delete:PartOfSpeech',
   'delete:Plugin',
   'delete:Publication',

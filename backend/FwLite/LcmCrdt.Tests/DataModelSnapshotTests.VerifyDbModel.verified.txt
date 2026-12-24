@@ -249,6 +249,34 @@
       Relational:TableName: ExampleSentence
       Relational:ViewName: 
       Relational:ViewSchema: 
+  EntityType: FieldWorksData
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      Data (Dictionary<string, JsonElement>) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      DeletedAt (DateTimeOffset?)
+      Index (int) Required
+      ObjectId (Guid) Required
+      OwnerId (Guid?)
+      SnapshotId (no field, Guid?) Shadow FK Index
+      Type (FieldWorksDataType) Required Index
+        Annotations: 
+          ProviderClrType: System.String
+    Keys: 
+      Id PK
+    Foreign keys: 
+      FieldWorksData {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      SnapshotId Unique
+      Type
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: FieldWorksData
+      Relational:ViewName: 
+      Relational:ViewSchema: 
   EntityType: MorphType
     Properties: 
       Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd

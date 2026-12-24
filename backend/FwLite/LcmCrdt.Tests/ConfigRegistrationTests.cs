@@ -1,3 +1,4 @@
+using MiniLcm.Models.FieldWorks;
 using SIL.Harmony.Config;
 using FluentAssertions.Execution;
 using LcmCrdt.Changes;
@@ -19,6 +20,7 @@ public class ConfigRegistrationTests
         typeof(JsonPatchChange<ExampleSentence>), //replaced by JsonPatchExampleSentenceChange
         typeof(JsonPatchChange<CustomView>), //not supported. Use EditCustomViewChange
         typeof(JsonPatchChange<Plugin>), //not supported. Use EditPluginChange
+        typeof(JsonPatchChange<FieldWorksData>), //not supported. Use EditFieldWorksDataChange
         typeof(JsonPatchChange<CommentThread>), //not supported. Use SetCommentThreadStatusChange
         typeof(JsonPatchChange<UserComment>), //not supported. Use EditUserCommentChange
         typeof(DeleteChange<MorphType>), //MorphTypes cannot be deleted
@@ -45,6 +47,8 @@ public class ConfigRegistrationTests
         foreach (var allObjectType in allObjectTypes)
         {
             if (ExcludedObjectTypes.Contains(allObjectType)) continue;
+            // What the Fw subclasses add to a registered type is stored as FieldWorksData.
+            if (allObjectType.Namespace == typeof(FwEntry).Namespace && registeredObjectTypes.Contains(allObjectType.BaseType!)) continue;
             registeredObjectTypes.Should().Contain(allObjectType,
                 $"All IObjectWithId types should be added in {nameof(LcmCrdtKernel)}.{nameof(LcmCrdtKernel.ConfigureCrdt)}, if not exclude it in this test");
         }

@@ -16,6 +16,7 @@ namespace MiniLcm.Models;
 [JsonDerivedType(typeof(Plugin), nameof(Plugin))]
 [JsonDerivedType(typeof(CommentThread), nameof(CommentThread))]
 [JsonDerivedType(typeof(UserComment), nameof(UserComment))]
+[JsonDerivedType(typeof(FieldWorks.FieldWorksData), nameof(FieldWorks.FieldWorksData))]
 [JsonDerivedType(typeof(MorphType), nameof(MorphType))]
 public interface IObjectWithId
 {

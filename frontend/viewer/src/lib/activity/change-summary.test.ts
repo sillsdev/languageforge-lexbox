@@ -270,6 +270,10 @@ describe('describeChange', () => {
   const INTENTIONALLY_GENERIC = new Set<string>([
     'create:pendingUpload',
     'set:remote-resource-metadata',
+    // copied from FLEx in bulk, never by an edit in FW Lite
+    'CreateFieldWorksDataChange',
+    'EditFieldWorksDataChange',
+    'delete:FieldWorksData',
   ]);
 
   it('handles every backend change type (generated list) or allows it as intentionally generic', () => {

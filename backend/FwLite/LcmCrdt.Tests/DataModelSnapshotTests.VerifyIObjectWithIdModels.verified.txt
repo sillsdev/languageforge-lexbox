@@ -24,6 +24,10 @@
     TypeDiscriminator: ExampleSentence
   },
   {
+    DerivedType: FieldWorksData,
+    TypeDiscriminator: FieldWorksData
+  },
+  {
     DerivedType: MorphType,
     TypeDiscriminator: MorphType
   },

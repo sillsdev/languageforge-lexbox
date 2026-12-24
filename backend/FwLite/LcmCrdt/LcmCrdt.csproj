@@ -11,6 +11,7 @@
     <EmbeddedResource Include="Templates/blank-project-template.json" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="BeaKona.AutoInterfaceGenerator" />
     <PackageReference Include="Gridify.EntityFramework" />
     <PackageReference Include="Humanizer.Core" />
     <PackageReference Include="linq2db.EntityFrameworkCore" />

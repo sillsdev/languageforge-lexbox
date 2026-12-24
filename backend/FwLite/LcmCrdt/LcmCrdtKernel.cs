@@ -1,3 +1,5 @@
+using MiniLcm.Models.FieldWorks;
+using LcmCrdt.FieldWorks;
 using System.Globalization;
 using LcmCrdt.LocalSync;
 using System.Linq.Expressions;
@@ -106,6 +108,7 @@ public static class LcmCrdtKernel
         services.AddScoped<CrdtCustomViewApi>();
         services.AddScoped<CrdtCommentApi>();
         services.AddScoped<CrdtPluginApi>();
+        services.AddScoped<FieldWorksDataService>();
 
         services.AddScoped<CommitMetadataInterceptor>();
         services.AddScoped<MiniLcmRepositoryFactory>();
@@ -354,6 +357,16 @@ public static class LcmCrdtKernel
                 builder.Property(p => p.Contexts).HasColumnType("jsonb").HasConversion(tokenArrayConverter);
                 builder.Property(p => p.Requires).HasColumnType("jsonb").HasConversion(tokenArrayConverter);
             })
+            .Add<FieldWorksData>(builder =>
+            {
+                builder.Property(d => d.Type).HasConversion<string>();
+                builder.HasIndex(d => d.Type);
+                builder.Property(d => d.Data)
+                    .HasColumnType("jsonb")
+                    .HasConversion(
+                        data => JsonSerializer.Serialize(data, (JsonSerializerOptions?)null),
+                        json => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json, (JsonSerializerOptions?)null) ?? new());
+            })
             .Add<CommentThread>(builder =>
             {
                 builder.HasIndex(t => new { t.SubjectType, t.SubjectId });
@@ -466,7 +479,11 @@ public static class LcmCrdtKernel
             .Add(2, "Plugins", v => v
                 .Change<CreatePluginChange>()
                 .Change<EditPluginChange>()
-                .Change<DeleteChange<Plugin>>());
+                .Change<DeleteChange<Plugin>>())
+            .Add(3, "FieldWorks data", v => v
+                .Change<CreateFieldWorksDataChange>()
+                .Change<EditFieldWorksDataChange>()
+                .Change<DeleteChange<FieldWorksData>>());
 
         // Attach the legacy ExampleSentence translation modifier via Harmony's deferred JSON hook.
         // Do NOT read config.JsonSerializerOptions directly here: SIL.Harmony freezes its type registration

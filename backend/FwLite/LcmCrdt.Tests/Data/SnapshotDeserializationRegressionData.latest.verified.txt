@@ -8126,5 +8126,20 @@
         "Money Market Account"
       ]
     }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "FieldWorksData",
+      "Id": "3cc3248d-5355-db4f-bae6-c864cc1e74c2",
+      "Type": "VariantType",
+      "ObjectId": "230c6b9c-7ab2-046a-4c04-2cf771143b04",
+      "OwnerId": "0645c41b-f800-ef17-5629-ddeabb4a0aed",
+      "Index": -1199818960,
+      "Data": {
+        "Text": "value"
+      },
+      "DeletedAt": null
+    }
   }
 ]

@@ -1086,7 +1086,7 @@ public class FwDataMiniLcmApi(
         _ => throw new NotSupportedException($"grammatical info type {msa.ClassName} not supported"),
     };
 
-    private ExampleSentence FromLexExampleSentence(Guid senseGuid, ILexExampleSentence sentence)
+    private FwExampleSentence FromLexExampleSentence(Guid senseGuid, ILexExampleSentence sentence)
     {
         return new FwExampleSentence
         {
@@ -2051,7 +2051,7 @@ public class FwDataMiniLcmApi(
             "Remove example sentence",
             Cache.ServiceLocator.ActionHandler,
             () => CreateExampleSentence(lexSense, exampleSentence, between));
-        return Task.FromResult(
+        return Task.FromResult<ExampleSentence>(
             FromLexExampleSentence(senseId, ExampleSentenceRepository.GetObject(exampleSentence.Id)));
     }
 
@@ -2070,7 +2070,7 @@ public class FwDataMiniLcmApi(
                 var updateProxy = new UpdateExampleSentenceProxy(lexExampleSentence, this);
                 update.Apply(updateProxy);
             });
-        return Task.FromResult(FromLexExampleSentence(senseId, lexExampleSentence));
+        return Task.FromResult<ExampleSentence>(FromLexExampleSentence(senseId, lexExampleSentence));
     }
 
     public async Task<ExampleSentence> UpdateExampleSentence(Guid entryId,

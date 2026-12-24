@@ -2442,5 +2442,32 @@
   {
     "$type": "delete:Plugin",
     "EntityId": "13ced028-f898-d4db-113c-5ed794c2f9b5"
+  },
+  {
+    "$type": "CreateFieldWorksDataChange",
+    "Type": "LexicalRelation",
+    "ObjectId": "faa66e28-97fe-c046-dcd8-67a551e3f357",
+    "OwnerId": "40792d54-3da0-2957-cc06-10b28819e312",
+    "Index": -632581744,
+    "Data": {
+      "Text": "value"
+    },
+    "EntityId": "9dda3409-4b81-5c2c-9597-900c914d85e8"
+  },
+  {
+    "$type": "EditFieldWorksDataChange",
+    "OwnerId": "1f795b82-eb81-9fa9-bb5e-c5313151e232",
+    "Index": -1800444148,
+    "SetProperties": {
+      "Text": "value"
+    },
+    "RemovedProperties": [
+      "Checking Account"
+    ],
+    "EntityId": "4216b736-468f-380e-f8d8-cf2f5d310ebc"
+  },
+  {
+    "$type": "delete:FieldWorksData",
+    "EntityId": "053cae7b-d49c-75b2-f7f2-956a770dc90d"
   }
 ]

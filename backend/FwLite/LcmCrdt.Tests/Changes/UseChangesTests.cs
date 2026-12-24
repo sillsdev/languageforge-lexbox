@@ -8,6 +8,7 @@ using LcmCrdt.Changes.CustomJsonPatches;
 using LcmCrdt.Changes.Entries;
 using LcmCrdt.Changes.ExampleSentences;
 using MiniLcm.Media;
+using MiniLcm.Models.FieldWorks;
 using MiniLcm.SyncHelpers;
 using SIL.Harmony.Changes;
 using SIL.Harmony.Resource;
@@ -371,6 +372,21 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
                 FileSize = 43,
             });
         yield return new ChangeWithDependencies(editPluginChange, [createPluginChange]);
+
+        var fieldWorksData = new FieldWorksData
+        {
+            Id = FieldWorksData.IdFor(FieldWorksDataType.Entry, entry.Id),
+            Type = FieldWorksDataType.Entry,
+            ObjectId = entry.Id,
+            OwnerId = entry.Id,
+            Data = new() { ["Restrictions"] = JsonSerializer.SerializeToElement(new { en = "Test" }) },
+        };
+        var createFieldWorksDataChange = new CreateFieldWorksDataChange(fieldWorksData);
+        yield return new ChangeWithDependencies(createFieldWorksDataChange, [createEntryChange]);
+        var updatedFieldWorksData = fieldWorksData.Copy();
+        updatedFieldWorksData.Data = new() { ["Bibliography"] = JsonSerializer.SerializeToElement(new { en = "Updated" }) };
+        yield return new ChangeWithDependencies(
+            EditFieldWorksDataChange.Diff(fieldWorksData, updatedFieldWorksData)!, [createFieldWorksDataChange]);
 
         var commentThread = new CommentThread
         {
