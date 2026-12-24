@@ -1,0 +1,76 @@
+{
+  // What the FieldWorks subclasses (MiniLcm/Models/FieldWorks) don't carry yet. Key syntax: see Compare/Blacklist.cs.
+  // Remove an entry once support lands; reports list field entries that matched data but saw no diffs.
+  // Don't add a field the subclasses do model: a diff there is a bug to fix, not something to ignore.
+  "ignore": [
+    // ---- Bookkeeping, not data
+    { "key": "*.DateCreated", "reason": "MiniLcm has no timestamps; the target project stamps its own" },
+    { "key": "*.DateModified", "reason": "MiniLcm has no timestamps; the target project stamps its own" },
+    { "key": "*.ImportResidue", "reason": "Not in MiniLcm" },
+    { "key": "*.LiftResidue", "reason": "Not in MiniLcm" },
+
+    // ---- Objects the FwData bridge recreates with new guids: paired by owner/reference instead (Class.(guid))
+    { "key": "CmFile.(guid)", "reason": "Picture files are created fresh from the media path" },
+    { "key": "CmFolder.(guid)", "reason": "The template has its own picture folder" },
+    { "key": "CmFolder.Name", "reason": "The template has its own picture folder" },
+
+    // ---- LexDb: lists and properties MiniLcm doesn't model (ignoring an owning field skips what it owns)
+    { "key": "LexDb.ReversalIndexes", "reason": "Reversal indexes not in MiniLcm" },
+    { "key": "LexDb.Resources", "reason": "Template resources (CmResource), not lexicon data" },
+    { "key": "LexDb.Introduction", "reason": "Not in MiniLcm" },
+    { "key": "LexDb.Name", "reason": "Not in MiniLcm" },
+    { "key": "CmSemanticDomain.Questions", "reason": "Semantic domain questions (CmDomainQ) not in MiniLcm; the template creates them with fresh guids" },
+
+    // ---- Possibility list objects: only their items are modeled
+    { "key": "CmPossibilityList.Name", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.Abbreviation", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.Description", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.IsSorted", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.PreventDuplicates", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.PreventNodeChoices", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.DisplayOption", "reason": "List metadata not in MiniLcm" },
+    { "key": "CmPossibilityList.Depth", "reason": "List metadata not in MiniLcm (differs for custom lists only)" },
+    { "key": "CmPossibilityList.IsVernacular", "reason": "List metadata not in MiniLcm (differs for custom lists only)" },
+    { "key": "CmPossibilityList.WsSelector", "reason": "List metadata not in MiniLcm (differs for custom lists only)" },
+
+    // ---- Possibility item properties no MiniLcm list type models (MorphType's Abbreviation/Description are modeled)
+    { "key": "CmPossibility.Discussion", "reason": "Not in MiniLcm" },
+    { "key": "CmPossibility.BackColor", "reason": "Display setting, not in MiniLcm" },
+    { "key": "CmPossibility.ForeColor", "reason": "Display setting, not in MiniLcm" },
+    { "key": "CmPossibility.UnderColor", "reason": "Display setting, not in MiniLcm" },
+    { "key": "CmPossibility.UnderStyle", "reason": "Display setting, not in MiniLcm" },
+    { "key": "CmPossibility.SortSpec", "reason": "Display setting, not in MiniLcm" },
+    { "key": "CmPossibility.IsProtected", "reason": "Not in MiniLcm" },
+    { "key": "CmPossibility.Hidden", "reason": "Not in MiniLcm" },
+    { "key": "CmPossibility.HelpId", "reason": "Not in MiniLcm" },
+    { "key": "PartOfSpeech.Description", "reason": "FwPartOfSpeech has Name and Abbreviation only" },
+    { "key": "PartOfSpeech.CatalogSourceId", "reason": "FwPartOfSpeech has Name and Abbreviation only" },
+    { "key": "PartOfSpeech.AffixTemplates", "reason": "Morphology (affix templates) not in MiniLcm" },
+    { "key": "MoInflAffixSlot.Description", "reason": "FwPossibility doesn't carry it: no dictionary configuration shows it" },
+    { "key": "MoInflAffixSlot.Optional", "reason": "Parser setting, not carried" },
+    { "key": "PartOfSpeech.InflectableFeats", "reason": "Morphology (features) not in MiniLcm" },
+    { "key": "PartOfSpeech.InflectionClasses", "reason": "Morphology (inflection classes) not in MiniLcm" },
+    { "key": "PartOfSpeech.ReferenceForms", "reason": "Not in MiniLcm" },
+    { "key": "LexRefType.Description", "reason": "FwLexicalRelationType doesn't carry it: no dictionary configuration shows it" },
+    { "key": "LexEntryType.Description", "reason": "FwComplexFormType and FwVariantType don't carry it" },
+
+    // ---- Entry fields MiniLcm doesn't model
+    { "key": "LexEntry.DoNotUseForParsing", "reason": "Parser setting, not in MiniLcm" },
+
+    // ---- Sense fields MiniLcm doesn't model
+    { "key": "LexSense.AnthroCodes", "reason": "Not in MiniLcm" },
+    { "key": "LexSense.ThesaurusItems", "reason": "Not in MiniLcm" },
+
+    // ---- Morphology MiniLcm doesn't model (it keeps the lexeme form text, morph type and sense part of speech)
+    { "key": "MoStemMsa.MsFeatures", "reason": "Morphosyntactic features not in MiniLcm" },
+    { "key": "MoStemMsa.InflectionClass", "reason": "Inflection classes not in MiniLcm" },
+    { "key": "MoInflAffMsa.InflFeats", "reason": "Morphosyntactic features not in MiniLcm" },
+    { "key": "MoDerivAffMsa.FromMsFeatures", "reason": "Morphosyntactic features not in MiniLcm" },
+    { "key": "MoDerivAffMsa.ToMsFeatures", "reason": "Morphosyntactic features not in MiniLcm" },
+    { "key": "Mo*Allomorph.PhoneEnv", "reason": "Phonological environments not in MiniLcm" },
+    { "key": "MoAffixAllomorph.Position", "reason": "Phonological environments not in MiniLcm (where an infix goes)" },
+
+    // ---- Example fields MiniLcm doesn't model
+    { "key": "CmTranslation.Type", "reason": "MiniLcm Translation has no type; the bridge assigns the default" },
+  ]
+}
