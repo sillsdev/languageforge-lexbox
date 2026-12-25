@@ -53,6 +53,13 @@ public sealed class Device : IAsyncDisposable
         await FwDataFactory.CloseProjectAsync(source);
     }
 
+    /// <summary>Takes the project that is in the folder already.</summary>
+    public async Task UseExisting()
+    {
+        _project = _services.GetRequiredService<CrdtProjectsService>().ListProjects().Single();
+        await FromFwLite(_ => Task.FromResult(true));
+    }
+
     public async Task<CrdtProject> CreateEmptyProject()
     {
         return _project = await _services.GetRequiredService<CrdtProjectsService>().CreateProject(new("empty", "empty"));

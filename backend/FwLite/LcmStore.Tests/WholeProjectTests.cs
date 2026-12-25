@@ -14,12 +14,14 @@ namespace LcmStore.Tests;
 
 /// <summary>
 /// Real projects through the CRDT store. Set LCM_STORE_PROJECTS to a folder with copies of projects, one folder for each.
-/// They aren't changed. Large projects take many minutes.
+/// They aren't changed. Large projects take many minutes, most of it for the import. To use that of an earlier run of the
+/// same project, set LCM_STORE_IMPORTED to its folder in "work".
 /// </summary>
 [Trait("Category", "WholeProject")]
 public sealed class WholeProjectTests(ITestOutputHelper output)
 {
     private static readonly string? ProjectsFolder = Environment.GetEnvironmentVariable("LCM_STORE_PROJECTS");
+    private static readonly string? ImportedFolder = Environment.GetEnvironmentVariable("LCM_STORE_IMPORTED");
 
     public static TheoryData<string> Projects()
     {
@@ -54,7 +56,12 @@ public sealed class WholeProjectTests(ITestOutputHelper output)
         FwDataDiff.CountTexts(expected).Should().BeEquivalentTo(FwDataDiff.CountTexts(source.FilePath), "liblcm must not have lost any before");
         output.WriteLine($"{FwDataDiff.CountObjects(expected)} objects, {new FileInfo(expected).Length / 1_000_000} MB as .fwdata");
 
-        await Time("Import", () => first.Import(source));
+        if (ImportedFolder is null) await Time("Import", () => first.Import(source));
+        else
+        {
+            foreach (var part in new[] { "crdt", "lcm" }) CopyFolder(Path.Combine(ImportedFolder, "first", part), Path.Combine(first.Folder, part));
+            await first.UseExisting();
+        }
         output.WriteLine($"{new FileInfo(first.Project.DbPath).Length / 1_000_000} MB as CRDT");
         var commits = await CountCommits(first);
 

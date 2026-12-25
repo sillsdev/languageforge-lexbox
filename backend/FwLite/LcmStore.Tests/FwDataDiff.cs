@@ -89,8 +89,10 @@ internal static class FwDataDiff
             // An element is the same with and without an end tag
             if (element.IsEmpty) element.Value = "";
         }
-        // An empty field is the same as none
-        rt.Elements().Where(field => !field.HasElements && !field.HasAttributes && field.Value.Length == 0).Remove();
+        // An empty field is the same as none. liblcm writes an empty custom field if it was ever used. It has its name in an
+        // attribute, and one with a value that isn't text has that in another.
+        rt.Elements().Where(field => !field.HasElements && field.Value.Length == 0
+            && field.Attributes().All(a => field.Name == "Custom" && a.Name == "name")).Remove();
         foreach (var field in rt.Elements())
         {
             if (field.Elements().Any(e => e.Name == "AUni" || e.Name == "AStr"))
