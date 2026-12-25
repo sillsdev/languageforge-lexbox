@@ -8202,32 +8202,35 @@
     "$type": "MiniLcmCrdtAdapter",
     "Obj": {
       "$type": "GrammaticalInfo",
-      "Id": "852f532b-af61-cfe8-6ebd-e1a077b8e553",
-      "EntryId": "b7b3f657-70a3-10b9-6fa2-15f167c8fdb3",
-      "Kind": 3,
+      "Id": "a14761bf-8af3-7d45-3ebc-e6bb0ac859ec",
+      "ClassName": "Frozen",
+      "OwnerId": "a4e70c2d-8437-633e-6308-40728cb0d94d",
+      "OwnerField": "Technician",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.5865163884120113,
       "Details": {
-        "PartOfSpeechId": "51fb0df7-4346-74c7-cbd7-df5fdaf3472f",
-        "FromPartOfSpeechId": "6fb8f8f5-8e87-34a3-a138-46b197279f5d",
-        "ToPartOfSpeechId": "025cf999-dd3a-0db9-3db3-ea6ca4ad654e",
+        "PartOfSpeechId": "59cdd2b3-14ce-7eb3-5690-c0a6f95b3ad8",
+        "FromPartOfSpeechId": "9943ae49-06bf-fc86-898c-ae3e614282e4",
+        "ToPartOfSpeechId": "fd400602-594e-46e2-5045-f889ab3e1222",
         "FromPartOfSpeechIds": [
-          "d2e67e6d-1b37-36c8-12a7-838ff8093e34"
+          "7771c390-660d-1cf2-53e9-ba9ed39ec41d"
         ],
         "SlotIds": [
-          "a2c28074-7e15-a1ce-d28c-af6af193944a"
+          "3665b593-1fc5-0a4a-dcdf-150d0a067cd9"
         ],
         "Features": {
-          "Id": "8cd85df6-1622-487a-b8e6-1274b534a849",
-          "TypeId": "a0197070-3bd7-4b97-998a-88cfe1fc046e",
+          "Id": "7b48af8f-4ba1-4d20-8eb6-83b3ca9d07c3",
+          "TypeId": "4f188d94-fc67-4a3d-b2fe-d242dad25094",
           "Values": [
             {
-              "Id": "f19d2f9c-d08a-4bb5-b14c-f7163e8f4c10",
+              "Id": "8b5b56d3-d405-475b-81ab-a3844430d3ae",
               "Kind": 4,
-              "FeatureId": "4ac988cc-0f6a-4e7a-b619-743a63e28bf3",
+              "FeatureId": "ee6b9f01-b3d5-4e4b-a357-4b2f890009cf",
               "RefNumber": 0,
               "ValueState": 0,
               "SymbolIds": [
-                "644f7ee6-f56e-4cf5-b493-db372703c393",
-                "dcb51b1b-7261-4af0-b4a3-637a3267dbd4"
+                "2421d31a-0ea5-42bf-beaf-6f4dafe576d6",
+                "4a48bdca-0fff-429f-9482-73bf7bdd5f1a"
               ],
               "Structure": null,
               "Alternatives": null,
@@ -8235,7 +8238,7 @@
               "SharedValueId": null
             },
             {
-              "Id": "a835e2e0-35f7-47d0-b04b-25f3664935c6",
+              "Id": "63de07af-64ed-4978-8773-cacd9dc38436",
               "Kind": 1,
               "FeatureId": null,
               "RefNumber": 0,
@@ -8243,10 +8246,10 @@
               "SymbolIds": [],
               "Structure": null,
               "Alternatives": {
-                "Id": "5cf8a128-2cb6-4030-b1a1-096b0cdb6b02",
+                "Id": "8fa26e57-15f2-4093-a5e0-ee07a28654d9",
                 "Structures": [
                   {
-                    "Id": "dc2b549b-724b-48fa-a0c8-be589a3a1fcf",
+                    "Id": "0b5b3f66-78af-432d-b409-1a05f24d95ea",
                     "TypeId": null,
                     "Values": [],
                     "Alternatives": []
@@ -8260,18 +8263,18 @@
           "Alternatives": []
         },
         "InflectionFeatures": {
-          "Id": "1e4ec97d-ffb6-4f8c-9729-eb4e3750694a",
-          "TypeId": "a016509b-85ca-41b9-a776-ebecfb19cb71",
+          "Id": "841e714b-22e1-4880-abc6-5be5064ee0e5",
+          "TypeId": "f4328d71-21c4-428a-ab77-a31475bff16b",
           "Values": [
             {
-              "Id": "0f62dd20-0848-401e-a4f0-f75ef95b93ed",
+              "Id": "115eb12a-81f2-4656-bf03-6683a60258d0",
               "Kind": 4,
-              "FeatureId": "6e8b05fa-9fb8-48f9-961e-c4145fb8f4d1",
+              "FeatureId": "9487712f-39d2-417f-9da9-7f731ac77bff",
               "RefNumber": 0,
               "ValueState": 0,
               "SymbolIds": [
-                "a7839638-9d74-4288-9217-26818fb65a63",
-                "72b6d39d-f3ab-42e2-91a7-016cac358a11"
+                "e9297183-36f4-4e09-8619-a8ac65a50e8d",
+                "82fc1900-a998-4331-bb71-64d68b9e124d"
               ],
               "Structure": null,
               "Alternatives": null,
@@ -8279,7 +8282,7 @@
               "SharedValueId": null
             },
             {
-              "Id": "b9f9271c-d612-43f0-bb2a-83464660c9ea",
+              "Id": "7de91e2a-6f8f-472d-a648-5e469b42d915",
               "Kind": 1,
               "FeatureId": null,
               "RefNumber": 0,
@@ -8287,10 +8290,10 @@
               "SymbolIds": [],
               "Structure": null,
               "Alternatives": {
-                "Id": "45e86a38-5675-41b9-a425-ae77029680fc",
+                "Id": "59cbb987-9025-4f66-83f8-0a11f2f47ef9",
                 "Structures": [
                   {
-                    "Id": "cc017472-240e-4299-9e66-de02683ab8bf",
+                    "Id": "bea6cfc8-b506-4b6f-96c1-7acb9b7c98d0",
                     "TypeId": null,
                     "Values": [],
                     "Alternatives": []
@@ -8304,18 +8307,18 @@
           "Alternatives": []
         },
         "FromFeatures": {
-          "Id": "2b9c6d15-f6a0-4524-be78-db788025d156",
-          "TypeId": "1b136298-2e23-4607-8019-11f8de32e499",
+          "Id": "5951ac80-f010-41b1-bc3c-009a842aa3af",
+          "TypeId": "2485d1bf-8087-43f6-ab63-8dd476b79be5",
           "Values": [
             {
-              "Id": "ec51c89b-ee44-4a15-af8e-d7a24e82b589",
+              "Id": "351f6a5e-370e-40d8-a8d0-26d06ad1e255",
               "Kind": 4,
-              "FeatureId": "5cd171db-7fe7-4fe8-9068-e45348a2ff40",
+              "FeatureId": "212bd42c-db4c-4f6f-8318-892a0f0070b9",
               "RefNumber": 0,
               "ValueState": 0,
               "SymbolIds": [
-                "9ea3c019-fb04-4923-a3c6-014ad41ff1a5",
-                "27c22887-52c2-41f2-9e51-21c646a28963"
+                "5e193856-644b-4658-8566-0268f5967cd6",
+                "16b82280-9bd2-426a-9cd9-48ee57526501"
               ],
               "Structure": null,
               "Alternatives": null,
@@ -8323,7 +8326,7 @@
               "SharedValueId": null
             },
             {
-              "Id": "f5711ad4-a655-40f2-9f1c-127e6f3acb62",
+              "Id": "8ab91b2c-8a0d-41fa-a944-d4eb65f07985",
               "Kind": 1,
               "FeatureId": null,
               "RefNumber": 0,
@@ -8331,10 +8334,10 @@
               "SymbolIds": [],
               "Structure": null,
               "Alternatives": {
-                "Id": "88bd693b-7a00-490c-bfce-3ff7162db00a",
+                "Id": "62b4bb04-8fb3-42cd-99a2-8b7f454811df",
                 "Structures": [
                   {
-                    "Id": "3328f135-18e9-4289-b327-3565038d987f",
+                    "Id": "c1349461-6d7f-4acc-bdc0-bfbd6ac9139e",
                     "TypeId": null,
                     "Values": [],
                     "Alternatives": []
@@ -8348,18 +8351,18 @@
           "Alternatives": []
         },
         "ToFeatures": {
-          "Id": "d17fe1f3-f65e-4ecc-a3dc-66e279863bc5",
-          "TypeId": "33194934-1ef1-49e2-98c4-c473c9689c8c",
+          "Id": "149b959e-10a8-4cff-8dae-f9c6c06747a9",
+          "TypeId": "995bb9ff-33d7-48a0-a3de-2173678a594a",
           "Values": [
             {
-              "Id": "dd3a2ad7-63a5-4069-b660-5f3a1da89965",
+              "Id": "1eaac36c-77e7-4b90-a163-52c26c860b45",
               "Kind": 4,
-              "FeatureId": "9207a1c3-451f-405d-bf8b-4ed81a9e1121",
+              "FeatureId": "57681459-6d18-47ba-953c-950894a06924",
               "RefNumber": 0,
               "ValueState": 0,
               "SymbolIds": [
-                "4e75d082-18dd-44b8-9d7f-63f7025b7e03",
-                "3e805328-167d-4bc3-8f9c-eb7d2c19163c"
+                "790ad7cb-0cb9-4af7-89d3-2d0096414ee5",
+                "bb0a0484-efe3-4d31-89ea-ff7186f17754"
               ],
               "Structure": null,
               "Alternatives": null,
@@ -8367,7 +8370,7 @@
               "SharedValueId": null
             },
             {
-              "Id": "e2b0af6e-3f18-4761-aa20-3b4da495d936",
+              "Id": "655d896a-3947-48a0-8431-bddb1cd9b075",
               "Kind": 1,
               "FeatureId": null,
               "RefNumber": 0,
@@ -8375,10 +8378,10 @@
               "SymbolIds": [],
               "Structure": null,
               "Alternatives": {
-                "Id": "52f1e296-4361-4d2f-b921-9dab5d19144c",
+                "Id": "0d1a0dbd-5c3d-45a6-ab7d-49971921ade9",
                 "Structures": [
                   {
-                    "Id": "25ddc280-133e-417f-bf5f-1068774bde37",
+                    "Id": "7eb8bf88-c3a5-4780-b4f8-716d476c72b3",
                     "TypeId": null,
                     "Values": [],
                     "Alternatives": []
@@ -8391,37 +8394,2204 @@
           ],
           "Alternatives": []
         },
-        "InflectionClassId": "8b938310-284a-a8c8-2bfd-b6890ebabd6f",
-        "FromInflectionClassId": "7f869d65-c263-46c1-8ae2-50a6231e720b",
-        "ToInflectionClassId": "2fdfa039-3d01-5e46-2f1c-7bac7fa236d6",
-        "FromStemNameId": "82c085fd-6037-7f94-9f3b-100ae76c1a0f",
-        "StratumId": "08d4b424-a010-b5df-c12f-91ced49c0f9d",
-        "AffixCategoryId": "61791c1e-d183-24f1-9da0-e938d6c5df00",
+        "InflectionClassId": "7693a1d7-04c2-c1f7-e3fc-5baee87cab21",
+        "FromInflectionClassId": "cc70407e-1efa-6e30-33ca-1a6e216e37ad",
+        "ToInflectionClassId": "4d1eaba0-6a27-99a5-9bb8-2510fbb7c855",
+        "FromStemNameId": "15cbfe67-7bd6-885c-931a-f9e22ae22586",
+        "StratumId": "76898306-80c7-07cd-3a8d-c48b9edf6a0a",
+        "AffixCategoryId": "bfbf7fd0-cb89-9cc8-2e1e-39c68e73b198",
         "ExceptionFeatureIds": [
-          "813a6730-e518-3e96-228c-f7390b170aa6"
+          "3b5a566c-6ac8-4d79-ce6c-d46c0323f3da"
         ],
         "FromExceptionFeatureIds": [
-          "8fefae48-dca8-6a99-02a8-ff932fe02947"
+          "b33cd839-c94d-4685-40cb-7e90fc4c5daf"
         ],
         "ToExceptionFeatureIds": [
-          "d88ca998-707f-8aa6-c7f0-3ee9a06c00eb"
+          "0c80c6e8-3493-6b13-f363-aa8bdd6b5310"
         ],
         "Components": [
           {
-            "Target": "e5af445b-400f-568b-854a-b1c3f1891082",
-            "Order": 0.8278047664959386,
-            "Occurrence": -359400001
+            "Target": "5fd2b03e-aff6-f2e6-d9b0-e7fa9e56174f",
+            "Order": 0.5271732508830536,
+            "Occurrence": 1747123990
           }
         ],
         "GlossBundle": [
           {
-            "Target": "a3b28b2a-050d-bf1b-3c0e-3b49f18a81c4",
-            "Order": 0.5671778248749832,
-            "Occurrence": -162340953
+            "Target": "aecb32a9-1ffc-2d1e-a090-e5f28fd0a5a1",
+            "Order": 0.7338502032596558,
+            "Occurrence": -465529957
           }
         ],
-        "GlossString": "reboot",
-        "LiftResidue": "Awesome"
+        "GlossString": "XSS",
+        "LiftResidue": "United Arab Emirates",
+        "EmptyFields": [
+          "deposit"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "Allomorph",
+      "Id": "de6a0653-9496-0145-d713-01e613637142",
+      "ClassName": "B2B",
+      "OwnerId": "4f567314-533e-aca1-1db6-b1f1e770aa59",
+      "OwnerField": "synthesizing",
+      "OwnerKind": "Atomic",
+      "OwnerOrder": 0.43098251505388163,
+      "Details": {
+        "Form": {
+          "drn": "Borders",
+          "nyt": "context-sensitive",
+          "hvc": "Automotive \u0026 Music",
+          "kdh": "4th generation"
+        },
+        "MorphTypeId": "dccf928f-7335-6c94-8d90-834d0d52e5af",
+        "IsAbstract": false,
+        "EnvironmentIds": [
+          "2462370c-55d6-e1aa-6d7e-b4cae13f85cd"
+        ],
+        "StemNameId": "e3c133f2-3eab-0e82-4166-41ddfe7da310",
+        "InflectionClassIds": [
+          "6e7d28fe-4a44-953c-a005-3355ce02b01f"
+        ],
+        "EnvironmentFeatures": {
+          "Id": "71565e89-88e5-49c4-b025-5f1d5ca820f8",
+          "TypeId": "703faa51-3888-4ac9-8078-00c1d050d805",
+          "Values": [
+            {
+              "Id": "d288fde6-9dbd-49d8-bca2-ef9872379243",
+              "Kind": 4,
+              "FeatureId": "3218a4c9-fdcc-4529-8e7f-33b69241e9cd",
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [
+                "488517dc-f9ef-454f-bdaa-8c9e064d3b39",
+                "2a45a96d-560f-46f4-bf30-fa0bc8de1bd9"
+              ],
+              "Structure": null,
+              "Alternatives": null,
+              "Text": {},
+              "SharedValueId": null
+            },
+            {
+              "Id": "d0163904-ba40-4cec-979e-35bb5901c2e3",
+              "Kind": 1,
+              "FeatureId": null,
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [],
+              "Structure": null,
+              "Alternatives": {
+                "Id": "d5ab39d8-f417-4f93-9192-932affbc0147",
+                "Structures": [
+                  {
+                    "Id": "b980cdb4-bb62-4fa7-8938-f15d9b5a66cd",
+                    "TypeId": null,
+                    "Values": [],
+                    "Alternatives": []
+                  }
+                ]
+              },
+              "Text": {},
+              "SharedValueId": null
+            }
+          ],
+          "Alternatives": []
+        },
+        "EnvironmentPartOfSpeechId": "d8725ca2-b3fc-2d8e-8cbd-f32199411648",
+        "Position": [
+          {
+            "Target": "0914d445-00f8-1e4d-bb20-256e657844a8",
+            "Order": 0.7411278080536683,
+            "Occurrence": 1115659190
+          }
+        ],
+        "LiftResidue": "Personal Loan Account",
+        "CustomFields": {
+          "Text_21e9ef92-d9d6-539a-99b8-d645efe0d7f4_SingleLineString": {
+            "Spans": [
+              {
+                "Text": "text",
+                "Ws": "en"
+              }
+            ]
+          },
+          "Date_ea8c5511-dcda-5e3b-9c55-7b4a6bfcde7d_Date": {
+            "Year": 2000,
+            "Month": 1,
+            "Day": 0,
+            "Precision": "Exact",
+            "IsBc": false
+          }
+        },
+        "EmptyFields": [
+          "bluetooth"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "EntryReference",
+      "Id": "76a99aa7-f6d0-88e4-ca01-9ed21d4cf322",
+      "ClassName": "Representative",
+      "OwnerId": "14936f3a-d8ea-cee3-2e73-d3953f93a893",
+      "OwnerField": "synthesizing",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.799981811320371,
+      "Details": {
+        "RefType": -1513781603,
+        "Components": [
+          {
+            "Target": "081168df-8da1-0b1d-1db1-d6e881cd9a4d",
+            "Order": 0.06694368399315209,
+            "Occurrence": 133529023
+          }
+        ],
+        "PrimaryComponents": [
+          {
+            "Target": "e353ab50-c321-0735-bbed-a32c9f439010",
+            "Order": 0.8979265225902743,
+            "Occurrence": 1029836605
+          }
+        ],
+        "ShowComplexFormsIn": [
+          {
+            "Target": "255e1dc8-31d4-153b-8367-172b7e044463",
+            "Order": 0.48631291010960476,
+            "Occurrence": -1270314288
+          }
+        ],
+        "ComplexFormTypes": [
+          {
+            "Target": "94086a3a-4748-67b4-bae3-2c00c7d588ae",
+            "Order": 0.8721907265073165,
+            "Occurrence": 1547572147
+          }
+        ],
+        "VariantTypes": [
+          {
+            "Target": "07381437-6ab2-16fc-84c1-ec7d97dfa896",
+            "Order": 0.3313005722603073,
+            "Occurrence": -242133417
+          }
+        ],
+        "HideMinorEntry": -2047428253,
+        "Summary": {
+          "xtq": {
+            "Spans": [
+              {
+                "Text": "deposit",
+                "Ws": "vas",
+                "Bold": "On",
+                "FontSize": -455530579,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "2079c06b-e898-9c0b-bf01-6076583154e5"
+                ]
+              },
+              {
+                "Text": "navigate",
+                "Ws": "xtq",
+                "Tags": [
+                  "7755558f-99a1-436a-9e87-e3b8d90e8008"
+                ]
+              },
+              {
+                "Text": "Optimized",
+                "Ws": "prq",
+                "Bold": "Off",
+                "FontSize": -1530693050,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "3e4a3ff5-f135-508d-e4a2-6f9d3e8781dd"
+                ]
+              },
+              {
+                "Text": "Practical",
+                "Ws": "xtq",
+                "Tags": [
+                  "91969e51-ea1b-47f2-9739-a5f397de3caf"
+                ]
+              }
+            ]
+          },
+          "sia": {
+            "Spans": [
+              {
+                "Text": "Gardens",
+                "Ws": "zsl",
+                "Bold": "Off",
+                "FontSize": -488255904,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "2f269f39-95a2-8ac7-de0b-a078eb39b29f"
+                ]
+              },
+              {
+                "Text": "tan",
+                "Ws": "sia",
+                "Tags": [
+                  "bded3abb-4350-475a-a003-32f8a9b2620d"
+                ]
+              }
+            ]
+          },
+          "gia": {
+            "Spans": [
+              {
+                "Text": "Tasty Rubber Towels",
+                "Ws": "bci",
+                "Bold": "On",
+                "FontSize": -1495489398,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "8312988e-d4e4-7c08-bba2-3afb6769988b"
+                ]
+              },
+              {
+                "Text": "Auto Loan Account",
+                "Ws": "gia",
+                "Tags": [
+                  "11d91a4e-ce78-4c75-a0af-28ee71f11774"
+                ]
+              },
+              {
+                "Text": "HDD",
+                "Ws": "nlo",
+                "Bold": "Off",
+                "FontSize": 1442335634,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "8465725d-c0f9-aacd-c3aa-4dd9c1965eaf"
+                ]
+              },
+              {
+                "Text": "Gibraltar",
+                "Ws": "rbp",
+                "Bold": "Off",
+                "FontSize": -1880619747,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "d1ec8096-3e70-53bf-aca1-83cf847a18c9"
+                ]
+              }
+            ]
+          },
+          "soj": {
+            "Spans": [
+              {
+                "Text": "asynchronous",
+                "Ws": "soj",
+                "Tags": [
+                  "fd588a6d-e320-4335-aee6-92374db004ef"
+                ]
+              },
+              {
+                "Text": "out-of-the-box",
+                "Ws": "mui",
+                "Bold": "Invert",
+                "FontSize": 849417684,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "bc9c634a-461e-cae2-9f6b-9e93e524405b"
+                ]
+              }
+            ]
+          }
+        },
+        "LiftResidue": "Beauty",
+        "EmptyFields": [
+          "COM"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "Etymology",
+      "Id": "146f3e4a-3ddc-bb48-c9f4-b6bb921af090",
+      "ClassName": "Ergonomic Plastic Chips",
+      "OwnerId": "5b509868-dc84-fbb0-efb9-93e4a5679726",
+      "OwnerField": "Small Metal Chips",
+      "OwnerKind": "Collection",
+      "OwnerOrder": 0.4959107928698061,
+      "Details": {
+        "Languages": [
+          {
+            "Target": "9171ab1c-82c7-c3cf-502a-6f46aa264332",
+            "Order": 0.49582978781675435,
+            "Occurrence": -1891581452
+          }
+        ],
+        "Form": {
+          "mne": {
+            "Spans": [
+              {
+                "Text": "synthesizing",
+                "Ws": "mne",
+                "Tags": [
+                  "99d60983-5b84-4023-aa9e-4a760eda322e"
+                ]
+              }
+            ]
+          }
+        },
+        "Gloss": {
+          "dsn": {
+            "Spans": [
+              {
+                "Text": "Sports \u0026 Clothing",
+                "Ws": "dsn",
+                "Tags": [
+                  "611162d9-4c23-40ad-a7fe-bb01e2da571e"
+                ]
+              },
+              {
+                "Text": "THX",
+                "Ws": "tvl",
+                "Bold": "Invert",
+                "FontSize": -2024390906,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "2d5727c2-7bcd-dc30-ce33-580e7b84c7f9"
+                ]
+              },
+              {
+                "Text": "hacking",
+                "Ws": "dsn",
+                "Tags": [
+                  "136da7e6-f0ed-4424-905e-0075d09d0f19"
+                ]
+              },
+              {
+                "Text": "SQL",
+                "Ws": "dsn",
+                "Tags": [
+                  "b7dbed8a-8e8a-4405-98c0-dda0092de18a"
+                ]
+              }
+            ]
+          },
+          "oyd": {
+            "Spans": [
+              {
+                "Text": "Sports \u0026 Tools",
+                "Ws": "oyd",
+                "Tags": [
+                  "0f25fd52-b2da-4709-bdcc-deb61e2acfff"
+                ]
+              },
+              {
+                "Text": "sky blue",
+                "Ws": "mdd",
+                "Bold": "Off",
+                "FontSize": 1061085871,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "6d44296f-1536-f6c4-bd5f-d9880334aa4f"
+                ]
+              },
+              {
+                "Text": "Industrial",
+                "Ws": "tsa",
+                "Bold": "Invert",
+                "FontSize": -1304060502,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "ccf0320b-a31a-9b4e-0901-543ad04e425c"
+                ]
+              }
+            ]
+          },
+          "aab": {
+            "Spans": [
+              {
+                "Text": "exploit",
+                "Ws": "nhv",
+                "Bold": "Off",
+                "FontSize": -904902778,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "22bab8c6-b101-cd1b-9ddf-b1261f1dd7b5"
+                ]
+              },
+              {
+                "Text": "initiatives",
+                "Ws": "awu",
+                "Bold": "Off",
+                "FontSize": -495775383,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "33d041f5-fafc-2974-e43f-099c5a23b9ac"
+                ]
+              },
+              {
+                "Text": "Gourde",
+                "Ws": "aab",
+                "Tags": [
+                  "4c4a9094-dabd-41b4-80ea-6255670cf778"
+                ]
+              },
+              {
+                "Text": "high-level",
+                "Ws": "aab",
+                "Tags": [
+                  "8890a846-bc77-4e7b-bfd4-577e9b530663"
+                ]
+              }
+            ]
+          },
+          "lww": {
+            "Spans": [
+              {
+                "Text": "Sleek Plastic Hat",
+                "Ws": "lww",
+                "Tags": [
+                  "58476870-0d11-4fcc-93af-537fd6f4f07b"
+                ]
+              },
+              {
+                "Text": "Maryland",
+                "Ws": "lww",
+                "Tags": [
+                  "0178da87-b334-42e3-bce6-519f24fcb8a2"
+                ]
+              },
+              {
+                "Text": "Uzbekistan Sum",
+                "Ws": "ayl",
+                "Bold": "Invert",
+                "FontSize": 452329011,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "d5cecfdd-53c9-bec4-62b1-7ffe9778b65e"
+                ]
+              },
+              {
+                "Text": "blue",
+                "Ws": "lww",
+                "Tags": [
+                  "cf552e47-4524-4f5a-9f48-04492e169f91"
+                ]
+              }
+            ]
+          }
+        },
+        "PrecedingComment": {
+          "mbw": {
+            "Spans": [
+              {
+                "Text": "lime",
+                "Ws": "awh",
+                "Bold": "Invert",
+                "FontSize": 1748147839,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "ed64fb36-262e-61da-919d-100d0a44d5c0"
+                ]
+              }
+            ]
+          }
+        },
+        "Comment": {
+          "gun": {
+            "Spans": [
+              {
+                "Text": "Reactive",
+                "Ws": "npb",
+                "Bold": "On",
+                "FontSize": 704441426,
+                "ForeColor": "#0000FF",
+                "Tags": [
+                  "8dde561e-c552-1e87-8e62-0b660640d59b"
+                ]
+              },
+              {
+                "Text": "deposit",
+                "Ws": "gun",
+                "Tags": [
+                  "daf16d29-7f83-4539-803f-dcfe89f4f6fd"
+                ]
+              }
+            ]
+          },
+          "cwg": {
+            "Spans": [
+              {
+                "Text": "Agent",
+                "Ws": "cwg",
+                "Tags": [
+                  "7f2de9e8-a0c0-43ff-9013-62db7ae98405"
+                ]
+              }
+            ]
+          }
+        },
+        "Note": {
+          "woo": {
+            "Spans": [
+              {
+                "Text": "Small Granite Salad",
+                "Ws": "lep",
+                "Bold": "Invert",
+                "FontSize": -1173545292,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "c9d95ff8-98ec-af74-f5b5-6cbef35ae949"
+                ]
+              },
+              {
+                "Text": "Electronics, Outdoors \u0026 Automotive",
+                "Ws": "woo",
+                "Tags": [
+                  "521dc435-b612-454e-9c5e-366bda65decf"
+                ]
+              }
+            ]
+          },
+          "bep": {
+            "Spans": [
+              {
+                "Text": "Flat",
+                "Ws": "awg",
+                "Bold": "Off",
+                "FontSize": 1153224282,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "7b3647c8-4154-7233-c105-59bc8c51580b"
+                ]
+              }
+            ]
+          },
+          "crz": {
+            "Spans": [
+              {
+                "Text": "bypassing",
+                "Ws": "crz",
+                "Tags": [
+                  "76498b7d-7b09-434c-a6ff-f1cd7b875eef"
+                ]
+              }
+            ]
+          }
+        },
+        "Bibliography": {
+          "sil": {
+            "Spans": [
+              {
+                "Text": "Investor",
+                "Ws": "sil",
+                "Tags": [
+                  "87e7addd-bd39-4350-a63d-4bb46e0f2655"
+                ]
+              }
+            ]
+          },
+          "cbn": {
+            "Spans": [
+              {
+                "Text": "encompassing",
+                "Ws": "cbn",
+                "Tags": [
+                  "78fae040-ccca-46d7-8cc8-c5d26cf09aa2"
+                ]
+              },
+              {
+                "Text": "bypassing",
+                "Ws": "cbn",
+                "Tags": [
+                  "5ffb0779-f3c7-4985-94f8-e2e5284068e2"
+                ]
+              },
+              {
+                "Text": "withdrawal",
+                "Ws": "cbn",
+                "Tags": [
+                  "c22b0a76-6308-4938-8e66-ab62b5321bea"
+                ]
+              }
+            ]
+          },
+          "arr": {
+            "Spans": [
+              {
+                "Text": "Tunnel",
+                "Ws": "arr",
+                "Tags": [
+                  "88255125-7826-470f-9ba5-91738a081a91"
+                ]
+              },
+              {
+                "Text": "Human",
+                "Ws": "arr",
+                "Tags": [
+                  "fa3ccaf6-68cb-4c96-b1f3-b600758d3486"
+                ]
+              },
+              {
+                "Text": "Knoll",
+                "Ws": "ych",
+                "Bold": "Invert",
+                "FontSize": -418670348,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "fb0b33ea-ae30-4514-1de4-f87a481b9d94"
+                ]
+              }
+            ]
+          }
+        },
+        "LanguageNotes": {
+          "luw": {
+            "Spans": [
+              {
+                "Text": "parse",
+                "Ws": "luw",
+                "Tags": [
+                  "a147e85c-dba6-496d-9238-522531db84f8"
+                ]
+              },
+              {
+                "Text": "haptic",
+                "Ws": "luw",
+                "Tags": [
+                  "78ae9a17-08ac-4650-9b5f-2ce59147f132"
+                ]
+              },
+              {
+                "Text": "Polarised",
+                "Ws": "luw",
+                "Tags": [
+                  "10846280-8096-4016-85bf-d3c5c1a914f1"
+                ]
+              },
+              {
+                "Text": "Awesome",
+                "Ws": "su",
+                "Bold": "On",
+                "FontSize": 641849182,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "d5e643a2-e6bf-f107-f7bd-7d7074b0f193"
+                ]
+              }
+            ]
+          }
+        },
+        "LiftResidue": "Landing",
+        "EmptyFields": [
+          "solid state"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "Pronunciation",
+      "Id": "a9e7ffba-bcc2-dc84-029a-4b15df139b30",
+      "ClassName": "Synergistic",
+      "OwnerId": "afad8114-07db-11e0-b647-394282a45984",
+      "OwnerField": "Rubber",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.5259374033926336,
+      "Details": {
+        "Form": {
+          "ogc": "Cotton"
+        },
+        "LocationId": "a1b786eb-e13a-48c1-469d-e40a44831345",
+        "CvPattern": {
+          "Spans": [
+            {
+              "Text": "Handcrafted",
+              "Ws": "wlu",
+              "Bold": "On",
+              "FontSize": 252173879,
+              "ForeColor": "#FF0000",
+              "Tags": [
+                "b9cda29c-8245-8a9a-7cd4-95a744e3c0cf"
+              ]
+            },
+            {
+              "Text": "Rustic Metal Sausages",
+              "Ws": "asi",
+              "Bold": "Invert",
+              "FontSize": -1266226750,
+              "ForeColor": "#FF0000",
+              "Tags": [
+                "60ac8574-718a-4c06-4601-fb1cf16d16b4"
+              ]
+            }
+          ]
+        },
+        "Tone": {
+          "Spans": [
+            {
+              "Text": "interactive",
+              "Ws": "wll",
+              "Bold": "Off",
+              "FontSize": 818813390,
+              "ForeColor": "#00000000",
+              "Tags": [
+                "58773eb2-527b-55ea-fa4b-c4c16e90a2c2"
+              ]
+            },
+            {
+              "Text": "Operations",
+              "Ws": "gne",
+              "Bold": "Off",
+              "FontSize": 514807663,
+              "ForeColor": "#ADFF2F",
+              "Tags": [
+                "ef0758a6-faf8-c6f9-d1cf-0113f2f50afe"
+              ]
+            }
+          ]
+        },
+        "DoNotPublishInIds": [
+          "6baca80e-55e1-242a-b458-7f598193d782"
+        ],
+        "LiftResidue": "payment",
+        "EmptyFields": [
+          "bandwidth"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "PronunciationMedia",
+      "Id": "5dabd433-fb7a-b11d-37a4-07f8484b9fc6",
+      "ClassName": "Ergonomic Frozen Chair",
+      "OwnerId": "9c37a6d0-d28f-64c2-a1b9-d7b8a494da74",
+      "OwnerField": "Burg",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.06135832455752366,
+      "Details": {
+        "Label": {
+          "snb": {
+            "Spans": [
+              {
+                "Text": "Metal",
+                "Ws": "snb",
+                "Tags": [
+                  "8fd500ff-c745-4396-8799-a3e7e1b445d9"
+                ]
+              },
+              {
+                "Text": "programming",
+                "Ws": "snb",
+                "Tags": [
+                  "22f42a89-5c2a-4d82-953c-52147aa077a7"
+                ]
+              }
+            ]
+          },
+          "dem": {
+            "Spans": [
+              {
+                "Text": "primary",
+                "Ws": "dem",
+                "Tags": [
+                  "85217307-2202-4ac2-bb5d-d954b03810be"
+                ]
+              },
+              {
+                "Text": "Assurance",
+                "Ws": "dem",
+                "Tags": [
+                  "cba71ecb-b971-4bcf-8b74-53659762e005"
+                ]
+              },
+              {
+                "Text": "visionary",
+                "Ws": "dem",
+                "Tags": [
+                  "72b9d303-9e33-4d4e-a8ad-acc4cc5e6a23"
+                ]
+              }
+            ]
+          }
+        },
+        "FileId": "ce6c6341-78ae-2e81-ce18-377a5317c1a7",
+        "EmptyFields": [
+          "Kids, Books \u0026 Games"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "ExtendedNote",
+      "Id": "ae9607c5-bf95-c85b-863d-31613fb56020",
+      "ClassName": "Refined",
+      "OwnerId": "a9f8b81a-b2f2-a57c-cb4e-cb54df357978",
+      "OwnerField": "Web",
+      "OwnerKind": "Collection",
+      "OwnerOrder": 0.547936867092328,
+      "Details": {
+        "TypeId": "b265f3d1-c096-399b-ea58-5a254ff07821",
+        "Discussion": {
+          "ypn": {
+            "Spans": [
+              {
+                "Text": "Web",
+                "Ws": "sko",
+                "Bold": "Off",
+                "FontSize": 264467911,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "4d723b2b-68dc-f0f1-cb52-69f2ee5e75c0"
+                ]
+              },
+              {
+                "Text": "solid state",
+                "Ws": "ypn",
+                "Tags": [
+                  "01c44410-08ad-4a4f-a792-13ee2fe76e0e"
+                ]
+              }
+            ]
+          },
+          "mks": {
+            "Spans": [
+              {
+                "Text": "Licensed",
+                "Ws": "mks",
+                "Tags": [
+                  "9560d415-b821-4953-8fbc-ea6bea648bdc"
+                ]
+              }
+            ]
+          },
+          "bsi": {
+            "Spans": [
+              {
+                "Text": "time-frame",
+                "Ws": "ajs",
+                "Bold": "On",
+                "FontSize": 669014956,
+                "ForeColor": "#0000FF",
+                "Tags": [
+                  "04f425b5-1ef7-ef9d-9d40-05e5263c08d0"
+                ]
+              },
+              {
+                "Text": "Diverse",
+                "Ws": "bsi",
+                "Tags": [
+                  "e5208d0c-b74f-4cc7-a71b-d3f9eabdb83a"
+                ]
+              },
+              {
+                "Text": "Intelligent Soft Pants",
+                "Ws": "onx",
+                "Bold": "Off",
+                "FontSize": -892538915,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "458573a3-ae95-ca0c-e40c-e30c4698bde2"
+                ]
+              }
+            ]
+          },
+          "cma": {
+            "Spans": [
+              {
+                "Text": "Group",
+                "Ws": "nlw",
+                "Bold": "Off",
+                "FontSize": 2038335435,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "37d092ef-499f-a23c-0ff1-98d14b78e1a6"
+                ]
+              },
+              {
+                "Text": "Montserrat",
+                "Ws": "cma",
+                "Tags": [
+                  "a7f623ce-f157-4a24-ae53-7146c314cea0"
+                ]
+              },
+              {
+                "Text": "frictionless",
+                "Ws": "kok",
+                "Bold": "Off",
+                "FontSize": -156726105,
+                "ForeColor": "#0000FF",
+                "Tags": [
+                  "2b460b21-93b0-4351-fb24-ec77554d60c3"
+                ]
+              }
+            ]
+          }
+        },
+        "EmptyFields": [
+          "black"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "ExtendedNoteExample",
+      "ObjectId": "a4878698-1105-a6bd-453a-bcc91e488135",
+      "Id": "f2f4dea6-5883-25e9-0784-f0487de86e13",
+      "ClassName": "Handcrafted Wooden Computer",
+      "OwnerId": "c4eab8bd-958b-1da9-f72c-077ffd4b8210",
+      "OwnerField": "red",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.43672698013661493,
+      "Details": {
+        "Sentence": {
+          "bpd": {
+            "Spans": [
+              {
+                "Text": "HDD",
+                "Ws": "bpd",
+                "Tags": [
+                  "cf038dc1-a9d5-4ce1-b69f-0b029d71f13a"
+                ]
+              },
+              {
+                "Text": "Human",
+                "Ws": "bpd",
+                "Tags": [
+                  "ab6ef560-d5f0-4eae-b2a2-ed83615369e9"
+                ]
+              }
+            ]
+          }
+        },
+        "Reference": {
+          "Spans": [
+            {
+              "Text": "Steel",
+              "Ws": "kfh",
+              "Bold": "On",
+              "FontSize": 29342848,
+              "ForeColor": "#00000000",
+              "Tags": [
+                "c0ae102b-15b3-5bba-9474-b3bd5931488d"
+              ]
+            },
+            {
+              "Text": "Refined Plastic Cheese",
+              "Ws": "gnt",
+              "Bold": "Invert",
+              "FontSize": 1378961524,
+              "ForeColor": "#FF0000",
+              "Tags": [
+                "403db2fb-f25c-84c5-b260-711780c9f765"
+              ]
+            }
+          ]
+        },
+        "Translations": [
+          {
+            "Id": "44104d03-471f-ed51-45f5-3c43a832316a",
+            "TypeId": "666a4674-26d6-6e04-add6-d0bbbb487b08",
+            "Text": {
+              "iso": {
+                "Spans": [
+                  {
+                    "Text": "copying",
+                    "Ws": "iso",
+                    "Tags": [
+                      "7cfda954-c37c-4184-a3ba-f79c5d107a35"
+                    ]
+                  },
+                  {
+                    "Text": "Unbranded",
+                    "Ws": "iso",
+                    "Tags": [
+                      "02746bd6-6dc6-481e-a960-056e65cf2e96"
+                    ]
+                  },
+                  {
+                    "Text": "virtual",
+                    "Ws": "plu",
+                    "Bold": "On",
+                    "FontSize": -1592573313,
+                    "ForeColor": "#0000FF",
+                    "Tags": [
+                      "63908002-ef66-129e-bf26-c3a796136ee9"
+                    ]
+                  },
+                  {
+                    "Text": "Awesome",
+                    "Ws": "ojv",
+                    "Bold": "Invert",
+                    "FontSize": 157744463,
+                    "ForeColor": "#A52A2A",
+                    "Tags": [
+                      "1c800008-40b3-90eb-6e94-5ca02de7d06e"
+                    ]
+                  }
+                ]
+              },
+              "btf": {
+                "Spans": [
+                  {
+                    "Text": "transmitter",
+                    "Ws": "btf",
+                    "Tags": [
+                      "b90c485b-5d2a-4832-8577-1e4f459219f7"
+                    ]
+                  },
+                  {
+                    "Text": "Metal",
+                    "Ws": "bps",
+                    "Bold": "Off",
+                    "FontSize": -1821174395,
+                    "ForeColor": "#FF0000",
+                    "Tags": [
+                      "c03ee593-eb97-4980-0efc-d46cb89528ad"
+                    ]
+                  },
+                  {
+                    "Text": "coherent",
+                    "Ws": "yns",
+                    "Bold": "Off",
+                    "FontSize": 1581382626,
+                    "ForeColor": "#ADFF2F",
+                    "Tags": [
+                      "478c2d3f-1320-7511-2ec0-fd9e25b20602"
+                    ]
+                  },
+                  {
+                    "Text": "Unbranded Frozen Hat",
+                    "Ws": "tlp",
+                    "Bold": "Invert",
+                    "FontSize": -647751610,
+                    "ForeColor": "#00000000",
+                    "Tags": [
+                      "42ddde39-60c5-33d8-c7bb-a56c890c1866"
+                    ]
+                  }
+                ]
+              },
+              "tyj": {
+                "Spans": [
+                  {
+                    "Text": "Assimilated",
+                    "Ws": "tyl",
+                    "Bold": "Off",
+                    "FontSize": -1085864889,
+                    "ForeColor": "#ADFF2F",
+                    "Tags": [
+                      "f976b330-73c1-ef54-e68f-e81124d45729"
+                    ]
+                  },
+                  {
+                    "Text": "connecting",
+                    "Ws": "wmw",
+                    "Bold": "Off",
+                    "FontSize": 711563832,
+                    "ForeColor": "#0000FF",
+                    "Tags": [
+                      "3b287b8f-d7bc-1265-5dae-83dcc8f03df1"
+                    ]
+                  },
+                  {
+                    "Text": "Bypass",
+                    "Ws": "tyj",
+                    "Tags": [
+                      "97fc9249-4756-48da-8fc7-32c91da8bff8"
+                    ]
+                  }
+                ]
+              },
+              "kei": {
+                "Spans": [
+                  {
+                    "Text": "Branch",
+                    "Ws": "kei",
+                    "Tags": [
+                      "6b7c8480-2723-4cdc-8883-fc18cda1739a"
+                    ]
+                  },
+                  {
+                    "Text": "calculating",
+                    "Ws": "ney",
+                    "Bold": "Invert",
+                    "FontSize": -1296207540,
+                    "ForeColor": "#A52A2A",
+                    "Tags": [
+                      "72f4d208-1467-d497-2725-e6b790311367"
+                    ]
+                  },
+                  {
+                    "Text": "capacitor",
+                    "Ws": "kgd",
+                    "Bold": "Invert",
+                    "FontSize": -87941244,
+                    "ForeColor": "#00000000",
+                    "Tags": [
+                      "8987635d-2e04-4da0-0595-7758f3818810"
+                    ]
+                  }
+                ]
+              }
+            },
+            "Status": {
+              "wnp": "azure",
+              "ids": "Soft",
+              "tsa": "ability",
+              "ngi": "orchid"
+            }
+          }
+        ],
+        "DoNotPublishInIds": [
+          "65716fc6-4147-3383-a0ce-90d391c158fc"
+        ],
+        "LiftResidue": "SMTP",
+        "CustomFields": {
+          "Text_21e9ef92-d9d6-539a-99b8-d645efe0d7f4_SingleLineString": {
+            "Spans": [
+              {
+                "Text": "text",
+                "Ws": "en"
+              }
+            ]
+          },
+          "Date_ea8c5511-dcda-5e3b-9c55-7b4a6bfcde7d_Date": {
+            "Year": 2000,
+            "Month": 1,
+            "Day": 0,
+            "Precision": "Exact",
+            "IsBc": false
+          }
+        },
+        "EmptyFields": [
+          "Books \u0026 Beauty"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "ListItem",
+      "ObjectId": "2b3893e5-470a-90d6-7d6b-d50052e0a0c0",
+      "Id": "c7564b91-ee2d-5a9f-1487-aedc6f74b97f",
+      "ClassName": "Centralized",
+      "OwnerId": "710aeea8-8baa-8aed-656f-d42adc2c7ac1",
+      "OwnerField": "Planner",
+      "OwnerKind": "Collection",
+      "OwnerOrder": 0.41837622227152493,
+      "Details": {
+        "Name": {
+          "mro": "system",
+          "qwc": "orange",
+          "bzo": "grey",
+          "kwl": "Unbranded Granite Keyboard"
+        },
+        "Abbreviation": {
+          "lnj": "back-end",
+          "dok": "Practical"
+        },
+        "Description": {
+          "mnv": {
+            "Spans": [
+              {
+                "Text": "Paradigm",
+                "Ws": "mnv",
+                "Tags": [
+                  "f0d41028-1c81-4eca-b089-07ab531b5031"
+                ]
+              },
+              {
+                "Text": "Incredible Wooden Fish",
+                "Ws": "mnv",
+                "Tags": [
+                  "d0de75ca-eee0-40d7-bdce-f616c2989de2"
+                ]
+              },
+              {
+                "Text": "virtual",
+                "Ws": "mdg",
+                "Bold": "Off",
+                "FontSize": -1603684318,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "f384ff69-0cec-31ae-98b8-ce374139fce1"
+                ]
+              }
+            ]
+          },
+          "mwx": {
+            "Spans": [
+              {
+                "Text": "Operations",
+                "Ws": "mwx",
+                "Tags": [
+                  "7f1e90b4-58d3-4423-abbd-ca239e0d8ac8"
+                ]
+              },
+              {
+                "Text": "monitor",
+                "Ws": "mwx",
+                "Tags": [
+                  "06dcb683-ade2-42c0-b79e-34f733f85f7f"
+                ]
+              },
+              {
+                "Text": "connect",
+                "Ws": "zoo",
+                "Bold": "Invert",
+                "FontSize": -691386782,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "0cf283c4-598c-9301-78bc-9c943dec9c8b"
+                ]
+              }
+            ]
+          }
+        },
+        "DateCreated": "2026-12-24T21:39:44.8372004Z",
+        "DateModified": "2026-12-24T17:30:28.0023676Z",
+        "SortSpec": 1978392082,
+        "RestrictionIds": [
+          "492fc914-7ecf-08bc-b0e7-ef25ad6ad74d"
+        ],
+        "ConfidenceId": "f6a13f0e-71fb-8a11-d097-135f63364703",
+        "StatusId": "551a5672-2269-dcfd-7eef-d0827098f8be",
+        "ResearcherIds": [
+          "cc14f96e-38b1-4f3c-818b-272c006adc34"
+        ],
+        "HelpId": "Buckinghamshire",
+        "ForeColor": -1610685676,
+        "BackColor": 197453817,
+        "UnderColor": 1261825405,
+        "UnderStyle": 1150133933,
+        "IsHidden": true,
+        "IsProtected": false,
+        "OcmCodes": "zero tolerance",
+        "LouwNidaCodes": "Checking Account",
+        "OcmReferenceIds": [
+          "509c4584-e44f-5c59-d996-ca1911d32d6f"
+        ],
+        "RelatedDomainIds": [
+          "59567fb5-85c7-3038-7d9a-6a4ab0a30def"
+        ],
+        "Questions": [
+          {
+            "Id": "1503e426-a83e-307f-e994-ab0e9e7bbb86",
+            "Question": {
+              "sdf": "Buckinghamshire",
+              "dui": "innovate"
+            },
+            "ExampleWords": {
+              "tpg": "lime",
+              "tnv": "Business-focused",
+              "byc": "overriding"
+            },
+            "ExampleSentences": {
+              "gqu": {
+                "Spans": [
+                  {
+                    "Text": "withdrawal",
+                    "Ws": "gqu",
+                    "Tags": [
+                      "ba368dc3-b937-43f7-85d3-2c4cd6f70c67"
+                    ]
+                  }
+                ]
+              },
+              "mqr": {
+                "Spans": [
+                  {
+                    "Text": "intranet",
+                    "Ws": "sae",
+                    "Bold": "Off",
+                    "FontSize": -504416186,
+                    "ForeColor": "#00FFFF",
+                    "Tags": [
+                      "07774301-f217-0f2f-d9da-b2f842d9e8d9"
+                    ]
+                  }
+                ]
+              },
+              "com": {
+                "Spans": [
+                  {
+                    "Text": "Connecticut",
+                    "Ws": "com",
+                    "Tags": [
+                      "bbbe6833-cfa7-40b5-bb63-24678c6c7daf"
+                    ]
+                  }
+                ]
+              },
+              "xsp": {
+                "Spans": [
+                  {
+                    "Text": "HTTP",
+                    "Ws": "atp",
+                    "Bold": "Invert",
+                    "FontSize": 1623527229,
+                    "ForeColor": "#A52A2A",
+                    "Tags": [
+                      "c9843350-0056-93b1-5177-c84ed914d38e"
+                    ]
+                  },
+                  {
+                    "Text": "Mississippi",
+                    "Ws": "auy",
+                    "Bold": "On",
+                    "FontSize": -1667278795,
+                    "ForeColor": "#FF0000",
+                    "Tags": [
+                      "d8972f19-d1b6-9eb9-731b-b5679bd03ee1"
+                    ]
+                  },
+                  {
+                    "Text": "1080p",
+                    "Ws": "xsp",
+                    "Tags": [
+                      "3d241f0a-f861-4ff1-b901-346c70df2422"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "Alias": {
+          "nnf": "models"
+        },
+        "Gender": 1959789241,
+        "DateOfBirth": {
+          "Year": -1475046252,
+          "Month": -1816225020,
+          "Day": -1682953360,
+          "Precision": "Before",
+          "IsBc": false
+        },
+        "DateOfDeath": {
+          "Year": 631506732,
+          "Month": -1428357836,
+          "Day": -85311519,
+          "Precision": "Exact",
+          "IsBc": true
+        },
+        "PlaceOfBirthId": "28966b07-2dc5-6e87-19c6-e6833ec0cbde",
+        "PlaceOfResidenceIds": [
+          "77e2e980-52ca-b4be-4996-d855ba2daed6"
+        ],
+        "EducationId": "c09aff04-a2e3-5d95-6c4e-ad477cfd1732",
+        "PositionIds": [
+          "0f3709b6-4f0e-2f0a-c888-80d28b7316c6"
+        ],
+        "IsResearcher": true,
+        "ReverseName": {
+          "pqm": "Bedfordshire",
+          "dti": "optical",
+          "kyv": "program"
+        },
+        "ReverseAbbreviation": {
+          "dgt": "interactive",
+          "cce": "utilisation",
+          "ysr": "Utah",
+          "kgx": "bluetooth"
+        },
+        "EntryTypeReverseAbbreviation": {
+          "gne": "District",
+          "sgd": "Focused",
+          "myk": "synergy"
+        },
+        "GlossPrepend": {
+          "hmd": "connecting",
+          "omu": "Texas"
+        },
+        "GlossAppend": {
+          "xsm": "Wooden",
+          "shh": "Iraq"
+        },
+        "InflectionFeatures": {
+          "Id": "e6e7d02a-f058-463d-85b6-6b71c58d2780",
+          "TypeId": "f5da28f5-c3d4-482c-a06f-3441d02a237c",
+          "Values": [
+            {
+              "Id": "0117d67d-eaae-41ed-b9f6-4f8fd0f77062",
+              "Kind": 4,
+              "FeatureId": "13e4ca27-13fc-4866-b166-e4cc66378992",
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [
+                "62eb62ee-922a-4eb2-b7b5-930eca02e63b",
+                "6bf17776-5f7f-4c0c-8373-cf995b5b3c03"
+              ],
+              "Structure": null,
+              "Alternatives": null,
+              "Text": {},
+              "SharedValueId": null
+            },
+            {
+              "Id": "24377f47-681c-4b84-9c9d-4ef95143a31d",
+              "Kind": 1,
+              "FeatureId": null,
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [],
+              "Structure": null,
+              "Alternatives": {
+                "Id": "a8989e4f-8fb2-4960-b0b9-098d456cab64",
+                "Structures": [
+                  {
+                    "Id": "28a80412-5817-4311-b599-ccfcf07b09f8",
+                    "TypeId": null,
+                    "Values": [],
+                    "Alternatives": []
+                  }
+                ]
+              },
+              "Text": {},
+              "SharedValueId": null
+            }
+          ],
+          "Alternatives": []
+        },
+        "SlotIds": [
+          "4e33fbab-4b65-d7f2-b764-f3d76f2f06ef"
+        ],
+        "MappingType": 779338400,
+        "Prefix": "Licensed Concrete Shoes",
+        "Postfix": "schemas",
+        "SecondaryOrder": 768435434,
+        "EmptyFields": [
+          "Computers \u0026 Kids"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "ItemList",
+      "Id": "e9e7c505-105b-2ff6-7545-292113835fcb",
+      "ClassName": "Licensed Fresh Soap",
+      "OwnerId": "d3156330-b842-c5c7-7667-2c0a3123417e",
+      "OwnerField": "Cambridgeshire",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.9264437289365299,
+      "Details": {
+        "Name": {
+          "vkm": "Soft",
+          "mae": "Plastic",
+          "acd": "Granite"
+        },
+        "Abbreviation": {
+          "mze": "compelling",
+          "ngk": "Solutions",
+          "awu": "Sports \u0026 Garden"
+        },
+        "Description": {
+          "eke": {
+            "Spans": [
+              {
+                "Text": "Handmade Metal Chicken",
+                "Ws": "xtg",
+                "Bold": "Off",
+                "FontSize": -573422708,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "8548ee94-81ef-1704-8aca-2545ddeb3879"
+                ]
+              },
+              {
+                "Text": "Product",
+                "Ws": "jas",
+                "Bold": "Invert",
+                "FontSize": -2000501739,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "5a7b9e32-9633-53a6-de05-c7a15c762565"
+                ]
+              },
+              {
+                "Text": "online",
+                "Ws": "sdg",
+                "Bold": "Off",
+                "FontSize": 609686214,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "897ce9f0-26b7-41d2-1c01-9a3e39665d16"
+                ]
+              }
+            ]
+          },
+          "ybd": {
+            "Spans": [
+              {
+                "Text": "Cotton",
+                "Ws": "kjt",
+                "Bold": "On",
+                "FontSize": 1771745647,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "dd12c00a-f6a7-decc-4fc8-673a54f8bd21"
+                ]
+              },
+              {
+                "Text": "panel",
+                "Ws": "liy",
+                "Bold": "On",
+                "FontSize": 918365326,
+                "ForeColor": "#FF0000",
+                "Tags": [
+                  "6340427b-2bf7-1eeb-84cd-f4668f4e4abe"
+                ]
+              }
+            ]
+          }
+        },
+        "DateCreated": "2026-12-24T18:12:13.1543911Z",
+        "DateModified": "2026-12-25T00:16:16.0157066Z",
+        "Depth": -1026513557,
+        "PreventChoiceAboveLevel": -813909387,
+        "IsSorted": false,
+        "IsClosed": false,
+        "PreventDuplicates": false,
+        "PreventNodeChoices": false,
+        "HelpFile": "unleash",
+        "UseExtendedFields": false,
+        "DisplayOption": 1805639268,
+        "ItemClassId": 1087999469,
+        "IsVernacular": false,
+        "WritingSystem": "Handmade Fresh Computer",
+        "WritingSystemSelector": -2096602873,
+        "ListVersion": "65eb6509-65b6-181d-7460-580ab0761d06",
+        "EmptyFields": [
+          "discrete"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "LexicalRelation",
+      "Id": "15998cc1-c559-62b9-9758-04c10f563ee5",
+      "ClassName": "PCI",
+      "OwnerId": "e011fdc1-98f0-7f6f-ffcb-b6949ec6418a",
+      "OwnerField": "Home Loan Account",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.8745873797538686,
+      "Details": {
+        "Members": [
+          {
+            "Target": "5df57c91-a056-c3f9-3ccd-19b6c4866aef",
+            "Order": 0.6546821075564805,
+            "Occurrence": 2012388934
+          }
+        ],
+        "Name": {
+          "mcn": "Dynamic",
+          "kmx": "collaborative"
+        },
+        "Comment": {
+          "mdn": {
+            "Spans": [
+              {
+                "Text": "Mauritius",
+                "Ws": "mdn",
+                "Tags": [
+                  "491cf2a5-e27d-4a72-a993-5c7a331212db"
+                ]
+              },
+              {
+                "Text": "Virtual",
+                "Ws": "sry",
+                "Bold": "On",
+                "FontSize": 530025035,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "c12876ea-0a55-c144-e163-4b7e0bfaa9d8"
+                ]
+              }
+            ]
+          },
+          "bim": {
+            "Spans": [
+              {
+                "Text": "empowering",
+                "Ws": "bim",
+                "Tags": [
+                  "6a5a3a37-2af0-439d-96a7-7d3a28b40873"
+                ]
+              },
+              {
+                "Text": "Rustic Granite Cheese",
+                "Ws": "bim",
+                "Tags": [
+                  "a58f0a05-f538-40f9-9fd2-a1678f3f3671"
+                ]
+              },
+              {
+                "Text": "Savings Account",
+                "Ws": "bow",
+                "Bold": "Invert",
+                "FontSize": 859168295,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "f6eaaa83-1ab5-8794-fd40-cd1be5ebe1e4"
+                ]
+              },
+              {
+                "Text": "Sleek Rubber Pizza",
+                "Ws": "tmm",
+                "Bold": "Invert",
+                "FontSize": -507439809,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "a184453e-024a-1287-0f47-aa678b7597f2"
+                ]
+              }
+            ]
+          },
+          "taq": {
+            "Spans": [
+              {
+                "Text": "foreground",
+                "Ws": "siy",
+                "Bold": "Off",
+                "FontSize": 709962165,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "b69e9ff2-1128-15b7-1912-f6a9c4a3bca4"
+                ]
+              },
+              {
+                "Text": "Accountability",
+                "Ws": "hme",
+                "Bold": "On",
+                "FontSize": 1621938557,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "b1bac2dd-3e16-222e-f667-030060c68172"
+                ]
+              },
+              {
+                "Text": "capacitor",
+                "Ws": "taq",
+                "Tags": [
+                  "a48740da-b1bb-4c7f-bf18-359fe4d03ce7"
+                ]
+              }
+            ]
+          },
+          "ixc": {
+            "Spans": [
+              {
+                "Text": "payment",
+                "Ws": "ixc",
+                "Tags": [
+                  "b1bfd1df-9ff3-4e7b-8177-c98335b4aa95"
+                ]
+              },
+              {
+                "Text": "bluetooth",
+                "Ws": "cch",
+                "Bold": "Off",
+                "FontSize": -852301273,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "ff3066a6-0833-7660-f93a-7af84f64ff6d"
+                ]
+              },
+              {
+                "Text": "system",
+                "Ws": "ixc",
+                "Tags": [
+                  "89a8433c-7054-495a-b326-191107b191c0"
+                ]
+              }
+            ]
+          }
+        },
+        "LiftResidue": "Montserrat",
+        "EmptyFields": [
+          "Frozen"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "ReversalIndex",
+      "Id": "893e0d81-71d9-9484-d091-9d4509ad9b15",
+      "ClassName": "Cook Islands",
+      "OwnerId": "a13cca55-f528-4a64-47a0-ae5183799000",
+      "OwnerField": "Syrian Pound",
+      "OwnerKind": "Atomic",
+      "OwnerOrder": 0.7382906430587471,
+      "Details": {
+        "WritingSystem": "Infrastructure",
+        "Name": {
+          "vnk": "Direct",
+          "gup": "virtual",
+          "jbk": "e-services"
+        },
+        "Description": {
+          "ctt": {
+            "Spans": [
+              {
+                "Text": "AGP",
+                "Ws": "bow",
+                "Bold": "Off",
+                "FontSize": -1781889878,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "75f5a194-e65a-382b-fb0a-46915a72b606"
+                ]
+              },
+              {
+                "Text": "hard drive",
+                "Ws": "kiv",
+                "Bold": "On",
+                "FontSize": -2104391842,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "5c95dccd-e662-eed1-ef65-fc757cf5757f"
+                ]
+              },
+              {
+                "Text": "sexy",
+                "Ws": "ctt",
+                "Tags": [
+                  "82c7eccb-05d8-4a77-b839-182255d28348"
+                ]
+              }
+            ]
+          },
+          "kpt": {
+            "Spans": [
+              {
+                "Text": "back up",
+                "Ws": "kpt",
+                "Tags": [
+                  "d45d8736-ac90-4c5e-bbd5-a51d7d365878"
+                ]
+              },
+              {
+                "Text": "array",
+                "Ws": "kpt",
+                "Tags": [
+                  "22488722-fdc7-4d7c-a61f-0ecd71ae5674"
+                ]
+              },
+              {
+                "Text": "Profound",
+                "Ws": "kpt",
+                "Tags": [
+                  "a39d233c-c55c-4fa2-bd33-87acc92b01e9"
+                ]
+              },
+              {
+                "Text": "program",
+                "Ws": "kpt",
+                "Tags": [
+                  "1ef5c733-a8ee-4ecd-bce2-7530eda389b7"
+                ]
+              }
+            ]
+          },
+          "ngc": {
+            "Spans": [
+              {
+                "Text": "Tasty Plastic Pants",
+                "Ws": "ngc",
+                "Tags": [
+                  "5b17ff2b-addc-4c80-b453-d710b8772239"
+                ]
+              }
+            ]
+          },
+          "mnm": {
+            "Spans": [
+              {
+                "Text": "Coordinator",
+                "Ws": "wmm",
+                "Bold": "Invert",
+                "FontSize": 1419009236,
+                "ForeColor": "#A52A2A",
+                "Tags": [
+                  "597e7ed0-dcc4-8f92-630c-6e8a6e240d2e"
+                ]
+              },
+              {
+                "Text": "non-volatile",
+                "Ws": "mnm",
+                "Tags": [
+                  "eb4dc13e-854c-47ec-8315-273f02bf6313"
+                ]
+              },
+              {
+                "Text": "Lead",
+                "Ws": "mnm",
+                "Tags": [
+                  "9c3b51de-93ab-40ae-87d7-c9f4f920ac0e"
+                ]
+              }
+            ]
+          }
+        },
+        "DateCreated": "2026-12-24T17:26:35.1951965Z",
+        "DateModified": "2026-12-24T22:49:50.2602156Z",
+        "EmptyFields": [
+          "optical"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "ReversalEntry",
+      "Id": "43b051d1-0adb-84f7-9347-a758e094a56d",
+      "ClassName": "bypassing",
+      "OwnerId": "8db113f0-1837-b1ea-a0e2-1798ec9efdd6",
+      "OwnerField": "transmit",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.8356096814438628,
+      "Details": {
+        "Form": {
+          "srk": "hub",
+          "kgm": "Handcrafted",
+          "chb": "Forges",
+          "muk": "transition"
+        },
+        "PartOfSpeechId": "288dd9be-3e16-07af-551d-7a9a98635a42",
+        "Senses": [
+          {
+            "Target": "122490a3-e42b-f274-3430-a38a98ecbf7f",
+            "Order": 0.7930352894323928,
+            "Occurrence": -221972006
+          }
+        ],
+        "EmptyFields": [
+          "array"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "LinkedFile",
+      "Id": "e31cd40b-c0a3-4331-4fc3-f72a8d2e44c6",
+      "ClassName": "ability",
+      "OwnerId": "9288a028-8335-6fd3-703d-d04a254b4a23",
+      "OwnerField": "synthesizing",
+      "OwnerKind": "Atomic",
+      "OwnerOrder": 0.45860082703628346,
+      "Details": {
+        "InternalPath": "West Virginia",
+        "OriginalPath": "Facilitator",
+        "Name": {
+          "kcc": "redundant",
+          "utp": "Heights",
+          "bbj": "Central",
+          "gop": "Checking Account"
+        },
+        "Description": {
+          "bnw": {
+            "Spans": [
+              {
+                "Text": "North Dakota",
+                "Ws": "bnw",
+                "Tags": [
+                  "b34e2c19-6cc7-4927-ad8d-8f3ca2dfe00f"
+                ]
+              },
+              {
+                "Text": "Borders",
+                "Ws": "pij",
+                "Bold": "On",
+                "FontSize": 1620260985,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "c00891e7-91e7-bd22-afc1-1a2e479c70a3"
+                ]
+              },
+              {
+                "Text": "Texas",
+                "Ws": "skx",
+                "Bold": "Invert",
+                "FontSize": 986878757,
+                "ForeColor": "#00FFFF",
+                "Tags": [
+                  "1915043d-dcaa-a398-7e91-2e374eb45809"
+                ]
+              }
+            ]
+          },
+          "sqn": {
+            "Spans": [
+              {
+                "Text": "Generic Cotton Hat",
+                "Ws": "ygu",
+                "Bold": "Invert",
+                "FontSize": 56847011,
+                "ForeColor": "#0000FF",
+                "Tags": [
+                  "53000768-9bc3-fe5b-0b0d-e204e8c1c4b8"
+                ]
+              },
+              {
+                "Text": "compressing",
+                "Ws": "sqn",
+                "Tags": [
+                  "1bd7ed0f-2649-4c95-9ec4-e0d8b3f19d0d"
+                ]
+              },
+              {
+                "Text": "invoice",
+                "Ws": "sqn",
+                "Tags": [
+                  "17cc87fc-aa80-4372-8fdf-f988a1314309"
+                ]
+              }
+            ]
+          }
+        },
+        "Copyright": {
+          "xuj": {
+            "Spans": [
+              {
+                "Text": "revolutionize",
+                "Ws": "xuj",
+                "Tags": [
+                  "06b84335-9535-4928-9d14-dd5bb6ca11f3"
+                ]
+              },
+              {
+                "Text": "payment",
+                "Ws": "lbq",
+                "Bold": "Invert",
+                "FontSize": 936729740,
+                "ForeColor": "#ADFF2F",
+                "Tags": [
+                  "4babc21c-31f1-15d6-901d-3b88b38f26d5"
+                ]
+              }
+            ]
+          }
+        },
+        "EmptyFields": [
+          "Netherlands Antilles"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "LinkedFileFolder",
+      "Id": "ba08f017-5bae-f2b6-5076-36fe8a79eed5",
+      "ClassName": "JSON",
+      "OwnerId": "3d517d33-b33b-ff5a-e43a-eb07878708e5",
+      "OwnerField": "Argentine Peso",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.8187848671479577,
+      "Details": {
+        "Name": {
+          "mlf": "Small Cotton Computer"
+        },
+        "Description": {
+          "abx": {
+            "Spans": [
+              {
+                "Text": "alliance",
+                "Ws": "dim",
+                "Bold": "On",
+                "FontSize": 402077454,
+                "ForeColor": "#00000000",
+                "Tags": [
+                  "ab4c63dc-8bd8-43f0-a8da-acbcb2cc5d7a"
+                ]
+              },
+              {
+                "Text": "parse",
+                "Ws": "abx",
+                "Tags": [
+                  "8ee16ad8-47be-45e0-b2d9-3e718a0ecc79"
+                ]
+              }
+            ]
+          }
+        },
+        "EmptyFields": [
+          "Cambridgeshire"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "NotebookRecord",
+      "Id": "68686d06-4b18-f710-6138-952c99cf84ea",
+      "ClassName": "Zimbabwe",
+      "OwnerId": "e25e657a-2ef1-4ab4-645a-b2fc704da05f",
+      "OwnerField": "Ergonomic Soft Car",
+      "OwnerKind": "Sequence",
+      "OwnerOrder": 0.5635497677986274,
+      "Details": {
+        "Title": {
+          "Spans": [
+            {
+              "Text": "Small",
+              "Ws": "xkb",
+              "Bold": "On",
+              "FontSize": 134341708,
+              "ForeColor": "#00FFFF",
+              "Tags": [
+                "7ac402e7-7019-2e3c-1cae-375ecb7311d1"
+              ]
+            },
+            {
+              "Text": "SAS",
+              "Ws": "zbc",
+              "Bold": "On",
+              "FontSize": 2005327233,
+              "ForeColor": "#0000FF",
+              "Tags": [
+                "166e13b5-655a-29ad-1a50-bf3a94210a02"
+              ]
+            }
+          ]
+        },
+        "TypeId": "c2432ac8-3d9b-6935-5ff2-9f891d037333",
+        "DateCreated": "2026-12-24T15:41:44.1800856Z",
+        "DateModified": "2026-12-24T14:21:49.535597Z",
+        "DateOfEvent": {
+          "Year": -104240823,
+          "Month": 314579225,
+          "Day": 1069708037,
+          "Precision": "After",
+          "IsBc": false
+        },
+        "TimeOfEventIds": [
+          "a0e76bea-e749-b263-5c1d-37f0520bf0ca"
+        ],
+        "ResearcherIds": [
+          "bb564d6b-2ad1-0f0c-4281-e20e0c8b9ccf"
+        ],
+        "SourceIds": [
+          "5288560b-dfe7-6769-6fb5-f7901a97d100"
+        ],
+        "LocationIds": [
+          "b7e5528f-61f4-aad6-264c-cee03cb0e057"
+        ],
+        "ConfidenceId": "f5593b35-ec6d-f2fa-6140-01c124adad5d",
+        "StatusId": "0ec9d4f0-9975-5ee3-e112-198580cf3727",
+        "RestrictionIds": [
+          "d2df674b-7a18-6fad-8b4a-4de5cc4ca828"
+        ],
+        "AnthropologyCodeIds": [
+          "550c5dc1-7bb6-06f8-1d93-e9e8d3f2062b"
+        ],
+        "PhraseTagIds": [
+          "8ea3c5af-fb6d-6255-8bc5-dc7b2b7dcb7f"
+        ],
+        "SeeAlsoIds": [
+          "4dceeb5a-4d88-eaaf-871a-bad838db5ea6"
+        ],
+        "SupersededByIds": [
+          "b99562da-3c95-c8c7-6fb7-73109dc1757d"
+        ],
+        "SupportingEvidence": [
+          {
+            "Target": "65ae45f2-7754-3545-71d1-9322526f8cfb",
+            "Order": 0.12330543018679219,
+            "Occurrence": -410028309
+          }
+        ],
+        "CounterEvidence": [
+          {
+            "Target": "a66d7546-0555-5f2c-7fb1-78ab2999771c",
+            "Order": 0.778209855726538,
+            "Occurrence": 1329179616
+          }
+        ],
+        "TextId": "4d14cba5-d979-5d03-4870-a042682276c4",
+        "ReminderIds": [
+          "f878f2a5-e573-7a8a-e9ec-f6dc47672d11"
+        ],
+        "CrossReferenceIds": [
+          "32d02589-1d0a-c020-b303-1627008f07e7"
+        ],
+        "CustomFields": {
+          "Text_21e9ef92-d9d6-539a-99b8-d645efe0d7f4_SingleLineString": {
+            "Spans": [
+              {
+                "Text": "text",
+                "Ws": "en"
+              }
+            ]
+          },
+          "Date_ea8c5511-dcda-5e3b-9c55-7b4a6bfcde7d_Date": {
+            "Year": 2000,
+            "Month": 1,
+            "Day": 0,
+            "Precision": "Exact",
+            "IsBc": false
+          }
+        },
+        "EmptyFields": [
+          "parse"
+        ]
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "NotebookParticipants",
+      "Id": "47fb2938-5b86-a9c4-4778-f4002ae91f9e",
+      "ClassName": "Creek",
+      "OwnerId": "038862bb-b97b-8c87-38bd-a39e65aedbc9",
+      "OwnerField": "Money Market Account",
+      "OwnerKind": "Collection",
+      "OwnerOrder": 0.7349240720145785,
+      "Details": {
+        "PersonIds": [
+          "0a6ef406-77ee-8014-d6db-b6c4d786e27c"
+        ],
+        "RoleId": "f50ee97f-0c3c-6cc1-24d9-17a81fae4ab9",
+        "EmptyFields": [
+          "analyzer"
+        ]
       },
       "DeletedAt": null
     }

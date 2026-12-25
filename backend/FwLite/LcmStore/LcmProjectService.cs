@@ -104,8 +104,13 @@ public class LcmProjectService(
                 PredictableIds = true,
             };
             var bridge = new MiniLcmBridge(miniLcm, crdt, scope.ServiceProvider.GetRequiredService<IDbContextFactory<LcmCrdtDbContext>>());
-            var changes = await Reconcile(store, bridge, cache);
+            // First to liblcm and then back, because someone else's change must not be undone by liblcm not knowing it yet
+            var (changes, writeOnlyInLcm) = store.HasUnseenCommits || store.DeletedElsewhere.Count > 0
+                ? await bridge.ApplyToLcm(store.State?.LastCommitRow, store.DeletedElsewhere)
+                : (0, null);
             store.MiniLcmWriter = bridge;
+            cache.ActionHandlerAccessor.Commit();
+            store.FinishOpening(writeOnlyInLcm);
             logger.LogInformation("Opened {Project} with {Count} changes from others", project.Name, changes);
             return new LcmProject(scope, cache, miniLcm, changes);
         }
@@ -115,24 +120,6 @@ public class LcmProjectService(
             await scope.DisposeAsync();
             throw;
         }
-    }
-
-    /// <summary>First to liblcm and then back, because someone else's change must not be undone by liblcm not knowing it yet.</summary>
-    private static async Task<int> Reconcile(CrdtObjectStore store, MiniLcmBridge bridge, LcmCache cache)
-    {
-        // Nothing liblcm saved has gone to MiniLcm until this finishes, so if it is cut off the next time does it again.
-        var (changes, writeOnlyInLcm) = store.HasUnseenCommits ? await bridge.ApplyToLcm(store.State?.LastCommitRow) : (0, null);
-        cache.ActionHandlerAccessor.Commit();
-        if (!store.HasUnseenCommits && store.State is { NotInMiniLcm.Count: 0 }) return changes;
-
-        HashSet<Guid> ids = store.State?.NotInMiniLcm ?? [];
-        var writeRest = ids.Count == 0 ? null : bridge.Prepare(ids, store.EntriesAmong(ids));
-        store.Reconciled(async () =>
-        {
-            if (writeOnlyInLcm is not null) await writeOnlyInLcm();
-            if (writeRest is not null) await writeRest();
-        });
-        return changes;
     }
 
     // The database can be anywhere, but the MiniLcm API takes the project's folder from this.

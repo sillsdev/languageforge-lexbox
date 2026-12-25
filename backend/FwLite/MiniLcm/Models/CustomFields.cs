@@ -37,6 +37,7 @@ public enum CustomFieldEntityType
     Sense,
     ExampleSentence,
     Allomorph,
+    NotebookRecord,
 }
 
 /// <summary>Which writing systems a text field shows.</summary>

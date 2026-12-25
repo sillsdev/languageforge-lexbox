@@ -11,6 +11,7 @@ namespace LcmCrdt.Changes;
 /// <list type="bullet">
 /// <item>texts in several writing systems, custom fields and <see cref="LcmDetails"/>: an object with what changed in them, null for what is gone</item>
 /// <item>lists: <c>{"Set": [...], "Removed": [...]}</c></item>
+/// <item>pictures and translations: an object with the edits of each by its id. It can't add or remove one</item>
 /// <item>anything else: the new value, null for none</item>
 /// </list>
 /// </summary>
@@ -23,8 +24,23 @@ public static class FieldEdits
     /// <returns>Null when they are the same.</returns>
     public static JsonElement? Diff<T>(T? before, T? after) => Diff(typeof(T), before, after);
 
-    /// <summary>The object that <see cref="Diff{T}"/> gave <paramref name="edit"/> for, with null for before.</summary>
-    public static T? Create<T>(JsonElement? edit) where T : LcmDetails => edit is { } value ? (T?)Apply(typeof(T), null, value) : null;
+    /// <returns>The edit of each property that differs. Not of the id, or whether it's deleted.</returns>
+    public static Dictionary<string, JsonElement> DiffEntity<T>(T before, T after) where T : IObjectWithId
+    {
+        var edits = new Dictionary<string, JsonElement>();
+        foreach (var property in GetProperties(typeof(T)).Values)
+        {
+            if (property.Name is nameof(IObjectWithId.Id) or nameof(IObjectWithId.DeletedAt)) continue;
+            var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            if (Diff(type, property.GetValue(before), property.GetValue(after)) is { } edit) edits.Add(property.Name, edit);
+        }
+        return edits;
+    }
+
+    /// <summary>The edit of a list of pictures or translations.</summary>
+    /// <returns>Null when there is nothing to change.</returns>
+    public static JsonElement? OfItems(IReadOnlyDictionary<Guid, Dictionary<string, JsonElement>> editsById) =>
+        editsById.Count == 0 ? null : JsonSerializer.SerializeToElement(editsById);
 
     /// <summary>Changes the entity's own properties. Values are replaced and not changed, because other copies can share them.</summary>
     public static void Apply(object entity, IReadOnlyDictionary<string, JsonElement> edits)
@@ -42,7 +58,8 @@ public static class FieldEdits
     private static Dictionary<string, PropertyInfo> GetProperties(Type type) => Properties.GetOrAdd(type,
         t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p is { CanRead: true, CanWrite: true }).ToDictionary(p => p.Name));
 
-    private static JsonElement? Diff(Type type, object? before, object? after)
+    /// <param name="type">Of the property, but not its <see cref="Nullable{T}"/>.</param>
+    public static JsonElement? Diff(Type type, object? before, object? after)
     {
         if (ReferenceEquals(before, after)) return null;
         if (type == typeof(MultiString)) return DiffTexts(((MultiString?)before)?.Values, ((MultiString?)after)?.Values);
@@ -52,10 +69,13 @@ public static class FieldEdits
         if (type == typeof(CustomFields)) return DiffCustomFields((CustomFields?)before ?? [], (CustomFields?)after ?? []);
         if (type.IsSubclassOf(typeof(LcmDetails)))
         {
-            return ToObject(GetProperties(type).Values.Select(property => (property.Name, Edit: Diff(
+            if (after is null) return JsonSerializer.SerializeToElement<object?>(null);
+            var edit = ToObject(GetProperties(type).Values.Select(property => (property.Name, Edit: Diff(
                 Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType,
                 before is null ? null : property.GetValue(before),
-                after is null ? null : property.GetValue(after)))));
+                property.GetValue(after)))));
+            // Details without anything in them aren't the same as none
+            return edit is null && before is null ? JsonSerializer.SerializeToElement(new object()) : edit;
         }
 
         if (after is null) return JsonSerializer.SerializeToElement<object?>(null);
@@ -85,7 +105,23 @@ public static class FieldEdits
             Apply(details, edit.EnumerateObject().ToDictionary(p => p.Name, p => p.Value));
             return details;
         }
+        if (type == typeof(List<Picture>)) return ApplyToItems((List<Picture>)current!, edit, picture => picture.Id, picture => picture.Copy());
+        if (type == typeof(IList<Translation>)) return ApplyToItems((IList<Translation>)current!, edit, translation => translation.Id, translation => translation.Copy());
         return edit.Deserialize(type);
+    }
+
+    private static List<T> ApplyToItems<T>(IList<T> items, JsonElement edit, Func<T, Guid> getId, Func<T, T> copy) where T : class
+    {
+        return
+        [
+            .. items.Select(item =>
+            {
+                if (!edit.TryGetProperty(getId(item).ToString(), out var fields)) return item;
+                var changed = copy(item);
+                Apply(changed, fields.EnumerateObject().ToDictionary(p => p.Name, p => p.Value));
+                return changed;
+            })
+        ];
     }
 
     private static JsonElement? ToObject(IEnumerable<(string Name, JsonElement? Edit)> edits)

@@ -413,9 +413,13 @@ public abstract class EntrySyncTestsBase(ExtraWritingSystemsSyncFixture fixture)
                 // FwData re-renumbers via ILexEntryRepository.CorrectHomographNumbers, so a randomly
                 // generated HomographNumber won't survive round-trip.
                 options = options.Excluding(e => e.HomographNumber);
-                // only a project that liblcm opens straight from CRDT has these (see Sense.Details)
-                options = options.For(e => e.Senses).Exclude(s => s.Details);
             }
+            // only liblcm writes these, straight to the CRDT project (see Sense.Details)
+            options = options.Excluding(e => e.Details)
+                .For(e => e.Senses).Exclude(s => s.Details)
+                .For(e => e.Senses).For(s => s.Pictures).Exclude(p => p.Details)
+                .For(e => e.Senses).For(s => s.ExampleSentences).Exclude(e => e.Details)
+                .For(e => e.Senses).For(s => s.ExampleSentences).For(e => e.Translations).Exclude(t => t.Details);
             return options;
         });
     }

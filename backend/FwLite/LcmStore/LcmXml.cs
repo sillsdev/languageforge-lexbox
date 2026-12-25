@@ -39,7 +39,7 @@ internal static class LcmXml
     }
 
     /// <summary>Whether liblcm reads it as a field that isn't set.</summary>
-    public static bool IsEmpty(XElement field) => field.Value.Length == 0 && field.Attribute("val")?.Value is null or "0"
+    public static bool IsEmpty(XElement field) => field.Value.Length == 0 && field.Attribute("val")?.Value is null or "0" or "False" or "00000000-0000-0000-0000-000000000000"
         // A run with a link to an object has no text in the XML
         && field.Descendants("Run").Attributes().All(attribute => attribute.Name.LocalName is "ws" or "namedStyle");
 
@@ -51,11 +51,21 @@ internal static class LcmXml
         .Where(field => field is { IsOwning: false, Kind: not (StoredFieldKind.Value or StoredFieldKind.MultiAlt), Targets.Count: > 0 })
         .ToDictionary(field => field.Name, field => field.Kind == StoredFieldKind.ReferenceSequence ? field.Targets.ToArray() : [.. field.Targets.Order()]);
 
-    /// <summary>What liblcm does with the XML before it gives it to a store. And it writes a date before the year 1000 in two ways.</summary>
+    /// <summary>The same as liblcm writes a time.</summary>
+    public static string ToString(DateTime time) => time.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// What liblcm does with the XML before it gives it to a store. And one notation for what files can have several of:
+    /// dates before the year 1000, times and booleans.
+    /// </summary>
     private static void Normalize(XElement element)
     {
-        if (element.Attribute("val") is { } val && int.TryParse(val.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number))
-            val.Value = number.ToString(CultureInfo.InvariantCulture);
+        if (element.Attribute("val") is { } val)
+        {
+            if (int.TryParse(val.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) val.Value = number.ToString(CultureInfo.InvariantCulture);
+            else if (bool.TryParse(val.Value, out var isTrue)) val.Value = isTrue ? "True" : "False";
+            else if (DateTime.TryParseExact(val.Value, "yyyy-M-d H:m:s.FFFFFFF", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) val.Value = ToString(time);
+        }
         if (element.HasElements)
         {
             foreach (var space in element.Nodes().OfType<XText>().Where(text => string.IsNullOrWhiteSpace(text.Value)).ToList()) space.Remove();

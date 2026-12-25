@@ -67,8 +67,18 @@ public sealed class WholeProjectTests(ITestOutputHelper output)
         await first.WithScope(async services =>
         {
             await using var db = await services.GetRequiredService<IDbContextFactory<LcmCrdtDbContext>>().CreateDbContextAsync();
-            output.WriteLine($"{await db.LcmObjects.CountAsync()} other objects, {await db.Senses.CountAsync()} senses, {await db.GrammaticalInfo.CountAsync()} grammatical info objects,");
-            (await db.LcmObjects.CountAsync(obj => obj.ClassName == "LexSense" || obj.OwnerField == "MorphoSyntaxAnalyses")).Should().Be(0);
+            var counts = new List<string>();
+            foreach (var kind in EntityKinds.All)
+            {
+                foreach (var group in (await kind.Load(db, null)).GroupBy(row => row.Entity.GetType().Name)) counts.Add($"{group.Count()} {group.Key}");
+            }
+            var classes = await db.LcmObjects.GroupBy(obj => obj.ClassName).Select(group => new { Name = group.Key, Count = group.Count() }).OrderByDescending(group => group.Count).ToListAsync();
+            output.WriteLine($"Entities as objects, {string.Join(", ", counts)}");
+            output.WriteLine($"{classes.Sum(group => group.Count)} other objects, {string.Join(", ", classes.Select(group => $"{group.Count} {group.Name}"))}");
+            // An example can also be in an extended note, but that is an entity too
+            string[] entityClasses = [.. EntityKinds.All.SelectMany(kind => kind.Classes)];
+            (await db.LcmObjects.Where(obj => entityClasses.Contains(obj.ClassName) && obj.OwnerField != "LeftMsa" && obj.OwnerField != "RightMsa" && obj.OwnerField != "OverridingMsa"
+                && obj.OwnerField != "ToMsa").Select(obj => obj.ClassName).Distinct().ToListAsync()).Should().BeEmpty();
             return true;
         });
 

@@ -1,7 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using LcmCrdt.Utils;
-using MiniLcm.Models.Lcm;
 using SIL.Harmony;
 using SIL.Harmony.Changes;
 using SIL.Harmony.Core;
@@ -21,7 +19,6 @@ public class CreateSenseChange: CreateChange<Sense>, ISelfNamedType<CreateSenseC
         Gloss = sense.Gloss;
         PartOfSpeechId = sense.PartOfSpeech?.Id ?? sense.PartOfSpeechId;
         Pictures = sense.Pictures;
-        Details = FieldEdits.Diff(null, sense.Details);
     }
 
     [JsonConstructor]
@@ -37,9 +34,6 @@ public class CreateSenseChange: CreateChange<Sense>, ISelfNamedType<CreateSenseC
     public Guid? PartOfSpeechId { get; set; }
     public IList<SemanticDomain>? SemanticDomains { get; set; }
     public List<Picture>? Pictures { get; set; }
-    /// <summary>What to change in empty details, see <see cref="FieldEdits"/>.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public JsonElement? Details { get; set; }
 
     public override async ValueTask<Sense> NewEntity(Commit commit, IChangeContext context)
     {
@@ -55,7 +49,6 @@ public class CreateSenseChange: CreateChange<Sense>, ISelfNamedType<CreateSenseC
             PartOfSpeech = partOfSpeech,
             PartOfSpeechId = partOfSpeech?.Id,
             Pictures = Pictures ?? [],
-            Details = FieldEdits.Create<SenseDetails>(Details),
             SemanticDomains = await context.FilterDeleted(SemanticDomains ?? []).ToArrayAsync(),
             DeletedAt = await context.IsObjectDeleted(EntryId) ? commit.DateTime : (DateTime?)null
         };

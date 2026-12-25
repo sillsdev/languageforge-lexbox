@@ -2528,30 +2528,330 @@
     "EntityId": "9fc21d2d-bc8a-c886-c56e-960066988100"
   },
   {
+    "$type": "editFields:Entry",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "3b2d2343-78fa-001c-f7fc-d665c780c9fe"
+  },
+  {
     "$type": "editFields:Sense",
     "Fields": {
       "Text": "value"
     },
-    "EntityId": "7966bd03-3fe5-25e3-dcf0-55ce9b6abc40"
+    "EntityId": "ce8790d2-7514-8e3c-72d5-6e692bb5e762"
   },
   {
-    "$type": "CreateGrammaticalInfoChange",
-    "EntryId": "b6ed410f-721d-2c41-2d95-e3e8f5aed617",
-    "Kind": "Stem",
-    "Details": {
-      "Name": "value"
+    "$type": "editFields:ExampleSentence",
+    "Fields": {
+      "Text": "value"
     },
-    "EntityId": "141f2756-1a1a-1e02-1734-f644289d69b0"
+    "EntityId": "52f5986c-fc82-4414-36ef-ea0dc63084e6"
+  },
+  {
+    "$type": "createLcm:GrammaticalInfo",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "4a25d83a-4b26-b0e0-189b-4d577f7d1ed4"
   },
   {
     "$type": "editFields:GrammaticalInfo",
     "Fields": {
       "Text": "value"
     },
-    "EntityId": "ff587549-9982-d491-2dd2-cb5cfbce16f2"
+    "EntityId": "e7e51bbc-3d9e-ba48-a220-392a3a0f8c17"
   },
   {
     "$type": "delete:GrammaticalInfo",
-    "EntityId": "f79f2142-638e-1c72-5d62-63e1d64a154f"
+    "EntityId": "74a55e55-1251-80c6-8ecc-0555fadcfdeb"
+  },
+  {
+    "$type": "createLcm:Allomorph",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "dea4d14d-0d92-8b7b-416f-4f014f5ad42b"
+  },
+  {
+    "$type": "editFields:Allomorph",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "3efe34d7-58b9-fcf9-11f5-c03e346d1244"
+  },
+  {
+    "$type": "delete:Allomorph",
+    "EntityId": "7af7bb05-e4b0-f6e8-32a4-23d8f761fda3"
+  },
+  {
+    "$type": "createLcm:EntryReference",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "0415705f-326a-63e2-1c73-7c92b2ebe194"
+  },
+  {
+    "$type": "editFields:EntryReference",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "52cd67b6-4b82-6f19-4274-07fd7f14f153"
+  },
+  {
+    "$type": "delete:EntryReference",
+    "EntityId": "27c99bed-3fa0-cbab-6d3d-80939916f0c0"
+  },
+  {
+    "$type": "createLcm:Etymology",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "34bd6a24-7c80-315b-579b-d92c69eb38bc"
+  },
+  {
+    "$type": "editFields:Etymology",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "5cd562ce-f123-5e79-e890-b5ad801c3ddd"
+  },
+  {
+    "$type": "delete:Etymology",
+    "EntityId": "2f8727f5-871c-bd85-8ef6-fecca93d0cd0"
+  },
+  {
+    "$type": "createLcm:Pronunciation",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "95bc69f4-6283-73ff-d2ac-8a0d1f388a70"
+  },
+  {
+    "$type": "editFields:Pronunciation",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "65110591-742a-8668-a799-f71313afc593"
+  },
+  {
+    "$type": "delete:Pronunciation",
+    "EntityId": "b3be0491-5b5b-c34a-3dad-cbf0745cb0f1"
+  },
+  {
+    "$type": "createLcm:PronunciationMedia",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "0060d06a-507d-193c-9724-01fd91deb05b"
+  },
+  {
+    "$type": "editFields:PronunciationMedia",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "69d27661-a790-1700-2492-4b70036c6997"
+  },
+  {
+    "$type": "delete:PronunciationMedia",
+    "EntityId": "179020e0-748c-a729-304a-1190afd055ec"
+  },
+  {
+    "$type": "createLcm:ExtendedNote",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "4bc21d7c-bb1c-16e5-8b13-b7d921c15052"
+  },
+  {
+    "$type": "editFields:ExtendedNote",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "843c2359-862d-f737-b5eb-acb80a3b39a3"
+  },
+  {
+    "$type": "delete:ExtendedNote",
+    "EntityId": "d53bc1fb-939b-5107-63e7-4983541c29a0"
+  },
+  {
+    "$type": "createLcm:ExtendedNoteExample",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "107aeee2-44b6-e8ea-2b90-6e6cbc0dc7c2"
+  },
+  {
+    "$type": "editFields:ExtendedNoteExample",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "62e95908-bc76-46dd-52b6-19f509dd3d19"
+  },
+  {
+    "$type": "delete:ExtendedNoteExample",
+    "EntityId": "154b978a-60b8-baba-1ced-3cde7a310407"
+  },
+  {
+    "$type": "createLcm:ListItem",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "fb2930bb-650a-59f7-16db-d80141f90453"
+  },
+  {
+    "$type": "editFields:ListItem",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "d21dcd97-b58e-218b-4497-fa49341e63ac"
+  },
+  {
+    "$type": "delete:ListItem",
+    "EntityId": "55716b42-f12c-478f-91e5-f2bf349ac8ee"
+  },
+  {
+    "$type": "createLcm:ItemList",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "01d91aab-32bd-16f0-c825-a5bbad8d746a"
+  },
+  {
+    "$type": "editFields:ItemList",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "d7f53596-5bc9-08d9-43eb-c34ef93c987e"
+  },
+  {
+    "$type": "delete:ItemList",
+    "EntityId": "a6063c7a-a49d-6195-8049-1f02fbed79c5"
+  },
+  {
+    "$type": "createLcm:LexicalRelation",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "24a2c585-b26b-e44e-2bd5-504cf3d24edd"
+  },
+  {
+    "$type": "editFields:LexicalRelation",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "3d9bfe0a-1c2b-4864-5ebd-e727975021f4"
+  },
+  {
+    "$type": "delete:LexicalRelation",
+    "EntityId": "93108117-4e5f-1181-462a-26bb5d63f5f6"
+  },
+  {
+    "$type": "createLcm:ReversalIndex",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "d71b5e68-4104-a44c-0039-96d6678f4838"
+  },
+  {
+    "$type": "editFields:ReversalIndex",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "51580e1c-9ec8-391c-3c61-8df7bc3003fb"
+  },
+  {
+    "$type": "delete:ReversalIndex",
+    "EntityId": "e981cf07-08d4-867c-3d96-ffbfae53d0b4"
+  },
+  {
+    "$type": "createLcm:ReversalEntry",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "1c53507d-457f-c94c-199a-712412f26281"
+  },
+  {
+    "$type": "editFields:ReversalEntry",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "66c245f3-d305-321f-558e-ea7c25870385"
+  },
+  {
+    "$type": "delete:ReversalEntry",
+    "EntityId": "eb986b02-7504-5cee-1c84-4b110b3e4f63"
+  },
+  {
+    "$type": "createLcm:LinkedFile",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "a3d48720-b56a-d497-5dea-1a24a430eafe"
+  },
+  {
+    "$type": "editFields:LinkedFile",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "217ceabb-3c96-88fe-86f5-90d32ec4d3e4"
+  },
+  {
+    "$type": "delete:LinkedFile",
+    "EntityId": "c314fd87-54b8-ea62-92a5-4501c0d4cec1"
+  },
+  {
+    "$type": "createLcm:LinkedFileFolder",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "7b774dd5-2f09-f60e-04ae-3aaa299af6a6"
+  },
+  {
+    "$type": "editFields:LinkedFileFolder",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "fdb5cfe2-8835-7e83-64f4-88a9074f9ce1"
+  },
+  {
+    "$type": "delete:LinkedFileFolder",
+    "EntityId": "8776875a-a26b-18dc-6edc-8f3b35dcfed3"
+  },
+  {
+    "$type": "createLcm:NotebookRecord",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "9744c374-1376-dacf-2d47-b206f5a5928b"
+  },
+  {
+    "$type": "editFields:NotebookRecord",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "2f0f50b7-67aa-fd69-1f52-9d5a4bc8be1a"
+  },
+  {
+    "$type": "delete:NotebookRecord",
+    "EntityId": "79b55658-4c8e-b267-ec50-82119823ed3e"
+  },
+  {
+    "$type": "createLcm:NotebookParticipants",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "fc43f6bc-4d75-c49d-22d5-4dd208aeff22"
+  },
+  {
+    "$type": "editFields:NotebookParticipants",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "18de2b58-4b73-6a08-8dc5-0822b4e1f576"
+  },
+  {
+    "$type": "delete:NotebookParticipants",
+    "EntityId": "da442efb-c0ee-cac5-342d-85eae488e6cb"
   }
 ]

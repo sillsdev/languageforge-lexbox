@@ -186,6 +186,9 @@
         Annotations: 
           Relational:ColumnType: jsonb
       DeletedAt (DateTimeOffset?)
+      Details (EntryDetails)
+        Annotations: 
+          Relational:ColumnType: jsonb
       HomographNumber (int) Required
       LexemeForm (MultiString) Required
         Annotations: 
@@ -222,6 +225,9 @@
     Properties: 
       Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
       DeletedAt (DateTimeOffset?)
+      Details (ExampleSentenceDetails)
+        Annotations: 
+          Relational:ColumnType: jsonb
       Order (double) Required
       Reference (RichString)
         Annotations: 
@@ -277,30 +283,209 @@
       Relational:TableName: FieldWorksData
       Relational:ViewName: 
       Relational:ViewSchema: 
+  EntityType: Allomorph
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (AllomorphDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      Allomorph {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: Allomorph
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: EntryReference
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (EntryReferenceDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      EntryReference {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: EntryReference
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: Etymology
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (EtymologyDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      Etymology {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: Etymology
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: ExtendedNote
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (ExtendedNoteDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      ExtendedNote {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: ExtendedNote
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: ExtendedNoteExample
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (ExtendedNoteExampleDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      ObjectId (Guid) Required Index
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      ExtendedNoteExample {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      ObjectId
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: ExtendedNoteExample
+      Relational:ViewName: 
+      Relational:ViewSchema: 
   EntityType: GrammaticalInfo
     Properties: 
       Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
       DeletedAt (DateTimeOffset?)
       Details (GrammaticalInfoDetails) Required
         Annotations: 
           Relational:ColumnType: jsonb
-      EntryId (Guid) Required Index
-      Kind (FwGrammaticalInfoKind) Required
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
         Annotations: 
           ProviderClrType: System.String
+      OwnerOrder (double) Required
       SnapshotId (no field, Guid?) Shadow FK Index
     Keys: 
       Id PK
     Foreign keys: 
       GrammaticalInfo {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
     Indexes: 
-      EntryId
+      OwnerId
       SnapshotId Unique
     Annotations: 
       Relational:FunctionName: 
       Relational:Schema: 
       Relational:SqlQuery: 
       Relational:TableName: GrammaticalInfo
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: ItemList
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (ItemListDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      ItemList {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: ItemList
       Relational:ViewName: 
       Relational:ViewSchema: 
   EntityType: LcmObject
@@ -361,6 +546,298 @@
       Relational:Schema: 
       Relational:SqlQuery: 
       Relational:TableName: LcmProjectInfo
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: LexicalRelation
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (LexicalRelationDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      LexicalRelation {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: LexicalRelation
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: LinkedFile
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (LinkedFileDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      LinkedFile {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: LinkedFile
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: LinkedFileFolder
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (LinkedFileFolderDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      LinkedFileFolder {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: LinkedFileFolder
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: ListItem
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (ListItemDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      ObjectId (Guid) Required Index
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      ListItem {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      ObjectId
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: ListItem
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: NotebookParticipants
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (NotebookParticipantsDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      NotebookParticipants {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: NotebookParticipants
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: NotebookRecord
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (NotebookRecordDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      NotebookRecord {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: NotebookRecord
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: Pronunciation
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (PronunciationDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      Pronunciation {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: Pronunciation
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: PronunciationMedia
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (PronunciationMediaDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      PronunciationMedia {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: PronunciationMedia
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: ReversalEntry
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (ReversalEntryDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      ReversalEntry {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: ReversalEntry
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: ReversalIndex
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      Details (ReversalIndexDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      ReversalIndex {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: ReversalIndex
       Relational:ViewName: 
       Relational:ViewSchema: 
   EntityType: MorphType

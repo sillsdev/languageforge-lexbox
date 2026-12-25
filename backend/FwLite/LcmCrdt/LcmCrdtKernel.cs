@@ -28,6 +28,7 @@ using LinqToDB.Extensions.Logging;
 using LinqToDB.Mapping;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -276,6 +277,7 @@ public static class LcmCrdtKernel
                     .HasConversion(list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
                         json => string.IsNullOrWhiteSpace(json) ? new() : JsonSerializer.Deserialize<List<Publication>>(json,
                                 (JsonSerializerOptions?)null) ?? new());
+                HasDetails(builder.Property(e => e.Details));
             })
             .Add<Sense>(builder =>
             {
@@ -298,20 +300,25 @@ public static class LcmCrdtKernel
                     .HasColumnType("jsonb")
                     .HasConversion(list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
                         json => string.IsNullOrEmpty(json) ? new() : JsonSerializer.Deserialize<List<Picture>>(json, (JsonSerializerOptions?)null) ?? new());
-                builder.Property(s => s.Details)
-                    .HasColumnType("jsonb")
-                    .HasConversion(details => JsonSerializer.Serialize(details, UnescapedJson),
-                        json => JsonSerializer.Deserialize<SenseDetails>(json, (JsonSerializerOptions?)null));
+                HasDetails(builder.Property(s => s.Details));
             })
-            .Add<GrammaticalInfo>(builder =>
-            {
-                builder.HasIndex(i => i.EntryId);
-                builder.Property(i => i.Kind).HasConversion<string>();
-                builder.Property(i => i.Details)
-                    .HasColumnType("jsonb")
-                    .HasConversion(details => JsonSerializer.Serialize(details, UnescapedJson),
-                        json => JsonSerializer.Deserialize<GrammaticalInfoDetails>(json, (JsonSerializerOptions?)null) ?? new());
-            })
+            .Add<GrammaticalInfo>(builder => ConfigureLcmEntity<GrammaticalInfo, GrammaticalInfoDetails>(builder))
+            .Add<Allomorph>(builder => ConfigureLcmEntity<Allomorph, AllomorphDetails>(builder))
+            .Add<EntryReference>(builder => ConfigureLcmEntity<EntryReference, EntryReferenceDetails>(builder))
+            .Add<Etymology>(builder => ConfigureLcmEntity<Etymology, EtymologyDetails>(builder))
+            .Add<Pronunciation>(builder => ConfigureLcmEntity<Pronunciation, PronunciationDetails>(builder))
+            .Add<PronunciationMedia>(builder => ConfigureLcmEntity<PronunciationMedia, PronunciationMediaDetails>(builder))
+            .Add<ExtendedNote>(builder => ConfigureLcmEntity<ExtendedNote, ExtendedNoteDetails>(builder))
+            .Add<ExtendedNoteExample>(builder => ConfigureLcmEntity<ExtendedNoteExample, ExtendedNoteExampleDetails>(builder).HasIndex(e => e.ObjectId))
+            .Add<ListItem>(builder => ConfigureLcmEntity<ListItem, ListItemDetails>(builder).HasIndex(e => e.ObjectId))
+            .Add<ItemList>(builder => ConfigureLcmEntity<ItemList, ItemListDetails>(builder))
+            .Add<LexicalRelation>(builder => ConfigureLcmEntity<LexicalRelation, LexicalRelationDetails>(builder))
+            .Add<ReversalIndex>(builder => ConfigureLcmEntity<ReversalIndex, ReversalIndexDetails>(builder))
+            .Add<ReversalEntry>(builder => ConfigureLcmEntity<ReversalEntry, ReversalEntryDetails>(builder))
+            .Add<LinkedFile>(builder => ConfigureLcmEntity<LinkedFile, LinkedFileDetails>(builder))
+            .Add<LinkedFileFolder>(builder => ConfigureLcmEntity<LinkedFileFolder, LinkedFileFolderDetails>(builder))
+            .Add<NotebookRecord>(builder => ConfigureLcmEntity<NotebookRecord, NotebookRecordDetails>(builder))
+            .Add<NotebookParticipants>(builder => ConfigureLcmEntity<NotebookParticipants, NotebookParticipantsDetails>(builder))
             .Add<ExampleSentence>(builder =>
             {
                 builder.HasOne<Sense>()
@@ -321,6 +328,7 @@ public static class LcmCrdtKernel
                     .HasColumnType("jsonb")
                     .HasConversion(list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
                         json => DeserializeTranslations(json));
+                HasDetails(builder.Property(e => e.Details));
             })
             .Add<WritingSystem>(builder =>
             {
@@ -529,13 +537,27 @@ public static class LcmCrdtKernel
             .Add(4, "LCM objects", v => v
                 .Change<SaveLcmObjectChange>()
                 .Change<SaveLcmProjectInfoChange>())
-            .Add(5, "Sense details and grammatical info", v => v
-                //can have details now
-                .Change<CreateSenseChange>()
+            .Add(5, "Details of entries and entities for FLEx objects", v => v
+                .Change<EditFieldsChange<Entry>>()
                 .Change<EditFieldsChange<Sense>>()
-                .Change<CreateGrammaticalInfoChange>()
-                .Change<EditFieldsChange<GrammaticalInfo>>()
-                .Change<DeleteChange<GrammaticalInfo>>());
+                .Change<EditFieldsChange<ExampleSentence>>()
+                .LcmEntityChanges<GrammaticalInfo>()
+                .LcmEntityChanges<Allomorph>()
+                .LcmEntityChanges<EntryReference>()
+                .LcmEntityChanges<Etymology>()
+                .LcmEntityChanges<Pronunciation>()
+                .LcmEntityChanges<PronunciationMedia>()
+                .LcmEntityChanges<ExtendedNote>()
+                .LcmEntityChanges<ExtendedNoteExample>()
+                .LcmEntityChanges<ListItem>()
+                .LcmEntityChanges<ItemList>()
+                .LcmEntityChanges<LexicalRelation>()
+                .LcmEntityChanges<ReversalIndex>()
+                .LcmEntityChanges<ReversalEntry>()
+                .LcmEntityChanges<LinkedFile>()
+                .LcmEntityChanges<LinkedFileFolder>()
+                .LcmEntityChanges<NotebookRecord>()
+                .LcmEntityChanges<NotebookParticipants>());
 
         // Attach the legacy ExampleSentence translation modifier via Harmony's deferred JSON hook.
         // Do NOT read config.JsonSerializerOptions directly here: SIL.Harmony freezes its type registration
@@ -579,6 +601,26 @@ public static class LcmCrdtKernel
         ConfigureCrdt(harmonyConfig);
         return harmonyConfig.ObjectTypes;
     }
+
+    private static ModelVersionChanges LcmEntityChanges<T>(this ModelVersionChanges builder) where T : class, ILcmEntity, new() => builder
+        .Change<CreateLcmEntityChange<T>>()
+        .Change<EditFieldsChange<T>>()
+        .Change<DeleteChange<T>>();
+
+    private static EntityTypeBuilder<T> ConfigureLcmEntity<T, TDetails>(EntityTypeBuilder<T> builder)
+        where T : LcmEntity<T, TDetails>, new()
+        where TDetails : LcmDetails, new()
+    {
+        builder.HasIndex(e => e.OwnerId);
+        builder.Property(e => e.OwnerKind).HasConversion<string>();
+        HasDetails<TDetails>(builder.Property(e => e.Details).IsRequired()!);
+        return builder;
+    }
+
+    private static void HasDetails<TDetails>(PropertyBuilder<TDetails?> property) where TDetails : LcmDetails => property
+        .HasColumnType("jsonb")
+        .HasConversion(details => JsonSerializer.Serialize(details, UnescapedJson),
+            json => JsonSerializer.Deserialize<TDetails>(json, (JsonSerializerOptions?)null));
 
     private static IList<Translation> DeserializeTranslations(string json)
     {

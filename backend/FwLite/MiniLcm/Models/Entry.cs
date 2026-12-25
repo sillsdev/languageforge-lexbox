@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using MiniLcm.Attributes;
+using MiniLcm.Models.Lcm;
 
 namespace MiniLcm.Models;
 
@@ -30,6 +33,11 @@ public record Entry : IObjectWithId<Entry>
     public virtual List<ComplexFormType> ComplexFormTypes { get; set; } = [];
 
     public virtual List<Publication> PublishIn { get; set; } = [];
+
+    /// <summary>Null, except in a project that liblcm opens straight from CRDT, see <see cref="Sense.Details"/>.</summary>
+    [MiniLcmInternal]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EntryDetails? Details { get; set; }
 
     public const string UnknownHeadword = "(Unknown)";
 
@@ -95,7 +103,8 @@ public record Entry : IObjectWithId<Entry>
             [
                 ..ComplexFormTypes.Select(cft => cft.Copy())
             ],
-            PublishIn = [ ..PublishIn.Select(p => p.Copy())]
+            PublishIn = [ ..PublishIn.Select(p => p.Copy())],
+            Details = (EntryDetails?)Details?.DeepCopy(),
         };
     }
 

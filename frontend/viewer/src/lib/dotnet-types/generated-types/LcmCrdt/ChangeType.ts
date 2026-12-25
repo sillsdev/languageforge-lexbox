@@ -15,7 +15,6 @@ export type ChangeType =
   | 'CreateEntryChange'
   | 'CreateExampleSentenceChange'
   | 'CreateFieldWorksDataChange'
-  | 'CreateGrammaticalInfoChange'
   | 'CreateMorphTypeChange'
   | 'CreatePartOfSpeechChange'
   | 'CreatePluginChange'
@@ -53,23 +52,74 @@ export type ChangeType =
   | 'UpdateTranslationChange'
   | 'create:pendingUpload'
   | 'create:remote-resource'
+  | 'createLcm:Allomorph'
+  | 'createLcm:EntryReference'
+  | 'createLcm:Etymology'
+  | 'createLcm:ExtendedNote'
+  | 'createLcm:ExtendedNoteExample'
+  | 'createLcm:GrammaticalInfo'
+  | 'createLcm:ItemList'
+  | 'createLcm:LexicalRelation'
+  | 'createLcm:LinkedFile'
+  | 'createLcm:LinkedFileFolder'
+  | 'createLcm:ListItem'
+  | 'createLcm:NotebookParticipants'
+  | 'createLcm:NotebookRecord'
+  | 'createLcm:Pronunciation'
+  | 'createLcm:PronunciationMedia'
+  | 'createLcm:ReversalEntry'
+  | 'createLcm:ReversalIndex'
+  | 'delete:Allomorph'
   | 'delete:CommentThread'
   | 'delete:ComplexFormComponent'
   | 'delete:ComplexFormType'
   | 'delete:CustomView'
   | 'delete:Entry'
+  | 'delete:EntryReference'
+  | 'delete:Etymology'
   | 'delete:ExampleSentence'
+  | 'delete:ExtendedNote'
+  | 'delete:ExtendedNoteExample'
   | 'delete:FieldWorksData'
   | 'delete:GrammaticalInfo'
+  | 'delete:ItemList'
+  | 'delete:LexicalRelation'
+  | 'delete:LinkedFile'
+  | 'delete:LinkedFileFolder'
+  | 'delete:ListItem'
+  | 'delete:NotebookParticipants'
+  | 'delete:NotebookRecord'
   | 'delete:PartOfSpeech'
   | 'delete:Plugin'
+  | 'delete:Pronunciation'
+  | 'delete:PronunciationMedia'
   | 'delete:Publication'
   | 'delete:RemoteResource'
+  | 'delete:ReversalEntry'
+  | 'delete:ReversalIndex'
   | 'delete:SemanticDomain'
   | 'delete:Sense'
   | 'delete:UserComment'
   | 'delete:WritingSystem'
+  | 'editFields:Allomorph'
+  | 'editFields:Entry'
+  | 'editFields:EntryReference'
+  | 'editFields:Etymology'
+  | 'editFields:ExampleSentence'
+  | 'editFields:ExtendedNote'
+  | 'editFields:ExtendedNoteExample'
   | 'editFields:GrammaticalInfo'
+  | 'editFields:ItemList'
+  | 'editFields:LexicalRelation'
+  | 'editFields:LinkedFile'
+  | 'editFields:LinkedFileFolder'
+  | 'editFields:ListItem'
+  | 'editFields:NotebookParticipants'
+  | 'editFields:NotebookRecord'
+  | 'editFields:Pronunciation'
+  | 'editFields:PronunciationMedia'
+  | 'editFields:ReversalEntry'
+  | 'editFields:ReversalIndex'
   | 'editFields:Sense'
   | 'jsonPatch:ComplexFormType'
   | 'jsonPatch:Entry'
@@ -95,7 +145,6 @@ export const knownChangeTypes = [
   'CreateEntryChange',
   'CreateExampleSentenceChange',
   'CreateFieldWorksDataChange',
-  'CreateGrammaticalInfoChange',
   'CreateMorphTypeChange',
   'CreatePartOfSpeechChange',
   'CreatePluginChange',
@@ -133,23 +182,74 @@ export const knownChangeTypes = [
   'UpdateTranslationChange',
   'create:pendingUpload',
   'create:remote-resource',
+  'createLcm:Allomorph',
+  'createLcm:EntryReference',
+  'createLcm:Etymology',
+  'createLcm:ExtendedNote',
+  'createLcm:ExtendedNoteExample',
+  'createLcm:GrammaticalInfo',
+  'createLcm:ItemList',
+  'createLcm:LexicalRelation',
+  'createLcm:LinkedFile',
+  'createLcm:LinkedFileFolder',
+  'createLcm:ListItem',
+  'createLcm:NotebookParticipants',
+  'createLcm:NotebookRecord',
+  'createLcm:Pronunciation',
+  'createLcm:PronunciationMedia',
+  'createLcm:ReversalEntry',
+  'createLcm:ReversalIndex',
+  'delete:Allomorph',
   'delete:CommentThread',
   'delete:ComplexFormComponent',
   'delete:ComplexFormType',
   'delete:CustomView',
   'delete:Entry',
+  'delete:EntryReference',
+  'delete:Etymology',
   'delete:ExampleSentence',
+  'delete:ExtendedNote',
+  'delete:ExtendedNoteExample',
   'delete:FieldWorksData',
   'delete:GrammaticalInfo',
+  'delete:ItemList',
+  'delete:LexicalRelation',
+  'delete:LinkedFile',
+  'delete:LinkedFileFolder',
+  'delete:ListItem',
+  'delete:NotebookParticipants',
+  'delete:NotebookRecord',
   'delete:PartOfSpeech',
   'delete:Plugin',
+  'delete:Pronunciation',
+  'delete:PronunciationMedia',
   'delete:Publication',
   'delete:RemoteResource',
+  'delete:ReversalEntry',
+  'delete:ReversalIndex',
   'delete:SemanticDomain',
   'delete:Sense',
   'delete:UserComment',
   'delete:WritingSystem',
+  'editFields:Allomorph',
+  'editFields:Entry',
+  'editFields:EntryReference',
+  'editFields:Etymology',
+  'editFields:ExampleSentence',
+  'editFields:ExtendedNote',
+  'editFields:ExtendedNoteExample',
   'editFields:GrammaticalInfo',
+  'editFields:ItemList',
+  'editFields:LexicalRelation',
+  'editFields:LinkedFile',
+  'editFields:LinkedFileFolder',
+  'editFields:ListItem',
+  'editFields:NotebookParticipants',
+  'editFields:NotebookRecord',
+  'editFields:Pronunciation',
+  'editFields:PronunciationMedia',
+  'editFields:ReversalEntry',
+  'editFields:ReversalIndex',
   'editFields:Sense',
   'jsonPatch:ComplexFormType',
   'jsonPatch:Entry',

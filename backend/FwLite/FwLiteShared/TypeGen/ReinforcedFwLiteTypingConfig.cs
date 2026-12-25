@@ -16,6 +16,7 @@ using MiniLcm;
 using MiniLcm.Attributes;
 using MiniLcm.Filtering;
 using MiniLcm.Models;
+using MiniLcm.Models.Lcm;
 using Reinforced.Typings;
 using Reinforced.Typings.Ast.Dependency;
 using Reinforced.Typings.Ast.TypeNames;
@@ -87,7 +88,8 @@ public static class ReinforcedFwLiteTypingConfig
         var config = new HarmonyConfig();
         LcmCrdtKernel.ConfigureCrdt(config);
         builder.ExportAsInterfaces([
-                ..config.ObjectTypes,
+                // Only liblcm uses the ones in that namespace
+                ..config.ObjectTypes.Where(type => type.Namespace != typeof(LcmObject).Namespace),
                 typeof(WritingSystems),
                 typeof(MiniLcmJsInvokable.MiniLcmFeatures),
                 typeof(IObjectWithId),

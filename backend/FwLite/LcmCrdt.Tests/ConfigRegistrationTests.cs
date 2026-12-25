@@ -26,7 +26,6 @@ public class ConfigRegistrationTests
         typeof(DeleteChange<LcmObject>), //not supported. Use SaveLcmObjectChange.IsDeleted
         typeof(JsonPatchChange<LcmProjectInfo>), //not supported. Use SaveLcmProjectInfoChange
         typeof(DeleteChange<LcmProjectInfo>), //LcmProjectInfo cannot be deleted
-        typeof(JsonPatchChange<GrammaticalInfo>), //not supported. Use EditFieldsChange
         typeof(JsonPatchChange<CommentThread>), //not supported. Use SetCommentThreadStatusChange
         typeof(JsonPatchChange<UserComment>), //not supported. Use EditUserCommentChange
         typeof(DeleteChange<MorphType>), //MorphTypes cannot be deleted
@@ -84,8 +83,10 @@ public class ConfigRegistrationTests
         {
             foreach (var objectType in registeredObjectTypes)
             {
-                // Only for what LcmStore keeps in MiniLcm's own entities
-                if (genericChangeType == typeof(EditFieldsChange<>) && objectType != typeof(Sense) && objectType != typeof(GrammaticalInfo)) continue;
+                var isLcmEntity = objectType.IsAssignableTo(typeof(ILcmEntity));
+                // Only for the entities that LcmStore keeps FLEx objects in. Those that are only for that don't have any other edits.
+                if (genericChangeType == typeof(EditFieldsChange<>) && !isLcmEntity && objectType != typeof(Entry) && objectType != typeof(Sense) && objectType != typeof(ExampleSentence)) continue;
+                if (genericChangeType == typeof(JsonPatchChange<>) && isLcmEntity) continue;
                 try
                 {
                     var actualChangeType = genericChangeType.MakeGenericType(objectType);

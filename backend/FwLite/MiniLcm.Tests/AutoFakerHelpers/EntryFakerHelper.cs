@@ -29,6 +29,7 @@ public static class EntryFakerHelper
         bool createComponents = true,
         bool createPublications = true)
     {
+        RemoveDetails(entry);
         if (createComponents) await CreateComplexFormComponentEntry(entry, true, entry.Components, api);
         if (createComplexForms) await CreateComplexFormComponentEntry(entry, false, entry.ComplexForms, api);
         if (createComplexFormTypes) await CreateComplexFormTypes(entry.ComplexFormTypes, api);
@@ -64,6 +65,22 @@ public static class EntryFakerHelper
             foreach (var picture in sense.Pictures)
             {
                 picture.Order = ++order;
+            }
+        }
+    }
+
+    /// <summary>Only liblcm writes these, straight to CRDT, so an entry created through the API never has them.</summary>
+    private static void RemoveDetails(Entry entry)
+    {
+        entry.Details = null;
+        foreach (var sense in entry.Senses)
+        {
+            sense.Details = null;
+            foreach (var picture in sense.Pictures) picture.Details = null;
+            foreach (var example in sense.ExampleSentences)
+            {
+                example.Details = null;
+                foreach (var translation in example.Translations) translation.Details = null;
             }
         }
     }

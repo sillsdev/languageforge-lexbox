@@ -17,7 +17,7 @@ using SIL.LCModel.Infrastructure;
 
 namespace LcmStore.Tests;
 
-/// <summary>Senses and their grammatical info, which are kept in FW Lite's own entities. See <see cref="SenseStore"/>.</summary>
+/// <summary>Senses and their grammatical info, which are kept in FW Lite's own entities. See <see cref="EntityStore"/>.</summary>
 public sealed partial class LcmStoreTests
 {
     private readonly Guid _verbId = Guid.NewGuid();
@@ -99,7 +99,7 @@ public sealed partial class LcmStoreTests
     {
         (await Query(_lcm, db => db.LcmObjects.CountAsync(obj => obj.ClassName == "LexSense" || obj.ClassName == "MoStemMsa"))).Should().Be(0);
         var info = await Query(_lcm, db => db.GrammaticalInfo.SingleAsync());
-        info.EntryId.Should().Be(_entryId);
+        info.OwnerId.Should().Be(_entryId);
         info.Details.PartOfSpeechId.Should().Be(_nounId);
         (await StoredSense(_lcm, _senseId)).Details.Should().Be(new SenseDetails { GrammaticalInfoId = info.Id });
     }

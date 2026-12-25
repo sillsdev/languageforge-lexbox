@@ -28,8 +28,32 @@
     TypeDiscriminator: FieldWorksData
   },
   {
+    DerivedType: Allomorph,
+    TypeDiscriminator: Allomorph
+  },
+  {
+    DerivedType: EntryReference,
+    TypeDiscriminator: EntryReference
+  },
+  {
+    DerivedType: Etymology,
+    TypeDiscriminator: Etymology
+  },
+  {
+    DerivedType: ExtendedNote,
+    TypeDiscriminator: ExtendedNote
+  },
+  {
+    DerivedType: ExtendedNoteExample,
+    TypeDiscriminator: ExtendedNoteExample
+  },
+  {
     DerivedType: GrammaticalInfo,
     TypeDiscriminator: GrammaticalInfo
+  },
+  {
+    DerivedType: ItemList,
+    TypeDiscriminator: ItemList
   },
   {
     DerivedType: LcmObject,
@@ -38,6 +62,46 @@
   {
     DerivedType: LcmProjectInfo,
     TypeDiscriminator: LcmProjectInfo
+  },
+  {
+    DerivedType: LexicalRelation,
+    TypeDiscriminator: LexicalRelation
+  },
+  {
+    DerivedType: LinkedFile,
+    TypeDiscriminator: LinkedFile
+  },
+  {
+    DerivedType: LinkedFileFolder,
+    TypeDiscriminator: LinkedFileFolder
+  },
+  {
+    DerivedType: ListItem,
+    TypeDiscriminator: ListItem
+  },
+  {
+    DerivedType: NotebookParticipants,
+    TypeDiscriminator: NotebookParticipants
+  },
+  {
+    DerivedType: NotebookRecord,
+    TypeDiscriminator: NotebookRecord
+  },
+  {
+    DerivedType: Pronunciation,
+    TypeDiscriminator: Pronunciation
+  },
+  {
+    DerivedType: PronunciationMedia,
+    TypeDiscriminator: PronunciationMedia
+  },
+  {
+    DerivedType: ReversalEntry,
+    TypeDiscriminator: ReversalEntry
+  },
+  {
+    DerivedType: ReversalIndex,
+    TypeDiscriminator: ReversalIndex
   },
   {
     DerivedType: MorphType,

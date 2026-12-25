@@ -1,6 +1,7 @@
 using System.Text.Json;
 using LcmCrdt.Changes;
 using Microsoft.EntityFrameworkCore;
+using MiniLcm.Media;
 using MiniLcm.Models.FieldWorks;
 using MiniLcm.Models.Lcm;
 using SIL.Harmony.Changes;
@@ -63,7 +64,9 @@ public class EditFieldsChangeTests(MiniLcmApiFixture fixture) : IClassFixture<Mi
     [Fact]
     public void CreateGivesBackWhatWasDiffed()
     {
-        Json(FieldEdits.Create<SenseDetails>(FieldEdits.Diff(null, Full()))).Should().Be(Json(Full()));
+        var sense = new Sense();
+        FieldEdits.Apply(sense, Roundtrip(new() { [nameof(Sense.Details)] = FieldEdits.Diff(null, Full())!.Value }));
+        Json(sense.Details).Should().Be(Json(Full()));
     }
 
     [Fact]
@@ -110,6 +113,41 @@ public class EditFieldsChangeTests(MiniLcmApiFixture fixture) : IClassFixture<Mi
     }
 
     [Fact]
+    public void DetailsWithNothingInThemAreNotTheSameAsNone()
+    {
+        var sense = new Sense();
+        FieldEdits.Apply(sense, Roundtrip(new() { [nameof(Sense.Details)] = FieldEdits.Diff(null, new SenseDetails())!.Value }));
+        sense.Details.Should().NotBeNull();
+        FieldEdits.Apply(sense, Roundtrip(new() { [nameof(Sense.Details)] = FieldEdits.Diff(new SenseDetails(), null)!.Value }));
+        sense.Details.Should().BeNull();
+    }
+
+    [Fact]
+    public void ItemsAreEditedByTheirId()
+    {
+        var pictures = new List<Picture>
+        {
+            new() { Id = A, MediaUri = new MediaUri(C, "test"), Details = new() { ScaleFactor = 1, Description = Texts(("en", "a tree")) } },
+            new() { Id = B, MediaUri = new MediaUri(C, "test") },
+        };
+        var sense = new Sense { Pictures = pictures };
+        var scale = FieldEdits.Diff(pictures[0].Details, pictures[0].Details! with { ScaleFactor = 2 })!.Value;
+
+        FieldEdits.Apply(sense, Roundtrip(new() { [nameof(Sense.Pictures)] = FieldEdits.OfItems(new Dictionary<Guid, Dictionary<string, JsonElement>>
+        {
+            [A] = new() { [nameof(Picture.Details)] = scale },
+            // Someone else deleted this one
+            [C] = new() { [nameof(Picture.Details)] = scale },
+        })!.Value }));
+
+        sense.Pictures.Select(picture => picture.Id).Should().Equal(A, B);
+        sense.Pictures[0].Details!.ScaleFactor.Should().Be(2);
+        sense.Pictures[0].Details!.Description.Should().BeEquivalentTo(Texts(("en", "a tree")));
+        pictures[0].Details!.ScaleFactor.Should().Be(1);
+        sense.Pictures[1].Details.Should().BeNull();
+    }
+
+    [Fact]
     public void ApplyingDoesNotChangeAnotherCopy()
     {
         var details = Full();
@@ -135,8 +173,8 @@ public class EditFieldsChangeTests(MiniLcmApiFixture fixture) : IClassFixture<Mi
     public async Task AnEditDoesNotBringBackDeletedGrammaticalInfo()
     {
         var entry = await fixture.Api.CreateEntry(new Entry { LexemeForm = { { "en", "deleted" } } });
-        var info = new GrammaticalInfo { Id = Guid.NewGuid(), EntryId = entry.Id, Kind = FwGrammaticalInfoKind.Stem, Details = new() { PartOfSpeechId = A } };
-        await fixture.DataModel.AddChange(Guid.NewGuid(), new CreateGrammaticalInfoChange(info));
+        var info = new GrammaticalInfo { Id = Guid.NewGuid(), OwnerId = entry.Id, OwnerField = "MorphoSyntaxAnalyses", ClassName = "MoStemMsa", Details = new() { PartOfSpeechId = A } };
+        await fixture.DataModel.AddChange(Guid.NewGuid(), new CreateLcmEntityChange<GrammaticalInfo>(info));
         (await Stored()).Should().BeEquivalentTo(info);
 
         await fixture.DataModel.AddChange(Guid.NewGuid(), new DeleteChange<GrammaticalInfo>(info.Id));
@@ -145,7 +183,7 @@ public class EditFieldsChangeTests(MiniLcmApiFixture fixture) : IClassFixture<Mi
         (await Stored()).Should().BeNull();
 
         // An undo in liblcm saves all of it again
-        await fixture.DataModel.AddChange(Guid.NewGuid(), new CreateGrammaticalInfoChange(info));
+        await fixture.DataModel.AddChange(Guid.NewGuid(), new CreateLcmEntityChange<GrammaticalInfo>(info));
         (await Stored()).Should().BeEquivalentTo(info);
 
         Task<GrammaticalInfo?> Stored() => fixture.DbContext.GrammaticalInfo.AsNoTracking().SingleOrDefaultAsync(i => i.Id == info.Id);

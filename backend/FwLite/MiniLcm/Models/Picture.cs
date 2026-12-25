@@ -1,5 +1,7 @@
+using System.Text.Json.Serialization;
 using MiniLcm.Attributes;
 using MiniLcm.Media;
+using MiniLcm.Models.Lcm;
 
 namespace MiniLcm.Models;
 
@@ -10,6 +12,10 @@ public class Picture : IOrderable
     public double Order { get; set; }
     public virtual MediaUri MediaUri { get; set; }
     public virtual RichMultiString Caption { get; set; } = [];
+    /// <summary>Null, except in a project that liblcm opens straight from CRDT, see <see cref="Sense.Details"/>.</summary>
+    [MiniLcmInternal]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PictureDetails? Details { get; set; }
 
     public Picture Copy()
     {
@@ -19,6 +25,7 @@ public class Picture : IOrderable
             Order = Order,
             MediaUri = MediaUri,
             Caption = Caption.Copy(),
+            Details = (PictureDetails?)Details?.DeepCopy(),
         };
     }
 

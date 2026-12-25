@@ -16,13 +16,13 @@ internal static class LcmObjectDiff
     public static List<SaveLcmObjectChange> Diff(IReadOnlyCollection<StoredObject> saved,
         IReadOnlyCollection<Guid> deleted,
         IReadOnlyDictionary<Guid, LcmObject> stored,
-        IReadOnlySet<Guid>? keptElsewhere = null)
+        Func<Guid, bool>? keptElsewhere = null)
     {
         var deletedIds = deleted.ToHashSet();
         var changes = new Dictionary<Guid, SaveLcmObjectChange>();
         foreach (var obj in saved)
         {
-            if (keptElsewhere?.Contains(obj.Id) == true) continue;
+            if (keptElsewhere?.Invoke(obj.Id) == true) continue;
             var change = DiffFields(obj, stored.GetValueOrDefault(obj.Id));
             changes.Add(obj.Id, change);
         }
@@ -31,11 +31,14 @@ internal static class LcmObjectDiff
         var childrenByOwner = stored.Values.Where(obj => obj is { IsDeleted: false, OwnerId: not null }).ToLookup(obj => obj.OwnerId!.Value);
         foreach (var obj in saved)
         {
-            foreach (var field in obj.Fields.Where(field => field.IsOwning)) AddOwners(obj, field, stored, owners);
+            foreach (var field in obj.Fields.Where(field => field.IsOwning))
+            {
+                foreach (var (id, owner) in AssignOwners(obj.Id, field, id => stored.GetValueOrDefault(id)?.Owner)) owners[id] = owner;
+            }
         }
         foreach (var (id, owner) in owners)
         {
-            if (keptElsewhere?.Contains(id) == true) continue;
+            if (keptElsewhere?.Invoke(id) == true) continue;
             var before = stored.GetValueOrDefault(id);
             if (before is not null && before.Owner == owner) continue;
             if (!changes.TryGetValue(id, out var change))
@@ -73,18 +76,15 @@ internal static class LcmObjectDiff
         return visited.Count;
     }
 
-    private static void AddOwners(StoredObject obj,
-        StoredField field,
-        IReadOnlyDictionary<Guid, LcmObject> stored,
-        Dictionary<Guid, LcmOwner> owners)
+    /// <summary>Where the objects in the field are. An object that is in the right place already keeps its order if possible.</summary>
+    /// <param name="current">Where an object is now.</param>
+    public static IEnumerable<(Guid Id, LcmOwner Owner)> AssignOwners(Guid ownerId, StoredField field, Func<Guid, LcmOwner?> current)
     {
         var kind = ToKind(field.Kind);
         var orders = kind == LcmFieldKind.Sequence
-            ? Ordering.Assign([.. field.Targets.Select(id => stored.GetValueOrDefault(id)?.Owner is { } owner
-                && owner.ObjectId == obj.Id && owner.Field == field.Name ? owner.Order : (double?)null)])
+            ? Ordering.Assign([.. field.Targets.Select(id => current(id) is { } owner && owner.ObjectId == ownerId && owner.Field == field.Name ? owner.Order : (double?)null)])
             : new double[field.Targets.Count];
-        for (var i = 0; i < orders.Length; i++)
-            owners[field.Targets[i]] = new LcmOwner(obj.Id, field.Name, kind, orders[i]);
+        return field.Targets.Select((id, i) => (id, new LcmOwner(ownerId, field.Name, kind, orders[i])));
     }
 
     private static SaveLcmObjectChange DiffFields(StoredObject obj, LcmObject? before)
@@ -153,7 +153,7 @@ internal static class LcmObjectDiff
         return new LcmReferencesChange(kind, set.Count == 0 ? null : set, removed.Count == 0 ? null : removed);
     }
 
-    private static LcmFieldKind ToKind(StoredFieldKind kind) => kind switch
+    public static LcmFieldKind ToKind(StoredFieldKind kind) => kind switch
     {
         StoredFieldKind.OwningAtomic or StoredFieldKind.ReferenceAtomic => LcmFieldKind.Atomic,
         StoredFieldKind.OwningSequence or StoredFieldKind.ReferenceSequence => LcmFieldKind.Sequence,

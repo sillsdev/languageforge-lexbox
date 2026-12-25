@@ -28,8 +28,8 @@ public sealed class LcmProject : IAsyncDisposable
     public FwDataMiniLcmApi MiniLcm { get; }
 
     /// <summary>
-    /// How many changes made in FW Lite were applied when the project was opened. Not those to a sense's own fields, which
-    /// liblcm loads straight from what FW Lite saved.
+    /// How many changes made in FW Lite were applied when the project was opened. Not those to fields that
+    /// liblcm loads straight from what FW Lite saved, such as a gloss.
     /// </summary>
     public int ChangesFromOthers { get; }
 

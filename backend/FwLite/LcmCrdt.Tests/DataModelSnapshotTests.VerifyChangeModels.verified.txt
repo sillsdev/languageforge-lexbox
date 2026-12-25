@@ -40,8 +40,72 @@
     TypeDiscriminator: CreateFieldWorksDataChange
   },
   {
-    DerivedType: CreateGrammaticalInfoChange,
-    TypeDiscriminator: CreateGrammaticalInfoChange
+    DerivedType: CreateLcmEntityChange<Allomorph>,
+    TypeDiscriminator: createLcm:Allomorph
+  },
+  {
+    DerivedType: CreateLcmEntityChange<EntryReference>,
+    TypeDiscriminator: createLcm:EntryReference
+  },
+  {
+    DerivedType: CreateLcmEntityChange<Etymology>,
+    TypeDiscriminator: createLcm:Etymology
+  },
+  {
+    DerivedType: CreateLcmEntityChange<ExtendedNote>,
+    TypeDiscriminator: createLcm:ExtendedNote
+  },
+  {
+    DerivedType: CreateLcmEntityChange<ExtendedNoteExample>,
+    TypeDiscriminator: createLcm:ExtendedNoteExample
+  },
+  {
+    DerivedType: CreateLcmEntityChange<GrammaticalInfo>,
+    TypeDiscriminator: createLcm:GrammaticalInfo
+  },
+  {
+    DerivedType: CreateLcmEntityChange<ItemList>,
+    TypeDiscriminator: createLcm:ItemList
+  },
+  {
+    DerivedType: CreateLcmEntityChange<LexicalRelation>,
+    TypeDiscriminator: createLcm:LexicalRelation
+  },
+  {
+    DerivedType: CreateLcmEntityChange<LinkedFile>,
+    TypeDiscriminator: createLcm:LinkedFile
+  },
+  {
+    DerivedType: CreateLcmEntityChange<LinkedFileFolder>,
+    TypeDiscriminator: createLcm:LinkedFileFolder
+  },
+  {
+    DerivedType: CreateLcmEntityChange<ListItem>,
+    TypeDiscriminator: createLcm:ListItem
+  },
+  {
+    DerivedType: CreateLcmEntityChange<NotebookParticipants>,
+    TypeDiscriminator: createLcm:NotebookParticipants
+  },
+  {
+    DerivedType: CreateLcmEntityChange<NotebookRecord>,
+    TypeDiscriminator: createLcm:NotebookRecord
+  },
+  {
+    DerivedType: CreateLcmEntityChange<Pronunciation>,
+    TypeDiscriminator: createLcm:Pronunciation
+  },
+  {
+    DerivedType: CreateLcmEntityChange<PronunciationMedia>,
+    TypeDiscriminator: createLcm:PronunciationMedia
+  },
+  {
+    DerivedType: CreateLcmEntityChange<ReversalEntry>,
+    TypeDiscriminator: createLcm:ReversalEntry
+  },
+  {
+    DerivedType: CreateLcmEntityChange<ReversalIndex>,
+    TypeDiscriminator: createLcm:ReversalIndex
   },
   {
     DerivedType: CreateMorphTypeChange,
@@ -84,8 +148,80 @@
     TypeDiscriminator: EditCustomViewChange
   },
   {
+    DerivedType: EditFieldsChange<Entry>,
+    TypeDiscriminator: editFields:Entry
+  },
+  {
+    DerivedType: EditFieldsChange<ExampleSentence>,
+    TypeDiscriminator: editFields:ExampleSentence
+  },
+  {
+    DerivedType: EditFieldsChange<Allomorph>,
+    TypeDiscriminator: editFields:Allomorph
+  },
+  {
+    DerivedType: EditFieldsChange<EntryReference>,
+    TypeDiscriminator: editFields:EntryReference
+  },
+  {
+    DerivedType: EditFieldsChange<Etymology>,
+    TypeDiscriminator: editFields:Etymology
+  },
+  {
+    DerivedType: EditFieldsChange<ExtendedNote>,
+    TypeDiscriminator: editFields:ExtendedNote
+  },
+  {
+    DerivedType: EditFieldsChange<ExtendedNoteExample>,
+    TypeDiscriminator: editFields:ExtendedNoteExample
+  },
+  {
     DerivedType: EditFieldsChange<GrammaticalInfo>,
     TypeDiscriminator: editFields:GrammaticalInfo
+  },
+  {
+    DerivedType: EditFieldsChange<ItemList>,
+    TypeDiscriminator: editFields:ItemList
+  },
+  {
+    DerivedType: EditFieldsChange<LexicalRelation>,
+    TypeDiscriminator: editFields:LexicalRelation
+  },
+  {
+    DerivedType: EditFieldsChange<LinkedFile>,
+    TypeDiscriminator: editFields:LinkedFile
+  },
+  {
+    DerivedType: EditFieldsChange<LinkedFileFolder>,
+    TypeDiscriminator: editFields:LinkedFileFolder
+  },
+  {
+    DerivedType: EditFieldsChange<ListItem>,
+    TypeDiscriminator: editFields:ListItem
+  },
+  {
+    DerivedType: EditFieldsChange<NotebookParticipants>,
+    TypeDiscriminator: editFields:NotebookParticipants
+  },
+  {
+    DerivedType: EditFieldsChange<NotebookRecord>,
+    TypeDiscriminator: editFields:NotebookRecord
+  },
+  {
+    DerivedType: EditFieldsChange<Pronunciation>,
+    TypeDiscriminator: editFields:Pronunciation
+  },
+  {
+    DerivedType: EditFieldsChange<PronunciationMedia>,
+    TypeDiscriminator: editFields:PronunciationMedia
+  },
+  {
+    DerivedType: EditFieldsChange<ReversalEntry>,
+    TypeDiscriminator: editFields:ReversalEntry
+  },
+  {
+    DerivedType: EditFieldsChange<ReversalIndex>,
+    TypeDiscriminator: editFields:ReversalIndex
   },
   {
     DerivedType: EditFieldsChange<Sense>,
@@ -260,8 +396,72 @@
     TypeDiscriminator: delete:FieldWorksData
   },
   {
+    DerivedType: DeleteChange<Allomorph>,
+    TypeDiscriminator: delete:Allomorph
+  },
+  {
+    DerivedType: DeleteChange<EntryReference>,
+    TypeDiscriminator: delete:EntryReference
+  },
+  {
+    DerivedType: DeleteChange<Etymology>,
+    TypeDiscriminator: delete:Etymology
+  },
+  {
+    DerivedType: DeleteChange<ExtendedNote>,
+    TypeDiscriminator: delete:ExtendedNote
+  },
+  {
+    DerivedType: DeleteChange<ExtendedNoteExample>,
+    TypeDiscriminator: delete:ExtendedNoteExample
+  },
+  {
     DerivedType: DeleteChange<GrammaticalInfo>,
     TypeDiscriminator: delete:GrammaticalInfo
+  },
+  {
+    DerivedType: DeleteChange<ItemList>,
+    TypeDiscriminator: delete:ItemList
+  },
+  {
+    DerivedType: DeleteChange<LexicalRelation>,
+    TypeDiscriminator: delete:LexicalRelation
+  },
+  {
+    DerivedType: DeleteChange<LinkedFile>,
+    TypeDiscriminator: delete:LinkedFile
+  },
+  {
+    DerivedType: DeleteChange<LinkedFileFolder>,
+    TypeDiscriminator: delete:LinkedFileFolder
+  },
+  {
+    DerivedType: DeleteChange<ListItem>,
+    TypeDiscriminator: delete:ListItem
+  },
+  {
+    DerivedType: DeleteChange<NotebookParticipants>,
+    TypeDiscriminator: delete:NotebookParticipants
+  },
+  {
+    DerivedType: DeleteChange<NotebookRecord>,
+    TypeDiscriminator: delete:NotebookRecord
+  },
+  {
+    DerivedType: DeleteChange<Pronunciation>,
+    TypeDiscriminator: delete:Pronunciation
+  },
+  {
+    DerivedType: DeleteChange<PronunciationMedia>,
+    TypeDiscriminator: delete:PronunciationMedia
+  },
+  {
+    DerivedType: DeleteChange<ReversalEntry>,
+    TypeDiscriminator: delete:ReversalEntry
+  },
+  {
+    DerivedType: DeleteChange<ReversalIndex>,
+    TypeDiscriminator: delete:ReversalIndex
   },
   {
     DerivedType: DeleteChange<PartOfSpeech>,

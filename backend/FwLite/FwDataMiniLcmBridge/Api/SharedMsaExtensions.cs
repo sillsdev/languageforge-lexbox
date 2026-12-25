@@ -58,10 +58,14 @@ internal static class SharedMsaExtensions
             entry.MorphoSyntaxAnalysesOC.Remove(copy);
             copy = existing;
         }
-        // This also changes the analyses of texts that use the sense
+        // This also changes the analyses of texts that use the sense, and deletes the old one if nothing uses it. But liblcm takes
+        // it out of the sense's entry, so in another entry it would be deleted while that one still lists it.
+        var owner = (ILexEntry)old.Owner;
+        // It only knows what the senses of the owner use
+        var move = owner != entry && !owner.AllSenses.Any(other => other.MorphoSyntaxAnalysisRA == old);
+        if (move) entry.MorphoSyntaxAnalysesOC.Add(old);
         sense.MorphoSyntaxAnalysisRA = copy;
-        // liblcm did that already, unless another entry has it
-        old.DeleteIfUnused();
+        if (move && old.IsValidObject) owner.MorphoSyntaxAnalysesOC.Add(old);
     }
 
     private static IMoMorphSynAnalysis FindOrCreate(ILexSense sense, IPartOfSpeech partOfSpeech)

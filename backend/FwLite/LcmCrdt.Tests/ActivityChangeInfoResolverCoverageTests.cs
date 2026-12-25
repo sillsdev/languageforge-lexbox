@@ -1,19 +1,21 @@
 using FluentAssertions.Execution;
 using LcmCrdt.Tests.Changes;
+using MiniLcm.Models.Lcm;
 
 namespace LcmCrdt.Tests;
 
 public class ActivityChangeInfoResolverCoverageTests : HistoryServiceActivityTestsBase
 {
     // Entity types for which a "subject" is not currently supported
-    private static readonly Dictionary<string, string> IntentionallyDegraded = new()
+    private static readonly Dictionary<string, string> IntentionallyDegraded = new(typeof(ILcmEntity).Assembly.GetTypes()
+        .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsAssignableTo(typeof(ILcmEntity)))
+        .ToDictionary(type => type.Name, _ => "Saved by liblcm. What FW Lite knows of it is saved as its own changes too, which do have a subject."))
     {
         ["RemoteResource"] = "Media upload plumbing (Harmony type, not IObjectWithId); the filename lives on " +
             "the resource service, not a projected table, and only one of its change types carries it inline.",
         ["FieldWorksData"] = "Copied from FLEx in bulk, never by a user's edit in FW Lite.",
         ["LcmObject"] = "Saved by liblcm. What FW Lite knows of it is saved as its own changes too, which do have a subject.",
         ["LcmProjectInfo"] = "Saved by liblcm, and has no part FW Lite knows.",
-        ["GrammaticalInfo"] = "Saved by liblcm. The part of speech, which FW Lite knows, is saved as a change to the sense too.",
     };
 
     [Fact]

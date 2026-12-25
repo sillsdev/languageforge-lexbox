@@ -159,6 +159,18 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
 
     private record ChangeWithDependencies(IChange Change, IEnumerable<IChange>? Dependencies = null);
 
+    private static IEnumerable<ChangeWithDependencies> LcmEntityChanges<T, TDetails>(string className, string ownerField, TDetails details)
+        where T : LcmEntity<T, TDetails>, new()
+        where TDetails : LcmDetails, new()
+    {
+        var create = new CreateLcmEntityChange<T>(new T { Id = Guid.NewGuid(), ClassName = className, OwnerId = Guid.NewGuid(), OwnerField = ownerField, Details = details });
+        yield return new ChangeWithDependencies(create);
+        yield return new ChangeWithDependencies(new EditFieldsChange<T>(create.EntityId, new()
+        {
+            [nameof(ILcmEntity.Details)] = FieldEdits.Diff(details, new TDetails())!.Value,
+        }), [create]);
+    }
+
     private static IEnumerable<ChangeWithDependencies> GetAllChanges()
     {
         var entry = new Entry { Id = Guid.NewGuid(), LexemeForm = { { "en", "test entry" } } };
@@ -419,11 +431,12 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
         var grammaticalInfo = new GrammaticalInfo
         {
             Id = Guid.NewGuid(),
-            EntryId = entry.Id,
-            Kind = FwGrammaticalInfoKind.InflectionalAffix,
+            OwnerId = entry.Id,
+            OwnerField = "MorphoSyntaxAnalyses",
+            ClassName = "MoInflAffMsa",
             Details = new() { PartOfSpeechId = partOfSpeech.Id, SlotIds = [Guid.NewGuid()], InflectionFeatures = new() { Id = Guid.NewGuid() } },
         };
-        var createGrammaticalInfoChange = new CreateGrammaticalInfoChange(grammaticalInfo);
+        var createGrammaticalInfoChange = new CreateLcmEntityChange<GrammaticalInfo>(grammaticalInfo);
         yield return new ChangeWithDependencies(createGrammaticalInfoChange, [createEntryChange]);
         yield return new ChangeWithDependencies(new EditFieldsChange<GrammaticalInfo>(grammaticalInfo.Id, new()
         {
@@ -435,12 +448,38 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
             UsageNote = new() { { "en", new RichString("polite", "en") } },
             DialectLabels = [new(Guid.NewGuid(), 1)],
         };
-        yield return new ChangeWithDependencies(
-            new CreateSenseChange(new Sense { Id = Guid.NewGuid(), Gloss = { { "en", "with details" } }, Details = senseDetails }, entry.Id), [createEntryChange]);
         yield return new ChangeWithDependencies(new EditFieldsChange<Sense>(sense.Id, new()
         {
             [nameof(Sense.Details)] = FieldEdits.Diff(null, senseDetails)!.Value,
         }), [createSenseChange]);
+        yield return new ChangeWithDependencies(new EditFieldsChange<Entry>(entry.Id, new()
+        {
+            [nameof(Entry.Details)] = FieldEdits.Diff(null, new EntryDetails { DateCreated = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), DoNotUseForParsing = true })!.Value,
+        }), [createEntryChange]);
+        yield return new ChangeWithDependencies(new EditFieldsChange<ExampleSentence>(exampleSentence.Id, new()
+        {
+            [nameof(ExampleSentence.Details)] = FieldEdits.Diff(null, new ExampleSentenceDetails { LiftResidue = "x" })!.Value,
+            [nameof(ExampleSentence.Translations)] = FieldEdits.OfItems(new Dictionary<Guid, Dictionary<string, JsonElement>>
+            {
+                [translation.Id] = new() { [nameof(Translation.Details)] = FieldEdits.Diff(null, new TranslationDetails { TypeId = Guid.NewGuid() })!.Value },
+            })!.Value,
+        }), [createTranslationChange]);
+        foreach (var change in LcmEntityChanges<Allomorph, AllomorphDetails>("MoStemAllomorph", "AlternateForms", new() { IsAbstract = true })) yield return change;
+        foreach (var change in LcmEntityChanges<EntryReference, EntryReferenceDetails>("LexEntryRef", "EntryRefs", new() { RefType = 1, Components = [new(Guid.NewGuid(), 1)] })) yield return change;
+        foreach (var change in LcmEntityChanges<Etymology, EtymologyDetails>("LexEtymology", "Etymology", new() { LiftResidue = "x" })) yield return change;
+        foreach (var change in LcmEntityChanges<Pronunciation, PronunciationDetails>("LexPronunciation", "Pronunciations", new() { LocationId = Guid.NewGuid() })) yield return change;
+        foreach (var change in LcmEntityChanges<PronunciationMedia, PronunciationMediaDetails>("CmMedia", "MediaFiles", new() { FileId = Guid.NewGuid() })) yield return change;
+        foreach (var change in LcmEntityChanges<ExtendedNote, ExtendedNoteDetails>("LexExtendedNote", "ExtendedNote", new() { TypeId = Guid.NewGuid() })) yield return change;
+        foreach (var change in LcmEntityChanges<ExtendedNoteExample, ExtendedNoteExampleDetails>("LexExampleSentence", "Examples", new() { Translations = [new() { Id = Guid.NewGuid() }] })) yield return change;
+        foreach (var change in LcmEntityChanges<ListItem, ListItemDetails>("CmSemanticDomain", "Possibilities", new() { IsProtected = true, Questions = [new() { Id = Guid.NewGuid() }] })) yield return change;
+        foreach (var change in LcmEntityChanges<ItemList, ItemListDetails>("CmPossibilityList", "SemanticDomainList", new() { ListVersion = Guid.NewGuid() })) yield return change;
+        foreach (var change in LcmEntityChanges<LexicalRelation, LexicalRelationDetails>("LexReference", "Members", new() { Members = [new(Guid.NewGuid(), 1)] })) yield return change;
+        foreach (var change in LcmEntityChanges<ReversalIndex, ReversalIndexDetails>("ReversalIndex", "ReversalIndexes", new() { WritingSystem = "en" })) yield return change;
+        foreach (var change in LcmEntityChanges<ReversalEntry, ReversalEntryDetails>("ReversalIndexEntry", "Entries", new() { Form = new() { { "en", "tree" } } })) yield return change;
+        foreach (var change in LcmEntityChanges<LinkedFile, LinkedFileDetails>("CmFile", "Files", new() { InternalPath = "tree.jpg" })) yield return change;
+        foreach (var change in LcmEntityChanges<LinkedFileFolder, LinkedFileFolderDetails>("CmFolder", "Pictures", new() { Name = new() { { "en", "Pictures" } } })) yield return change;
+        foreach (var change in LcmEntityChanges<NotebookRecord, NotebookRecordDetails>("RnGenericRec", "Records", new() { DateOfEvent = new(2000, 1) })) yield return change;
+        foreach (var change in LcmEntityChanges<NotebookParticipants, NotebookParticipantsDetails>("RnRoledPartic", "Participants", new() { PersonIds = [Guid.NewGuid()] })) yield return change;
 
         var commentThread = new CommentThread
         {

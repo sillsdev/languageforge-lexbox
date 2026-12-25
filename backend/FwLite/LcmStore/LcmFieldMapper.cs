@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using System.Xml.Linq;
+using LcmCrdt.Changes;
 using MiniLcm.Models;
 using MiniLcm.Models.FieldWorks;
 using MiniLcm.Models.Lcm;
@@ -13,41 +14,82 @@ namespace LcmStore;
 
 /// <summary>
 /// Converts between an object as liblcm stores it and the properties that say with <see cref="LcmFieldAttribute"/> which field
-/// they hold. A field without a property is not reported here: <see cref="SenseStore"/> compares the result.
+/// they hold. A field without a property is not reported here: <see cref="EntityStore.Verify"/> compares the result.
 /// </summary>
 internal sealed class LcmFieldMapper(LcmTexts texts)
 {
-    private static readonly ConcurrentDictionary<Type, List<(string Field, PropertyInfo Property, Type Type)>> Properties = new();
+    private static readonly ConcurrentDictionary<Type, List<(LcmFieldAttribute Field, PropertyInfo Property, Type Type)>> Properties = new();
+    private static readonly Type[] OwnedTypes = [typeof(FwFeatureStructure), typeof(List<DomainQuestion>), typeof(List<ExtendedNoteTranslation>)];
 
-    /// <summary>The custom fields of senses, by name.</summary>
-    public IReadOnlyDictionary<string, LcmCustomField> CustomFields { get; set; } = new Dictionary<string, LcmCustomField>();
+    /// <summary>The definitions of the custom fields, by class and name.</summary>
+    public ILookup<string, LcmCustomField> CustomFields { get; set; } = Array.Empty<LcmCustomField>().ToLookup(field => field.ClassName);
+
+    /// <summary>The fields with objects that a property holds, so those aren't stored on their own.</summary>
+    public static HashSet<string> OwningFields(Type detailsType) => [.. GetProperties(detailsType).Where(p => OwnedTypes.Contains(p.Type)).Select(p => p.Field.Name)];
 
     /// <param name="before">The current version, to keep the order of the items in a list if possible.</param>
     /// <param name="owned">The objects that <paramref name="source"/> owns, directly or not, for those that a property holds too.</param>
-    public T Read<T>(StoredObject source, T? before, IReadOnlyDictionary<Guid, StoredObject> owned) where T : LcmDetails, new()
+    public LcmDetails Read(Type detailsType, StoredObject source, LcmDetails? before, IReadOnlyDictionary<Guid, StoredObject> owned)
     {
-        var details = new T();
+        var details = (LcmDetails)Activator.CreateInstance(detailsType)!;
         var fields = source.Fields.ToLookup(field => field.Name);
-        foreach (var (name, property, type) in GetProperties(typeof(T)))
+        foreach (var (field, property, type) in GetProperties(detailsType))
         {
-            if (fields[name].Any()) property.SetValue(details, Read(type, [.. fields[name]], before is null ? null : property.GetValue(before), owned));
+            if (fields[field.Name].Any()) property.SetValue(details, Read(type, [.. fields[field.Name]], before is null ? null : property.GetValue(before), owned));
         }
+        if (detailsType.GetCustomAttribute<LcmCustomFieldsAttribute>() is { } custom)
+            detailsType.GetProperty(nameof(SenseDetails.CustomFields))!.SetValue(details, ReadCustomFields(source, custom));
         return details;
     }
 
     /// <summary>Adds the fields to <paramref name="fields"/>, and the objects a property holds to <paramref name="owned"/>.</summary>
     public void Write(LcmDetails details, Guid objectId, List<StoredField> fields, List<StoredObject> owned)
     {
-        foreach (var (name, property, _) in GetProperties(details.GetType()))
+        var type = details.GetType();
+        foreach (var (field, property, _) in GetProperties(type))
         {
-            if (property.GetValue(details) is { } value) Write(name, value, objectId, fields, owned);
+            if (property.GetValue(details) is not { } value) continue;
+            if (field.IsValue) fields.Add(StoredField.Value(field.Name, ToXml(field.Name, Val(value))));
+            else Write(field.Name, value, objectId, fields, owned);
         }
+        if (type.GetCustomAttribute<LcmCustomFieldsAttribute>() is { } custom && type.GetProperty(nameof(SenseDetails.CustomFields))!.GetValue(details) is CustomFields customFields)
+            WriteCustomFields(customFields, custom.ClassName, fields);
     }
 
-    private static List<(string Field, PropertyInfo Property, Type Type)> GetProperties(Type type) => Properties.GetOrAdd(type, t =>
+    /// <summary>Fills in the properties that are the same in FW Lite.</summary>
+    /// <param name="inFwLite">By the name of the property. Null for an empty value.</param>
+    public static LcmDetails AddFromFwLite(LcmDetails details, IReadOnlyDictionary<string, object?> inFwLite)
+    {
+        var copy = details.ShallowCopy();
+        foreach (var (name, value) in inFwLite)
+        {
+            var property = details.GetType().GetProperty(name)!;
+            if (value is not null && property.GetValue(details) is null && details.EmptyFields?.Contains(name) != true) property.SetValue(copy, value);
+        }
+        typeof(LcmDetails).GetProperty(nameof(LcmDetails.EmptyFields))!.SetValue(copy, null);
+        return copy;
+    }
+
+    /// <summary>The opposite of <see cref="AddFromFwLite"/>.</summary>
+    public static LcmDetails RemoveWhatFwLiteHas(LcmDetails details, IReadOnlyDictionary<string, object?> inFwLite)
+    {
+        var copy = details.ShallowCopy();
+        var empty = new List<string>();
+        foreach (var (name, value) in inFwLite)
+        {
+            var property = details.GetType().GetProperty(name)!;
+            var mine = property.GetValue(details);
+            if (mine is null && value is not null) empty.Add(name);
+            else if (FieldEdits.Diff(Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType, value, mine) is null) property.SetValue(copy, null);
+        }
+        typeof(LcmDetails).GetProperty(nameof(LcmDetails.EmptyFields))!.SetValue(copy, empty.Count == 0 ? null : empty.Order().ToList());
+        return copy;
+    }
+
+    private static List<(LcmFieldAttribute Field, PropertyInfo Property, Type Type)> GetProperties(Type type) => Properties.GetOrAdd(type, t =>
     [
-        .. t.GetProperties().Select(property => (property.GetCustomAttribute<LcmFieldAttribute>()?.Name, property)).Where(p => p.Name is not null)
-            .Select(p => (p.Name!, p.property, Nullable.GetUnderlyingType(p.property.PropertyType) ?? p.property.PropertyType))
+        .. t.GetProperties().Select(property => (Field: property.GetCustomAttribute<LcmFieldAttribute>(), property)).Where(p => p.Field is not null)
+            .Select(p => (p.Field!, p.property, Nullable.GetUnderlyingType(p.property.PropertyType) ?? p.property.PropertyType))
     ]);
 
     private object? Read(Type type, StoredField[] fields, object? before, IReadOnlyDictionary<Guid, StoredObject> owned)
@@ -57,10 +99,19 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
         var field = fields.Single();
         if (type == typeof(RichString)) return ReadRichString(LcmXml.Parse(field.Xml));
         if (type == typeof(string)) return LcmXml.Parse(field.Xml).Element("Uni") is { } uni ? LcmTexts.ToText(uni) : null;
+        if (type == typeof(int)) return ReadVal(field) is { } number && number != "0" ? int.Parse(number, CultureInfo.InvariantCulture) : null;
+        if (type == typeof(bool)) return ReadVal(field) == "True" ? true : null;
+        if (type == typeof(DateTime))
+            return ReadVal(field) is { } time ? DateTime.SpecifyKind(DateTime.Parse(time, CultureInfo.InvariantCulture), DateTimeKind.Utc) : null;
+        if (type == typeof(CustomFieldDate)) return ReadDate(field);
+        if (type == typeof(Guid) && field.Kind == StoredFieldKind.Value)
+            return ReadVal(field) is { } guid && Guid.Parse(guid) != Guid.Empty ? Guid.Parse(guid) : null;
         if (type == typeof(Guid)) return field.Targets.Single();
         // Sorted, so the same list is always written the same way
         if (type == typeof(List<Guid>)) return field.Targets.Order().ToList();
         if (type == typeof(List<LcmReference>)) return ReadSequence(field.Targets, (List<LcmReference>?)before);
+        if (type == typeof(List<DomainQuestion>)) return field.Targets.Select(id => ReadQuestion(owned[id])).ToList();
+        if (type == typeof(List<ExtendedNoteTranslation>)) return field.Targets.Order().Select(id => ReadTranslation(owned[id])).ToList();
         if (type == typeof(FwFeatureStructure)) return ReadFeatures(owned[field.Targets.Single()], owned);
         throw new NotSupportedException($"No field can be a {type.Name}");
     }
@@ -73,6 +124,17 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
             case RichMultiString multi: WriteRichTexts(name, multi, fields); break;
             case RichString text: fields.Add(StoredField.Value(name, ToXml(name, texts.ToXml(text)))); break;
             case string text: fields.Add(StoredField.Value(name, ToXml(name, LcmTexts.ToXml(text)))); break;
+            case int or bool: fields.Add(StoredField.Value(name, ToXml(name, Val(value)))); break;
+            case DateTime time: fields.Add(StoredField.Value(name, ToXml(name, Val(LcmXml.ToString(time))))); break;
+            case CustomFieldDate date: fields.Add(StoredField.Value(name, ToXml(name, Val(ToString(date))))); break;
+            case List<DomainQuestion> questions:
+                fields.Add(StoredField.Objects(name, StoredFieldKind.OwningSequence, [.. questions.Select(question => question.Id)]));
+                owned.AddRange(questions.Select(question => ToStored(question, objectId)));
+                break;
+            case List<ExtendedNoteTranslation> translations:
+                fields.Add(StoredField.Objects(name, StoredFieldKind.OwningCollection, [.. translations.Select(translation => translation.Id)]));
+                owned.AddRange(translations.Select(translation => ToStored(translation, objectId)));
+                break;
             case Guid id: fields.Add(StoredField.Objects(name, StoredFieldKind.ReferenceAtomic, [id])); break;
             case List<Guid> ids: fields.Add(StoredField.Objects(name, StoredFieldKind.ReferenceCollection, ids)); break;
             case List<LcmReference> items:
@@ -87,7 +149,49 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
         }
     }
 
-    public MultiString? ReadTexts(IEnumerable<StoredField> fields)
+    private DomainQuestion ReadQuestion(StoredObject source) => new()
+    {
+        Id = source.Id,
+        Question = ReadTexts(source.Fields.Where(field => field.Name == "Question")) ?? new(),
+        ExampleWords = ReadTexts(source.Fields.Where(field => field.Name == "ExampleWords")) ?? new(),
+        ExampleSentences = ReadRichTexts(source.Fields.Where(field => field.Name == "ExampleSentences")) ?? new(),
+    };
+
+    private StoredObject ToStored(DomainQuestion question, Guid ownerId)
+    {
+        var fields = new List<StoredField>();
+        WriteTexts("Question", question.Question, fields);
+        WriteTexts("ExampleWords", question.ExampleWords, fields);
+        WriteRichTexts("ExampleSentences", question.ExampleSentences, fields);
+        return new StoredObject(question.Id, CmDomainQTags.kClassName, ownerId, fields);
+    }
+
+    private ExtendedNoteTranslation ReadTranslation(StoredObject source) => new()
+    {
+        Id = source.Id,
+        TypeId = Targets(source, "Type").Cast<Guid?>().SingleOrDefault(),
+        Text = ReadRichTexts(source.Fields.Where(field => field.Name == "Translation")) ?? new(),
+        Status = ReadTexts(source.Fields.Where(field => field.Name == "Status")) ?? new(),
+    };
+
+    private StoredObject ToStored(ExtendedNoteTranslation translation, Guid ownerId)
+    {
+        var fields = new List<StoredField>();
+        WriteRichTexts("Translation", translation.Text, fields);
+        WriteTexts("Status", translation.Status, fields);
+        AddTargets(fields, "Type", StoredFieldKind.ReferenceAtomic, translation.TypeId is { } type ? [type] : []);
+        return new StoredObject(translation.Id, CmTranslationTags.kClassName, ownerId, fields);
+    }
+
+    private static string? ReadVal(StoredField field) => LcmXml.Parse(field.Xml).Attribute("val")?.Value;
+
+    private static CustomFieldDate? ReadDate(StoredField field)
+    {
+        var date = GenDate.LoadFromString(ReadVal(field));
+        return date.IsEmpty ? null : new CustomFieldDate(date.Year, date.Month, date.Day, (CustomFieldDatePrecision)date.Precision, !date.IsAD);
+    }
+
+    private MultiString? ReadTexts(IEnumerable<StoredField> fields)
     {
         var result = new MultiString();
         foreach (var field in fields)
@@ -97,7 +201,7 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
         return result.Values.Count == 0 ? null : result;
     }
 
-    public RichMultiString? ReadRichTexts(IEnumerable<StoredField> fields)
+    private RichMultiString? ReadRichTexts(IEnumerable<StoredField> fields)
     {
         var result = new RichMultiString();
         foreach (var field in fields)
@@ -107,10 +211,10 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
         return result.Count == 0 ? null : result;
     }
 
-    public static void WriteTexts(string name, MultiString multi, List<StoredField> fields) =>
+    private static void WriteTexts(string name, MultiString multi, List<StoredField> fields) =>
         fields.AddRange(multi.Values.Select(text => StoredField.MultiAlt(name, text.Key.Code, ToString(LcmTexts.ToXml(text.Value, text.Key.Code)))));
 
-    public void WriteRichTexts(string name, RichMultiString multi, List<StoredField> fields) =>
+    private void WriteRichTexts(string name, RichMultiString multi, List<StoredField> fields) =>
         fields.AddRange(multi.Select(text => StoredField.MultiAlt(name, text.Key.Code, ToString(texts.ToXml(text.Value, text.Key.Code)))));
 
     private RichString? ReadRichString(XElement field) => (field.Element("Str") ?? field.Element("AStr")) is { } str ? texts.ToRichString(str) : null;
@@ -139,16 +243,17 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
 
     #region Custom fields
 
-    public CustomFields? ReadCustomFields(StoredObject source)
+    private CustomFields? ReadCustomFields(StoredObject source, LcmCustomFieldsAttribute custom)
     {
         var result = new CustomFields();
         foreach (var group in source.Fields.Where(field => !field.IsOwning && field.Name.StartsWith(StoredField.CustomPrefix)).GroupBy(field => field.Name))
         {
             var name = group.Key[StoredField.CustomPrefix.Length..];
-            if (!CustomFields.TryGetValue(name, out var definition)) throw new InvalidDataException($"The custom field '{name}' has no definition");
-            var type = ToFieldType(definition.Type) ?? throw new NotSupportedException($"A custom field of a sense can't be a {definition.Type} yet");
+            var definition = CustomFields[custom.ClassName].FirstOrDefault(field => field.Name == name)
+                ?? throw new InvalidDataException($"The custom field '{name}' of {custom.ClassName} has no definition");
+            var type = ToFieldType(definition.Type) ?? throw new NotSupportedException($"A custom field of {custom.ClassName} can't be a {definition.Type} yet");
             var value = ReadCustomField(definition.Type, [.. group]);
-            if (value.Value is not null) result[CustomFieldId.FromName(CustomFieldEntityType.Sense, name, type)] = value;
+            if (value.Value is not null) result[CustomFieldId.FromName(custom.EntityType, name, type)] = value;
         }
         return result.Count == 0 ? null : result;
     }
@@ -176,24 +281,22 @@ internal sealed class LcmFieldMapper(LcmTexts texts)
             case nameof(CellarPropertyType.MultiString):
                 return ReadRichTexts(fields) is { } rich ? new CustomFieldValue(rich) : default;
             case nameof(CellarPropertyType.Integer):
-                var number = LcmXml.Parse(fields.Single().Xml).Attribute("val")?.Value ?? "0";
+                var number = ReadVal(fields.Single()) ?? "0";
                 return number == "0" ? default : new CustomFieldValue(decimal.Parse(number, CultureInfo.InvariantCulture));
             case nameof(CellarPropertyType.GenDate):
-                var date = GenDate.LoadFromString(LcmXml.Parse(fields.Single().Xml).Attribute("val")?.Value);
-                return date.IsEmpty ? default
-                    : new CustomFieldValue(new CustomFieldDate(date.Year, date.Month, date.Day, (CustomFieldDatePrecision)date.Precision, !date.IsAD));
+                return ReadDate(fields.Single()) is { } date ? new CustomFieldValue(date) : default;
             case "RA": return new CustomFieldValue(fields.Single().Targets.Single());
             case "RC": return new CustomFieldValue(fields.Single().Targets.Order().ToArray());
             default: return new CustomFieldValue(fields.Single().Targets.ToArray());
         }
     }
 
-    public void WriteCustomFields(CustomFields customFields, List<StoredField> fields)
+    private void WriteCustomFields(CustomFields customFields, string className, List<StoredField> fields)
     {
         foreach (var (id, value) in customFields)
         {
             // Someone can have deleted the definition, and made another one with the same name
-            if (!CustomFields.TryGetValue(id.Name, out var definition) || ToFieldType(definition.Type) != id.Type) continue;
+            if (CustomFields[className].FirstOrDefault(field => field.Name == id.Name) is not { } definition || ToFieldType(definition.Type) != id.Type) continue;
             var name = StoredField.CustomPrefix + id.Name;
             switch (value.Value)
             {

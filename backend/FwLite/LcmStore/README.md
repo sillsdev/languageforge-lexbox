@@ -8,7 +8,7 @@ It's a working prototype: nothing ships with it, and it isn't in a solution or i
 flowchart LR
     LCM[liblcm<br/>LcmCache] -->|IObjectStore| Store[CrdtObjectStore]
     Store -->|SaveLcmObjectChange| DB[(CRDT database)]
-    Store -->|SenseStore: CreateGrammaticalInfoChange,<br/>EditFieldsChange| DB
+    Store -->|EntityStore: CreateLcmEntityChange,<br/>EditFieldsChange| DB
     Store -->|MiniLcmBridge:<br/>CreateSenseChange, JsonPatchChange, ...| DB
     DB -->|on open| LCM
     Lite[FW Lite] <-->|MiniLcm| DB
@@ -19,37 +19,43 @@ flowchart LR
 
 One transaction, with three kinds of data:
 
-1. **`LcmObject`**, one for each FLEx object that isn't a sense or the grammatical info (MSA) of an entry, with everything liblcm stores for it. A `SaveLcmObjectChange` only has what changed, down to one writing system of a text or one item of a list. This is what liblcm loads, so nothing is lost that MiniLcm has no place for.
-2. **MiniLcm's own changes** for the entries and lists that were touched. `MiniLcmBridge` reads them from liblcm with `FwDataMiniLcmApi` and writes the difference with the sync helpers, which is also how a `.fwdata` file syncs. FW Lite needs to know nothing about liblcm to see and merge these.
-3. **The rest of the senses and grammatical info.** These are only stored once. A `Sense` has what FW Lite shows, plus `Details` with the other fields of a LexSense. `GrammaticalInfo` is an MSA with the feature structures it owns. `LcmFieldMapper` maps the properties with `[LcmField]`, and an edit is an `EditFieldsChange` with only what changed. The MSAs of compound rules aren't an entry's, so they are `LcmObject`s.
+1. **MiniLcm's own changes** for the entries and lists that were touched. `MiniLcmBridge` reads them from liblcm with `FwDataMiniLcmApi` and writes the difference with the sync helpers, which is also how a `.fwdata` file syncs. FW Lite needs to know nothing about liblcm to see and merge these.
+2. **Entities** for the dictionary, with a property for each field. An edit is an `EditFieldsChange` with only what changed, down to one writing system of a text or one item of a list. `EntityKinds` has the list of them. There are two sorts:
+   - FW Lite's own `Entry`, `Sense`, `ExampleSentence`, `Translation` and `Picture` have a `Details` with the other fields of the FLEx object.
+   - Classes that FW Lite has no entity for have one that is only passed on (`ILcmEntity`): allomorphs, entry references, etymologies, pronunciations, extended notes, grammatical info (MSAs), lists and their items, lexical relations, reversal indexes, linked files and the notebook.
+3. **`LcmObject`**, one for each other FLEx object: texts and their analyses, parts of speech and the rest of the grammar, phonology, Scripture, discourse charts and project settings. A `SaveLcmObjectChange` only has what changed too, but its fields are the XML that liblcm writes.
 
-Before the transaction ends, `SenseStore.Verify` reads the senses and grammatical info back and fails the save if anything differs from what liblcm saved. So a field that a new LCM model adds to them needs a property here first.
+### A value is stored once
 
-This is a trial of storing everything that way instead of as `LcmObject`s.
+`Details` covers all fields of a FLEx object, also those FW Lite has (`[InFwLite]`). As long as both have the same value, only FW Lite's is stored and the property in `Details` is null. They can differ where FW Lite keeps less or something else, such as an audio file as a media URI. Then `Details` has FLEx's value, or lists the property in `EmptyFields` if FLEx has none.
+
+`Details` is null for what FW Lite created and liblcm hasn't seen yet. liblcm doesn't load that, but gets it through `MiniLcmBridge`, which makes the objects FLEx needs around it.
+
+`EntityStore.Verify` reads all entities of a save back before the transaction ends, and fails the save if anything differs from what liblcm saved. So a field that a new LCM model adds to one of these classes needs a property here first.
 
 If any of it fails, all of it is rolled back, and liblcm keeps the changes as unsaved.
 
 ## What opening does
 
-1. liblcm loads the `LcmObject`s, and `SenseStore` makes its objects for the senses and grammatical info. After a merge the data can disagree with itself. `LcmObjectReader` leaves out what doesn't fit, and `SenseStore` repairs what it can, the same on every device:
+1. liblcm loads the `LcmObject`s, and the objects that `EntityStore` makes of the entities. So a change to a field of an entity that both know, such as a gloss, is there without any further work. After a merge the data can disagree with itself. `LcmObjectReader` leaves out what doesn't fit, and `EntityStore` repairs what it can, the same on every device:
    - Subsenses of a deleted sense move up to the nearest parent that is left. FW Lite doesn't know about subsenses, so it deletes a sense without them.
    - Senses that became each other's parent are separated.
    - Grammatical info moves along if all its senses moved to another entry. A sense that nobody moved keeps the grammatical info of another entry, which older FLEx projects have.
-   - A sense whose part of speech was changed in FW Lite gets grammatical info that fits.
-2. What changed in MiniLcm since the last time is applied to liblcm's objects and saved, so a change made in FW Lite ends up in the `LcmObject`s too. A marker in the local (not synced) state tells which commits are new. Without a usable marker all of MiniLcm's data is compared.
-3. What only liblcm has is written to MiniLcm.
+   - An entry or sense that was deleted in FW Lite is loaded once more if something still belongs or refers to it, and then deleted by liblcm. Only that knows, for example, that a relation of a pair goes when one of the two does.
+2. What else changed in MiniLcm since the last time is applied to liblcm's objects: anything new, moved or deleted, lists, components and parts of speech. A sense whose part of speech was changed in FW Lite gets grammatical info that fits. Changed entries get their modification date and homograph numbers. A marker in the local (not synced) state tells which commits are new. Without a usable marker all of MiniLcm's data is compared.
+3. What only liblcm has is written to MiniLcm. Nothing is written before this, also not what liblcm itself changes when it opens a project.
 
 ## Why it depends on LcmCrdt and not only on the MiniLcm API
 
-`IMiniLcmApi` has no place for most of what liblcm stores (texts, analyses, grammar, notebooks and so on), so a store on top of it would lose data. Extending it until it has everything means a second copy of the whole LCM model that has to follow every change to the first. Generic objects need one entity and two changes, and a change to the LCM model needs no code here. Senses and grammatical info do need code for each field, and in return aren't stored twice and merge field by field with FW Lite's edits. MiniLcm's API and sync helpers are used for the part both know, so there is one mapping between liblcm and MiniLcm.
+`IMiniLcmApi` only has what FW Lite shows. The entities here also hold what FW Lite just passes on, which needs no API methods. For what both know, MiniLcm's API and sync helpers are used, so there is one mapping between liblcm and MiniLcm.
 
-The cost is that the other data FW Lite knows is stored twice, and that it has to be kept the same (`WholeProjectTests` checks that).
+The classes that are still `LcmObject`s need no code here when the LCM model changes, but two changes to the same field don't merge as well, and parts of speech are stored twice: for FW Lite and as `LcmObject`s (`WholeProjectTests` checks that they stay the same). They can become entities one at a time: add an `ILcmEntity` with its `Details`, register it in `LcmCrdtKernel` and add it to `EntityKinds`. `LcmStoreTests.EveryFieldOfEveryEntityComesBack` then fails until every field is covered.
 
 ## Rules
 
 - **Close the project to sync.** liblcm can't take in changes while it's open. A save fails, without writing anything, if something else wrote to the database since it was opened. Only one program can have the project open with liblcm (`<database>.lcm-lock`).
 - **`Import` is the only way in.** A project that only FW Lite has worked on has no LCM data, so liblcm can't open it.
-- **Use one route for a project.** FwHeadless syncs a `.fwdata` file with MiniLcm's data only. If that runs for a project that is also opened here, the rest of the `.fwdata` file and the `LcmObject`s drift apart.
+- **Use one route for a project.** FwHeadless syncs a `.fwdata` file with MiniLcm's data only. If that runs for a project that is also opened here, the rest of the `.fwdata` file and what is stored here drift apart.
 - Objects that liblcm makes for a change from FW Lite get predictable ids (`FwDataMiniLcmApi.PredictableIds`), because every device with liblcm makes them.
 
 ## Not covered
@@ -74,4 +80,4 @@ Pack liblcm from its branch `feature/object-store-backend`, and make `backend/Di
 </Project>
 ```
 
-`dotnet test LcmStore.Tests/LcmStore.Tests.csproj` takes a few minutes. `WholeProjectTests` is skipped unless `LCM_STORE_PROJECTS` is set to a folder with copies of projects. It imports each, opens it, syncs it to a second device and compares every object with the original.
+`dotnet test LcmStore.Tests/LcmStore.Tests.csproj` takes about 17 minutes. `WholeProjectTests` is skipped unless `LCM_STORE_PROJECTS` is set to a folder with copies of projects. It imports each, opens it, syncs it to a second device and compares every object with the original.

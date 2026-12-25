@@ -63,7 +63,7 @@ public class Sense : IObjectWithId<Sense>, IOrderable
             SemanticDomains = [..SemanticDomains.Select(s => s.Copy())],
             ExampleSentences = [..ExampleSentences.Select(s => s.Copy())],
             Pictures = [..Pictures.Select(s => s.Copy())],
-            Details = Details?.Copy(),
+            Details = (SenseDetails?)Details?.DeepCopy(),
         };
     }
 }
