@@ -38,7 +38,7 @@ public class LcmProjectInfo : IObjectWithId<LcmProjectInfo>
         {
             Id = Id,
             ModelVersion = ModelVersion,
-            CustomFields = new(CustomFields),
+            CustomFields = CustomFields.ToDictionary(field => field.Key, field => field.Value with { }),
             DeletedAt = DeletedAt,
         };
     }

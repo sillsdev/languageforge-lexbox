@@ -277,6 +277,32 @@
       Relational:TableName: FieldWorksData
       Relational:ViewName: 
       Relational:ViewSchema: 
+  EntityType: GrammaticalInfo
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      DeletedAt (DateTimeOffset?)
+      Details (GrammaticalInfoDetails) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      EntryId (Guid) Required Index
+      Kind (FwGrammaticalInfoKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      GrammaticalInfo {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      EntryId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: GrammaticalInfo
+      Relational:ViewName: 
+      Relational:ViewSchema: 
   EntityType: LcmObject
     Properties: 
       Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
@@ -482,6 +508,9 @@
         Annotations: 
           Relational:ColumnType: jsonb
       DeletedAt (DateTimeOffset?)
+      Details (SenseDetails)
+        Annotations: 
+          Relational:ColumnType: jsonb
       EntryId (Guid) Required FK Index
       Gloss (MultiString) Required
         Annotations: 

@@ -28,6 +28,10 @@
     TypeDiscriminator: FieldWorksData
   },
   {
+    DerivedType: GrammaticalInfo,
+    TypeDiscriminator: GrammaticalInfo
+  },
+  {
     DerivedType: LcmObject,
     TypeDiscriminator: LcmObject
   },

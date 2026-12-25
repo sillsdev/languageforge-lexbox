@@ -12,14 +12,17 @@ internal static class LcmObjectDiff
     /// The current state of the saved, the deleted and all owned objects, of the other objects in the saved ones' fields, and
     /// of the owners of all those.
     /// </param>
+    /// <param name="keptElsewhere">Objects that aren't stored as <see cref="LcmObject"/>s. What they own can be.</param>
     public static List<SaveLcmObjectChange> Diff(IReadOnlyCollection<StoredObject> saved,
         IReadOnlyCollection<Guid> deleted,
-        IReadOnlyDictionary<Guid, LcmObject> stored)
+        IReadOnlyDictionary<Guid, LcmObject> stored,
+        IReadOnlySet<Guid>? keptElsewhere = null)
     {
         var deletedIds = deleted.ToHashSet();
         var changes = new Dictionary<Guid, SaveLcmObjectChange>();
         foreach (var obj in saved)
         {
+            if (keptElsewhere?.Contains(obj.Id) == true) continue;
             var change = DiffFields(obj, stored.GetValueOrDefault(obj.Id));
             changes.Add(obj.Id, change);
         }
@@ -32,6 +35,7 @@ internal static class LcmObjectDiff
         }
         foreach (var (id, owner) in owners)
         {
+            if (keptElsewhere?.Contains(id) == true) continue;
             var before = stored.GetValueOrDefault(id);
             if (before is not null && before.Owner == owner) continue;
             if (!changes.TryGetValue(id, out var change))

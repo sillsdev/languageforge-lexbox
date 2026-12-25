@@ -15,7 +15,7 @@ using SIL.LCModel.Infrastructure;
 
 namespace LcmStore.Tests;
 
-public sealed class LcmStoreTests : IAsyncLifetime
+public sealed partial class LcmStoreTests : IAsyncLifetime
 {
     private readonly string _folder = Path.Combine("work", $"{Guid.NewGuid():N}"[..12]);
     private readonly List<Device> _devices = [];

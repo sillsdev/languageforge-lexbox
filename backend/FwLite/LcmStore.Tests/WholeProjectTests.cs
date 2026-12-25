@@ -64,6 +64,13 @@ public sealed class WholeProjectTests(ITestOutputHelper output)
         }
         output.WriteLine($"{new FileInfo(first.Project.DbPath).Length / 1_000_000} MB as CRDT");
         var commits = await CountCommits(first);
+        await first.WithScope(async services =>
+        {
+            await using var db = await services.GetRequiredService<IDbContextFactory<LcmCrdtDbContext>>().CreateDbContextAsync();
+            output.WriteLine($"{await db.LcmObjects.CountAsync()} other objects, {await db.Senses.CountAsync()} senses, {await db.GrammaticalInfo.CountAsync()} grammatical info objects,");
+            (await db.LcmObjects.CountAsync(obj => obj.ClassName == "LexSense" || obj.OwnerField == "MorphoSyntaxAnalyses")).Should().Be(0);
+            return true;
+        });
 
         await using (var project = await Time("Open", first.OpenWithLcm))
         {

@@ -19,6 +19,7 @@ namespace MiniLcm.Models;
 [JsonDerivedType(typeof(FieldWorks.FieldWorksData), nameof(FieldWorks.FieldWorksData))]
 [JsonDerivedType(typeof(Lcm.LcmObject), nameof(Lcm.LcmObject))]
 [JsonDerivedType(typeof(Lcm.LcmProjectInfo), nameof(Lcm.LcmProjectInfo))]
+[JsonDerivedType(typeof(Lcm.GrammaticalInfo), nameof(Lcm.GrammaticalInfo))]
 [JsonDerivedType(typeof(MorphType), nameof(MorphType))]
 public interface IObjectWithId
 {

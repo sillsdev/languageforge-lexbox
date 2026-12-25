@@ -84,7 +84,7 @@ public class LcmObject : IObjectWithId<LcmObject>
             OwnerOrder = OwnerOrder,
             Values = new(Values),
             Alternatives = Alternatives.ToDictionary(field => field.Key, field => new Dictionary<string, string>(field.Value)),
-            References = References.ToDictionary(field => field.Key, field => field.Value with { Items = [.. field.Value.Items] }),
+            References = References.ToDictionary(field => field.Key, field => field.Value with { Items = [.. field.Value.Items.Select(item => item with { })] }),
             DeletedAt = DeletedAt,
         };
     }

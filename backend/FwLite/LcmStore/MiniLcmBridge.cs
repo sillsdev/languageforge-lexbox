@@ -3,7 +3,9 @@ using LcmCrdt;
 using Microsoft.EntityFrameworkCore;
 using MiniLcm;
 using MiniLcm.Models;
+using MiniLcm.Models.Lcm;
 using SIL.LCModel;
+using SIL.LCModel.Infrastructure;
 
 namespace LcmStore;
 
@@ -15,7 +17,7 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
 {
     private LcmCache Cache => lcm.Cache;
 
-    public Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries)
+    public Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries, IReadOnlyDictionary<Guid, SenseDetails>? newSenses = null)
     {
         var parts = new MiniLcmParts();
         var objects = Cache.ServiceLocator.GetInstance<ICmObjectRepository>();
@@ -24,14 +26,14 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
             if (objects.TryGetObject(id, out var obj)) AddPart(obj, parts);
         }
         parts.EntryIds.UnionWith(deletedEntries);
-        return Prepare(parts);
-    }
-
-    private Func<Task> Prepare(MiniLcmParts parts)
-    {
         if (parts.IsEmpty) return () => Task.CompletedTask;
         // liblcm is all in memory, so this is already done
         var after = parts.Read(lcm).GetAwaiter().GetResult();
+        foreach (var sense in after.Entries.SelectMany(entry => entry.Senses))
+        {
+            // The sync only uses it for a sense that it creates
+            if (newSenses?.GetValueOrDefault(sense.Id) is { } details) sense.Details = details;
+        }
         return async () =>
         {
             var before = await parts.Read(crdt);
@@ -45,7 +47,7 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
     public async Task<(int Changes, Func<Task>? WriteMiniLcm)> ApplyToLcm(long? sinceRow)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        var parts = sinceRow is { } row ? await FindChangedParts(db, row) : MiniLcmParts.Everything();
+        var (parts, grammaticalInfo) = sinceRow is { } row ? await FindChangedParts(db, row) : (MiniLcmParts.Everything(), []);
         if (parts.IsEmpty) return (0, null);
 
         var before = await parts.Read(lcm);
@@ -60,7 +62,26 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
             onlyInLcm.ExceptWith(known);
         }
         var changes = await before.Without(onlyInLcm).SyncTo(after, lcm);
+        var withOtherEntrysInfo = after.Entries.SelectMany(entry => lcm.EntriesRepository.TryGetObject(entry.Id, out var lexEntry) ? lexEntry.AllSenses : [])
+            .Where(sense => sense.MorphoSyntaxAnalysisRA is { } msa && msa.Owner != sense.Entry).ToDictionary(sense => sense.Guid);
+        var moved = await SenseStore.FindMoved(db, withOtherEntrysInfo.Keys);
+        RepairGrammaticalInfo([.. withOtherEntrysInfo.Values.Where(sense => moved.Contains(sense.Guid))], grammaticalInfo);
         return (changes, onlyInLcm.Count == 0 ? null : Prepare(onlyInLcm, onlyInLcm));
+    }
+
+    /// <summary>What liblcm does itself when it moves or deletes a sense, but FW Lite can't.</summary>
+    private void RepairGrammaticalInfo(List<ILexSense> movedSenses, IReadOnlyCollection<Guid> maybeUnused)
+    {
+        if (movedSenses.Count == 0 && maybeUnused.Count == 0) return;
+        UndoableUnitOfWorkHelper.DoUsingNewOrCurrentUOW("Repair grammatical info", "Revert grammatical info", Cache.ActionHandlerAccessor, () =>
+        {
+            foreach (var sense in movedSenses) sense.EnsureOwnEntryHasMsa();
+            var objects = Cache.ServiceLocator.GetInstance<ICmObjectRepository>();
+            foreach (var id in maybeUnused)
+            {
+                if (objects.TryGetObject(id, out var obj) && obj is IMoMorphSynAnalysis msa) msa.DeleteIfUnused();
+            }
+        });
     }
 
     private void AddPart(ICmObject obj, MiniLcmParts parts)
@@ -89,7 +110,8 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
         }
     }
 
-    private async Task<MiniLcmParts> FindChangedParts(LcmCrdtDbContext db, long sinceRow)
+    /// <returns>Also the grammatical info that the changed senses had or have.</returns>
+    private async Task<(MiniLcmParts Parts, HashSet<Guid> GrammaticalInfo)> FindChangedParts(LcmCrdtDbContext db, long sinceRow)
     {
         // Older snapshots too, for the entry that something was moved out of
         var changed = await db.Database.SqlQueryRaw<ChangedEntity>(
@@ -97,24 +119,27 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
             SELECT DISTINCT s."EntityId" AS "Id", s."TypeName" AS "Type",
                 json_extract(s."Entity", '$.Obj.EntryId') AS "EntryId",
                 json_extract(s."Entity", '$.Obj.SenseId') AS "SenseId",
-                json_extract(s."Entity", '$.Obj.ComplexFormEntryId') AS "ComplexFormId"
+                json_extract(s."Entity", '$.Obj.ComplexFormEntryId') AS "ComplexFormId",
+                json_extract(s."Entity", '$.Obj.Details.GrammaticalInfoId') AS "GrammaticalInfoId"
             FROM "Snapshots" s
-            WHERE s."TypeName" IN ('Entry', 'Sense', 'ExampleSentence', 'ComplexFormComponent', 'WritingSystem', 'Publication',
+            WHERE s."TypeName" IN ('Entry', 'Sense', 'GrammaticalInfo','ExampleSentence', 'ComplexFormComponent', 'WritingSystem', 'Publication',
                     'PartOfSpeech', 'SemanticDomain', 'ComplexFormType', 'MorphType')
                 AND s."EntityId" IN (
                     SELECT ce."EntityId" FROM "ChangeEntities" ce JOIN "Commits" c ON c."Id" = ce."CommitId" WHERE c.rowid > {0})
             """, sinceRow).ToListAsync();
 
         var parts = new MiniLcmParts();
+        var grammaticalInfo = new HashSet<Guid>();
         var objects = Cache.ServiceLocator.GetInstance<ICmObjectRepository>();
         foreach (var entity in changed)
         {
+            AddId(entity.GrammaticalInfoId, grammaticalInfo);
             // Where liblcm still has it
             if (objects.TryGetObject(entity.Id, out var obj)) AddPart(obj, parts);
             switch (entity.Type)
             {
                 case nameof(Entry): parts.EntryIds.Add(entity.Id); break;
-                case nameof(Sense): AddId(entity.EntryId, parts.EntryIds); break;
+                case nameof(Sense) or nameof(GrammaticalInfo): AddId(entity.EntryId, parts.EntryIds); break;
                 case nameof(ComplexFormComponent): AddId(entity.ComplexFormId, parts.EntryIds); break;
                 case nameof(WritingSystem): parts.WritingSystems = true; break;
                 case nameof(Publication): parts.Publications = true; break;
@@ -129,7 +154,7 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
         foreach (var entity in changed.Where(entity => entity.Type == nameof(ExampleSentence))) AddId(entity.SenseId, senseIds);
         foreach (var ids in senseIds.Chunk(500))
             parts.EntryIds.UnionWith(await db.Senses.Where(sense => ids.Contains(sense.Id)).Select(sense => sense.EntryId).ToListAsync());
-        return parts;
+        return (parts, grammaticalInfo);
     }
 
     private static void AddId(string? value, HashSet<Guid> ids)
@@ -139,5 +164,5 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
 
     private static string Parameters(int count) => string.Join(", ", Enumerable.Range(0, count).Select(i => $"{{{i}}}"));
 
-    private sealed record ChangedEntity(Guid Id, string Type, string? EntryId, string? SenseId, string? ComplexFormId);
+    private sealed record ChangedEntity(Guid Id, string Type, string? EntryId, string? SenseId, string? ComplexFormId, string? GrammaticalInfoId);
 }

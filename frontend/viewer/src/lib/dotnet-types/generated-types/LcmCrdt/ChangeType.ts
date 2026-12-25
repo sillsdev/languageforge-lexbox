@@ -15,6 +15,7 @@ export type ChangeType =
   | 'CreateEntryChange'
   | 'CreateExampleSentenceChange'
   | 'CreateFieldWorksDataChange'
+  | 'CreateGrammaticalInfoChange'
   | 'CreateMorphTypeChange'
   | 'CreatePartOfSpeechChange'
   | 'CreatePluginChange'
@@ -59,6 +60,7 @@ export type ChangeType =
   | 'delete:Entry'
   | 'delete:ExampleSentence'
   | 'delete:FieldWorksData'
+  | 'delete:GrammaticalInfo'
   | 'delete:PartOfSpeech'
   | 'delete:Plugin'
   | 'delete:Publication'
@@ -67,6 +69,8 @@ export type ChangeType =
   | 'delete:Sense'
   | 'delete:UserComment'
   | 'delete:WritingSystem'
+  | 'editFields:GrammaticalInfo'
+  | 'editFields:Sense'
   | 'jsonPatch:ComplexFormType'
   | 'jsonPatch:Entry'
   | 'jsonPatch:ExampleSentence'
@@ -91,6 +95,7 @@ export const knownChangeTypes = [
   'CreateEntryChange',
   'CreateExampleSentenceChange',
   'CreateFieldWorksDataChange',
+  'CreateGrammaticalInfoChange',
   'CreateMorphTypeChange',
   'CreatePartOfSpeechChange',
   'CreatePluginChange',
@@ -135,6 +140,7 @@ export const knownChangeTypes = [
   'delete:Entry',
   'delete:ExampleSentence',
   'delete:FieldWorksData',
+  'delete:GrammaticalInfo',
   'delete:PartOfSpeech',
   'delete:Plugin',
   'delete:Publication',
@@ -143,6 +149,8 @@ export const knownChangeTypes = [
   'delete:Sense',
   'delete:UserComment',
   'delete:WritingSystem',
+  'editFields:GrammaticalInfo',
+  'editFields:Sense',
   'jsonPatch:ComplexFormType',
   'jsonPatch:Entry',
   'jsonPatch:ExampleSentence',

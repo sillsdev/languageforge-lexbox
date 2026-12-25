@@ -3,3 +3,4 @@
 2 Plugins: CreatePluginChange, EditPluginChange, delete:Plugin
 3 FieldWorks data: CreateFieldWorksDataChange, EditFieldWorksDataChange, delete:FieldWorksData
 4 LCM objects: SaveLcmObjectChange, SaveLcmProjectInfoChange
+5 Sense details and grammatical info: CreateGrammaticalInfoChange, CreateSenseChange, delete:GrammaticalInfo, editFields:GrammaticalInfo, editFields:Sense

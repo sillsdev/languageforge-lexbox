@@ -13,6 +13,7 @@ public class ActivityChangeInfoResolverCoverageTests : HistoryServiceActivityTes
         ["FieldWorksData"] = "Copied from FLEx in bulk, never by a user's edit in FW Lite.",
         ["LcmObject"] = "Saved by liblcm. What FW Lite knows of it is saved as its own changes too, which do have a subject.",
         ["LcmProjectInfo"] = "Saved by liblcm, and has no part FW Lite knows.",
+        ["GrammaticalInfo"] = "Saved by liblcm. The part of speech, which FW Lite knows, is saved as a change to the sense too.",
     };
 
     [Fact]

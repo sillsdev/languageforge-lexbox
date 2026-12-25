@@ -416,6 +416,32 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
             },
         }, [saveLcmEntryChange]);
 
+        var grammaticalInfo = new GrammaticalInfo
+        {
+            Id = Guid.NewGuid(),
+            EntryId = entry.Id,
+            Kind = FwGrammaticalInfoKind.InflectionalAffix,
+            Details = new() { PartOfSpeechId = partOfSpeech.Id, SlotIds = [Guid.NewGuid()], InflectionFeatures = new() { Id = Guid.NewGuid() } },
+        };
+        var createGrammaticalInfoChange = new CreateGrammaticalInfoChange(grammaticalInfo);
+        yield return new ChangeWithDependencies(createGrammaticalInfoChange, [createEntryChange]);
+        yield return new ChangeWithDependencies(new EditFieldsChange<GrammaticalInfo>(grammaticalInfo.Id, new()
+        {
+            [nameof(GrammaticalInfo.Details)] = FieldEdits.Diff(grammaticalInfo.Details, grammaticalInfo.Details with { SlotIds = null })!.Value,
+        }), [createGrammaticalInfoChange]);
+        var senseDetails = new SenseDetails
+        {
+            GrammaticalInfoId = grammaticalInfo.Id,
+            UsageNote = new() { { "en", new RichString("polite", "en") } },
+            DialectLabels = [new(Guid.NewGuid(), 1)],
+        };
+        yield return new ChangeWithDependencies(
+            new CreateSenseChange(new Sense { Id = Guid.NewGuid(), Gloss = { { "en", "with details" } }, Details = senseDetails }, entry.Id), [createEntryChange]);
+        yield return new ChangeWithDependencies(new EditFieldsChange<Sense>(sense.Id, new()
+        {
+            [nameof(Sense.Details)] = FieldEdits.Diff(null, senseDetails)!.Value,
+        }), [createSenseChange]);
+
         var commentThread = new CommentThread
         {
             Id = Guid.NewGuid(),

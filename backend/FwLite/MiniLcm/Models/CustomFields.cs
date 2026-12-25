@@ -132,7 +132,26 @@ public union CustomFieldValue(RichString, MultiString, RichMultiString, decimal,
 
 /// <summary>An object's custom field values. A field with no value has no key.</summary>
 [JsonConverter(typeof(CustomFieldsJsonConverter))]
-public class CustomFields : Dictionary<CustomFieldId, CustomFieldValue>;
+public class CustomFields : Dictionary<CustomFieldId, CustomFieldValue>
+{
+    public CustomFields Copy()
+    {
+        var copy = new CustomFields();
+        foreach (var (id, value) in this)
+        {
+            copy.Add(id, value.Value switch
+            {
+                RichString text => new(text.Copy()),
+                MultiString text => new(text.Copy()),
+                RichMultiString text => new(text.Copy()),
+                CustomFieldDate date => new(date with { }),
+                Guid[] ids => new([.. ids]),
+                _ => value,
+            });
+        }
+        return copy;
+    }
+}
 
 /// <summary>
 /// Writes each value under its field's id, and reads it back as the type that id names. The value's JSON alone wouldn't

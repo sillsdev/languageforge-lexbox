@@ -29,14 +29,16 @@ internal sealed record StoreState(long LastCommitRow, Guid LastCommitId, HashSet
 internal interface IMiniLcmWriter
 {
     /// <summary>Reads the current MiniLcm data of the objects from liblcm.</summary>
+    /// <param name="newSenses">What <see cref="SenseStore"/> has for senses that have to be created.</param>
     /// <returns>Writes it to the CRDT project, as part of the current transaction.</returns>
-    Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries);
+    Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries, IReadOnlyDictionary<Guid, SenseDetails> newSenses);
 }
 
 /// <summary>
-/// Keeps an LCM project in an FW Lite project's database. A save writes the same changes twice, in one transaction: as
-/// <see cref="LcmObject"/>s, which have everything, and through <see cref="IMiniLcmWriter"/> as the changes FW Lite makes
-/// itself, for the part FW Lite knows.
+/// Keeps an LCM project in an FW Lite project's database. A save is one transaction. The part FW Lite knows is written through
+/// <see cref="IMiniLcmWriter"/>, as the changes FW Lite makes itself. The rest of a sense goes to the same
+/// <see cref="Sense"/> with <see cref="SenseStore"/>. Everything else is written as <see cref="LcmObject"/>s, which also repeat
+/// what FW Lite has of those.
 /// </summary>
 internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject project) : IObjectStore
 {
@@ -44,6 +46,8 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
     private readonly HarmonyChangeWriter _changeWriter = services.GetRequiredService<HarmonyChangeWriter>();
     private readonly ScopeTransaction _transaction = services.GetRequiredService<ScopeTransaction>();
     private readonly DataModel _dataModel = services.GetRequiredService<DataModel>();
+    private readonly SenseStore _senses = new(services.GetRequiredService<DataModel>());
+    private List<IChange> _repairs = [];
     private FileStream? _lock;
     private int? _newProjectVersion;
     private (long Row, Guid Id) _seen;
@@ -72,6 +76,7 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
             // After a rebuild of the database the rows can have other numbers. Then everything counts as new.
             if (State is not null && await CommitAt(db, State.LastCommitRow) != State.LastCommitId) State = null;
             _seen = await LastCommit(db);
+            _senses.SetCustomFields(info.CustomFields.Values);
             return new ObjectStoreHeader(info.ModelVersion, [.. info.CustomFields.Values.Select(ToStored)]);
         });
     }
@@ -82,7 +87,9 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         {
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             var info = await FindInfo(db) ?? throw new InvalidOperationException("The project has no LCM data");
-            return LcmObjectReader.Read(await db.LcmObjects.ToListAsync(), info);
+            var objects = await db.LcmObjects.ToListAsync();
+            (var senses, _repairs) = await _senses.Read(db, objects);
+            return LcmObjectReader.Read([.. objects, .. senses], info);
         });
     }
 
@@ -91,14 +98,22 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
 
     public void Commit(ObjectStoreCommit commit)
     {
+        if (commit.CustomFields is not null) _senses.SetCustomFields(commit.CustomFields.Select(FromStored));
+        var senses = _senses.Analyze(commit);
         var writeMiniLcm = MiniLcmWriter?.Prepare(commit.Saved.Select(obj => obj.Id),
-            EntriesAmong(commit.Deleted));
+            EntriesAmong(commit.Deleted), _senses.ReadDetails(senses));
         Wait(async () =>
         {
             if (_newProjectVersion is not null)
             {
                 // One transaction of its own, which is much faster for a whole project. MiniLcm has the data already.
-                await _changeWriter.AddChanges(await FindChanges(commit));
+                var all = await FindChanges(commit, senses.Ids);
+                await using (var db = await _dbContextFactory.CreateDbContextAsync())
+                {
+                    all.AddRange((await _senses.FindChanges(db, senses, isImport: true, isInMiniLcm: true)).SelectMany(changes => changes));
+                }
+                await _changeWriter.AddChanges(all);
+                await using (var db = await _dbContextFactory.CreateDbContextAsync()) await _senses.Verify(db, senses, isInMiniLcm: true);
                 _newProjectVersion = null;
                 await MarkSeen([]);
                 return true;
@@ -113,13 +128,21 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
                             "Another program changed the project while it was open here. Close the project and open it again.");
                     }
                 }
-                var changes = await FindChanges(commit);
+                if (_repairs.Count > 0) await _changeWriter.AddChanges(_repairs);
+                var changes = await FindChanges(commit, senses.Ids);
                 if (changes.Count > 0) await _changeWriter.AddChanges(changes);
                 HashSet<Guid> notInMiniLcm = [.. State?.NotInMiniLcm ?? []];
+                var isInMiniLcm = writeMiniLcm is not null;
                 if (writeMiniLcm is null) notInMiniLcm.UnionWith([.. commit.Saved.Select(obj => obj.Id), .. commit.Deleted]);
                 else await writeMiniLcm();
-                await MarkSeen(notInMiniLcm, keepState: writeMiniLcm is null);
+                await using (var db = await _dbContextFactory.CreateDbContextAsync())
+                {
+                    foreach (var group in InCommits(await _senses.FindChanges(db, senses, isImport: false, isInMiniLcm))) await _changeWriter.AddChanges(group);
+                }
+                await using (var db = await _dbContextFactory.CreateDbContextAsync()) await _senses.Verify(db, senses, isInMiniLcm);
+                await MarkSeen(notInMiniLcm, keepState: !isInMiniLcm);
             });
+            _repairs = [];
             // Only now, because a failed transaction leaves the database as it was
             await using var after = await _dbContextFactory.CreateDbContextAsync();
             _seen = await LastCommit(after);
@@ -135,9 +158,11 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         {
             await _transaction.Run(project.DbPath, async () =>
             {
+                if (_repairs.Count > 0) await _changeWriter.AddChanges(_repairs);
                 if (writeMiniLcm is not null) await writeMiniLcm();
                 await MarkSeen([]);
             });
+            _repairs = [];
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             _seen = await LastCommit(db);
             State = await _dataModel.GetLocalState<StoreState>(StoreState.Key);
@@ -165,7 +190,23 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         await _dataModel.SetLocalState(StoreState.Key, new StoreState(last.Row, last.Id, notInMiniLcm));
     }
 
-    private async Task<List<IChange>> FindChanges(ObjectStoreCommit commit)
+    /// <summary>Lists for one commit each, which <see cref="HarmonyChangeWriter"/> would otherwise split in any place.</summary>
+    private static IEnumerable<List<IChange>> InCommits(List<List<IChange>> groups)
+    {
+        var commit = new List<IChange>();
+        foreach (var group in groups)
+        {
+            if (commit.Count > 0 && commit.Count + group.Count > 100)
+            {
+                yield return commit;
+                commit = [];
+            }
+            commit.AddRange(group);
+        }
+        if (commit.Count > 0) yield return commit;
+    }
+
+    private async Task<List<IChange>> FindChanges(ObjectStoreCommit commit, HashSet<Guid> keptElsewhere)
     {
         var changes = new List<IChange>();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
@@ -175,7 +216,7 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
             changes.Add(new SaveLcmProjectInfoChange { ModelVersion = commit.ModelVersion, CustomFields = fields is { Count: > 0 } ? fields : null });
 
         var stored = info is null ? [] : await LoadStored(db, commit);
-        changes.AddRange(LcmObjectDiff.Diff(commit.Saved, commit.Deleted, stored));
+        changes.AddRange(LcmObjectDiff.Diff(commit.Saved, commit.Deleted, stored, keptElsewhere));
         return changes;
     }
 

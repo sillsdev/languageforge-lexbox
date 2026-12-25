@@ -8197,5 +8197,233 @@
       },
       "DeletedAt": null
     }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "GrammaticalInfo",
+      "Id": "852f532b-af61-cfe8-6ebd-e1a077b8e553",
+      "EntryId": "b7b3f657-70a3-10b9-6fa2-15f167c8fdb3",
+      "Kind": 3,
+      "Details": {
+        "PartOfSpeechId": "51fb0df7-4346-74c7-cbd7-df5fdaf3472f",
+        "FromPartOfSpeechId": "6fb8f8f5-8e87-34a3-a138-46b197279f5d",
+        "ToPartOfSpeechId": "025cf999-dd3a-0db9-3db3-ea6ca4ad654e",
+        "FromPartOfSpeechIds": [
+          "d2e67e6d-1b37-36c8-12a7-838ff8093e34"
+        ],
+        "SlotIds": [
+          "a2c28074-7e15-a1ce-d28c-af6af193944a"
+        ],
+        "Features": {
+          "Id": "8cd85df6-1622-487a-b8e6-1274b534a849",
+          "TypeId": "a0197070-3bd7-4b97-998a-88cfe1fc046e",
+          "Values": [
+            {
+              "Id": "f19d2f9c-d08a-4bb5-b14c-f7163e8f4c10",
+              "Kind": 4,
+              "FeatureId": "4ac988cc-0f6a-4e7a-b619-743a63e28bf3",
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [
+                "644f7ee6-f56e-4cf5-b493-db372703c393",
+                "dcb51b1b-7261-4af0-b4a3-637a3267dbd4"
+              ],
+              "Structure": null,
+              "Alternatives": null,
+              "Text": {},
+              "SharedValueId": null
+            },
+            {
+              "Id": "a835e2e0-35f7-47d0-b04b-25f3664935c6",
+              "Kind": 1,
+              "FeatureId": null,
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [],
+              "Structure": null,
+              "Alternatives": {
+                "Id": "5cf8a128-2cb6-4030-b1a1-096b0cdb6b02",
+                "Structures": [
+                  {
+                    "Id": "dc2b549b-724b-48fa-a0c8-be589a3a1fcf",
+                    "TypeId": null,
+                    "Values": [],
+                    "Alternatives": []
+                  }
+                ]
+              },
+              "Text": {},
+              "SharedValueId": null
+            }
+          ],
+          "Alternatives": []
+        },
+        "InflectionFeatures": {
+          "Id": "1e4ec97d-ffb6-4f8c-9729-eb4e3750694a",
+          "TypeId": "a016509b-85ca-41b9-a776-ebecfb19cb71",
+          "Values": [
+            {
+              "Id": "0f62dd20-0848-401e-a4f0-f75ef95b93ed",
+              "Kind": 4,
+              "FeatureId": "6e8b05fa-9fb8-48f9-961e-c4145fb8f4d1",
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [
+                "a7839638-9d74-4288-9217-26818fb65a63",
+                "72b6d39d-f3ab-42e2-91a7-016cac358a11"
+              ],
+              "Structure": null,
+              "Alternatives": null,
+              "Text": {},
+              "SharedValueId": null
+            },
+            {
+              "Id": "b9f9271c-d612-43f0-bb2a-83464660c9ea",
+              "Kind": 1,
+              "FeatureId": null,
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [],
+              "Structure": null,
+              "Alternatives": {
+                "Id": "45e86a38-5675-41b9-a425-ae77029680fc",
+                "Structures": [
+                  {
+                    "Id": "cc017472-240e-4299-9e66-de02683ab8bf",
+                    "TypeId": null,
+                    "Values": [],
+                    "Alternatives": []
+                  }
+                ]
+              },
+              "Text": {},
+              "SharedValueId": null
+            }
+          ],
+          "Alternatives": []
+        },
+        "FromFeatures": {
+          "Id": "2b9c6d15-f6a0-4524-be78-db788025d156",
+          "TypeId": "1b136298-2e23-4607-8019-11f8de32e499",
+          "Values": [
+            {
+              "Id": "ec51c89b-ee44-4a15-af8e-d7a24e82b589",
+              "Kind": 4,
+              "FeatureId": "5cd171db-7fe7-4fe8-9068-e45348a2ff40",
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [
+                "9ea3c019-fb04-4923-a3c6-014ad41ff1a5",
+                "27c22887-52c2-41f2-9e51-21c646a28963"
+              ],
+              "Structure": null,
+              "Alternatives": null,
+              "Text": {},
+              "SharedValueId": null
+            },
+            {
+              "Id": "f5711ad4-a655-40f2-9f1c-127e6f3acb62",
+              "Kind": 1,
+              "FeatureId": null,
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [],
+              "Structure": null,
+              "Alternatives": {
+                "Id": "88bd693b-7a00-490c-bfce-3ff7162db00a",
+                "Structures": [
+                  {
+                    "Id": "3328f135-18e9-4289-b327-3565038d987f",
+                    "TypeId": null,
+                    "Values": [],
+                    "Alternatives": []
+                  }
+                ]
+              },
+              "Text": {},
+              "SharedValueId": null
+            }
+          ],
+          "Alternatives": []
+        },
+        "ToFeatures": {
+          "Id": "d17fe1f3-f65e-4ecc-a3dc-66e279863bc5",
+          "TypeId": "33194934-1ef1-49e2-98c4-c473c9689c8c",
+          "Values": [
+            {
+              "Id": "dd3a2ad7-63a5-4069-b660-5f3a1da89965",
+              "Kind": 4,
+              "FeatureId": "9207a1c3-451f-405d-bf8b-4ed81a9e1121",
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [
+                "4e75d082-18dd-44b8-9d7f-63f7025b7e03",
+                "3e805328-167d-4bc3-8f9c-eb7d2c19163c"
+              ],
+              "Structure": null,
+              "Alternatives": null,
+              "Text": {},
+              "SharedValueId": null
+            },
+            {
+              "Id": "e2b0af6e-3f18-4761-aa20-3b4da495d936",
+              "Kind": 1,
+              "FeatureId": null,
+              "RefNumber": 0,
+              "ValueState": 0,
+              "SymbolIds": [],
+              "Structure": null,
+              "Alternatives": {
+                "Id": "52f1e296-4361-4d2f-b921-9dab5d19144c",
+                "Structures": [
+                  {
+                    "Id": "25ddc280-133e-417f-bf5f-1068774bde37",
+                    "TypeId": null,
+                    "Values": [],
+                    "Alternatives": []
+                  }
+                ]
+              },
+              "Text": {},
+              "SharedValueId": null
+            }
+          ],
+          "Alternatives": []
+        },
+        "InflectionClassId": "8b938310-284a-a8c8-2bfd-b6890ebabd6f",
+        "FromInflectionClassId": "7f869d65-c263-46c1-8ae2-50a6231e720b",
+        "ToInflectionClassId": "2fdfa039-3d01-5e46-2f1c-7bac7fa236d6",
+        "FromStemNameId": "82c085fd-6037-7f94-9f3b-100ae76c1a0f",
+        "StratumId": "08d4b424-a010-b5df-c12f-91ced49c0f9d",
+        "AffixCategoryId": "61791c1e-d183-24f1-9da0-e938d6c5df00",
+        "ExceptionFeatureIds": [
+          "813a6730-e518-3e96-228c-f7390b170aa6"
+        ],
+        "FromExceptionFeatureIds": [
+          "8fefae48-dca8-6a99-02a8-ff932fe02947"
+        ],
+        "ToExceptionFeatureIds": [
+          "d88ca998-707f-8aa6-c7f0-3ee9a06c00eb"
+        ],
+        "Components": [
+          {
+            "Target": "e5af445b-400f-568b-854a-b1c3f1891082",
+            "Order": 0.8278047664959386,
+            "Occurrence": -359400001
+          }
+        ],
+        "GlossBundle": [
+          {
+            "Target": "a3b28b2a-050d-bf1b-3c0e-3b49f18a81c4",
+            "Order": 0.5671778248749832,
+            "Occurrence": -162340953
+          }
+        ],
+        "GlossString": "reboot",
+        "LiftResidue": "Awesome"
+      },
+      "DeletedAt": null
+    }
   }
 ]

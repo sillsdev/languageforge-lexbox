@@ -298,6 +298,19 @@ public static class LcmCrdtKernel
                     .HasColumnType("jsonb")
                     .HasConversion(list => JsonSerializer.Serialize(list, (JsonSerializerOptions?)null),
                         json => string.IsNullOrEmpty(json) ? new() : JsonSerializer.Deserialize<List<Picture>>(json, (JsonSerializerOptions?)null) ?? new());
+                builder.Property(s => s.Details)
+                    .HasColumnType("jsonb")
+                    .HasConversion(details => JsonSerializer.Serialize(details, UnescapedJson),
+                        json => JsonSerializer.Deserialize<SenseDetails>(json, (JsonSerializerOptions?)null));
+            })
+            .Add<GrammaticalInfo>(builder =>
+            {
+                builder.HasIndex(i => i.EntryId);
+                builder.Property(i => i.Kind).HasConversion<string>();
+                builder.Property(i => i.Details)
+                    .HasColumnType("jsonb")
+                    .HasConversion(details => JsonSerializer.Serialize(details, UnescapedJson),
+                        json => JsonSerializer.Deserialize<GrammaticalInfoDetails>(json, (JsonSerializerOptions?)null) ?? new());
             })
             .Add<ExampleSentence>(builder =>
             {
@@ -515,7 +528,14 @@ public static class LcmCrdtKernel
                 .Change<DeleteChange<FieldWorksData>>())
             .Add(4, "LCM objects", v => v
                 .Change<SaveLcmObjectChange>()
-                .Change<SaveLcmProjectInfoChange>());
+                .Change<SaveLcmProjectInfoChange>())
+            .Add(5, "Sense details and grammatical info", v => v
+                //can have details now
+                .Change<CreateSenseChange>()
+                .Change<EditFieldsChange<Sense>>()
+                .Change<CreateGrammaticalInfoChange>()
+                .Change<EditFieldsChange<GrammaticalInfo>>()
+                .Change<DeleteChange<GrammaticalInfo>>());
 
         // Attach the legacy ExampleSentence translation modifier via Harmony's deferred JSON hook.
         // Do NOT read config.JsonSerializerOptions directly here: SIL.Harmony freezes its type registration

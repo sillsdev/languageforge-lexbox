@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MiniLcm.Media;
+using MiniLcm.Models.FieldWorks;
 using Soenneker.Utils.AutoBogus.Config;
 using Soenneker.Utils.AutoBogus.Context;
 using Soenneker.Utils.AutoBogus.Generators;
@@ -36,6 +37,30 @@ public static class AutoFakerDefault
                 //Harmony's Change<T>.ExtensionData keeps properties from other client versions; a new change has none
                 new SimpleOverride<Dictionary<string, JsonElement>>(context => context.Instance =
                     context.GenerateName == "ExtensionData" ? null! : new Dictionary<string, JsonElement> { ["Text"] = JsonSerializer.SerializeToElement("value") }),
+                new SimpleOverride<JsonElement>(context => context.Instance = JsonSerializer.SerializeToElement(new { Name = "value" })),
+                new SimpleOverride<JsonElement?>(context => context.Instance = JsonSerializer.SerializeToElement(new { Name = "value" })),
+                //the type in the id has to be that of the value, which can't be generated because it is a union
+                new SimpleOverride<CustomFields>(context => context.Instance = new CustomFields
+                {
+                    [CustomFieldId.FromName(CustomFieldEntityType.Sense, "Text", CustomFieldType.SingleLineString)] = new(new RichString("text", "en")),
+                    [CustomFieldId.FromName(CustomFieldEntityType.Sense, "Date", CustomFieldType.Date)] = new(new CustomFieldDate(2000, 1)),
+                }),
+                //these contain each other, so generating them takes minutes
+                new SimpleOverride<FwFeatureStructure>(context => context.Instance = new FwFeatureStructure
+                {
+                    Id = Guid.NewGuid(),
+                    TypeId = Guid.NewGuid(),
+                    Values =
+                    [
+                        new() { Id = Guid.NewGuid(), Kind = FwFeatureValueKind.AnyOf, FeatureId = Guid.NewGuid(), SymbolIds = [Guid.NewGuid(), Guid.NewGuid()] },
+                        new()
+                        {
+                            Id = Guid.NewGuid(),
+                            Kind = FwFeatureValueKind.Complex,
+                            Alternatives = new() { Id = Guid.NewGuid(), Structures = [new() { Id = Guid.NewGuid() }] },
+                        },
+                    ],
+                }),
                 new SimpleOverride<PartOfSpeech>(context =>
                 {
                     if (context.Instance is PartOfSpeech pos)

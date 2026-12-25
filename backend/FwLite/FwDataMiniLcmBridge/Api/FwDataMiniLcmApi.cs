@@ -59,6 +59,7 @@ public class FwDataMiniLcmApi(
     /// <summary>
     /// Whether objects MiniLcm has no id for get one made from the entry's id. For a project that liblcm opens on more than
     /// one device (LcmStore): each device makes the objects for a change from FW Lite, and they have to be the same ones.
+    /// There, a new part of speech also doesn't change the other senses with the same grammatical info.
     /// </summary>
     internal bool PredictableIds { get; init; }
 
@@ -2084,7 +2085,11 @@ public class FwDataMiniLcmApi(
         {
             if (!PartOfSpeechRepository.TryGetObject(partOfSpeechId.Value, out var partOfSpeech))
                 throw new InvalidOperationException($"Part of speech not found ({partOfSpeechId.Value})");
-            if (lexSense.MorphoSyntaxAnalysisRA == null)
+            if (PredictableIds)
+            {
+                lexSense.SetOwnPartOfSpeech(partOfSpeech);
+            }
+            else if (lexSense.MorphoSyntaxAnalysisRA == null)
             {
                 lexSense.SandboxMSA = SandboxGenericMSA.Create(lexSense.GetDesiredMsaType(), partOfSpeech);
             }
@@ -2092,6 +2097,10 @@ public class FwDataMiniLcmApi(
             {
                 lexSense.MorphoSyntaxAnalysisRA.SetMsaPartOfSpeech(partOfSpeech);
             }
+        }
+        else if (PredictableIds)
+        {
+            lexSense.SetOwnPartOfSpeech(null);
         }
         else
         {

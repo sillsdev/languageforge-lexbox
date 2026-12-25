@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MiniLcm.Attributes;
+using MiniLcm.Models.Lcm;
 
 namespace MiniLcm.Models;
 
@@ -20,6 +21,14 @@ public class Sense : IObjectWithId<Sense>, IOrderable
     public virtual IList<SemanticDomain> SemanticDomains { get; set; } = [];
     public virtual List<ExampleSentence> ExampleSentences { get; set; } = [];
     public virtual List<Picture> Pictures { get; set; } = [];
+
+    /// <summary>
+    /// Null, except in a project that liblcm opens straight from CRDT. The ids in it are left out of <see cref="GetReferences"/>
+    /// on purpose: what isn't there any more is left out when liblcm reads the project.
+    /// </summary>
+    [MiniLcmInternal]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SenseDetails? Details { get; set; }
 
     public Guid[] GetReferences()
     {
@@ -54,6 +63,7 @@ public class Sense : IObjectWithId<Sense>, IOrderable
             SemanticDomains = [..SemanticDomains.Select(s => s.Copy())],
             ExampleSentences = [..ExampleSentences.Select(s => s.Copy())],
             Pictures = [..Pictures.Select(s => s.Copy())],
+            Details = Details?.Copy(),
         };
     }
 }

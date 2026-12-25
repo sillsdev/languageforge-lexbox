@@ -404,6 +404,39 @@ namespace LcmCrdt.Migrations
                     b.ToTable("FieldWorksData");
                 });
 
+            modelBuilder.Entity("MiniLcm.Models.Lcm.GrammaticalInfo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SnapshotId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId");
+
+                    b.HasIndex("SnapshotId")
+                        .IsUnique();
+
+                    b.ToTable("GrammaticalInfo");
+                });
+
             modelBuilder.Entity("MiniLcm.Models.Lcm.LcmObject", b =>
                 {
                     b.Property<Guid>("Id")
@@ -694,6 +727,9 @@ namespace LcmCrdt.Migrations
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Details")
+                        .HasColumnType("jsonb");
 
                     b.Property<Guid>("EntryId")
                         .HasColumnType("TEXT");
@@ -1073,6 +1109,14 @@ namespace LcmCrdt.Migrations
                     b.HasOne("SIL.Harmony.Db.ObjectSnapshot", null)
                         .WithOne()
                         .HasForeignKey("MiniLcm.Models.FieldWorks.FieldWorksData", "SnapshotId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MiniLcm.Models.Lcm.GrammaticalInfo", b =>
+                {
+                    b.HasOne("SIL.Harmony.Db.ObjectSnapshot", null)
+                        .WithOne()
+                        .HasForeignKey("MiniLcm.Models.Lcm.GrammaticalInfo", "SnapshotId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 

@@ -2526,5 +2526,32 @@
       }
     },
     "EntityId": "9fc21d2d-bc8a-c886-c56e-960066988100"
+  },
+  {
+    "$type": "editFields:Sense",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "7966bd03-3fe5-25e3-dcf0-55ce9b6abc40"
+  },
+  {
+    "$type": "CreateGrammaticalInfoChange",
+    "EntryId": "b6ed410f-721d-2c41-2d95-e3e8f5aed617",
+    "Kind": "Stem",
+    "Details": {
+      "Name": "value"
+    },
+    "EntityId": "141f2756-1a1a-1e02-1734-f644289d69b0"
+  },
+  {
+    "$type": "editFields:GrammaticalInfo",
+    "Fields": {
+      "Text": "value"
+    },
+    "EntityId": "ff587549-9982-d491-2dd2-cb5cfbce16f2"
+  },
+  {
+    "$type": "delete:GrammaticalInfo",
+    "EntityId": "f79f2142-638e-1c72-5d62-63e1d64a154f"
   }
 ]

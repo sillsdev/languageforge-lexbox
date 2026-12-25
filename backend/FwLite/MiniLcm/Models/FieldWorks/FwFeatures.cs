@@ -8,6 +8,12 @@ public record FwFeatureStructure
     public Guid? TypeId { get; init; }
     public List<FwFeatureValue> Values { get; init; } = [];
     public List<FwFeatureAlternatives> Alternatives { get; init; } = [];
+
+    public FwFeatureStructure Copy() => this with
+    {
+        Values = Values.ConvertAll(value => value.Copy()),
+        Alternatives = Alternatives.ConvertAll(alternatives => alternatives.Copy()),
+    };
 }
 
 /// <summary>Feature structures of which any one applies (FsFeatStrucDisj).</summary>
@@ -15,6 +21,8 @@ public record FwFeatureAlternatives
 {
     public required Guid Id { get; init; }
     public List<FwFeatureStructure> Structures { get; init; } = [];
+
+    public FwFeatureAlternatives Copy() => this with { Structures = Structures.ConvertAll(structure => structure.Copy()) };
 }
 
 /// <summary>A feature with its value (FsFeatureSpecification). <see cref="Kind"/> says which property holds the value.</summary>
@@ -35,6 +43,8 @@ public record FwFeatureValue
     public MultiString Text { get; init; } = new();
     /// <summary>For Shared, the other <see cref="FwFeatureValue"/> that has the value.</summary>
     public Guid? SharedValueId { get; init; }
+
+    public FwFeatureValue Copy() => this with { SymbolIds = [.. SymbolIds], Structure = Structure?.Copy(), Alternatives = Alternatives?.Copy(), Text = Text.Copy() };
 }
 
 public enum FwFeatureValueKind

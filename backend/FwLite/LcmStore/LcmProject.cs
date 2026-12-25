@@ -27,7 +27,10 @@ public sealed class LcmProject : IAsyncDisposable
     /// <summary>The project as MiniLcm sees it, on top of <see cref="Cache"/>.</summary>
     public FwDataMiniLcmApi MiniLcm { get; }
 
-    /// <summary>How many changes made in FW Lite were applied when the project was opened.</summary>
+    /// <summary>
+    /// How many changes made in FW Lite were applied when the project was opened. Not those to a sense's own fields, which
+    /// liblcm loads straight from what FW Lite saved.
+    /// </summary>
     public int ChangesFromOthers { get; }
 
     /// <summary>Saves the way FLEx does. It keeps the undo stack, which ActionHandlerAccessor.Commit() clears.</summary>

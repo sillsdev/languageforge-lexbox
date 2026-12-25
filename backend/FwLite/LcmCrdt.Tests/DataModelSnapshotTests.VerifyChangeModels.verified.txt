@@ -40,6 +40,10 @@
     TypeDiscriminator: CreateFieldWorksDataChange
   },
   {
+    DerivedType: CreateGrammaticalInfoChange,
+    TypeDiscriminator: CreateGrammaticalInfoChange
+  },
+  {
     DerivedType: CreateMorphTypeChange,
     TypeDiscriminator: CreateMorphTypeChange
   },
@@ -78,6 +82,14 @@
   {
     DerivedType: EditCustomViewChange,
     TypeDiscriminator: EditCustomViewChange
+  },
+  {
+    DerivedType: EditFieldsChange<GrammaticalInfo>,
+    TypeDiscriminator: editFields:GrammaticalInfo
+  },
+  {
+    DerivedType: EditFieldsChange<Sense>,
+    TypeDiscriminator: editFields:Sense
   },
   {
     DerivedType: EditFieldWorksDataChange,
@@ -246,6 +258,10 @@
   {
     DerivedType: DeleteChange<FieldWorksData>,
     TypeDiscriminator: delete:FieldWorksData
+  },
+  {
+    DerivedType: DeleteChange<GrammaticalInfo>,
+    TypeDiscriminator: delete:GrammaticalInfo
   },
   {
     DerivedType: DeleteChange<PartOfSpeech>,
