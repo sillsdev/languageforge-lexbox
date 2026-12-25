@@ -121,6 +121,34 @@ public class FwDataComparerTests
             .Should().Be(FwDataComparer.Normalize(System.Xml.Linq.XElement.Parse("""<IsProtected val="True" />"""), CellarPropertyType.Boolean, g => g, _ => true));
     }
 
+    [Theory]
+    [InlineData("""<Run ws="en">a </Run><Run ws="en">dog</Run>""", """<Run ws="en">a dog</Run>""", true)]
+    [InlineData("""<Run ws="en">a </Run>  <Run ws="en">dog</Run>""", """<Run ws="en">a dog</Run>""", true)]
+    [InlineData("""<Run ws="en">a </Run><Run ws="en">dog</Run>""", """<Run ws="en">a cat</Run>""", false)]
+    [InlineData("""<Run ws="en">a </Run><Run ws="en" bold="on">dog</Run>""", """<Run ws="en">a dog</Run>""", false)]
+    [InlineData("""<Run ws="en">a </Run><Run ws="fr">dog</Run>""", """<Run ws="en">a dog</Run>""", false)]
+    [InlineData("""<Run ws="en">a</Run><Run ws="fr">b</Run><Run ws="en">c</Run>""", """<Run ws="en">ac</Run><Run ws="fr">b</Run>""", false)]
+    public void HowTextIsSplitIntoEqualRunsIsIgnored(string original, string roundTrip, bool same)
+    {
+        string Definition(string runs) => Project(LpA, LpB, Obj(Sense1), $"""<Definition><AStr ws="en">{runs}</AStr></Definition>""");
+        FailingKeys(Compare(Definition(original), Definition(roundTrip))).Should().Equal(same ? [] : ["LexSense.Definition"]);
+    }
+
+    [Fact]
+    public void OnlyTextInWritingSystemsLiblcmDropsIsNotCompared()
+    {
+        var orig = Project(LpA, LpB, Obj(Sense1), """<Gloss><AUni ws="en">dog</AUni><AUni ws="fr">chien</AUni><AUni ws="es">perro</AUni></Gloss>""");
+        var rt = Project(LpA, LpB, Obj(Sense1), Gloss);
+        RoundTripComparison Run(params string[] unloaded) => new FwDataComparer(Model, Blacklist.Empty, unloadedWritingSystems: unloaded.ToHashSet())
+            .Compare(FwDataFile.OpenString(orig), FwDataFile.OpenString(rt));
+
+        FailingKeys(Run()).Should().Equal("LexSense.Gloss");
+        FailingKeys(Run("fr")).Should().Equal("LexSense.Gloss");
+        var both = Run("fr", "es");
+        FailingKeys(both).Should().BeEmpty();
+        both.UnloadedTexts.Should().BeEquivalentTo(new Dictionary<string, int> { ["LexSense.Gloss"] = 2 });
+    }
+
     [Fact]
     public void ChangedGlossIsReported()
     {

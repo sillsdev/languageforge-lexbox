@@ -67,11 +67,7 @@ public sealed partial class FieldWorksCrdtReadApi(IMiniLcmReadApi api, IDbContex
     public async Task<Picture?> GetPicture(Guid entryId, Guid senseId, Guid id) =>
         (await GetSense(entryId, senseId))?.Pictures.SingleOrDefault(picture => picture.Id == id);
 
-    public async IAsyncEnumerable<FwVariantType> GetFwVariantTypes()
-    {
-        foreach (var data in await Stored(FieldWorksDataType.VariantType))
-            yield return _serializer.Read<FwVariantType>(data.Data);
-    }
+    public IAsyncEnumerable<FwVariantType> GetFwVariantTypes() => ReadAll<FwVariantType>(FieldWorksDataType.VariantType);
 
     public async IAsyncEnumerable<FwLexicalRelationType> GetLexicalRelationTypes()
     {
@@ -95,10 +91,22 @@ public sealed partial class FieldWorksCrdtReadApi(IMiniLcmReadApi api, IDbContex
             .Where(items.ContainsKey).Select(id => _serializer.Read<FwPossibility>(items[id].Data))];
     }
 
-    public async IAsyncEnumerable<CustomFieldDefinition> GetCustomFieldDefinitions()
+    public IAsyncEnumerable<CustomFieldDefinition> GetCustomFieldDefinitions() => ReadAll<CustomFieldDefinition>(FieldWorksDataType.CustomFieldDefinition);
+    public IAsyncEnumerable<FwPossibilityList> GetPossibilityLists() => ReadAll<FwPossibilityList>(FieldWorksDataType.PossibilityListSettings);
+    public IAsyncEnumerable<FwPossibilityDetails> GetPossibilityDetails() => ReadAll<FwPossibilityDetails>(FieldWorksDataType.PossibilityDetails);
+    public IAsyncEnumerable<FwPartOfSpeechMorphology> GetPartOfSpeechMorphology() => ReadAll<FwPartOfSpeechMorphology>(FieldWorksDataType.PartOfSpeechMorphology);
+    public IAsyncEnumerable<FwFeature> GetFeatures() => ReadAll<FwFeature>(FieldWorksDataType.Feature);
+    public IAsyncEnumerable<FwFeatureType> GetFeatureTypes() => ReadAll<FwFeatureType>(FieldWorksDataType.FeatureType);
+    public IAsyncEnumerable<FwEnvironment> GetEnvironments() => ReadAll<FwEnvironment>(FieldWorksDataType.Environment);
+    public IAsyncEnumerable<FwReversalIndex> GetReversalIndexes() => ReadAll<FwReversalIndex>(FieldWorksDataType.ReversalIndex);
+    public IAsyncEnumerable<FwReversalEntry> GetReversalEntries() => ReadAll<FwReversalEntry>(FieldWorksDataType.ReversalEntry);
+    public IAsyncEnumerable<FwMediaFolder> GetMediaFolders() => ReadAll<FwMediaFolder>(FieldWorksDataType.MediaFolder);
+    public IAsyncEnumerable<FwMediaFile> GetMediaFiles() => ReadAll<FwMediaFile>(FieldWorksDataType.MediaFile);
+    public async Task<FwLexicon?> GetLexicon() => await ReadAll<FwLexicon>(FieldWorksDataType.Lexicon).FirstOrDefaultAsync();
+
+    private async IAsyncEnumerable<T> ReadAll<T>(FieldWorksDataType type) where T : class
     {
-        foreach (var data in await Stored(FieldWorksDataType.CustomFieldDefinition))
-            yield return _serializer.Read<CustomFieldDefinition>(data.Data);
+        foreach (var data in await Stored(type)) yield return _serializer.Read<T>(data.Data);
     }
 
     private async IAsyncEnumerable<Entry> Extend(IAsyncEnumerable<Entry> entries)

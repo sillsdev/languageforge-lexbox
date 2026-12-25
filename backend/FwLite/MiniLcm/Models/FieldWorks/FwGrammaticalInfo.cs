@@ -16,6 +16,18 @@ public record FwGrammaticalInfo
     public Guid? ToPartOfSpeechId { get; init; }
     /// <summary>The slots an inflectional affix fills.</summary>
     public List<FwPossibility> Slots { get; init; } = [];
+    /// <summary>The features of a stem, an inflectional affix or a derivational step.</summary>
+    public FwFeatureStructure? Features { get; init; }
+    /// <summary>The features a derivational affix needs.</summary>
+    public FwFeatureStructure? FromFeatures { get; init; }
+    /// <summary>The features a derivational affix gives.</summary>
+    public FwFeatureStructure? ToFeatures { get; init; }
+    /// <summary>The inflection class of a stem or a derivational step.</summary>
+    public Guid? InflectionClassId { get; init; }
+    public Guid? FromInflectionClassId { get; init; }
+    public Guid? ToInflectionClassId { get; init; }
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; init; }
 }
 
 public enum FwGrammaticalInfoKind

@@ -22,6 +22,8 @@ public sealed class RoundTripComparison
     public int OriginalObjectsInScope { get; init; }
     public int RoundTripObjectsInScope { get; init; }
     public Dictionary<string, KeyStats> Keys { get; } = new();
+    /// <summary>Original texts that weren't compared because liblcm doesn't load their writing system, by field.</summary>
+    public Dictionary<string, int> UnloadedTexts { get; } = new();
     /// <summary>Objects skipped because their class is blacklisted, by class.</summary>
     public Dictionary<string, int> IgnoredClassObjects { get; } = new();
 
@@ -36,9 +38,18 @@ public sealed class RoundTripComparison
 /// on the atomic-owning path from LangProject (LexDb, the possibility lists) are paired by position rather
 /// than guid, because older projects don't share the template's guids for them.
 /// </summary>
-public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int maxExamples = 20)
+/// <param name="unloadedWritingSystems">
+/// Writing systems whose <c>AUni</c> alternatives liblcm drops when it opens the original project, because the project
+/// doesn't define them. No code using liblcm can see that text, so it's counted instead of compared.
+/// </param>
+public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int maxExamples = 20, IReadOnlySet<string>? unloadedWritingSystems = null)
 {
-    public static readonly string[] DefaultRoots = ["LexDb", "PartsOfSpeech", "SemanticDomainList", "Pictures"];
+    /// <summary>LangProject's fields, or a path to a field of an object it owns.</summary>
+    public static readonly string[] DefaultRoots =
+    [
+        "LexDb", "PartsOfSpeech", "SemanticDomainList", "Pictures", "Status", "AnthroList", "TranslationTags",
+        "MsFeatureSystem", "PhonologicalData/Environments",
+    ];
     public static readonly string[] UnownedRootClasses = ["LexEntry"];
     /// <summary>The classes whose custom fields are lexicon data, definitions and the lists they pick from included.</summary>
     public static readonly string[] CustomFieldClasses = ["LexEntry", "LexSense", "LexExampleSentence", "MoForm"];
@@ -93,6 +104,7 @@ public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int 
 
             var origFields = Fields(orig[guid]);
             var rtFields = Fields(rtElement);
+            RemoveUnloadedTexts(result, info.Class, origFields);
             foreach (var field in origFields.Keys.Union(rtFields.Keys))
             {
                 var type = model.FieldType(info.Class, field);
@@ -157,10 +169,13 @@ public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int 
             stats.Examples.Add(new FieldDiff(key, guid, entry, Truncate(expected), Truncate(actual)));
     }
 
+    private static IEnumerable<Guid> InPath(FwDataIndex index, string path) => path.Split('/')
+        .Aggregate((IEnumerable<Guid>)[index.LangProject], (owners, field) => owners.SelectMany(owner => index.OwnedIn(owner, field)));
+
     private HashSet<Guid> Scope(FwDataIndex index, IReadOnlyList<string> roots, IEnumerable<Guid> extraRoots, Dictionary<string, int>? ignoredClasses)
     {
         var scope = new HashSet<Guid>();
-        var queue = new Queue<Guid>(roots.SelectMany(r => index.OwnedIn(index.LangProject, r))
+        var queue = new Queue<Guid>(roots.SelectMany(r => InPath(index, r))
             .Concat(index.Objects.Values.Where(o => o.Owner is null && UnownedRootClasses.Contains(o.Class)).Select(o => o.Guid))
             .Concat(extraRoots));
         while (queue.TryDequeue(out var guid))
@@ -294,6 +309,19 @@ public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int 
         return null;
     }
 
+    private void RemoveUnloadedTexts(RoundTripComparison result, string cls, Dictionary<string, XElement> fields)
+    {
+        if (unloadedWritingSystems is not { Count: > 0 }) return;
+        foreach (var (name, field) in fields)
+        {
+            var unloaded = field.Elements("AUni").Where(a => unloadedWritingSystems.Contains((string?)a.Attribute("ws") ?? "") && a.Value.Length > 0).ToList();
+            if (unloaded.Count == 0) continue;
+            unloaded.Remove();
+            var key = $"{cls}.{name}";
+            result.UnloadedTexts[key] = result.UnloadedTexts.GetValueOrDefault(key) + unloaded.Count;
+        }
+    }
+
     private static Dictionary<string, XElement> Fields(XElement rt)
     {
         var fields = new Dictionary<string, XElement>();
@@ -354,7 +382,10 @@ public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int 
     private static bool IsEmptyString(XElement element) =>
         element.HasElements ? element.Elements("Run").All(run => run.Value.Length == 0) : element.Value.Length == 0;
 
-    /// <summary>Element rendered with sorted attributes and whitespace-only text dropped.</summary>
+    /// <summary>
+    /// Element rendered with sorted attributes and whitespace-only text dropped. Adjacent runs with the same
+    /// properties are one run: the text and its formatting are the same however it's split.
+    /// </summary>
     internal static string Canonical(XElement element)
     {
         var sb = new StringBuilder();
@@ -367,7 +398,7 @@ public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int 
             foreach (var attr in e.Attributes().OrderBy(a => a.Name.LocalName, StringComparer.Ordinal))
                 sb.Append(' ').Append(attr.Name.LocalName).Append("=\"").Append(attr.Value).Append('"');
             sb.Append('>');
-            foreach (var node in e.Nodes())
+            foreach (var node in MergeRuns(e))
             {
                 switch (node)
                 {
@@ -377,6 +408,32 @@ public sealed class FwDataComparer(LcmModelInfo model, Blacklist blacklist, int 
             }
             sb.Append("</").Append(e.Name.LocalName).Append('>');
         }
+    }
+
+    private static IEnumerable<XNode> MergeRuns(XElement parent)
+    {
+        XElement? run = null;
+        foreach (var node in parent.Nodes())
+        {
+            if (run is not null && node is XText gap && string.IsNullOrWhiteSpace(gap.Value)) continue;
+            if (node is XElement { Name.LocalName: "Run", HasElements: false } next)
+            {
+                if (run is not null && Properties(run) == Properties(next))
+                {
+                    run = new XElement(run.Name, run.Attributes(), run.Value + next.Value);
+                    continue;
+                }
+                if (run is not null) yield return run;
+                run = next;
+                continue;
+            }
+            if (run is not null) yield return run;
+            run = null;
+            yield return node;
+        }
+        if (run is not null) yield return run;
+
+        static string Properties(XElement run) => Canonical(new XElement(run.Name, run.Attributes()));
     }
 
     private static string Truncate(string value) =>

@@ -13,4 +13,6 @@ public record FwEtymology
     public RichMultiString Bibliography { get; init; } = new();
     /// <summary>The source languages, from FLEx's Languages list.</summary>
     public List<FwPossibility> Language { get; init; } = [];
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; init; }
 }

@@ -24,4 +24,9 @@ public enum FwPossibilityListKind
     Languages,
     /// <summary>A sense's status (confirmed, tentative, ...).</summary>
     Status,
+    /// <summary>The categories of FLEx's anthropology notes (OCM).</summary>
+    AnthropologyCodes,
+    Thesaurus,
+    /// <summary>What a translation of an example is: free, literal, ...</summary>
+    TranslationTypes,
 }

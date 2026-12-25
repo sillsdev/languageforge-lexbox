@@ -11,5 +11,7 @@ public class FwPicture : Picture
     /// missing from the project has a path and no media id.
     /// </summary>
     public string? FilePath { get; set; }
+    /// <summary>The <see cref="FwMediaFile"/>.</summary>
+    public Guid? FileId { get; set; }
     public List<Publication> DoNotPublishIn { get; set; } = [];
 }

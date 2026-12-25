@@ -35,4 +35,12 @@ public class FwSense : Sense
     public RichString? Source { get; set; }
     /// <summary>The publications that leave this sense out. An entry's are in <see cref="Entry.PublishIn"/>.</summary>
     public List<Publication> DoNotPublishIn { get; set; } = [];
+    /// <summary>Items of the <see cref="FwPossibilityListKind.AnthropologyCodes"/> list.</summary>
+    public List<Guid> AnthropologyCodeIds { get; set; } = [];
+    /// <summary>Items of the <see cref="FwPossibilityListKind.Thesaurus"/> list.</summary>
+    public List<Guid> ThesaurusItemIds { get; set; } = [];
+    /// <summary>What an import couldn't place, kept by FLEx as text.</summary>
+    public RichString? ImportResidue { get; set; }
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; set; }
 }

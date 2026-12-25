@@ -21,6 +21,17 @@ public enum FieldWorksDataType
     Possibility,
     PossibilityList,
     CustomFieldDefinition,
+    PossibilityListSettings,
+    PossibilityDetails,
+    PartOfSpeechMorphology,
+    Feature,
+    FeatureType,
+    Environment,
+    ReversalIndex,
+    ReversalEntry,
+    MediaFolder,
+    MediaFile,
+    Lexicon,
 }
 
 /// <summary>

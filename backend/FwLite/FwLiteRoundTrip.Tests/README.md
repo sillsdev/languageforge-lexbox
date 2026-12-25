@@ -69,15 +69,20 @@ of a custom field's definition, `Class.custom:Name` a custom field's value.
 field also skips every object it owns.
 
 To add support for a field: remove its entry, rerun the projects that have data for it, and the field's diffs
-show up as failures until the mapping is right. When a field-level entry matches fields with data but sees no
-diffs, the report lists it under "Blacklist entries with no diffs here" so it can be removed.
+show up as failures until the mapping is right. Only the creation and modification dates are left. When a field-level
+entry matches fields with data but sees no diffs, the report lists it under "Blacklist entries with no diffs here" so
+it can be removed.
 
 ## What it doesn't cover
 
 - Only the *create* paths of the FwData bridge: the round-trip project starts blank, so update and delete
   paths of a normal sync aren't exercised.
-- Scope is `LexDb`, `PartsOfSpeech`, `SemanticDomainList` and `Pictures` under the LangProject, plus the lists lexicon
-  custom fields pick from. A file no object refers to is skipped. Writing system
+- Scope is `FwDataComparer.DefaultRoots` under the LangProject (the lexicon, its lists, features, phonological
+  environments and pictures), plus the lists lexicon custom fields pick from. The rest of the project, such as texts and
+  phonemes, isn't compared. A file no object refers to is skipped. Writing system
   definitions (LDML files) and everything outside the lexicon aren't compared.
+- How a text is split into runs with equal formatting isn't compared; `RichString` joins them.
+- liblcm drops a name or other plain text whose writing system the project doesn't define when it opens the project, so
+  no code can carry it. The report counts those under "Texts not compared".
 - Objects are matched by guid. Containers on the atomic owning path from LangProject (LexDb, the
   possibility lists) are paired by position, because older projects don't share the template's guids.

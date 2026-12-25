@@ -16,4 +16,7 @@ public record FwInflectionalVariant
 {
     public MultiString GlossPrepend { get; init; } = new();
     public MultiString GlossAppend { get; init; } = new();
+    public FwFeatureStructure? Features { get; init; }
+    /// <summary>The affix slots this form fills by itself.</summary>
+    public List<Guid> SlotIds { get; init; } = [];
 }

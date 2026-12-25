@@ -16,6 +16,17 @@ export enum FieldWorksDataType {
 	LexicalRelation = "LexicalRelation",
 	Possibility = "Possibility",
 	PossibilityList = "PossibilityList",
-	CustomFieldDefinition = "CustomFieldDefinition"
+	CustomFieldDefinition = "CustomFieldDefinition",
+	PossibilityListSettings = "PossibilityListSettings",
+	PossibilityDetails = "PossibilityDetails",
+	PartOfSpeechMorphology = "PartOfSpeechMorphology",
+	Feature = "Feature",
+	FeatureType = "FeatureType",
+	Environment = "Environment",
+	ReversalIndex = "ReversalIndex",
+	ReversalEntry = "ReversalEntry",
+	MediaFolder = "MediaFolder",
+	MediaFile = "MediaFile",
+	Lexicon = "Lexicon"
 }
 /* eslint-enable */

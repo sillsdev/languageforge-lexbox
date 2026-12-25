@@ -1,8 +1,8 @@
 namespace MiniLcm.Models.FieldWorks;
 
 /// <summary>
-/// FLEx lists that MiniLcm has no type or method for, which the dictionary renderer needs whole. Only
-/// FwDataMiniLcmApi implements it: IMiniLcmApi stays as it is until it's decided how CRDT stores these.
+/// FLEx lists that MiniLcm has no type or method for, for the dictionary renderer and for keeping
+/// a project's data whole. IMiniLcmApi stays as it is: FwDataMiniLcmApi and the CRDT reader implement this next to it.
 /// </summary>
 public interface IFieldWorksReadApi
 {
@@ -15,4 +15,23 @@ public interface IFieldWorksReadApi
     /// <summary>The same by the list's id, for the list a custom field picks from (<see cref="CustomFieldDefinition.ListId"/>).</summary>
     Task<List<FwPossibility>?> GetPossibilities(Guid listId);
     IAsyncEnumerable<CustomFieldDefinition> GetCustomFieldDefinitions();
+    /// <summary>
+    /// The settings of every list the lexicon uses: FLEx's own, the ones custom fields pick from, and each reversal
+    /// index's parts of speech.
+    /// </summary>
+    IAsyncEnumerable<FwPossibilityList> GetPossibilityLists();
+    /// <summary>For every item of those lists.</summary>
+    IAsyncEnumerable<FwPossibilityDetails> GetPossibilityDetails();
+    /// <summary>For every part of speech, the reversal indexes' own included.</summary>
+    IAsyncEnumerable<FwPartOfSpeechMorphology> GetPartOfSpeechMorphology();
+    IAsyncEnumerable<FwFeature> GetFeatures();
+    IAsyncEnumerable<FwFeatureType> GetFeatureTypes();
+    IAsyncEnumerable<FwEnvironment> GetEnvironments();
+    IAsyncEnumerable<FwReversalIndex> GetReversalIndexes();
+    /// <summary>The entries of every reversal index, subentries included, in no particular order.</summary>
+    IAsyncEnumerable<FwReversalEntry> GetReversalEntries();
+    /// <summary>Every folder of picture files, nested ones included.</summary>
+    IAsyncEnumerable<FwMediaFolder> GetMediaFolders();
+    IAsyncEnumerable<FwMediaFile> GetMediaFiles();
+    Task<FwLexicon?> GetLexicon();
 }

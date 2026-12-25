@@ -732,7 +732,7 @@ public class FwDataMiniLcmApi(
                 ReverseName = FromLcmMultiString(t.ReverseName),
                 ReverseAbbr = FromLcmMultiString(t.ReverseAbbr),
                 Inflectional = t is ILexEntryInflType infl
-                    ? new() { GlossPrepend = FromLcmMultiString(infl.GlossPrepend), GlossAppend = FromLcmMultiString(infl.GlossAppend) }
+                    ? new() { GlossPrepend = FromLcmMultiString(infl.GlossPrepend), GlossAppend = FromLcmMultiString(infl.GlossAppend), Features = DetailsReader.Read(infl.InflFeatsOA), SlotIds = [.. infl.SlotsRC.Select(slot => slot.Guid).Order()] }
                     : null,
             })
             .ToAsyncEnumerable();
@@ -756,6 +756,7 @@ public class FwDataMiniLcmApi(
                     Name = FromLcmMultiString(relation.Name),
                     Comment = FromLcmMultiString(relation.Comment),
                     TargetIds = [.. relation.TargetsRS.Select(target => target.Guid)],
+                    LiftResidue = relation.LiftResidue,
                 })],
             })
             .ToAsyncEnumerable();
@@ -789,9 +790,52 @@ public class FwDataMiniLcmApi(
             FwPossibilityListKind.ExtendedNoteTypes => lexDb.ExtendedNoteTypesOA,
             FwPossibilityListKind.Languages => lexDb.LanguagesOA,
             FwPossibilityListKind.Status => Cache.LangProject.StatusOA,
+            FwPossibilityListKind.AnthropologyCodes => Cache.LangProject.AnthroListOA,
+            FwPossibilityListKind.Thesaurus => Cache.LangProject.ThesaurusRA,
+            FwPossibilityListKind.TranslationTypes => Cache.LangProject.TranslationTagsOA,
             _ => throw new ArgumentOutOfRangeException(nameof(list), list, null)
         };
     }
+
+    internal ICmPossibilityList? GetLcmPossibilityList(FwTypedListKind list)
+    {
+        var lexDb = Cache.LangProject.LexDbOA;
+        return list switch
+        {
+            FwTypedListKind.PartsOfSpeech => Cache.LangProject.PartsOfSpeechOA,
+            FwTypedListKind.SemanticDomains => Cache.LangProject.SemanticDomainListOA,
+            FwTypedListKind.MorphTypes => lexDb.MorphTypesOA,
+            FwTypedListKind.Publications => lexDb.PublicationTypesOA,
+            FwTypedListKind.ComplexFormTypes => lexDb.ComplexEntryTypesOA,
+            FwTypedListKind.VariantTypes => lexDb.VariantEntryTypesOA,
+            FwTypedListKind.LexicalRelationTypes => lexDb.ReferencesOA,
+            _ => throw new ArgumentOutOfRangeException(nameof(list), list, null)
+        };
+    }
+
+    /// <summary>The lists that custom fields pick from.</summary>
+    internal IEnumerable<ICmPossibilityList> CustomFieldLists()
+    {
+        var lists = Cache.ServiceLocator.GetInstance<ICmPossibilityListRepository>();
+        foreach (var listId in CustomFieldReader.Definitions.Select(definition => definition.ListId).OfType<Guid>().Distinct())
+        {
+            if (lists.TryGetObject(listId, out var list)) yield return list;
+        }
+    }
+
+    public IAsyncEnumerable<FwPossibilityList> GetPossibilityLists() => DetailsReader.PossibilityLists().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwPossibilityDetails> GetPossibilityDetails() => DetailsReader.PossibilityDetails().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwPartOfSpeechMorphology> GetPartOfSpeechMorphology() => DetailsReader.PartOfSpeechMorphology().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwFeature> GetFeatures() => DetailsReader.Features().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwFeatureType> GetFeatureTypes() => DetailsReader.FeatureTypes().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwEnvironment> GetEnvironments() => DetailsReader.Environments().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwReversalIndex> GetReversalIndexes() => DetailsReader.ReversalIndexes().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwReversalEntry> GetReversalEntries() => DetailsReader.ReversalEntries().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwMediaFolder> GetMediaFolders() => DetailsReader.MediaFolders().ToAsyncEnumerable();
+    public IAsyncEnumerable<FwMediaFile> GetMediaFiles() => DetailsReader.MediaFiles().ToAsyncEnumerable();
+    public Task<FwLexicon?> GetLexicon() => Task.FromResult<FwLexicon?>(DetailsReader.Lexicon());
+
+    private FieldWorksDetailsReader DetailsReader => field ??= new FieldWorksDetailsReader(this);
 
     private static Guid? ParentPossibilityId(ICmPossibility possibility) => (possibility.Owner as ICmPossibility)?.Guid;
 
@@ -859,6 +903,7 @@ public class FwDataMiniLcmApi(
                     CvPattern = ToRichString(pronunciation.CVPattern),
                     Tone = ToRichString(pronunciation.Tone),
                     DoNotPublishIn = [.. pronunciation.DoNotPublishInRC.Select(FromLcmPossibility)],
+                    LiftResidue = pronunciation.LiftResidue,
                 })],
                 Restrictions = FromLcmMultiString(entry.Restrictions),
                 Bibliography = FromLcmMultiString(entry.Bibliography),
@@ -867,6 +912,9 @@ public class FwDataMiniLcmApi(
                 DialectLabels = [.. entry.DialectLabelsRS.Select(FromLcmFwPossibility)],
                 SummaryDefinition = FromLcmMultiString(entry.SummaryDefinition),
                 DoNotShowMainEntryIn = [.. entry.DoNotShowMainEntryInRC.Select(FromLcmPossibility)],
+                DoNotUseForParsing = entry.DoNotUseForParsing,
+                ImportResidue = ToRichString(entry.ImportResidue),
+                LiftResidue = entry.LiftResidue,
             };
             result.SortComplexForms(ComplexFormHeadwordComparer());
             return result;
@@ -886,6 +934,18 @@ public class FwDataMiniLcmApi(
         MorphTypeId = form.MorphTypeRA?.Guid,
         IsAffix = form is IMoAffixForm,
         IsAbstract = form.IsAbstract,
+        EnvironmentIds = form switch
+        {
+            IMoStemAllomorph stem => [.. stem.PhoneEnvRC.Select(environment => environment.Guid).Order()],
+            IMoAffixAllomorph affix => [.. affix.PhoneEnvRC.Select(environment => environment.Guid).Order()],
+            _ => [],
+        },
+        InfixPositionIds = form is IMoAffixAllomorph { PositionRS: var positions } ? [.. positions.Select(environment => environment.Guid)] : [],
+        InflectionClassIds = form is IMoAffixForm { InflectionClassesRC: var classes } ? [.. classes.Select(c => c.Guid).Order()] : [],
+        RequiredPartOfSpeechId = (form as IMoAffixAllomorph)?.MsEnvPartOfSpeechRA?.Guid,
+        RequiredFeatures = DetailsReader.Read((form as IMoAffixAllomorph)?.MsEnvFeaturesOA),
+        StemNameId = (form as IMoStemAllomorph)?.StemNameRA?.Guid,
+        LiftResidue = form.LiftResidue,
     };
 
     private FwEntryRef FromLcmEntryRef(ILexEntryRef entryRef) => new()
@@ -899,6 +959,7 @@ public class FwDataMiniLcmApi(
         ShowComplexFormInIds = [.. entryRef.ShowComplexFormsInRS.Select(o => o.Guid)],
         ComplexFormTypeIds = [.. entryRef.ComplexEntryTypesRS.Select(t => t.Guid)],
         VariantTypeIds = [.. entryRef.VariantEntryTypesRS.Select(t => t.Guid)],
+        LiftResidue = entryRef.LiftResidue,
     };
 
     private List<ComplexFormType> ToComplexFormTypes(ILexEntry entry)
@@ -1031,6 +1092,10 @@ public class FwDataMiniLcmApi(
             Bibliography = FromLcmMultiString(sense.Bibliography),
             Source = ToRichString(sense.Source),
             DoNotPublishIn = [.. sense.DoNotPublishInRC.Select(FromLcmPossibility)],
+            AnthropologyCodeIds = [.. sense.AnthroCodesRC.Select(code => code.Guid).Order()],
+            ThesaurusItemIds = [.. sense.ThesaurusItemsRC.Select(item => item.Guid).Order()],
+            ImportResidue = ToRichString(sense.ImportResidue),
+            LiftResidue = sense.LiftResidue,
         };
         return s;
     }
@@ -1056,18 +1121,29 @@ public class FwDataMiniLcmApi(
         PrecComment = FromLcmMultiString(etymology.PrecComment),
         Bibliography = FromLcmMultiString(etymology.Bibliography),
         Language = [.. etymology.LanguageRS.Select(FromLcmFwPossibility)],
+        LiftResidue = etymology.LiftResidue,
     };
 
     private FwGrammaticalInfo? FromLcmMsa(IMoMorphSynAnalysis? msa) => msa switch
     {
         null => null,
-        IMoStemMsa stem => new() { Id = msa.Guid, Kind = FwGrammaticalInfoKind.Stem, PartOfSpeechId = stem.PartOfSpeechRA?.Guid },
+        IMoStemMsa stem => new()
+        {
+            Id = msa.Guid,
+            Kind = FwGrammaticalInfoKind.Stem,
+            PartOfSpeechId = stem.PartOfSpeechRA?.Guid,
+            Features = DetailsReader.Read(stem.MsFeaturesOA),
+            InflectionClassId = stem.InflectionClassRA?.Guid,
+            LiftResidue = msa.LiftResidue,
+        },
         IMoInflAffMsa infl => new()
         {
             Id = msa.Guid,
             Kind = FwGrammaticalInfoKind.InflectionalAffix,
             PartOfSpeechId = infl.PartOfSpeechRA?.Guid,
             Slots = [.. infl.SlotsRC.Select(FromLcmAffixSlot)],
+            Features = DetailsReader.Read(infl.InflFeatsOA),
+            LiftResidue = msa.LiftResidue,
         },
         IMoDerivAffMsa deriv => new()
         {
@@ -1075,14 +1151,28 @@ public class FwDataMiniLcmApi(
             Kind = FwGrammaticalInfoKind.DerivationalAffix,
             FromPartOfSpeechId = deriv.FromPartOfSpeechRA?.Guid,
             ToPartOfSpeechId = deriv.ToPartOfSpeechRA?.Guid,
+            FromFeatures = DetailsReader.Read(deriv.FromMsFeaturesOA),
+            ToFeatures = DetailsReader.Read(deriv.ToMsFeaturesOA),
+            FromInflectionClassId = deriv.FromInflectionClassRA?.Guid,
+            ToInflectionClassId = deriv.ToInflectionClassRA?.Guid,
+            LiftResidue = msa.LiftResidue,
         },
         IMoUnclassifiedAffixMsa unclassified => new()
         {
             Id = msa.Guid,
             Kind = FwGrammaticalInfoKind.UnclassifiedAffix,
             PartOfSpeechId = unclassified.PartOfSpeechRA?.Guid,
+            LiftResidue = msa.LiftResidue,
         },
-        IMoDerivStepMsa step => new() { Id = msa.Guid, Kind = FwGrammaticalInfoKind.DerivationalStep, PartOfSpeechId = step.PartOfSpeechRA?.Guid },
+        IMoDerivStepMsa step => new()
+        {
+            Id = msa.Guid,
+            Kind = FwGrammaticalInfoKind.DerivationalStep,
+            PartOfSpeechId = step.PartOfSpeechRA?.Guid,
+            Features = DetailsReader.Read(step.MsFeaturesOA),
+            InflectionClassId = step.InflectionClassRA?.Guid,
+            LiftResidue = msa.LiftResidue,
+        },
         _ => throw new NotSupportedException($"grammatical info type {msa.ClassName} not supported"),
     };
 
@@ -1101,6 +1191,10 @@ public class FwDataMiniLcmApi(
             }).ToList(),
             CustomFields = CustomFieldReader.Read(CustomFieldEntityType.ExampleSentence, sentence),
             DoNotPublishIn = [.. sentence.DoNotPublishInRC.Select(FromLcmPossibility)],
+            TranslationTypes = [.. sentence.TranslationsOC
+                .Where(t => t.TypeRA?.Guid != CmPossibilityTags.kguidTranFreeTranslation)
+                .Select(t => new FwTranslationType { TranslationId = t.Guid, TypeId = t.TypeRA?.Guid })],
+            LiftResidue = sentence.LiftResidue,
         };
     }
 
@@ -1123,6 +1217,7 @@ public class FwDataMiniLcmApi(
             MediaUri = MediaUriFromLcmPicture(picture),
             Order = picture.IndexInOwner + 1, // Order property in CRDT indexes from 1
             FilePath = picture.PictureFileRA?.InternalPath,
+            FileId = picture.PictureFileRA?.Guid,
             DoNotPublishIn = [.. picture.DoNotPublishInRC.Select(FromLcmPossibility)],
         };
     }

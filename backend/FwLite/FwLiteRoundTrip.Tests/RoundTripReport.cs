@@ -19,7 +19,8 @@ public static class RoundTripReport
         List<KeySummary> Failures,
         List<KeySummary> Ignored,
         List<string> StaleBlacklistEntries,
-        Dictionary<string, int> IgnoredClassObjects);
+        Dictionary<string, int> IgnoredClassObjects,
+        Dictionary<string, int> UnloadedTexts);
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -31,11 +32,12 @@ public static class RoundTripReport
             result.Failures.Select(Summary).ToList(),
             result.Ignored.Select(Summary).ToList(),
             StaleEntries(result, blacklist),
-            result.IgnoredClassObjects);
+            result.IgnoredClassObjects,
+            result.UnloadedTexts);
     }
 
     public static ProjectReport Failed(string project, Exception error, TimeSpan elapsed) =>
-        new(project, DateTimeOffset.Now, elapsed.TotalMinutes, error.ToString(), 0, 0, [], [], [], []);
+        new(project, DateTimeOffset.Now, elapsed.TotalMinutes, error.ToString(), 0, 0, [], [], [], [], []);
 
     /// <summary>
     /// Field-level blacklist entries that matched fields with data but saw no diffs: support may have landed,
@@ -87,6 +89,13 @@ public static class RoundTripReport
         {
             sb.AppendLine("## Objects skipped by class blacklist").AppendLine();
             foreach (var (cls, count) in r.IgnoredClassObjects.OrderByDescending(x => x.Value)) sb.AppendLine($"- {cls}: {count}");
+            sb.AppendLine();
+        }
+
+        if (r.UnloadedTexts is { Count: > 0 })
+        {
+            sb.AppendLine("## Texts not compared: liblcm doesn't load them, because the project doesn't define their writing system").AppendLine();
+            foreach (var (key, count) in r.UnloadedTexts.OrderByDescending(x => x.Value)) sb.AppendLine($"- `{key}`: {count}");
             sb.AppendLine();
         }
 

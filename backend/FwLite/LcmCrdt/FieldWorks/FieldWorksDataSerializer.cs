@@ -69,6 +69,9 @@ public sealed class FieldWorksDataSerializer
             var isRelations = root == typeof(FwLexicalRelationType) && property.Name == nameof(FwLexicalRelationType.Relations);
             if (info.Type == root && (isBaseProperty || isRelations))
                 info.Properties.RemoveAt(i);
+            // The default of a nullable property is null: a 0 in it is data.
+            else if (!property.IsRequired && Nullable.GetUnderlyingType(property.PropertyType) is not null)
+                property.ShouldSerialize = (_, value) => value is not null;
             else if (!property.IsRequired)
                 property.ShouldSerialize = (_, value) => !IsDefault(value);
         }

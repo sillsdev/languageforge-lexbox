@@ -8,4 +8,6 @@ public record FwPronunciation
     public RichString? CvPattern { get; init; }
     public RichString? Tone { get; init; }
     public List<Publication> DoNotPublishIn { get; init; } = [];
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; init; }
 }

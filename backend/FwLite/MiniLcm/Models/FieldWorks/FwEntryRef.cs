@@ -19,6 +19,8 @@ public record FwEntryRef
     public List<Guid> ShowComplexFormInIds { get; init; } = [];
     public List<Guid> ComplexFormTypeIds { get; init; } = [];
     public List<Guid> VariantTypeIds { get; init; } = [];
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; init; }
 }
 
 public enum FwEntryRefKind

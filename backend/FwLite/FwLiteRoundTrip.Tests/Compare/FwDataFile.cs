@@ -72,6 +72,19 @@ public static class FwDataFile
         return result;
     }
 
+    /// <summary>Every writing system that the file has an <c>AUni</c> text in.</summary>
+    public static HashSet<string> UnicodeWritingSystems(Func<XmlReader> open)
+    {
+        using var reader = open();
+        var result = new HashSet<string>();
+        while (reader.Read())
+        {
+            if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "AUni" && reader.GetAttribute("ws") is { Length: > 0 } ws)
+                result.Add(ws);
+        }
+        return result;
+    }
+
     /// <summary>The project's custom field definitions, of every class.</summary>
     public static List<XElement> CustomFields(Func<XmlReader> open)
     {

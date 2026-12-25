@@ -88,11 +88,15 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
                     throw new InvalidOperationException($"SQL logging is enabled for '{category}'; it slows the import down");
             }
 
+            // Read before liblcm opens the file, which locks it.
+            var unloadedWritingSystems = FwDataFile.UnicodeWritingSystems(FwDataFile.OpenFile(original.FilePath));
             LcmModelInfo model;
             string linkedFilesRoot;
             using (var originalApi = fwDataFactory.GetFwDataMiniLcmApi(original, false))
             {
                 model = LcmModelInfo.FromCache(originalApi.Cache);
+                // The same test liblcm's loader uses to drop a text (MultiUnicodeAccessor.ReadMultiUnicodeAlternative).
+                unloadedWritingSystems.RemoveWhere(ws => originalApi.Cache.WritingSystemFactory.GetWsFromStr(ws) != 0);
                 linkedFilesRoot = originalApi.Cache.LangProject.LinkedFilesRootDir;
                 Log($"Opened, {originalApi.EntryCount} entries");
             }
@@ -144,7 +148,7 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
             }
 
             Log("Comparing fwdata files");
-            var result = new FwDataComparer(model, blacklist).Compare(
+            var result = new FwDataComparer(model, blacklist, unloadedWritingSystems: unloadedWritingSystems).Compare(
                 FwDataFile.OpenFile(original.FilePath),
                 FwDataFile.OpenFile(roundTrip.FilePath));
             Log($"Compared {result.OriginalObjectsInScope} original objects with {result.RoundTripObjectsInScope} round-tripped");

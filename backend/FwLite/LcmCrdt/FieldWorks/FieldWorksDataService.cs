@@ -54,26 +54,43 @@ public class FieldWorksDataService(
             result[id] = new FieldWorksData { Id = id, Type = type, ObjectId = objectId, OwnerId = ownerId, Index = index, Data = data };
         }
 
+        // What a list item's details are deleted with: the item's entity, or its own data when CRDT has no entity for it.
+        var itemOwners = new Dictionary<Guid, Guid>();
+
+        void AddItem<T>(FieldWorksDataType type, Guid id, T item, int index = 0) where T : class
+        {
+            Add(type, id, item, index: index);
+            itemOwners[id] = FieldWorksData.IdFor(type, id);
+        }
+
+        void AddEntityItem<T>(FieldWorksDataType type, Guid id, T item, int index = 0) where T : class
+        {
+            Add(type, id, item, id, index);
+            itemOwners[id] = id;
+        }
+
         void AddList(Guid listId, List<FwPossibility> items)
         {
             Add(FieldWorksDataType.PossibilityList, listId, new StoredPossibilityList { ItemIds = [.. items.Select(i => i.Id)] });
-            foreach (var item in items) Add(FieldWorksDataType.Possibility, item.Id, item);
+            foreach (var item in items) AddItem(FieldWorksDataType.Possibility, item.Id, item);
         }
 
         await foreach (var pos in source.GetPartsOfSpeech())
-            Add(FieldWorksDataType.PartOfSpeech, pos.Id, (FwPartOfSpeech)pos, pos.Id);
+            AddEntityItem(FieldWorksDataType.PartOfSpeech, pos.Id, (FwPartOfSpeech)pos);
         await foreach (var domain in source.GetSemanticDomains())
-            Add(FieldWorksDataType.SemanticDomain, domain.Id, (FwSemanticDomain)domain, domain.Id);
+            AddEntityItem(FieldWorksDataType.SemanticDomain, domain.Id, (FwSemanticDomain)domain);
+        await foreach (var morphType in source.GetMorphTypes()) itemOwners[morphType.Id] = morphType.Id;
+        await foreach (var publication in source.GetPublications()) itemOwners[publication.Id] = publication.Id;
         var index = 0;
         await foreach (var type in source.GetComplexFormTypes())
-            Add(FieldWorksDataType.ComplexFormType, type.Id, (FwComplexFormType)type, type.Id, index++);
+            AddEntityItem(FieldWorksDataType.ComplexFormType, type.Id, (FwComplexFormType)type, index++);
         index = 0;
         await foreach (var type in source.GetFwVariantTypes())
-            Add(FieldWorksDataType.VariantType, type.Id, type, index: index++);
+            AddItem(FieldWorksDataType.VariantType, type.Id, type, index++);
         index = 0;
         await foreach (var type in source.GetLexicalRelationTypes())
         {
-            Add(FieldWorksDataType.LexicalRelationType, type.Id, type, index: index++);
+            AddItem(FieldWorksDataType.LexicalRelationType, type.Id, type, index++);
             var typeDataId = FieldWorksData.IdFor(FieldWorksDataType.LexicalRelationType, type.Id);
             foreach (var relation in type.Relations)
                 Add(FieldWorksDataType.LexicalRelation, relation.Id, relation, typeDataId);
@@ -89,6 +106,39 @@ public class FieldWorksDataService(
             if (definition.ListId is { } listId && await source.GetPossibilities(listId) is { } items) AddList(listId, items);
         }
 
+        await foreach (var reversalIndex in source.GetReversalIndexes())
+        {
+            Add(FieldWorksDataType.ReversalIndex, reversalIndex.Id, reversalIndex);
+            if (reversalIndex.PartsOfSpeechListId is { } listId && await source.GetPossibilities(listId) is { } items) AddList(listId, items);
+        }
+        await foreach (var entry in source.GetReversalEntries())
+        {
+            var ownerId = entry.ParentId is { } parentId
+                ? FieldWorksData.IdFor(FieldWorksDataType.ReversalEntry, parentId)
+                : FieldWorksData.IdFor(FieldWorksDataType.ReversalIndex, entry.ReversalIndexId);
+            Add(FieldWorksDataType.ReversalEntry, entry.Id, entry, ownerId);
+        }
+
+        // After every list: these belong to the lists' items.
+        index = 0;
+        await foreach (var list in source.GetPossibilityLists())
+            Add(FieldWorksDataType.PossibilityListSettings, list.Id, list, index: index++);
+        await foreach (var details in source.GetPossibilityDetails())
+            Add(FieldWorksDataType.PossibilityDetails, details.Id, details, Owner(details.Id));
+        await foreach (var morphology in source.GetPartOfSpeechMorphology())
+            Add(FieldWorksDataType.PartOfSpeechMorphology, morphology.Id, morphology, Owner(morphology.Id));
+
+        await foreach (var feature in source.GetFeatures()) Add(FieldWorksDataType.Feature, feature.Id, feature);
+        await foreach (var type in source.GetFeatureTypes()) Add(FieldWorksDataType.FeatureType, type.Id, type);
+        index = 0;
+        await foreach (var environment in source.GetEnvironments())
+            Add(FieldWorksDataType.Environment, environment.Id, environment, index: index++);
+
+        await foreach (var folder in source.GetMediaFolders()) Add(FieldWorksDataType.MediaFolder, folder.Id, folder);
+        await foreach (var file in source.GetMediaFiles())
+            Add(FieldWorksDataType.MediaFile, file.Id, file, FieldWorksData.IdFor(FieldWorksDataType.MediaFolder, file.FolderId));
+        if (await source.GetLexicon() is { } lexicon) Add(FieldWorksDataType.Lexicon, lexicon.Id, lexicon);
+
         await foreach (var entry in source.GetAllEntries())
         {
             Add(FieldWorksDataType.Entry, entry.Id, (FwEntry)entry, entry.Id);
@@ -103,6 +153,8 @@ public class FieldWorksDataService(
             }
         }
         return result;
+
+        Guid? Owner(Guid itemId) => itemOwners.TryGetValue(itemId, out var ownerId) ? ownerId : null;
     }
 }
 

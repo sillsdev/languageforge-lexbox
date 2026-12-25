@@ -17,7 +17,7 @@ namespace FwLiteRoundTrip.Tests;
 /// It reads the source through <see cref="IMiniLcmReadApi"/> and <see cref="IFieldWorksReadApi"/> alone, so whatever
 /// the model fails to carry is missing from the result.
 /// </summary>
-public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
+public sealed partial class FieldWorksWriter(FwDataMiniLcmApi target)
 {
     private ILcmServiceLocator Services => target.Cache.ServiceLocator;
     private readonly Dictionary<CustomFieldId, int> _customFields = [];
@@ -35,18 +35,24 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         var customFields = new List<(CustomFieldDefinition Definition, List<FwPossibility> ListItems)>();
         await foreach (var definition in fieldWorks.GetCustomFieldDefinitions())
             customFields.Add((definition, definition.ListId is { } listId ? await fieldWorks.GetPossibilities(listId) ?? [] : []));
+        var details = await Details.Read(fieldWorks);
         var entries = (await source.GetAllEntries().ToListAsync()).Cast<FwEntry>().ToList();
 
+        NonUndoableUnitOfWorkHelper.Do(target.Cache.ActionHandlerAccessor, ClearTemplate);
+        // Otherwise liblcm keeps the template's version of an object that is made again with the same guid.
+        target.Save();
         NonUndoableUnitOfWorkHelper.Do(target.Cache.ActionHandlerAccessor, () =>
         {
             var lexDb = target.Cache.LangProject.LexDbOA;
+            WriteFeatures(details);
+            WriteEnvironments(details);
+            WriteMedia(details);
             PlaceItems(target.Cache.LangProject.PartsOfSpeechOA, partsOfSpeech, pos => pos.Id, pos => pos.ParentId,
                 pos => Services.GetInstance<IPartOfSpeechFactory>().Create(pos.Id, target.Cache.LangProject.PartsOfSpeechOA),
                 (pos, lcm) =>
                 {
                     Set(lcm.Name, pos.Name);
                     Set(lcm.Abbreviation, pos.Abbreviation);
-                    ((IPartOfSpeech)lcm).AffixSlotsOC.Clear(); // the template's own
                     foreach (var slot in pos.AffixSlots)
                     {
                         var lexSlot = Services.GetInstance<IMoInflAffixSlotFactory>().Create(slot.Id);
@@ -88,7 +94,9 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
                     continue;
                 }
                 PlaceItems(list, items, item => item.Id, item => item.ParentId,
-                    item => Services.GetInstance<ICmPossibilityFactory>().Create(item.Id),
+                    item => kind == FwPossibilityListKind.AnthropologyCodes
+                        ? Services.GetInstance<ICmAnthroItemFactory>().Create(item.Id)
+                        : Services.GetInstance<ICmPossibilityFactory>().Create(item.Id),
                     (item, lcm) =>
                     {
                         Set(lcm.Name, item.Name);
@@ -97,6 +105,9 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             }
 
             foreach (var (definition, listItems) in customFields) CreateCustomField(definition, listItems);
+            WriteReversalIndexes(details);
+            WriteMorphology(details);
+            foreach (var type in variantTypes) WriteInflectionalVariant(type);
             // Before any sense: one can use another entry's.
             foreach (var entry in entries)
                 foreach (var info in entry.GrammaticalInfos)
@@ -107,6 +118,10 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             PlaceItems(lexDb.ReferencesOA, relationTypes, type => type.Id, type => type.ParentId,
                 type => Services.GetInstance<ILexRefTypeFactory>().Create(type.Id),
                 (type, lcm) => WriteRelationType(type, (ILexRefType)lcm));
+            WriteReversalEntries(details);
+            WriteLists(details);
+            WriteLexicon(details.Lexicon);
+            DeleteOtherMedia(details);
             // liblcm renumbers homographs whenever a form changes, so only once the forms are final.
             foreach (var entry in entries) target.EntriesRepository.GetObject(entry.Id).HomographNumber = entry.HomographNumber;
         });
@@ -250,6 +265,9 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         Set(lexEntry.Bibliography, entry.Bibliography);
         Refer(lexEntry.DialectLabelsRS, entry.DialectLabels.Select(p => p.Id));
         Refer(lexEntry.DoNotShowMainEntryInRC, entry.DoNotShowMainEntryIn.Select(p => p.Id));
+        lexEntry.DoNotUseForParsing = entry.DoNotUseForParsing;
+        lexEntry.ImportResidue = ToTsString(entry.ImportResidue);
+        lexEntry.LiftResidue = entry.LiftResidue;
 
         foreach (var form in entry.AlternateForms)
             WriteAllomorph(form, lexEntry.AlternateFormsOS.Add);
@@ -265,6 +283,7 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             Set(lexEtymology.PrecComment, etymology.PrecComment);
             Set(lexEtymology.Bibliography, etymology.Bibliography);
             Refer(lexEtymology.LanguageRS, etymology.Language.Select(p => p.Id));
+            lexEtymology.LiftResidue = etymology.LiftResidue;
         }
         foreach (var pronunciation in entry.Pronunciations)
         {
@@ -274,6 +293,7 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             lexPronunciation.CVPattern = ToTsString(pronunciation.CvPattern);
             lexPronunciation.Tone = ToTsString(pronunciation.Tone);
             Refer(lexPronunciation.DoNotPublishInRC, pronunciation.DoNotPublishIn.Select(p => p.Id));
+            lexPronunciation.LiftResidue = pronunciation.LiftResidue;
         }
 
         var senses = entry.Senses.Cast<FwSense>().ToList();
@@ -295,6 +315,21 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         Set(lexForm.Form, form.Form);
         lexForm.MorphTypeRA = form.MorphTypeId is { } morphType ? Get<IMoMorphType>(morphType) : null;
         lexForm.IsAbstract = form.IsAbstract;
+        lexForm.LiftResidue = form.LiftResidue;
+        switch (lexForm)
+        {
+            case IMoStemAllomorph stem:
+                Refer(stem.PhoneEnvRC, form.EnvironmentIds);
+                stem.StemNameRA = GetOrNull<IMoStemName>(form.StemNameId);
+                break;
+            case IMoAffixAllomorph affix:
+                Refer(affix.PhoneEnvRC, form.EnvironmentIds);
+                Refer(affix.PositionRS, form.InfixPositionIds);
+                Refer(affix.InflectionClassesRC, form.InflectionClassIds);
+                affix.MsEnvPartOfSpeechRA = GetOrNull<IPartOfSpeech>(form.RequiredPartOfSpeechId);
+                Write(form.RequiredFeatures, features => affix.MsEnvFeaturesOA = features);
+                break;
+        }
     }
 
     private void WriteSense(FwSense sense)
@@ -319,6 +354,10 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         Refer(lexSense.DialectLabelsRS, sense.DialectLabels.Select(p => p.Id));
         Refer(lexSense.DomainTypesRC, sense.DomainTypes.Select(p => p.Id));
         Refer(lexSense.DoNotPublishInRC, sense.DoNotPublishIn.Select(p => p.Id));
+        Refer(lexSense.AnthroCodesRC, sense.AnthropologyCodeIds);
+        Refer(lexSense.ThesaurusItemsRC, sense.ThesaurusItemIds);
+        lexSense.ImportResidue = ToTsString(sense.ImportResidue);
+        lexSense.LiftResidue = sense.LiftResidue;
         lexSense.SenseTypeRA = sense.SenseType is { } senseType ? Get<ICmPossibility>(senseType.Id) : null;
         lexSense.StatusRA = sense.Status is { } status ? Get<ICmPossibility>(status.Id) : null;
         foreach (var example in sense.ExampleSentences.Cast<FwExampleSentence>()) WriteExample(example);
@@ -326,7 +365,8 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         {
             var lexPicture = Get<ICmPicture>(picture.Id);
             Refer(lexPicture.DoNotPublishInRC, picture.DoNotPublishIn.Select(p => p.Id));
-            if (lexPicture.PictureFileRA is null && picture.FilePath is { } path) lexPicture.PictureFileRA = MissingFile(path);
+            // The sync helpers made a file object of their own, or none when the file isn't on disk.
+            lexPicture.PictureFileRA = GetOrNull<ICmFile>(picture.FileId);
         }
         foreach (var note in sense.ExtendedNotes)
         {
@@ -343,22 +383,14 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         }
     }
 
-    /// <summary>The CmFile for a picture whose file isn't on disk, which the sync helpers can't copy.</summary>
-    private ICmFile MissingFile(string path)
-    {
-        var folder = DomainObjectServices.FindOrCreateFolder(target.Cache, LangProjectTags.kflidPictures, CmFolderTags.LocalPictures);
-        if (folder.FilesOC.FirstOrDefault(f => f.InternalPath == path) is { } existing) return existing;
-        var file = Services.GetInstance<ICmFileFactory>().Create();
-        folder.FilesOC.Add(file);
-        file.InternalPath = path;
-        return file;
-    }
-
     private void WriteExample(FwExampleSentence example)
     {
         var lexExample = Get<ILexExampleSentence>(example.Id);
         Write(lexExample, example.CustomFields);
         Refer(lexExample.DoNotPublishInRC, example.DoNotPublishIn.Select(p => p.Id));
+        foreach (var type in example.TranslationTypes)
+            lexExample.TranslationsOC.Single(t => t.Guid == type.TranslationId).TypeRA = GetOrNull<ICmPossibility>(type.TypeId);
+        lexExample.LiftResidue = example.LiftResidue;
     }
 
     private void CreateMsa(ILexEntry lexEntry, FwGrammaticalInfo info)
@@ -366,24 +398,33 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
         T Add<T>(T msa) where T : IMoMorphSynAnalysis
         {
             lexEntry.MorphoSyntaxAnalysesOC.Add(msa);
+            msa.LiftResidue = info.LiftResidue;
             return msa;
         }
-        IPartOfSpeech? Pos(Guid? id) => id is { } guid ? Get<IPartOfSpeech>(guid) : null;
+        IPartOfSpeech? Pos(Guid? id) => GetOrNull<IPartOfSpeech>(id);
+        IMoInflClass? InflectionClass(Guid? id) => GetOrNull<IMoInflClass>(id);
         switch (info.Kind)
         {
             case FwGrammaticalInfoKind.Stem:
                 var stem = Add(Services.GetInstance<IMoStemMsaFactory>().Create(info.Id));
                 stem.PartOfSpeechRA = Pos(info.PartOfSpeechId);
+                stem.InflectionClassRA = InflectionClass(info.InflectionClassId);
+                Write(info.Features, features => stem.MsFeaturesOA = features);
                 break;
             case FwGrammaticalInfoKind.InflectionalAffix:
                 var inflectional = Add(Services.GetInstance<IMoInflAffMsaFactory>().Create(info.Id));
                 inflectional.PartOfSpeechRA = Pos(info.PartOfSpeechId);
                 Refer(inflectional.SlotsRC, info.Slots.Select(slot => slot.Id));
+                Write(info.Features, features => inflectional.InflFeatsOA = features);
                 break;
             case FwGrammaticalInfoKind.DerivationalAffix:
                 var derivational = Add(Services.GetInstance<IMoDerivAffMsaFactory>().Create(info.Id));
                 derivational.FromPartOfSpeechRA = Pos(info.FromPartOfSpeechId);
                 derivational.ToPartOfSpeechRA = Pos(info.ToPartOfSpeechId);
+                derivational.FromInflectionClassRA = InflectionClass(info.FromInflectionClassId);
+                derivational.ToInflectionClassRA = InflectionClass(info.ToInflectionClassId);
+                Write(info.FromFeatures, features => derivational.FromMsFeaturesOA = features);
+                Write(info.ToFeatures, features => derivational.ToMsFeaturesOA = features);
                 break;
             case FwGrammaticalInfoKind.UnclassifiedAffix:
                 var unclassified = Add(Services.GetInstance<IMoUnclassifiedAffixMsaFactory>().Create(info.Id));
@@ -392,6 +433,8 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             case FwGrammaticalInfoKind.DerivationalStep:
                 var step = Add(Services.GetInstance<IMoDerivStepMsaFactory>().Create(info.Id));
                 step.PartOfSpeechRA = Pos(info.PartOfSpeechId);
+                step.InflectionClassRA = InflectionClass(info.InflectionClassId);
+                Write(info.Features, features => step.MsFeaturesOA = features);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(info), info.Kind, null);
@@ -416,6 +459,7 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             Refer(lexRef.ShowComplexFormsInRS, entryRef.ShowComplexFormInIds);
             lexRef.HideMinorEntry = entryRef.HideMinorEntry ? 1 : 0;
             Set(lexRef.Summary, entryRef.Summary);
+            lexRef.LiftResidue = entryRef.LiftResidue;
         }
     }
 
@@ -432,10 +476,19 @@ public sealed class FieldWorksWriter(FwDataMiniLcmApi target)
             Set(lexReference.Name, relation.Name);
             Set(lexReference.Comment, relation.Comment);
             Refer(lexReference.TargetsRS, relation.TargetIds);
+            lexReference.LiftResidue = relation.LiftResidue;
         }
     }
 
     private T Get<T>(Guid id) where T : ICmObject => (T)Services.GetObject(id);
+    private T? GetOrNull<T>(Guid? id) where T : class, ICmObject => id is { } guid ? Get<T>(guid) : null;
+
+    private T Create<T>(Guid id) where T : ICmObject
+    {
+        // liblcm registers IStTextFactory, not the ILcmFactory<IStText> it implements.
+        var factory = typeof(T).Assembly.GetType($"{typeof(T).FullName}Factory", throwOnError: true)!;
+        return ((ILcmFactory<T>)Services.GetService(factory)!).Create(id);
+    }
 
     private void Refer<T>(ILcmReferenceSequence<T> field, IEnumerable<Guid> ids) where T : class, ICmObject
     {

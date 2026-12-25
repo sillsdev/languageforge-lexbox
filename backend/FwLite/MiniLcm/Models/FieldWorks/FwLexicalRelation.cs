@@ -23,4 +23,6 @@ public record FwLexicalRelation
     public RichMultiString Comment { get; init; } = new();
     /// <summary>The related entries or senses, in order. For an asymmetric relation the first is its head.</summary>
     public List<Guid> TargetIds { get; init; } = [];
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; init; }
 }

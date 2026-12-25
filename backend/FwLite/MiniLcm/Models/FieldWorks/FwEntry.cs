@@ -25,4 +25,9 @@ public record FwEntry : Entry
     public RichMultiString SummaryDefinition { get; set; } = new();
     /// <summary>The publications that show this entry only as a minor entry, not as a main one.</summary>
     public List<Publication> DoNotShowMainEntryIn { get; set; } = [];
+    public bool DoNotUseForParsing { get; set; }
+    /// <summary>What an import couldn't place, kept by FLEx as text.</summary>
+    public RichString? ImportResidue { get; set; }
+    /// <summary>The parts of a LIFT file that FLEx has no field for.</summary>
+    public string? LiftResidue { get; set; }
 }
