@@ -8141,5 +8141,61 @@
       },
       "DeletedAt": null
     }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "LcmObject",
+      "Id": "4ae3acf4-e506-40c5-2706-2671e0dcd26b",
+      "ObjectId": "e890a12f-60f0-cd25-588c-6c922a412a50",
+      "ClassName": "plum",
+      "IsDeleted": true,
+      "OwnerId": "0860a705-5a6d-213c-70ac-383f4f502bf6",
+      "OwnerField": "Wooden",
+      "OwnerKind": "Collection",
+      "OwnerOrder": 0.8406892820258678,
+      "Values": {
+        "East Caribbean Dollar": "neural"
+      },
+      "Alternatives": {
+        "Soft": {
+          "United States Minor Outlying Islands": "architectures"
+        }
+      },
+      "References": {
+        "invoice": {
+          "Kind": "Atomic",
+          "Items": [
+            {
+              "Target": "34a084ed-7a1f-c782-e1b7-47b06e8290f2",
+              "Order": 0.7550079431064356,
+              "Occurrence": -432552511
+            }
+          ]
+        }
+      },
+      "DeletedAt": null
+    }
+  },
+  {
+    "$type": "MiniLcmCrdtAdapter",
+    "Obj": {
+      "$type": "LcmProjectInfo",
+      "Id": "44756e62-7f90-7a03-db04-fec1bdcbabe9",
+      "ModelVersion": -2016963996,
+      "CustomFields": {
+        "synthesize": {
+          "ClassName": "Intelligent Plastic Table",
+          "Name": "focus group",
+          "Label": "payment",
+          "Type": "workforce",
+          "DestinationClass": 706127188,
+          "WritingSystemSelector": -715261159,
+          "HelpString": "COM",
+          "ListRoot": "9d539c60-d81c-fd84-68da-3e011fa01e45"
+        }
+      },
+      "DeletedAt": null
+    }
   }
 ]

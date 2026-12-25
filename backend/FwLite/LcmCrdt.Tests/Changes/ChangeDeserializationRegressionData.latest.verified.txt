@@ -2469,5 +2469,62 @@
   {
     "$type": "delete:FieldWorksData",
     "EntityId": "053cae7b-d49c-75b2-f7f2-956a770dc90d"
+  },
+  {
+    "$type": "SaveLcmObjectChange",
+    "ObjectId": "5684c65f-ed0f-36e9-12bf-05f6eb91925b",
+    "ClassName": "Incredible Concrete Fish",
+    "IsDeleted": true,
+    "Owner": {
+      "ObjectId": "60fa9fbf-fce5-9164-02f2-e3e9ab239508",
+      "Field": "Virgin Islands, British",
+      "Kind": "Atomic",
+      "Order": 0.4709197834111395
+    },
+    "Values": {
+      "programming": "applications"
+    },
+    "Alternatives": {
+      "compelling": {
+        "high-level": "Checking Account"
+      }
+    },
+    "References": {
+      "distributed": {
+        "Kind": "Sequence",
+        "Set": [
+          {
+            "Target": "952d51d8-8bde-1fa9-b9f6-34f3ef22ddf2",
+            "Order": 0.7671426488770298,
+            "Occurrence": -1841852887
+          }
+        ],
+        "Removed": [
+          {
+            "Target": "d88fbb22-5619-19d0-b256-8dc681ac2766",
+            "Order": 0.49740608647883044,
+            "Occurrence": 970857740
+          }
+        ]
+      }
+    },
+    "EntityId": "851749ed-ea4b-bc57-0dc4-7572629d48d2"
+  },
+  {
+    "$type": "SaveLcmProjectInfoChange",
+    "ModelVersion": 889149037,
+    "CustomFields": {
+      "back-end": {
+        "ClassName": "bluetooth",
+        "Name": "synergize",
+        "Label": "Handcrafted",
+        "Type": "indexing",
+        "DestinationClass": -1679887838,
+        "WritingSystemSelector": 1059632201,
+        "HelpString": "Enterprise-wide",
+        "ListRoot": "0c01a8ee-0fa4-4b71-21c2-d6c0551de9a8"
+      }
+    },
+    "EntityId": "9fc21d2d-bc8a-c886-c56e-960066988100"
   }
 ]

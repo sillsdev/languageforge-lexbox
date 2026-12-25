@@ -38,6 +38,8 @@ export type ChangeType =
   | 'ReorderSensePictureChange'
   | 'ReplacePublicationChange'
   | 'ReplaceSemanticDomainChange'
+  | 'SaveLcmObjectChange'
+  | 'SaveLcmProjectInfoChange'
   | 'SetCommentThreadStatusChange'
   | 'SetFirstTranslationIdChange'
   | 'SetMainPublicationChange'
@@ -112,6 +114,8 @@ export const knownChangeTypes = [
   'ReorderSensePictureChange',
   'ReplacePublicationChange',
   'ReplaceSemanticDomainChange',
+  'SaveLcmObjectChange',
+  'SaveLcmProjectInfoChange',
   'SetCommentThreadStatusChange',
   'SetFirstTranslationIdChange',
   'SetMainPublicationChange',

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Not in a solution or CI yet: it needs a liblcm with IObjectStore, which isn't released. See README.md. -->
+  <PropertyGroup>
+    <FileVersion>$(ApplicationDisplayVersion)</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FwDataMiniLcmBridge\FwDataMiniLcmBridge.csproj" />
+    <ProjectReference Include="..\FwLiteProjectSync\FwLiteProjectSync.csproj" />
+    <ProjectReference Include="..\LcmCrdt\LcmCrdt.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LcmStore.Tests" />
+  </ItemGroup>
+</Project>

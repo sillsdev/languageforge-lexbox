@@ -93,6 +93,7 @@ The configuration for this lives in `FwLiteShared/TypeGen/ReinforcedFwLiteTyping
 | `LcmCrdt/` | 🔴 Critical | CRDT implementation for sync. Performance bottlenecks live here. |
 | `FwDataMiniLcmBridge/` | 🔴 Critical | Bridge to FieldWorks. **Data loss risk if bugs here.** |
 | `FwLiteProjectSync/` | 🔴 Critical | Sync logic between CRDT and FwData. **Most complex code.** |
+| `LcmStore/` | 🔴 Critical | liblcm with a CRDT project as its storage. Prototype, not in a solution or shipped: read `LcmStore/README.md` first. |
 | `FwLiteMaui/` | 🟡 Medium | .NET MAUI desktop/mobile app |
 | `FwLiteWeb/` | 🟡 Medium | ASP.NET Core web host |
 | `FwLiteShared/` | 🟢 Low | Shared utilities |

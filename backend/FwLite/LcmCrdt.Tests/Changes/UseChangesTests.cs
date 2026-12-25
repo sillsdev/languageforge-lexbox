@@ -9,6 +9,7 @@ using LcmCrdt.Changes.Entries;
 using LcmCrdt.Changes.ExampleSentences;
 using MiniLcm.Media;
 using MiniLcm.Models.FieldWorks;
+using MiniLcm.Models.Lcm;
 using MiniLcm.SyncHelpers;
 using SIL.Harmony.Changes;
 using SIL.Harmony.Resource;
@@ -387,6 +388,33 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
         updatedFieldWorksData.Data = new() { ["Bibliography"] = JsonSerializer.SerializeToElement(new { en = "Updated" }) };
         yield return new ChangeWithDependencies(
             EditFieldWorksDataChange.Diff(fieldWorksData, updatedFieldWorksData)!, [createFieldWorksDataChange]);
+
+        yield return new ChangeWithDependencies(new SaveLcmProjectInfoChange
+        {
+            ModelVersion = 7000072,
+            CustomFields = new()
+            {
+                [LcmCustomField.Key("LexEntry", "Remark")] = new("LexEntry", "Remark", "Remark", "String", 0, -1, "help", Guid.Empty),
+                [LcmCustomField.Key("LexEntry", "Old")] = null,
+            },
+        });
+        var saveLcmEntryChange = new SaveLcmObjectChange(entry.Id, "LexEntry")
+        {
+            Values = new() { ["HomographNumber"] = "<HomographNumber val=\"1\" />" },
+            Alternatives = new() { ["Bibliography"] = new() { ["en"] = "<AStr ws=\"en\"><Run ws=\"en\">Test</Run></AStr>" } },
+        };
+        yield return new ChangeWithDependencies(saveLcmEntryChange);
+        yield return new ChangeWithDependencies(new SaveLcmObjectChange(sense.Id, "LexSense")
+        {
+            IsDeleted = false,
+            Owner = new(entry.Id, "Senses", LcmFieldKind.Sequence, 1),
+            Values = new() { ["Source"] = null },
+            References = new()
+            {
+                ["SemanticDomains"] = new(LcmFieldKind.Collection, [new(semanticDomain.Id)]),
+                ["Appendixes"] = new(LcmFieldKind.Sequence, [new(entry.Id, 1.5, 1)], [new(sense.Id)]),
+            },
+        }, [saveLcmEntryChange]);
 
         var commentThread = new CommentThread
         {

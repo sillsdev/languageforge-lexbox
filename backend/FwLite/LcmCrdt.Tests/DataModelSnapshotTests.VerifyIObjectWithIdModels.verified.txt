@@ -28,6 +28,14 @@
     TypeDiscriminator: FieldWorksData
   },
   {
+    DerivedType: LcmObject,
+    TypeDiscriminator: LcmObject
+  },
+  {
+    DerivedType: LcmProjectInfo,
+    TypeDiscriminator: LcmProjectInfo
+  },
+  {
     DerivedType: MorphType,
     TypeDiscriminator: MorphType
   },

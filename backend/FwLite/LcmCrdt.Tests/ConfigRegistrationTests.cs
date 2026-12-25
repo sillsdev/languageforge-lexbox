@@ -1,4 +1,5 @@
 using MiniLcm.Models.FieldWorks;
+using MiniLcm.Models.Lcm;
 using SIL.Harmony.Config;
 using FluentAssertions.Execution;
 using LcmCrdt.Changes;
@@ -21,6 +22,10 @@ public class ConfigRegistrationTests
         typeof(JsonPatchChange<CustomView>), //not supported. Use EditCustomViewChange
         typeof(JsonPatchChange<Plugin>), //not supported. Use EditPluginChange
         typeof(JsonPatchChange<FieldWorksData>), //not supported. Use EditFieldWorksDataChange
+        typeof(JsonPatchChange<LcmObject>), //not supported. Use SaveLcmObjectChange
+        typeof(DeleteChange<LcmObject>), //not supported. Use SaveLcmObjectChange.IsDeleted
+        typeof(JsonPatchChange<LcmProjectInfo>), //not supported. Use SaveLcmProjectInfoChange
+        typeof(DeleteChange<LcmProjectInfo>), //LcmProjectInfo cannot be deleted
         typeof(JsonPatchChange<CommentThread>), //not supported. Use SetCommentThreadStatusChange
         typeof(JsonPatchChange<UserComment>), //not supported. Use EditUserCommentChange
         typeof(DeleteChange<MorphType>), //MorphTypes cannot be deleted

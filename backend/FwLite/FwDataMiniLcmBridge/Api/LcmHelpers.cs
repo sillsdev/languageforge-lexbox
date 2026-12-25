@@ -6,6 +6,7 @@ using SIL.LCModel;
 using SIL.LCModel.Core.KernelInterfaces;
 using SIL.LCModel.Core.Text;
 using SIL.LCModel.Core.WritingSystems;
+using UUIDNext;
 
 namespace FwDataMiniLcmBridge.Api;
 
@@ -233,12 +234,27 @@ internal static class LcmHelpers
         return multiString.get_String(wsHandle)?.Text ?? string.Empty;
     }
 
-    internal static IMoForm CreateLexemeForm(this LcmCache cache, MorphTypeKind morphType)
+    internal static IMoForm CreateLexemeForm(this LcmCache cache, MorphTypeKind morphType, Guid? idSource = null)
     {
         return
             IsAffixMorphType(morphType)
-            ? cache.ServiceLocator.GetInstance<IMoAffixAllomorphFactory>().Create()
-            : cache.ServiceLocator.GetInstance<IMoStemAllomorphFactory>().Create();
+            ? cache.CreateObject<IMoAffixAllomorph, IMoAffixAllomorphFactory>(idSource)
+            : cache.CreateObject<IMoStemAllomorph, IMoStemAllomorphFactory>(idSource);
+    }
+
+    private static readonly Guid ObjectIdNamespace = new("5b2d0c5e-3c6b-4c1a-9a0e-8f1f0f7c2d44");
+
+    /// <param name="idSource">
+    /// With the id of the entry that gets the object, its own id is made from that, so it's the same wherever it's made.
+    /// Null for a random id.
+    /// </param>
+    internal static T CreateObject<T, TFactory>(this LcmCache cache, Guid? idSource) where T : ICmObject where TFactory : ILcmFactory<T>
+    {
+        var factory = cache.ServiceLocator.GetInstance<TFactory>();
+        if (idSource is null) return factory.Create();
+        var id = Uuid.NewNameBased(ObjectIdNamespace, $"{typeof(T).Name}/{idSource}");
+        // It can have been moved to another entry
+        return cache.ServiceLocator.ObjectRepository.IsValidObjectId(id) ? factory.Create() : factory.Create(id);
     }
 
     internal static bool IsAffixMorphType(MorphTypeKind morphType)
@@ -261,17 +277,17 @@ internal static class LcmHelpers
         };
     }
 
-    internal static ILexEntry CreateEntry(this LcmCache cache, Guid id, MorphTypeKind morphType)
+    internal static ILexEntry CreateEntry(this LcmCache cache, Guid id, MorphTypeKind morphType, bool predictableIds = false)
     {
         var lexEntry = cache.ServiceLocator.GetInstance<ILexEntryFactory>().Create(id,
             cache.ServiceLocator.GetInstance<ILangProjectRepository>().Singleton.LexDbOA);
-        SetLexemeForm(lexEntry, morphType, cache);
+        SetLexemeForm(lexEntry, morphType, cache, predictableIds);
         return lexEntry;
     }
 
-    internal static IMoForm SetLexemeForm(ILexEntry lexEntry, MorphTypeKind morphType, LcmCache cache)
+    internal static IMoForm SetLexemeForm(ILexEntry lexEntry, MorphTypeKind morphType, LcmCache cache, bool predictableIds = false)
     {
-        lexEntry.LexemeFormOA = cache.CreateLexemeForm(morphType);
+        lexEntry.LexemeFormOA = cache.CreateLexemeForm(morphType, predictableIds ? lexEntry.Guid : null);
         //must be done after the IMoForm is set on the LexemeForm property
         var lcmMorphType = ToLcmMorphTypeId(morphType) ?? ToLcmMorphTypeId(MorphTypeKind.Stem);
         lexEntry.LexemeFormOA.MorphTypeRA = cache.ServiceLocator.GetInstance<IMoMorphTypeRepository>().GetObject(lcmMorphType!.Value);

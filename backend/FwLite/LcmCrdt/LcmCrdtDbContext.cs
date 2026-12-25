@@ -1,4 +1,5 @@
 using MiniLcm.Models.FieldWorks;
+using MiniLcm.Models.Lcm;
 using SIL.Harmony.Config;
 using System.ComponentModel;
 using System.Text.Json;
@@ -34,6 +35,8 @@ public class LcmCrdtDbContext(
     public IQueryable<CustomView> CustomViews => Set<CustomView>().AsNoTracking();
     public IQueryable<Plugin> Plugins => Set<Plugin>().AsNoTracking();
     public IQueryable<FieldWorksData> FieldWorksData => Set<FieldWorksData>().AsNoTracking();
+    public IQueryable<LcmObject> LcmObjects => Set<LcmObject>().AsNoTracking();
+    public IQueryable<LcmProjectInfo> LcmProjectInfo => Set<LcmProjectInfo>().AsNoTracking();
     public IQueryable<CommentThread> CommentThreads => Set<CommentThread>().AsNoTracking();
     public IQueryable<UserComment> UserComments => Set<UserComment>().AsNoTracking();
     public DbSet<UnreadComment> UnreadComments => Set<UnreadComment>();

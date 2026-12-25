@@ -184,6 +184,14 @@
     TypeDiscriminator: ReplaceSemanticDomainChange
   },
   {
+    DerivedType: SaveLcmObjectChange,
+    TypeDiscriminator: SaveLcmObjectChange
+  },
+  {
+    DerivedType: SaveLcmProjectInfoChange,
+    TypeDiscriminator: SaveLcmProjectInfoChange
+  },
+  {
     DerivedType: SetMainPublicationChange,
     TypeDiscriminator: SetMainPublicationChange
   },

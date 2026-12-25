@@ -277,6 +277,66 @@
       Relational:TableName: FieldWorksData
       Relational:ViewName: 
       Relational:ViewSchema: 
+  EntityType: LcmObject
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      Alternatives (Dictionary<string, Dictionary<string, string>>) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      ClassName (string) Required
+      DeletedAt (DateTimeOffset?)
+      IsDeleted (bool) Required
+      ObjectId (Guid) Required Index
+      OwnerField (string)
+      OwnerId (Guid?) Index
+      OwnerKind (LcmFieldKind) Required
+        Annotations: 
+          ProviderClrType: System.String
+      OwnerOrder (double) Required
+      References (Dictionary<string, LcmReferences>) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      SnapshotId (no field, Guid?) Shadow FK Index
+      Values (Dictionary<string, string>) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+    Keys: 
+      Id PK
+    Foreign keys: 
+      LcmObject {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      ObjectId
+      OwnerId
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: LcmObject
+      Relational:ViewName: 
+      Relational:ViewSchema: 
+  EntityType: LcmProjectInfo
+    Properties: 
+      Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd
+      CustomFields (Dictionary<string, LcmCustomField>) Required
+        Annotations: 
+          Relational:ColumnType: jsonb
+      DeletedAt (DateTimeOffset?)
+      ModelVersion (int) Required
+      SnapshotId (no field, Guid?) Shadow FK Index
+    Keys: 
+      Id PK
+    Foreign keys: 
+      LcmProjectInfo {'SnapshotId'} -> ObjectSnapshot {'Id'} Unique SetNull
+    Indexes: 
+      SnapshotId Unique
+    Annotations: 
+      Relational:FunctionName: 
+      Relational:Schema: 
+      Relational:SqlQuery: 
+      Relational:TableName: LcmProjectInfo
+      Relational:ViewName: 
+      Relational:ViewSchema: 
   EntityType: MorphType
     Properties: 
       Id (Guid) Required PK AfterSave:Throw ValueGenerated.OnAdd

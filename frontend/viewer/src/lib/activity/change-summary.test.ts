@@ -274,6 +274,9 @@ describe('describeChange', () => {
     'CreateFieldWorksDataChange',
     'EditFieldWorksDataChange',
     'delete:FieldWorksData',
+    // saved by liblcm along with FW Lite's own changes, which do have a sentence
+    'SaveLcmObjectChange',
+    'SaveLcmProjectInfoChange',
   ]);
 
   it('handles every backend change type (generated list) or allows it as intentionally generic', () => {

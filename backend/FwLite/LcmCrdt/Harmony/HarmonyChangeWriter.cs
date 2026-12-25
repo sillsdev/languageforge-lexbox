@@ -1,4 +1,5 @@
 using System.Data;
+using LcmCrdt.Data;
 using Microsoft.Extensions.Options;
 using SIL.Harmony;
 using SIL.Harmony.Changes;
@@ -11,7 +12,8 @@ public class HarmonyChangeWriter(
     CommitMetadataInterceptor commitMetadataInterceptor,
     IOptions<LcmCrdtConfig> config,
     CurrentProjectService projectService,
-    CurrentAuthorService currentAuthorService
+    CurrentAuthorService currentAuthorService,
+    ScopeTransaction scopeTransaction
 )
 {
     // read on use, not at construction, so services that inject this writer can be built before the project context is set
@@ -49,6 +51,13 @@ public class HarmonyChangeWriter(
     public async Task AddChanges(IEnumerable<IChange> changes)
     {
         AssertWritable();
+        if (scopeTransaction.IsActive)
+        {
+            // AddManyChanges starts its own transaction, AddChanges joins the current one
+            foreach (var chunk in changes.Chunk(100))
+                await dataModel.AddChanges(ClientId, chunk, NewMetadata());
+            return;
+        }
         await dataModel.AddManyChanges(ClientId, changes, commitMetadata: NewMetadata);
     }
 

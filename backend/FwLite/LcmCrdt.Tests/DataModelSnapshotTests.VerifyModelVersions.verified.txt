@@ -2,3 +2,4 @@
 1 major Regenerate snapshots: jsonPatch:ExampleSentence invalidates from 0
 2 Plugins: CreatePluginChange, EditPluginChange, delete:Plugin
 3 FieldWorks data: CreateFieldWorksDataChange, EditFieldWorksDataChange, delete:FieldWorksData
+4 LCM objects: SaveLcmObjectChange, SaveLcmProjectInfoChange

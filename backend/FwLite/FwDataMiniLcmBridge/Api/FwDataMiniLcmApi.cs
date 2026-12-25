@@ -56,6 +56,12 @@ public class FwDataMiniLcmApi(
     public FwDataProject Project { get; } = project;
     public Guid ProjectId => Cache.LangProject.Guid;
 
+    /// <summary>
+    /// Whether objects MiniLcm has no id for get one made from the entry's id. For a project that liblcm opens on more than
+    /// one device (LcmStore): each device makes the objects for a change from FW Lite, and they have to be the same ones.
+    /// </summary>
+    internal bool PredictableIds { get; init; }
+
     private IWritingSystemContainer WritingSystemContainer => Cache.ServiceLocator.WritingSystems;
     internal ILexEntryRepository EntriesRepository => Cache.ServiceLocator.GetInstance<ILexEntryRepository>();
     internal ILexSenseRepository SenseRepository => Cache.ServiceLocator.GetInstance<ILexSenseRepository>();
@@ -1495,7 +1501,7 @@ public class FwDataMiniLcmApi(
                 Cache.ServiceLocator.ActionHandler,
                 () =>
                 {
-                    var lexEntry = Cache.CreateEntry(entry.Id, entry.MorphType);
+                    var lexEntry = Cache.CreateEntry(entry.Id, entry.MorphType, PredictableIds);
                     UpdateLcmMultiString(lexEntry.LexemeFormOA.Form, entry.LexemeForm);
                     UpdateLcmMultiString(lexEntry.CitationForm, entry.CitationForm);
                     UpdateLcmMultiString(lexEntry.LiteralMeaning, entry.LiteralMeaning);
@@ -1643,6 +1649,13 @@ public class FwDataMiniLcmApi(
             ?? lexComplexForm.ComplexFormEntryRefs.FirstOrDefault();
         if (entryRef is null || entryRef.ComponentLexemesRS.Count == 0)
         {
+            if (entryRef is null && PredictableIds)
+            {
+                // What AddComponent does, but it would make one with a random id
+                entryRef = AddComplexFormLexEntryRef(lexComplexForm);
+                entryRef.ComplexEntryTypesRS.Add((ILexEntryType)Cache.LangProject.LexDbOA.ComplexEntryTypesOA.PossibilitiesOS[0]);
+                lexComplexForm.ChangeRootToStem();
+            }
             lexComplexForm.AddComponent(lexComponent);
             return;
         }
@@ -1717,7 +1730,7 @@ public class FwDataMiniLcmApi(
 
     internal ILexEntryRef AddComplexFormLexEntryRef(ILexEntry lexEntry)
     {
-        var entryRef = Cache.ServiceLocator.GetInstance<ILexEntryRefFactory>().Create();
+        var entryRef = Cache.CreateObject<ILexEntryRef, ILexEntryRefFactory>(PredictableIds ? lexEntry.Guid : null);
         lexEntry.EntryRefsOS.Add(entryRef);
         entryRef.RefType = LexEntryRefTags.krtComplexForm;
         entryRef.HideMinorEntry = 0;

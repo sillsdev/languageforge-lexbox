@@ -1,8 +1,10 @@
 using MiniLcm.Models.FieldWorks;
+using MiniLcm.Models.Lcm;
 using LcmCrdt.FieldWorks;
 using System.Globalization;
 using LcmCrdt.LocalSync;
 using System.Linq.Expressions;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using MiniLcm.Media;
 using SIL.Harmony;
@@ -75,7 +77,8 @@ public static class LcmCrdtKernel
         // Expose it as a Harmony projected-entity interceptor so CRDT writing-system changes (raw-SQL
         // projection, no EF change tracking) invalidate the cached writing-system lists used for collations.
         services.AddSingleton<IProjectedEntityInterceptor>(sp => sp.GetRequiredService<SetupCollationInterceptor>());
-        services.AddDbContextFactory<LcmCrdtDbContext>(ConfigureDbOptions, ServiceLifetime.Scoped);
+        services.AddScoped<ScopeTransaction>();
+        services.AddDbContextFactory<LcmCrdtDbContext, LcmCrdtDbContextFactory>(ConfigureDbOptions, ServiceLifetime.Scoped);
         services.RemoveAll<LcmCrdtDbContext>();//we don't want to be able to inject these directly as they will leak.
         services.AddOptions<LcmCrdtConfig>().BindConfiguration("LcmCrdt");
 
@@ -147,7 +150,7 @@ public static class LcmCrdtKernel
     /// Pools are keyed by the exact connection string, so clearing a project's pool must use this string too:
     /// the builder quotes a path with a space, so a hand-built string would name a different (empty) pool.
     /// </summary>
-    internal static string DbConnectionString(string dbPath) =>
+    public static string DbConnectionString(string dbPath) =>
         new SqliteConnectionStringBuilder { DataSource = dbPath }.ConnectionString;
 
     public static void ConfigureDbOptions(IServiceProvider provider, DbContextOptionsBuilder builder)
@@ -240,6 +243,9 @@ public static class LcmCrdtKernel
         //using Sql.Property, otherwise if we used `e.PublishIn` again it would be recursively rewritten
         return e => Json.Query(Sql.Property<IList<Publication>>(e, nameof(Entry.PublishIn)));
     }
+
+    /// <summary>For columns with XML in them, see <see cref="LcmTextsConverter"/>.</summary>
+    private static readonly JsonSerializerOptions UnescapedJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static void ConfigureCrdt(HarmonyConfig config, bool addRemoteResourceEntity = true)
     {
@@ -367,6 +373,29 @@ public static class LcmCrdtKernel
                         data => JsonSerializer.Serialize(data, (JsonSerializerOptions?)null),
                         json => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json, (JsonSerializerOptions?)null) ?? new());
             })
+            .Add<LcmObject>(builder =>
+            {
+                // Not unique: a wrong change from anywhere would then make every sync fail.
+                builder.HasIndex(o => o.ObjectId);
+                builder.HasIndex(o => o.OwnerId);
+                builder.Ignore(o => o.Owner);
+                builder.Property(o => o.OwnerKind).HasConversion<string>();
+                builder.Property(o => o.Values).HasColumnType("jsonb").HasConversion(
+                    values => JsonSerializer.Serialize(values, UnescapedJson),
+                    json => JsonSerializer.Deserialize<Dictionary<string, string>>(json, (JsonSerializerOptions?)null) ?? new());
+                builder.Property(o => o.Alternatives).HasColumnType("jsonb").HasConversion(
+                    values => JsonSerializer.Serialize(values, UnescapedJson),
+                    json => JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(json, (JsonSerializerOptions?)null) ?? new());
+                builder.Property(o => o.References).HasColumnType("jsonb").HasConversion(
+                    values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<Dictionary<string, LcmReferences>>(json, (JsonSerializerOptions?)null) ?? new());
+            })
+            .Add<LcmProjectInfo>(builder =>
+            {
+                builder.Property(i => i.CustomFields).HasColumnType("jsonb").HasConversion(
+                    values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<Dictionary<string, LcmCustomField>>(json, (JsonSerializerOptions?)null) ?? new());
+            })
             .Add<CommentThread>(builder =>
             {
                 builder.HasIndex(t => new { t.SubjectType, t.SubjectId });
@@ -483,7 +512,10 @@ public static class LcmCrdtKernel
             .Add(3, "FieldWorks data", v => v
                 .Change<CreateFieldWorksDataChange>()
                 .Change<EditFieldWorksDataChange>()
-                .Change<DeleteChange<FieldWorksData>>());
+                .Change<DeleteChange<FieldWorksData>>())
+            .Add(4, "LCM objects", v => v
+                .Change<SaveLcmObjectChange>()
+                .Change<SaveLcmProjectInfoChange>());
 
         // Attach the legacy ExampleSentence translation modifier via Harmony's deferred JSON hook.
         // Do NOT read config.JsonSerializerOptions directly here: SIL.Harmony freezes its type registration
