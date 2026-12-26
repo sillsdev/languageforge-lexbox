@@ -73,7 +73,7 @@ jobs:
           cp lexbox/deployment/${{ inputs.k8s-environment }}/resources.yaml fleet/${{ inputs.k8s-environment }}/
       #        this kustomization file is in the fleet repo and only modifies the image versions being used.
       - name: Update image version in fleet kustomization.yaml
-        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
+        uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4.55.1
         env:
           IMAGE: ${{ inputs.image }}
           VERSION: ${{ inputs.version }}
@@ -81,21 +81,21 @@ jobs:
         with:
           cmd: yq eval -i '(.images.[] | select(.name == strenv(IMAGE)).newTag) = strenv(VERSION)' "fleet/$K8S_ENVIRONMENT/kustomization.yaml"
       - name: Get API version
-        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
+        uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4.55.1
         id: get-api-version
         env:
           K8S_ENVIRONMENT: ${{ inputs.k8s-environment }}
         with:
           cmd: yq '.images.[] | select(.name == "ghcr.io/sillsdev/lexbox-api").newTag' "fleet/$K8S_ENVIRONMENT/kustomization.yaml"
       - name: Get FwHeadless version
-        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
+        uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4.55.1
         id: get-fw-headless-version
         env:
           K8S_ENVIRONMENT: ${{ inputs.k8s-environment }}
         with:
           cmd: yq '.images.[] | select(.name == "ghcr.io/sillsdev/lexbox-fw-headless").newTag' "fleet/$K8S_ENVIRONMENT/kustomization.yaml"
       - name: Get UI version
-        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
+        uses: mikefarah/yq@c445872bc57a912fb752f753abb620fd249f8f09 # v4.55.1
         id: get-ui-version
         env:
           K8S_ENVIRONMENT: ${{ inputs.k8s-environment }}
