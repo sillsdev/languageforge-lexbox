@@ -15,7 +15,7 @@
     <!-- 8.x is under the Xceed community license (free for open-source projects). Before 8.10 its
          BeEquivalentTo was far slower on large collections (pushed FwLite CI past 60 min); watch the
          FW Lite test job duration when bumping. -->
-    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
+    <PackageVersion Include="FluentAssertions" Version="8.12.1" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="GitHubActionsTestLogger" Version="3.0.6" />
     <PackageVersion Include="Gridify" Version="2.20.0" />
