@@ -74,10 +74,10 @@ public class SyncHostedService(IServiceProvider services, ILogger<SyncHostedServ
             using var activity = FwHeadlessActivitySource.Value.StartActivity("SyncHostedService.ExecuteAsync");
             activity?.SetTag("app.project_id", projectId);
             await using var scope = services.CreateAsyncScope();
-            var syncWorker = ActivatorUtilities.CreateInstance<SyncWorker>(scope.ServiceProvider, projectId);
             SyncJobResult result;
             try
             {
+                var syncWorker = ActivatorUtilities.CreateInstance<SyncWorker>(scope.ServiceProvider, projectId);
                 result = await syncWorker.ExecuteSync(stoppingToken);
                 logger.LogInformation("Sync job result: {Result}", result);
             }
@@ -380,6 +380,7 @@ public class SyncWorker(
         */
         logger.LogInformation("Regenerating project snapshot");
         await projectSnapshotService.RegenerateProjectSnapshot(miniLcmApi, fwdataApi.Project, keepBackup: false);
+        await syncService.CopyFieldWorksData(fwdataApi);
 
         /*
         Push new changes to Harmony (changes that came from FW)

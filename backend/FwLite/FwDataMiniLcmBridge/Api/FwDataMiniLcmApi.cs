@@ -130,22 +130,29 @@ public class FwDataMiniLcmApi(
 
     public Task<WritingSystems> GetWritingSystems()
     {
-        var writingSystems = new FwWritingSystems
+        var writingSystems = new WritingSystems
         {
             Vernacular = WritingSystemContainer.CurrentVernacularWritingSystems.Select((definition, index) =>
                 FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
             Analysis = WritingSystemContainer.CurrentAnalysisWritingSystems.Select((definition, index) =>
                 FromLcmWritingSystem(definition, WritingSystemType.Analysis, index)).ToArray(),
-            AllVernacular = WritingSystemContainer.VernacularWritingSystems.Select((definition, index) =>
-                FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
-            AllAnalysis = WritingSystemContainer.AnalysisWritingSystems.Select((definition, index) =>
-                FromLcmWritingSystem(definition, WritingSystemType.Analysis, index)).ToArray(),
-            CurrentPronunciation = WritingSystemContainer.CurrentPronunciationWritingSystems.Select((definition, index) =>
-                FromLcmWritingSystem(definition, WritingSystemType.Vernacular, index)).ToArray(),
         };
         // Not used and not implemented in CRDT (also not done in GetWritingSystem())
         // CompleteExemplars(writingSystems);
-        return Task.FromResult<WritingSystems>(writingSystems);
+        return Task.FromResult(writingSystems);
+    }
+
+    public Task<FwWritingSystems?> GetFwWritingSystems()
+    {
+        return Task.FromResult<FwWritingSystems?>(new FwWritingSystems
+        {
+            AllVernacular = Read(WritingSystemContainer.VernacularWritingSystems, WritingSystemType.Vernacular),
+            AllAnalysis = Read(WritingSystemContainer.AnalysisWritingSystems, WritingSystemType.Analysis),
+            CurrentPronunciation = Read(WritingSystemContainer.CurrentPronunciationWritingSystems, WritingSystemType.Vernacular),
+        });
+
+        WritingSystem[] Read(IEnumerable<CoreWritingSystemDefinition?> list, WritingSystemType type) =>
+            [.. list.OfType<CoreWritingSystemDefinition>().Select((definition, index) => FromLcmWritingSystem(definition, type, index))];
     }
 
     private WritingSystem FromLcmWritingSystem(CoreWritingSystemDefinition ws, WritingSystemType type, int index = default)
@@ -757,7 +764,7 @@ public class FwDataMiniLcmApi(
                 ReverseName = FromLcmMultiString(t.ReverseName),
                 ReverseAbbreviation = FromLcmMultiString(t.ReverseAbbreviation),
                 MappingType = t.MappingType,
-                Relations = [.. t.MembersOC.Select(relation => new FwLexicalRelation
+                Relations = [.. t.MembersOC.OrderBy(relation => relation.Guid).Select(relation => new FwLexicalRelation
                 {
                     Id = relation.Guid,
                     Name = FromLcmMultiString(relation.Name),
@@ -783,7 +790,11 @@ public class FwDataMiniLcmApi(
 
     public IAsyncEnumerable<CustomFieldDefinition> GetCustomFieldDefinitions() => CustomFieldReader.Definitions.ToAsyncEnumerable();
 
-    private CustomFieldReader CustomFieldReader => field ??= new CustomFieldReader(this);
+    private CustomFieldReader? _customFieldReader;
+    private CustomFieldReader CustomFieldReader => _customFieldReader ??= new CustomFieldReader(this);
+
+    /// <summary>To be called after <see cref="Cache"/> was used to add, change or delete a custom field.</summary>
+    internal void ForgetCustomFields() => _customFieldReader = null;
 
     internal ICmPossibilityList? GetLcmPossibilityList(FwPossibilityListKind list)
     {
@@ -872,7 +883,7 @@ public class FwDataMiniLcmApi(
             Abbreviation = FromLcmMultiString(lcmPos.Abbreviation),
             ParentId = ParentPossibilityId(lcmPos),
             Index = lcmPos.IndexInOwner,
-            AffixSlots = [.. lcmPos.AffixSlotsOC.Select(FromLcmAffixSlot)],
+            AffixSlots = [.. lcmPos.AffixSlotsOC.OrderBy(slot => slot.Guid).Select(FromLcmAffixSlot)],
             Predefined = CanonicalGuidsPartOfSpeech.CanonicalPosGuids.Contains(lcmPos.Guid),
         };
     }
@@ -902,14 +913,14 @@ public class FwDataMiniLcmApi(
                 CustomFields = CustomFieldReader.Read(CustomFieldEntityType.Entry, entry),
                 LexemeFormAllomorph = entry.LexemeFormOA is { } lexemeForm ? FromLcmAllomorph(lexemeForm) : null,
                 EntryRefs = [.. entry.EntryRefsOS.Select(FromLcmEntryRef)],
-                GrammaticalInfos = [.. entry.MorphoSyntaxAnalysesOC.Select(msa => FromLcmMsa(msa)!)],
+                GrammaticalInfos = [.. entry.MorphoSyntaxAnalysesOC.OrderBy(msa => msa.Guid).Select(msa => FromLcmMsa(msa)!)],
                 Pronunciations = [.. entry.PronunciationsOS.Select(pronunciation => new FwPronunciation
                 {
                     Id = pronunciation.Guid,
                     Form = FromLcmMultiString(pronunciation.Form),
                     CvPattern = ToRichString(pronunciation.CVPattern),
                     Tone = ToRichString(pronunciation.Tone),
-                    DoNotPublishIn = [.. pronunciation.DoNotPublishInRC.Select(FromLcmPossibility)],
+                    DoNotPublishIn = [.. pronunciation.DoNotPublishInRC.OrderBy(p => p.Guid).Select(FromLcmPossibility)],
                     LiftResidue = pronunciation.LiftResidue,
                 })],
                 Restrictions = FromLcmMultiString(entry.Restrictions),
@@ -918,7 +929,7 @@ public class FwDataMiniLcmApi(
                 AlternateForms = [.. entry.AlternateFormsOS.Select(FromLcmAllomorph)],
                 DialectLabels = [.. entry.DialectLabelsRS.Select(FromLcmFwPossibility)],
                 SummaryDefinition = FromLcmMultiString(entry.SummaryDefinition),
-                DoNotShowMainEntryIn = [.. entry.DoNotShowMainEntryInRC.Select(FromLcmPossibility)],
+                DoNotShowMainEntryIn = [.. entry.DoNotShowMainEntryInRC.OrderBy(p => p.Guid).Select(FromLcmPossibility)],
                 DoNotUseForParsing = entry.DoNotUseForParsing,
                 ImportResidue = ToRichString(entry.ImportResidue),
                 LiftResidue = entry.LiftResidue,
@@ -1077,9 +1088,9 @@ public class FwDataMiniLcmApi(
             ScientificName = ToRichString(sense.ScientificName),
             Restrictions = FromLcmMultiString(sense.Restrictions),
             EncyclopedicInfo = FromLcmMultiString(sense.EncyclopedicInfo),
-            UsageTypes = [.. sense.UsageTypesRC.Select(FromLcmFwPossibility)],
+            UsageTypes = [.. sense.UsageTypesRC.OrderBy(p => p.Guid).Select(FromLcmFwPossibility)],
             DialectLabels = [.. sense.DialectLabelsRS.Select(FromLcmFwPossibility)],
-            DomainTypes = [.. sense.DomainTypesRC.Select(FromLcmFwPossibility)],
+            DomainTypes = [.. sense.DomainTypesRC.OrderBy(p => p.Guid).Select(FromLcmFwPossibility)],
             SenseType = sense.SenseTypeRA is { } senseType ? FromLcmFwPossibility(senseType) : null,
             Status = sense.StatusRA is { } status ? FromLcmFwPossibility(status) : null,
             ExtendedNotes = [.. sense.ExtendedNoteOS.Select(note => new FwExtendedNote
@@ -1098,7 +1109,7 @@ public class FwDataMiniLcmApi(
             SociolinguisticsNote = FromLcmMultiString(sense.SocioLinguisticsNote),
             Bibliography = FromLcmMultiString(sense.Bibliography),
             Source = ToRichString(sense.Source),
-            DoNotPublishIn = [.. sense.DoNotPublishInRC.Select(FromLcmPossibility)],
+            DoNotPublishIn = [.. sense.DoNotPublishInRC.OrderBy(p => p.Guid).Select(FromLcmPossibility)],
             AnthropologyCodeIds = [.. sense.AnthroCodesRC.Select(code => code.Guid).Order()],
             ThesaurusItemIds = [.. sense.ThesaurusItemsRC.Select(item => item.Guid).Order()],
             ImportResidue = ToRichString(sense.ImportResidue),
@@ -1148,7 +1159,7 @@ public class FwDataMiniLcmApi(
             Id = msa.Guid,
             Kind = FwGrammaticalInfoKind.InflectionalAffix,
             PartOfSpeechId = infl.PartOfSpeechRA?.Guid,
-            Slots = [.. infl.SlotsRC.Select(FromLcmAffixSlot)],
+            Slots = [.. infl.SlotsRC.OrderBy(slot => slot.Guid).Select(FromLcmAffixSlot)],
             Features = DetailsReader.Read(infl.InflFeatsOA),
             LiftResidue = msa.LiftResidue,
         },
@@ -1197,8 +1208,8 @@ public class FwDataMiniLcmApi(
                 Text = t.Translation is null ? [] : FromLcmMultiString(t.Translation),
             }).ToList(),
             CustomFields = CustomFieldReader.Read(CustomFieldEntityType.ExampleSentence, sentence),
-            DoNotPublishIn = [.. sentence.DoNotPublishInRC.Select(FromLcmPossibility)],
-            TranslationTypes = [.. sentence.TranslationsOC
+            DoNotPublishIn = [.. sentence.DoNotPublishInRC.OrderBy(p => p.Guid).Select(FromLcmPossibility)],
+            TranslationTypes = [.. sentence.TranslationsOC.OrderBy(t => t.Guid)
                 .Where(t => t.TypeRA?.Guid != CmPossibilityTags.kguidTranFreeTranslation)
                 .Select(t => new FwTranslationType { TranslationId = t.Guid, TypeId = t.TypeRA?.Guid })],
             LiftResidue = sentence.LiftResidue,
@@ -1225,7 +1236,7 @@ public class FwDataMiniLcmApi(
             Order = picture.IndexInOwner + 1, // Order property in CRDT indexes from 1
             FilePath = picture.PictureFileRA?.InternalPath,
             FileId = picture.PictureFileRA?.Guid,
-            DoNotPublishIn = [.. picture.DoNotPublishInRC.Select(FromLcmPossibility)],
+            DoNotPublishIn = [.. picture.DoNotPublishInRC.OrderBy(p => p.Guid).Select(FromLcmPossibility)],
         };
     }
 

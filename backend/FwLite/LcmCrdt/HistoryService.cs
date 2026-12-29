@@ -10,6 +10,8 @@ using LinqToDB.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using MiniLcm.Exceptions;
+using MiniLcm.Models.FieldWorks;
+using MiniLcm.Models.Lcm;
 using LinqToDB.Async;
 using SIL.Harmony.Entities;
 
@@ -175,6 +177,7 @@ public class HistoryService(DataModel dataModel, Microsoft.EntityFrameworkCore.I
         query ??= new ActivityQuery();
         await using ICrdtDbContext dbContext = await dbContextFactory.CreateDbContextAsync();
         var commits = ApplyActivityFilters(dbContext.Commits, query);
+        if (query.ChangeTypeKeys is null) commits = WithoutFieldWorksOnly(commits);
         commits = ApplyActivitySort(commits, query.Sort);
         var queryable =
             from commit in commits.Skip(skip).Take(take)
@@ -186,6 +189,28 @@ public class HistoryService(DataModel dataModel, Microsoft.EntityFrameworkCore.I
         var activities = await queryable.ToLinqToDB().ToArrayAsyncLinqToDB();
         var writingSystems = await miniLcmApi.GetWritingSystems();
         return await ActivityChangeInfoResolver.ResolveAsync(dbContext, activities, writingSystems);
+    }
+
+    /// <summary>
+    /// Leaves out the commits that only have FLEx data that FW Lite doesn't show. The import and the FieldWorks sync write many of them.
+    /// </summary>
+    private IQueryable<Commit> WithoutFieldWorksOnly(IQueryable<Commit> commits)
+    {
+        var hidden = harmonyConfig.Value.ChangeTypes.Where(c => IsHiddenFieldWorksData(c.Type)).Select(c => c.Discriminator).ToArray();
+        return commits.ToLinqToDB().Where(c => !c.ChangeEntities.Any()
+            || c.ChangeEntities.Any(ce => !hidden.Contains(Sql.Expr<string>("json_extract({0}, '$.\"$type\"')", ce.Change))));
+    }
+
+    private static bool IsHiddenFieldWorksData(Type changeType)
+    {
+        for (var type = changeType; type is not null; type = type.BaseType)
+        {
+            if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(Change<>)) continue;
+            var entityType = type.GetGenericArguments()[0];
+            return entityType == typeof(FieldWorksData) || entityType == typeof(LcmObject) || entityType == typeof(LcmProjectInfo)
+                || entityType.IsAssignableTo(typeof(ILcmEntity));
+        }
+        return false;
     }
 
     private static IQueryable<Commit> ApplyActivityFilters(IQueryable<Commit> commits, ActivityQuery query)

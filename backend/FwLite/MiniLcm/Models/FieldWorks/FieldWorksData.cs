@@ -1,11 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using UUIDNext;
 
 namespace MiniLcm.Models.FieldWorks;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum FieldWorksDataType
 {
     Entry,
@@ -43,7 +41,8 @@ public class FieldWorksData : IObjectWithId<FieldWorksData>
     private static readonly Guid Namespace = new("5d0f7f0e-3f0b-4c3d-9c55-0b0c8a1f6b1d");
 
     public Guid Id { get; set; }
-    public FieldWorksDataType Type { get; set; }
+    /// <summary>A <see cref="FieldWorksDataType"/>, or one that only a later version knows: reading must not fail on it, or sync would stop.</summary>
+    public string Type { get; set; } = "";
     /// <summary>The id of the FLEx object. Not this entity's id, because the MiniLcm object may be an entity with that id.</summary>
     public Guid ObjectId { get; set; }
     /// <summary>The entity this data is deleted with.</summary>
@@ -67,14 +66,14 @@ public class FieldWorksData : IObjectWithId<FieldWorksData>
 
     public void RemoveReference(Guid id, DateTimeOffset time)
     {
-        if (id == OwnerId)
+        if (id == OwnerId || id == ObjectId)
         {
             DeletedAt = time;
             return;
         }
         foreach (var (name, value) in Data.ToArray())
         {
-            if (IsId(value, id)) Data.Remove(name);
+            if (IsId(value, id) || IsObject(JsonSerializer.SerializeToNode(value), id)) Data.Remove(name);
             else if (Contains(value, id)) Data[name] = Without(value, id);
         }
     }
@@ -133,19 +132,22 @@ public class FieldWorksData : IObjectWithId<FieldWorksData>
             case JsonArray array:
                 for (var i = array.Count - 1; i >= 0; i--)
                 {
-                    if (IsId(array[i], id)) array.RemoveAt(i);
+                    if (IsId(array[i], id) || IsObject(array[i], id)) array.RemoveAt(i);
                     else Remove(array[i], id);
                 }
                 break;
             case JsonObject obj:
                 foreach (var (name, child) in obj.ToArray())
                 {
-                    if (IsId(child, id)) obj.Remove(name);
+                    if (IsId(child, id) || IsObject(child, id)) obj.Remove(name);
                     else Remove(child, id);
                 }
                 break;
         }
     }
+
+    /// <summary>Whether it is the data of the object with the id, and not something that refers to it.</summary>
+    private static bool IsObject(JsonNode? node, Guid id) => node is JsonObject obj && IsId(obj["Id"], id);
 
     private static bool IsId(JsonNode? node, Guid id) =>
         node is JsonValue value && value.GetValueKind() == JsonValueKind.String

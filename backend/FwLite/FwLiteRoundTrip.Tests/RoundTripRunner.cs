@@ -73,7 +73,11 @@ public sealed class RoundTripRunner(RoundTripSettings settings, ITestOutputHelpe
                 c.ProjectsFolder = paths.FwDataFolder;
                 c.AutoMigrateLcmData = true; // a copy, so migrating an older model version is fine
             })
-            .Configure<LcmCrdtConfig>(c => c.ProjectPath = paths.CrdtFolder)
+            .Configure<LcmCrdtConfig>(c =>
+            {
+                c.ProjectPath = paths.CrdtFolder;
+                c.StoreFieldWorksData = true;
+            })
             .BuildServiceProvider();
         await using (services)
         await using (var scope = services.CreateAsyncScope())

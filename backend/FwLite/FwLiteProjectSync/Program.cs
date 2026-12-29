@@ -76,6 +76,7 @@ public class Program
             if (!dryRun)
             {
                 await snapshotService.RegenerateProjectSnapshot(crdtApi, fwdataApi.Project, keepBackup: false);
+                await syncService.CopyFieldWorksData(fwdataApi);
             }
         });
         rootCommand.Subcommands.Add(syncCommand);

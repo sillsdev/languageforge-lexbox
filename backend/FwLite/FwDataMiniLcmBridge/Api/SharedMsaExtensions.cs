@@ -25,7 +25,7 @@ internal static class SharedMsaExtensions
             return;
         }
         if (old.GetPartOfSpeech() == partOfSpeech) return;
-        if (old.Owner == sense.Entry && !sense.Entry.AllSenses.Any(other => other != sense && other.MorphoSyntaxAnalysisRA == old))
+        if (old.Owner == sense.Entry && !OtherSensesWith(old, sense).Any())
         {
             old.SetMsaPartOfSpeech(partOfSpeech);
             return;
@@ -44,8 +44,13 @@ internal static class SharedMsaExtensions
 
     public static void DeleteIfUnused(this IMoMorphSynAnalysis msa)
     {
-        if (msa is { IsValidObject: true, CanDelete: true, Owner: ILexEntry entry }) entry.MorphoSyntaxAnalysesOC.Remove(msa);
+        // CanDelete only knows about the senses of the entry that owns it
+        if (msa is { IsValidObject: true, CanDelete: true, Owner: ILexEntry entry } && !OtherSensesWith(msa, null).Any()) entry.MorphoSyntaxAnalysesOC.Remove(msa);
     }
+
+    /// <summary>Also those in other entries. That happens in real projects, although liblcm doesn't expect it.</summary>
+    private static IEnumerable<ILexSense> OtherSensesWith(IMoMorphSynAnalysis msa, ILexSense? sense) =>
+        msa.ReferringObjects.OfType<ILexSense>().Where(other => other != sense && other.MorphoSyntaxAnalysisRA == msa);
 
     private static void UseCopy(ILexSense sense, IMoMorphSynAnalysis old, Action<IMoMorphSynAnalysis> change, Guid? partOfSpeechId)
     {
@@ -58,14 +63,15 @@ internal static class SharedMsaExtensions
             entry.MorphoSyntaxAnalysesOC.Remove(copy);
             copy = existing;
         }
-        // This also changes the analyses of texts that use the sense, and deletes the old one if nothing uses it. But liblcm takes
-        // it out of the sense's entry, so in another entry it would be deleted while that one still lists it.
+        // This also changes the analyses of texts that use the sense, and deletes the old one if no sense of its owner uses it. For that
+        // liblcm takes it out of the sense's entry. So for a moment it has to be in an entry with a sense that uses it, or else in
+        // the sense's own.
         var owner = (ILexEntry)old.Owner;
-        // It only knows what the senses of the owner use
-        var move = owner != entry && !owner.AllSenses.Any(other => other.MorphoSyntaxAnalysisRA == old);
-        if (move) entry.MorphoSyntaxAnalysesOC.Add(old);
+        var users = OtherSensesWith(old, sense).Select(other => other.Entry).ToList();
+        var host = users.Count == 0 ? entry : users.Contains(owner) ? owner : users[0];
+        if (host != owner) host.MorphoSyntaxAnalysesOC.Add(old);
         sense.MorphoSyntaxAnalysisRA = copy;
-        if (move && old.IsValidObject) owner.MorphoSyntaxAnalysesOC.Add(old);
+        if (host != owner && old.IsValidObject) owner.MorphoSyntaxAnalysesOC.Add(old);
     }
 
     private static IMoMorphSynAnalysis FindOrCreate(ILexSense sense, IPartOfSpeech partOfSpeech)

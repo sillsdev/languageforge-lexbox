@@ -6,6 +6,8 @@ namespace MiniLcm.Models.FieldWorks;
 /// </summary>
 public interface IFieldWorksReadApi
 {
+    /// <summary>Null when it isn't known: CRDT doesn't store these lists.</summary>
+    Task<FwWritingSystems?> GetFwWritingSystems();
     /// <summary>Every variant type, nested ones included, each before the types nested under it.</summary>
     IAsyncEnumerable<FwVariantType> GetFwVariantTypes();
     /// <summary>Every lexical relation type, nested ones included, with its relations.</summary>

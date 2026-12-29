@@ -34,6 +34,7 @@ internal enum SyncStep
     Sync,
     Import,
     RegenerateSnapshot,
+    CopyFieldWorksData,
     HarmonySync
 }
 
@@ -312,6 +313,11 @@ internal sealed class SyncWorkerTestHarness : IDisposable
                 Steps.Add(Import);
             })
             .ReturnsAsync(syncResult);
+
+        syncService
+            .Setup(s => s.CopyFieldWorksData(It.IsAny<FwDataMiniLcmApi>()))
+            .Callback(() => Steps.Add(CopyFieldWorksData))
+            .Returns(Task.CompletedTask);
 
         services.AddSingleton(syncService.Object);
 

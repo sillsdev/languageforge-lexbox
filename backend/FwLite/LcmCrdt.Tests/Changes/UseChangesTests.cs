@@ -389,7 +389,7 @@ public class UseChangesTests(MiniLcmApiFixture fixture) : IClassFixture<MiniLcmA
         var fieldWorksData = new FieldWorksData
         {
             Id = FieldWorksData.IdFor(FieldWorksDataType.Entry, entry.Id),
-            Type = FieldWorksDataType.Entry,
+            Type = nameof(FieldWorksDataType.Entry),
             ObjectId = entry.Id,
             OwnerId = entry.Id,
             Data = new() { ["Restrictions"] = JsonSerializer.SerializeToElement(new { en = "Test" }) },

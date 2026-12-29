@@ -331,6 +331,7 @@ public static partial class ConfigurationLoader
             SubField = node.SubField,
             Enabled = node.Enabled,
             Custom = node.IsCustomField,
+            CustomOwnerClass = node.IsCustomField ? LcmTypes.Baked.CustomFieldOwnerClass(Lineage(node)) : null,
             Headword = node.CssClassNameOverride is "headword" or "mainheadword" or "headword-classified",
             MainEntry = node.CssClassNameOverride is "entry" or "mainentrycomplex" or "reversalindexentry",
             CssClassNameOverride = string.IsNullOrEmpty(node.CssClassNameOverride) ? null : node.CssClassNameOverride,

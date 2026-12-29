@@ -1,7 +1,9 @@
 using FluentAssertions.Equivalency;
 using FwLiteProjectSync.Tests.Fixtures;
+using LcmCrdt;
 using LcmCrdt.FieldWorks;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MiniLcm;
 using MiniLcm.Media;
 using MiniLcm.Models;
@@ -291,6 +293,11 @@ public class FieldWorksDataServiceTests : IAsyncLifetime
     {
         var (fwdata, crdt) = (_fixture.FwDataApi, _fixture.CrdtApi);
         await _fixture.SyncService.Import(crdt, fwdata);
+        await _fixture.SyncService.CopyFieldWorksData(fwdata);
+        (await Service.OpenReader().GetPossibilityLists().ToListAsync()).Should().BeEmpty("it is off by default");
+
+        _fixture.Services.GetRequiredService<IOptions<LcmCrdtConfig>>().Value.StoreFieldWorksData = true;
+        await _fixture.SyncService.CopyFieldWorksData(fwdata);
         (await Read()).Should().BeEquivalentTo(await fwdata.GetEntry(_entryId), Same);
         (await Service.CopyFrom(fwdata)).Should().Be(0, "the import stored all of it");
 
@@ -302,6 +309,7 @@ public class FieldWorksDataServiceTests : IAsyncLifetime
         (await Read()).LexemeFormAllomorph!.IsAbstract.Should().BeFalse("a dry run changes nothing");
 
         await _fixture.SyncService.Sync(crdt, fwdata, snapshot);
+        await _fixture.SyncService.CopyFieldWorksData(fwdata);
 
         (await Read()).LexemeFormAllomorph!.IsAbstract.Should().BeTrue();
         ((FwEntry)(await Service.OpenReader().GetEntry(created.Id))!).LexemeFormAllomorph

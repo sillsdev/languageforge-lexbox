@@ -13,10 +13,12 @@ namespace LcmStore;
 public sealed class LcmProject : IAsyncDisposable
 {
     private readonly AsyncServiceScope _scope;
+    private readonly CrdtObjectStore _store;
 
-    internal LcmProject(AsyncServiceScope scope, LcmCache cache, FwDataMiniLcmApi miniLcm, int changesFromOthers)
+    internal LcmProject(AsyncServiceScope scope, CrdtObjectStore store, LcmCache cache, FwDataMiniLcmApi miniLcm, int changesFromOthers)
     {
         _scope = scope;
+        _store = store;
         Cache = cache;
         MiniLcm = miniLcm;
         ChangesFromOthers = changesFromOthers;
@@ -42,7 +44,10 @@ public sealed class LcmProject : IAsyncDisposable
     /// </summary>
     public async Task<int> UpdateFieldWorksData()
     {
-        return await _scope.ServiceProvider.GetRequiredService<FieldWorksDataService>().CopyFrom(MiniLcm);
+        var data = await FieldWorksDataService.ReadFrom(MiniLcm);
+        var changes = 0;
+        await _store.WriteOther(async () => changes = await _scope.ServiceProvider.GetRequiredService<FieldWorksDataService>().Store(data));
+        return changes;
     }
 
     public async ValueTask DisposeAsync()

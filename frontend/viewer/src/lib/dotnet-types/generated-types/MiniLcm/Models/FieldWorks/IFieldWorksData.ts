@@ -4,12 +4,11 @@
 //     the code is regenerated.
 
 import type {IObjectWithId} from '../IObjectWithId';
-import type {FieldWorksDataType} from './FieldWorksDataType';
 
 export interface IFieldWorksData extends IObjectWithId
 {
 	id: string;
-	type: FieldWorksDataType;
+	type: string;
 	objectId: string;
 	ownerId?: string;
 	index: number;

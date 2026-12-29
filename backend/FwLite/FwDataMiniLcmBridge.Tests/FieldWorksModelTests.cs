@@ -87,11 +87,50 @@ public class FieldWorksModelTests(ProjectLoaderFixture fixture) : IAsyncLifetime
         (await _api.GetComplexFormType(_complexFormType.Id)).Should().BeOfType<FwComplexFormType>();
         (await _api.GetComplexFormTypes().ToArrayAsync()).Should().AllBeOfType<FwComplexFormType>();
         var writingSystems = await _api.GetWritingSystems();
-        var fwWritingSystems = writingSystems.Should().BeOfType<FwWritingSystems>().Subject;
+        var fwWritingSystems = (await _api.GetFwWritingSystems())!;
         writingSystems.Vernacular.Concat(writingSystems.Analysis).Should().NotBeEmpty().And.AllBeOfType<FwWritingSystem>();
         fwWritingSystems.AllVernacular.Select(ws => ws.WsId).Should().Contain(writingSystems.Vernacular.Select(ws => ws.WsId));
         fwWritingSystems.AllAnalysis.Select(ws => ws.WsId).Should().Contain(writingSystems.Analysis.Select(ws => ws.WsId));
         (await _api.GetWritingSystem("en", WritingSystemType.Vernacular)).Should().BeOfType<FwWritingSystem>();
+    }
+
+    /// <summary>JS interop and the REST API write a single object as <see cref="IObjectWithId"/>.</summary>
+    [Fact]
+    public async Task FieldWorksTypes_AreWrittenAsTheirMiniLcmType()
+    {
+        // FLEx has no id for one
+        var writingSystem = (await _api.GetWritingSystem("en", WritingSystemType.Vernacular))!;
+        writingSystem.Id = Guid.NewGuid();
+        IObjectWithId[] objects =
+        [
+            (await _api.GetEntry(_entryId))!,
+            (await _api.GetSense(_entryId, _senseId))!,
+            (await _api.GetExampleSentence(_entryId, _senseId, _exampleId))!,
+            (await _api.GetPartOfSpeech(_partOfSpeechId))!,
+            (await _api.GetComplexFormType(_complexFormType.Id))!,
+            await _api.CreateSemanticDomain(new SemanticDomain { Id = Guid.NewGuid(), Code = "1", Name = { { "en", "Sky" } }, Abbreviation = { { "en", "1" } } }),
+            writingSystem,
+        ];
+        objects.Select(o => o.GetType().Name).Should().OnlyContain(name => name.StartsWith("Fw"));
+
+        foreach (var obj in objects)
+        {
+            using var json = JsonDocument.Parse(JsonSerializer.Serialize(obj));
+            json.RootElement.GetProperty("$type").GetString().Should().Be(obj.GetType().Name["Fw".Length..]);
+        }
+        JsonSerializer.Serialize(objects[0]).Should().NotContain(nameof(FwEntry.EntryRefs));
+    }
+
+    [Fact]
+    public async Task WritingSystemsWithoutADefinition_DoNotStopAnything()
+    {
+        var before = (await _api.GetFwWritingSystems())!;
+        NonUndoableUnitOfWorkHelper.Do(_api.Cache.ServiceLocator.ActionHandler,
+            () => _api.Cache.LangProject.CurPronunWss = "en qaa-x-undefined");
+
+        (await _api.GetWritingSystems()).Vernacular.Should().NotBeEmpty();
+        (await _api.GetFwWritingSystems())!.CurrentPronunciation.Select(ws => ws.WsId.Code).Should().Equal("en");
+        before.AllVernacular.Should().NotBeEmpty();
     }
 
     [Fact]

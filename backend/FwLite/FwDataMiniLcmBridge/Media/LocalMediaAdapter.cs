@@ -12,7 +12,7 @@ public class LocalMediaAdapter(ILogger<LocalMediaAdapter> logger) : IMediaAdapte
 {
     //probably don't change this
     private static readonly Guid LocalMediaNamespace = new("45e563a3-f5a6-4d7a-9722-8d7d4d3adfa2");
-    private const string LocalMediaAuthority = "localhost";
+    public const string LocalMediaAuthority = "localhost";
 
     // Weak keys: a closed project's paths go with its cache. Seeded from a LinkedFiles scan, then MediaUriFromPath adds the paths
     // the scan won't reproduce (pictures FLEx linked in place, casing unlike the disk).

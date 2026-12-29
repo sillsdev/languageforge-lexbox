@@ -76,6 +76,19 @@ public sealed class LcmTypes
         return kinds.CmObject ? "CmObjectType" : "PrimitiveType";
     }
 
+    /// <summary>
+    /// The class FLEx looks a custom field up on, by what its parent node is (GetClassNameForCustomFieldParent). It isn't always the
+    /// class of the object: those of an allomorph belong to MoForm. Null when the parent has no type.
+    /// </summary>
+    /// <param name="lineage">Of the custom field, like for <see cref="PropertyTypeFor"/>.</param>
+    public string? CustomFieldOwnerClass(IReadOnlyList<(string Field, string? SubField, bool Custom)> lineage)
+    {
+        if (lineage.Count < 2 || TypeFor([.. lineage.SkipLast(1)]).FieldType is not { } type) return null;
+        if (IsCollection(type)) type = KindsOf(type).Generic ?? type;
+        var name = type[(type.LastIndexOf('.') + 1)..];
+        return name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1]) ? name[1..] : name;
+    }
+
     private (string? FieldType, string? ParentType) TypeFor(IReadOnlyList<(string Field, string? SubField, bool Custom)> lineage)
     {
         string? parentType = null;

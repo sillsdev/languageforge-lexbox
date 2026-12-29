@@ -1,8 +1,11 @@
 using System.Text.Json;
 using LcmCrdt.Changes;
+using LcmCrdt.FieldWorks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MiniLcm.Models.FieldWorks;
 using SIL.Harmony.Changes;
+using SIL.Harmony.Config;
 
 namespace LcmCrdt.Tests.Changes;
 
@@ -15,7 +18,7 @@ public class FieldWorksDataChangeTests(MiniLcmApiFixture fixture) : IClassFixtur
     private static FieldWorksData DataFor(Entry entry, Dictionary<string, JsonElement> data) => new()
     {
         Id = FieldWorksData.IdFor(FieldWorksDataType.Entry, entry.Id),
-        Type = FieldWorksDataType.Entry,
+        Type = nameof(FieldWorksDataType.Entry),
         ObjectId = entry.Id,
         OwnerId = entry.Id,
         Data = data,
@@ -76,6 +79,65 @@ public class FieldWorksDataChangeTests(MiniLcmApiFixture fixture) : IClassFixtur
         await AddChange(new CreateFieldWorksDataChange(data));
 
         (await Stored(data)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ATypeFromALaterVersionIsKept()
+    {
+        var data = DataFor(await CreateEntry("later version"), new() { ["A"] = Json("a") });
+        data.Type = "SomethingNew";
+        var options = fixture.GetService<IOptions<HarmonyConfig>>().Value.JsonSerializerOptions;
+        var json = JsonSerializer.Serialize<IChange>(new CreateFieldWorksDataChange(data), options);
+
+        await AddChange(JsonSerializer.Deserialize<IChange>(json, options)!);
+
+        (await Stored(data))!.Type.Should().Be("SomethingNew");
+    }
+
+    [Fact]
+    public void DeletingAnObjectRemovesItsOwnDataWhole()
+    {
+        var (gone, kept, objectId) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var data = new FieldWorksData
+        {
+            ObjectId = objectId,
+            Data = new() { ["Items"] = Json(new object[] { new { Id = gone, Name = "gone" }, new { Id = kept, Name = "kept" } }), ["One"] = Json(new { Id = gone }) }
+        };
+
+        data.RemoveReference(gone, DateTimeOffset.UtcNow);
+
+        data.DeletedAt.Should().BeNull();
+        data.Data.Should().NotContainKey("One");
+        JsonElement.DeepEquals(data.Data["Items"], Json(new[] { new { Id = kept, Name = "kept" } })).Should().BeTrue(data.Data["Items"].GetRawText());
+
+        data.RemoveReference(objectId, DateTimeOffset.UtcNow);
+        data.DeletedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void DataCanBeReadWithoutARequiredReference()
+    {
+        var serializer = new FieldWorksDataSerializer();
+        var data = serializer.Write(new FwMediaFile { Id = Guid.NewGuid(), FolderId = Guid.NewGuid() });
+        data.Remove(nameof(FwMediaFile.FolderId)).Should().BeTrue();
+
+        serializer.Read<FwMediaFile>(data).FolderId.Should().Be(Guid.Empty);
+    }
+
+    [Theory]
+    [InlineData(CustomFieldDatePrecision.Before)]
+    [InlineData(CustomFieldDatePrecision.Exact)]
+    [InlineData(CustomFieldDatePrecision.Approximate)]
+    [InlineData(CustomFieldDatePrecision.After)]
+    public void ADateKeepsItsPrecision(CustomFieldDatePrecision precision)
+    {
+        var serializer = new FieldWorksDataSerializer();
+        var id = CustomFieldId.FromName(CustomFieldEntityType.Entry, "Found", CustomFieldType.Date);
+        var entry = new FwEntry { CustomFields = new CustomFields { [id] = new(new CustomFieldDate(1850, Precision: precision)) } };
+
+        var read = serializer.Read<FwEntry>(serializer.Write(entry));
+
+        read.CustomFields[id].Value.Should().Be(new CustomFieldDate(1850, Precision: precision));
     }
 
     [Fact]

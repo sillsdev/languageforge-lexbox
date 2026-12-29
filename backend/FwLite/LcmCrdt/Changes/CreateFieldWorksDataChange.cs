@@ -24,7 +24,8 @@ public class CreateFieldWorksDataChange : CreateChange<FieldWorksData>, ISelfNam
     {
     }
 
-    public FieldWorksDataType Type { get; set; }
+    /// <inheritdoc cref="FieldWorksData.Type"/>
+    public string Type { get; set; } = "";
     public Guid ObjectId { get; set; }
     public Guid? OwnerId { get; set; }
     public int Index { get; set; }

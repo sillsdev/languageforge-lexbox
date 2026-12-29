@@ -86,9 +86,11 @@ reason. On the hg side, Chorus does the merging between FwHeadless's copy and ot
 never resolves those itself.
 
 FieldWorks data that FieldWorks Lite has no fields for (variants, subsenses, affix details, lexical relations, custom
-fields and more) isn't merged. After the merge, or after an import, FwHeadless copies it one way, from FwData into
-Harmony. Nothing in FieldWorks Lite shows or edits it, and it isn't in the snapshot or in the counts of changes. The
-first sync after this was added creates a change for every entry and sense that has such data.
+fields and more) isn't merged. FwHeadless can copy it one way, from FwData into Harmony, after the merge or import is
+complete and the snapshot is regenerated. This is off (`LcmCrdt:StoreFieldWorksData`), because FieldWorks Lite up to
+v2026-10-28 can't sync a project with a type of change it doesn't know. If the copy fails, the job still succeeds and the
+next one copies what is missing. Nothing in FieldWorks Lite shows or edits it, and it isn't in the snapshot or in the counts of changes. The
+first sync after it is turned on creates a change for every entry and sense that has such data.
 
 ## Failure modes
 

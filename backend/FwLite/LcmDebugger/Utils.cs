@@ -106,6 +106,7 @@ public static class Utils
             if (!dryRun)
             {
                 await snapshotService.RegenerateProjectSnapshot(crdtMiniLcmApi, fwDataMiniLcmApi.Project, keepBackup: false);
+                await syncService.CopyFieldWorksData(fwDataMiniLcmApi);
             }
             services.Logger().LogInformation("Sync completed successfully. Crdt changes: {CrdtChanges}, Fwdata changes: {FwdataChanges}.",
                 result.CrdtChanges, result.FwdataChanges);

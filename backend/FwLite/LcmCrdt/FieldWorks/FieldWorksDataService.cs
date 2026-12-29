@@ -19,9 +19,12 @@ public class FieldWorksDataService(
     /// Makes the stored data the same as the source's. The MiniLcm part must have been imported or synced first.
     /// </summary>
     /// <returns>The number of changes made.</returns>
-    public async Task<int> CopyFrom<TSource>(TSource source) where TSource : IMiniLcmReadApi, IFieldWorksReadApi
+    public async Task<int> CopyFrom<TSource>(TSource source) where TSource : IMiniLcmReadApi, IFieldWorksReadApi =>
+        await Store(await ReadFrom(source));
+
+    /// <summary>The two halves of <see cref="CopyFrom"/>, for when the source can't stay open until the MiniLcm part is done.</summary>
+    public async Task<int> Store(IReadOnlyDictionary<Guid, FieldWorksData> wanted)
     {
-        var wanted = await ReadSource(source);
         await using var db = await dbContextFactory.CreateDbContextAsync();
         var stored = await db.FieldWorksData.ToDictionaryAsync(data => data.Id);
 
@@ -32,14 +35,16 @@ public class FieldWorksDataService(
             else if (EditFieldWorksDataChange.Diff(before, data) is { } edit) changes.Add(edit);
         }
         changes.AddRange(stored.Keys.Except(wanted.Keys).Select(id => new DeleteChange<FieldWorksData>(id)));
-        if (changes.Count > 0) await harmonyChangeWriter.AddChanges(changes);
+        // Harmony keeps everything of one call in memory. What is written when this fails halfway stays, and the next copy adds the rest.
+        foreach (var batch in changes.Chunk(1000)) await harmonyChangeWriter.AddChanges(batch);
         return changes.Count;
     }
 
     /// <summary>The CRDT project's data as the FLEx API's own classes (FwEntry, FwSense, ...).</summary>
     public FieldWorksCrdtReadApi OpenReader() => new(crdtApi, dbContextFactory);
 
-    private static async Task<Dictionary<Guid, FieldWorksData>> ReadSource<TSource>(TSource source)
+    /// <inheritdoc cref="Store"/>
+    public static async Task<IReadOnlyDictionary<Guid, FieldWorksData>> ReadFrom<TSource>(TSource source)
         where TSource : IMiniLcmReadApi, IFieldWorksReadApi
     {
         var serializer = new FieldWorksDataSerializer();
@@ -51,7 +56,7 @@ public class FieldWorksDataService(
             // Without data there's nothing to store, unless the object exists only here.
             if (data.Count == 0 && index == 0 && ownerId is not null) return;
             var id = FieldWorksData.IdFor(type, objectId);
-            result[id] = new FieldWorksData { Id = id, Type = type, ObjectId = objectId, OwnerId = ownerId, Index = index, Data = data };
+            result[id] = new FieldWorksData { Id = id, Type = type.ToString(), ObjectId = objectId, OwnerId = ownerId, Index = index, Data = data };
         }
 
         // What a list item's details are deleted with: the item's entity, or its own data when CRDT has no entity for it.

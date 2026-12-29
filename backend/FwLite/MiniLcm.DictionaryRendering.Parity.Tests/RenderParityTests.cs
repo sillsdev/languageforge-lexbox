@@ -33,7 +33,7 @@ public class RenderParityTests(Sena3ParityFixture fixture, ITestOutputHelper out
         report.Mismatches.Where(m => m.Actual.Contains("Exception:")).Should().BeEmpty("the renderer should not throw");
     }
 
-    private static RenderInputs Inputs(FlexRenderInputs flex) => new()
+    internal static RenderInputs Inputs(FlexRenderInputs flex) => new()
     {
         ClassNames = flex.ClassNames.ToDictionary(),
         RunStyles = flex.RunStyles.ToDictionary(p => p.Key, p => p.Value.ToDictionary()),

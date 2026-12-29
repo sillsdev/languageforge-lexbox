@@ -9,7 +9,7 @@ namespace FwDataMiniLcmBridge.Api;
 
 /// <summary>
 /// Reads the custom fields a FLEx project defines on entries, senses, examples and allomorphs, and their values. The
-/// definitions are read once: only FLEx changes them, and it can't have the project open at the same time.
+/// definitions are read once: only liblcm changes them. Who does that has to call <see cref="FwDataMiniLcmApi.ForgetCustomFields"/>.
 /// </summary>
 internal sealed class CustomFieldReader(FwDataMiniLcmApi api)
 {

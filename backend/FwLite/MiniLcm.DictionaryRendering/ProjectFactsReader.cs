@@ -25,7 +25,9 @@ public static class ProjectFactsReader
     {
         var fieldWorks = FieldWorks(api);
         var extendedNoteTypes = await fieldWorks.GetPossibilities(FwPossibilityListKind.ExtendedNoteTypes);
-        var writingSystems = (FwWritingSystems)await api.GetWritingSystems();
+        var writingSystems = await api.GetWritingSystems();
+        var allWritingSystems = await fieldWorks.GetFwWritingSystems()
+            ?? throw new NotSupportedException("The dictionary renderer needs FLEx's own lists of writing systems");
         static List<string> Ids(IEnumerable<WritingSystem> list) => list.Select(ws => ws.WsId.Code).ToList();
         var currentVernacular = Ids(writingSystems.Vernacular);
         var currentAnalysis = Ids(writingSystems.Analysis);
@@ -33,13 +35,13 @@ public static class ProjectFactsReader
         {
             DefaultVernacular = currentVernacular.FirstOrDefault() ?? "",
             DefaultAnalysis = currentAnalysis.FirstOrDefault() ?? "",
-            DefaultPronunciation = writingSystems.CurrentPronunciation.FirstOrDefault()?.WsId.Code ?? "",
+            DefaultPronunciation = allWritingSystems.CurrentPronunciation.FirstOrDefault()?.WsId.Code ?? "",
             CurrentVernacular = currentVernacular,
             CurrentAnalysis = currentAnalysis,
-            CurrentPronunciation = Ids(writingSystems.CurrentPronunciation),
-            Vernacular = Ids(writingSystems.AllVernacular),
-            Analysis = Ids(writingSystems.AllAnalysis),
-            WritingSystems = writingSystems.AllVernacular.Concat(writingSystems.AllAnalysis)
+            CurrentPronunciation = Ids(allWritingSystems.CurrentPronunciation),
+            Vernacular = Ids(allWritingSystems.AllVernacular),
+            Analysis = Ids(allWritingSystems.AllAnalysis),
+            WritingSystems = allWritingSystems.AllVernacular.Concat(allWritingSystems.AllAnalysis)
                 .DistinctBy(ws => ws.WsId.Code)
                 .Select(ws => new WritingSystemFacts
                 {

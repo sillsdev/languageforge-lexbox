@@ -60,11 +60,12 @@ The classes that are still `LcmObject`s need no code here when the LCM model cha
 
 ## Not covered
 
-- Writing systems (LDML), project settings, dictionary configurations and linked files are files next to the project, outside of liblcm's storage layer. `Import` copies them, but they don't sync. On another device liblcm makes the writing systems from what MiniLcm has of them, without keyboards, fonts and the like.
+- Writing systems (LDML), project settings, dictionary configurations and linked files are files next to the project, outside of liblcm's storage layer. `Import` copies them, but they don't sync. On another device liblcm makes the writing systems from what MiniLcm has of them, such as the name and the sort order, without keyboards and the like. A change to a writing system in liblcm only goes to MiniLcm when the project's lists of them are saved too.
 - A new LCM model version: the first device to migrate changes many objects at once. Older versions can't open the project afterwards, and changes they made before getting the migration aren't migrated.
 - `FieldWorksData`, what FW Lite shows an entry like FLEx with, is only updated by `LcmProject.UpdateFieldWorksData()`.
 - FLEx itself is a .NET Framework program and can't load this assembly.
-- Media ids depend on the absolute path of the file, so pictures and audio aren't recognized in a project that was moved.
+- Media ids of files from FLEx depend on the absolute path, so pictures and audio aren't recognized in a project that was moved. A file that isn't there keeps the uri that MiniLcm has. Files from FW Lite don't have this problem: `FwLiteMediaAdapter` puts the id in the name of the linked file.
+- A file from FW Lite that this device hasn't downloaded is missing in liblcm until it's downloaded and the project is opened again.
 - Two people changing the same text in the same writing system: the later one wins, as everywhere in FW Lite.
 
 ## Building and testing

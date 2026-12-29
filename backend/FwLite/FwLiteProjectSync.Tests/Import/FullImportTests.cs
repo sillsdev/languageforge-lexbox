@@ -2,6 +2,7 @@ using FwDataMiniLcmBridge;
 using FwDataMiniLcmBridge.LcmUtils;
 using FwLiteProjectSync.Tests.Fixtures;
 using LcmCrdt;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using MiniLcm.Models;
@@ -40,6 +41,8 @@ public class FullImportTests : IAsyncLifetime
     {
         await _scope.DisposeAsync();
         await _rootServiceProvider.DisposeAsync();
+        // The next test deletes the folder, which a pooled connection prevents
+        SqliteConnection.ClearAllPools();
     }
 
     /// <summary>
@@ -76,5 +79,22 @@ public class FullImportTests : IAsyncLifetime
 
         var entries = await crdtApi.GetEntries().ToArrayAsync();
         entries.Should().ContainSingle(e => e.LexemeForm["en"] == "test");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Import_StoresTheFieldWorksDataWhenItIsOn(bool store)
+    {
+        Services.GetRequiredService<IOptions<LcmCrdtConfig>>().Value.StoreFieldWorksData = store;
+        var projectsFolder = Services.GetRequiredService<IOptions<FwDataBridgeConfig>>().Value.ProjectsFolder;
+        var fwDataProject = new FwDataProject("import-fw-data-" + Guid.NewGuid().ToString("N")[..8], projectsFolder);
+        Services.GetRequiredService<IProjectLoader>().NewProject(fwDataProject, "en", "en");
+
+        var crdtProject = await Services.GetRequiredService<MiniLcmImport>().Import(fwDataProject);
+
+        await Services.OpenCrdtProject((CrdtProject)crdtProject);
+        var lexicon = await Services.GetRequiredService<LcmCrdt.FieldWorks.FieldWorksDataService>().OpenReader().GetLexicon();
+        (lexicon is not null).Should().Be(store);
     }
 }

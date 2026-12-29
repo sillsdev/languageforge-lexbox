@@ -61,5 +61,11 @@ public class LcmCrdtConfig
     /// and the reconcile is retried on the next app start. FwHeadless sets it so a failed sync job is visible instead.
     /// </summary>
     public bool ThrowOnModelVersionReconcileFailure { get; set; } = false;
+    /// <summary>
+    /// Whether the import and the FieldWorks sync also store the FLEx data that MiniLcm has no place for, see
+    /// <see cref="FieldWorks.FieldWorksDataService"/>. Off, because FW Lite up to v2026-10-28 can't sync a project with a change
+    /// type it doesn't know. Turn it on once hardly anyone uses those versions.
+    /// </summary>
+    public bool StoreFieldWorksData { get; set; } = false;
     public GridifyMapper<Entry> Mapper { get; set; } = EntryFilter.NewMapper(new EntryFilterMapProvider());
 }

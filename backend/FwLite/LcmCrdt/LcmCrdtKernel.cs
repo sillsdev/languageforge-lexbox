@@ -386,7 +386,6 @@ public static class LcmCrdtKernel
             })
             .Add<FieldWorksData>(builder =>
             {
-                builder.Property(d => d.Type).HasConversion<string>();
                 builder.HasIndex(d => d.Type);
                 builder.Property(d => d.Data)
                     .HasColumnType("jsonb")

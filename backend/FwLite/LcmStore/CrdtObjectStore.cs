@@ -29,7 +29,8 @@ internal interface IMiniLcmWriter
 {
     /// <summary>Reads the current MiniLcm data of the objects from liblcm.</summary>
     /// <returns>Writes it to the CRDT project, as part of the current transaction.</returns>
-    Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries);
+    /// <param name="customFieldsChanged">Whether custom fields were added, changed or deleted.</param>
+    Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries, bool customFieldsChanged = false);
 }
 
 /// <summary>
@@ -115,7 +116,7 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         }
         if (commit.CustomFields is not null) _entities.SetCustomFields(commit.CustomFields.Select(FromStored));
         var entities = _entities.Analyze(commit);
-        var writeMiniLcm = MiniLcmWriter?.Prepare(commit.Saved.Select(obj => obj.Id), _entities.EntriesAmong(commit.Deleted));
+        var writeMiniLcm = MiniLcmWriter?.Prepare(commit.Saved.Select(obj => obj.Id), _entities.EntriesAmong(commit.Deleted), commit.CustomFields is not null);
         Wait(async () =>
         {
             using var _ = MarkCommits();
@@ -139,19 +140,11 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         await _changeWriter.AddChanges(all);
         await using (var db = await _dbContextFactory.CreateDbContextAsync()) await _entities.Verify(db, commit);
         _newProjectVersion = null;
-        await MarkSeen();
+        _seen = await MarkSeen();
     }
 
     private async Task Commit(EntityCommit commit, Func<Task> writeMiniLcm)
     {
-        await using (var db = await _dbContextFactory.CreateDbContextAsync())
-        {
-            if (await LastCommit(db) != _seen)
-            {
-                throw new InvalidOperationException(
-                    "Another program changed the project while it was open here. Close the project and open it again.");
-            }
-        }
         if (_repairs.Count > 0) await _changeWriter.AddChanges(_repairs);
         var changes = await FindChanges(commit);
         if (changes.Count > 0) await _changeWriter.AddChanges(changes);
@@ -185,6 +178,16 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         });
     }
 
+    /// <summary>Writes something else than what liblcm saves, so that it doesn't look like a change by another program.</summary>
+    public Task WriteOther(Func<Task> write)
+    {
+        return Write(async () =>
+        {
+            using var _ = MarkCommits();
+            await write();
+        });
+    }
+
     /// <summary>Says of the commits until it's disposed that what is in them came from liblcm.</summary>
     private IDisposable MarkCommits() =>
         services.GetRequiredService<CommitMetadataInterceptor>().Intercept(metadata => metadata.ExtraMetadata[MetadataKey] = "true");
@@ -192,15 +195,24 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
     /// <summary>All of it or nothing. Afterwards liblcm and MiniLcm have the same data.</summary>
     private async Task Write(Func<Task> write)
     {
+        (long, Guid) seen = default;
         await _transaction.Run(project.DbPath, async () =>
         {
+            // In the transaction, so nothing can come in between this and the changes
+            await using (var db = await _dbContextFactory.CreateDbContextAsync())
+            {
+                if (await LastCommit(db) != _seen)
+                {
+                    throw new InvalidOperationException(
+                        "Another program changed the project while it was open here. Close the project and open it again.");
+                }
+            }
             await write();
-            await MarkSeen();
+            seen = await MarkSeen();
         });
         // Only now, because a failed transaction leaves the database as it was
         _repairs = [];
-        await using var db = await _dbContextFactory.CreateDbContextAsync();
-        _seen = await LastCommit(db);
+        _seen = seen;
         State = await _dataModel.GetLocalState<StoreState>(StoreState.Key);
     }
 
@@ -222,11 +234,12 @@ internal sealed class CrdtObjectStore(IServiceProvider services, CrdtProject pro
         _lock = null;
     }
 
-    private async Task MarkSeen()
+    private async Task<(long Row, Guid Id)> MarkSeen()
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         var last = await LastCommit(db);
         await _dataModel.SetLocalState(StoreState.Key, new StoreState(last.Row, last.Id));
+        return last;
     }
 
     /// <summary>Lists for one commit each, which <see cref="HarmonyChangeWriter"/> would otherwise split in any place.</summary>

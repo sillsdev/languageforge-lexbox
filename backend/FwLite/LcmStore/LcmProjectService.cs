@@ -51,6 +51,24 @@ public class LcmProjectService(
             project = (CrdtProject)await scope.ServiceProvider.GetRequiredService<MiniLcmImport>().Import(source);
         }
         var lcmProject = LcmFiles(project, lcmFolder);
+        var isNewFolder = !Directory.Exists(lcmProject.ProjectFolder);
+        try
+        {
+            await ImportLcmData(source, project, lcmProject);
+        }
+        catch
+        {
+            // Without the LCM data it can't be opened here, and it would be in the way of another try
+            await services.GetRequiredService<CrdtProjectsService>().DeleteProject(project.Name);
+            if (isNewFolder && Directory.Exists(lcmProject.ProjectFolder)) Directory.Delete(lcmProject.ProjectFolder, true);
+            throw;
+        }
+        logger.LogInformation("Stored all of {Project} in CRDT", project.Name);
+        return project;
+    }
+
+    private async Task ImportLcmData(FwDataProject source, CrdtProject project, FwDataProject lcmProject)
+    {
         foreach (var folder in ProjectFileFolders) CopyFolder(Path.Combine(source.ProjectFolder, folder), Path.Combine(lcmProject.ProjectFolder, folder));
 
         await using (var scope = services.CreateAsyncScope())
@@ -63,12 +81,10 @@ public class LcmProjectService(
             foreach (var _ in sourceCache.ServiceLocator.ObjectRepository.AllInstances())
             {
             }
-            var store = new CrdtObjectStore(scope.ServiceProvider, project);
+            using var store = new CrdtObjectStore(scope.ServiceProvider, project);
             await Task.Run(() => LcmCache.CreateCacheCopy(ProjectId(project, lcmProject), null, new LfLcmUi(new LcmThreadedProgress().SynchronizeInvoke),
                 Directories(lcmProject), Settings(store), sourceCache).Dispose());
         }
-        logger.LogInformation("Stored all of {Project} in CRDT", project.Name);
-        return project;
     }
 
     /// <summary>Whether liblcm can open the project. False for one that only came from FW Lite.</summary>
@@ -88,18 +104,20 @@ public class LcmProjectService(
         var lcmProject = LcmFiles(project, lcmFolder);
         var scope = services.CreateAsyncScope();
         LcmCache? cache = null;
+        CrdtObjectStore? store = null;
         try
         {
             var crdt = await scope.ServiceProvider.OpenCrdtProject(project);
             ProjectLoader.Init();
             Directory.CreateDirectory(lcmProject.ProjectFolder);
-            var store = new CrdtObjectStore(scope.ServiceProvider, project);
+            store = new CrdtObjectStore(scope.ServiceProvider, project);
             var progress = new LcmThreadedProgress();
             cache = await Task.Run(() => LcmCache.CreateCacheFromExistingData(ProjectId(project, lcmProject), null,
                 new LfLcmUi(progress.SynchronizeInvoke), Directories(lcmProject), Settings(store), progress));
 
             var openCache = cache;
-            var miniLcm = new FwDataMiniLcmApi(new Lazy<LcmCache>(() => openCache), false, miniLcmLogger, lcmProject, mediaAdapter, config)
+            var media = await FwLiteMediaAdapter.Create(scope.ServiceProvider, mediaAdapter, cache.LangProject.LinkedFilesRootDir);
+            var miniLcm = new FwDataMiniLcmApi(new Lazy<LcmCache>(() => openCache), false, miniLcmLogger, lcmProject, media, config)
             {
                 PredictableIds = true,
             };
@@ -112,11 +130,12 @@ public class LcmProjectService(
             cache.ActionHandlerAccessor.Commit();
             store.FinishOpening(writeOnlyInLcm);
             logger.LogInformation("Opened {Project} with {Count} changes from others", project.Name, changes);
-            return new LcmProject(scope, cache, miniLcm, changes);
+            return new LcmProject(scope, store, cache, miniLcm, changes);
         }
         catch
         {
             cache?.Dispose();
+            store?.Dispose();
             await scope.DisposeAsync();
             throw;
         }

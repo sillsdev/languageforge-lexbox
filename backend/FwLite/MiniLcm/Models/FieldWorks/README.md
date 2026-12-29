@@ -6,14 +6,14 @@ and the rest of the lexicon's data, so that a project can go through CRDT whole.
 
 - `IMiniLcmApi` declares the base types, so every other caller (sync, the CRDT import, the viewer) reads a
   plain `Entry`, `Sense`, ... and never sees the extra properties.
+- JSON of an `IObjectWithId` has the base type's name and properties (`FallBackToNearestAncestor`).
 - `FwDataMiniLcmApi` creates these types, and so does `FieldWorksCrdtReadApi` from what CRDT stores (see below). No
   product code writes them to a FLEx project. Whether a property later moves into the base type is decided per property.
 - `Copy()` on a base type returns the base type and drops the extra properties.
-- Records (`FwEntry`, `FwComplexFormType`, `FwWritingSystem`, `FwWritingSystems`) never equal a base instance
+- Records (`FwEntry`, `FwComplexFormType`, `FwWritingSystem`) never equal a base instance
   with the same values, because record equality compares the runtime type.
-- `FwWritingSystems` is returned by `GetWritingSystems`. Its `Vernacular` and `Analysis` stay the current writing
-  systems; the added lists hold FLEx's full and pronunciation lists. `ProjectSnapshot` declares the base type, so
-  the snapshot JSON doesn't change.
+- `GetFwWritingSystems` has FLEx's full and pronunciation lists. It is separate from `GetWritingSystems`, which every sync
+  needs, because these lists can name writing systems without a definition.
 - Values that have no MiniLcm type are small records here: `FwPossibility` (an item of a FLEx list MiniLcm doesn't
   model), `FwGrammaticalInfo` (a sense's MSA), `FwEtymology`, `FwAllomorph`, `FwEntryRef` (what an entry is a complex
   form or variant of), `FwPronunciation`, `FwExtendedNote`, `FwLexicalRelation`. They are read-only snapshots for the
@@ -39,10 +39,12 @@ and the rest of the lexicon's data, so that a project can go through CRDT whole.
 ## CRDT storage
 
 `FieldWorksDataService.CopyFrom` (in `LcmCrdt/FieldWorks`) stores these types in a CRDT project, and
-`FieldWorksDataService.OpenReader` reads them back as the same classes. The import (`MiniLcmImport.Import`) and the sync
-(`CrdtFwdataProjectSyncService`) call `CopyFrom` last, so it includes what the sync just wrote to FLEx. A project synced
-before this existed gets all of its data as new changes on its next sync. A dry run leaves it out, and `SyncResult`
-doesn't count it.
+`FieldWorksDataService.OpenReader` reads them back as the same classes. Nothing is stored unless
+`LcmCrdtConfig.StoreFieldWorksData` is on. It is off by default, because FW Lite up to v2026-10-28 can't sync a project with
+a change type it doesn't know. The import (`MiniLcmImport.Import`) reads the data first and stores it last. After a sync,
+`CrdtFwdataProjectSyncService.CopyFieldWorksData` runs once the snapshot is regenerated, so it includes what the sync just
+wrote to FLEx. The first sync after it is turned on writes all of the data as new changes. A dry run leaves it out, and
+`SyncResult` doesn't count it. The activity list leaves out commits that have nothing else, unless someone filters for them.
 
 - Each FLEx object with extra data is one `FieldWorksData` entity, in a table of its own. `Entry`, `Sense` and the other
   entities, and their changes, are the same as before.
@@ -51,6 +53,7 @@ doesn't count it.
 - An edit holds only the properties that changed, so edits to two properties of one object are both kept. Two edits of
   the same property (all of an entry's etymologies, for example) aren't merged: the later one wins.
 - Deleting an entity deletes its data, and removes its id from other objects' data.
+- `FieldWorksData.Type` is a string, so that a device can sync data of a type that only a later version has.
 - `FieldWorksDataType` and `FwPossibilityListKind` values are part of stored ids: append new ones, never rename or
   reorder.
 

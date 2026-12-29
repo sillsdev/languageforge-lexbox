@@ -6,6 +6,7 @@ using LcmCrdt;
 using LcmCrdt.FieldWorks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MiniLcm;
 using MiniLcm.Import;
 using MiniLcm.Models;
@@ -19,7 +20,8 @@ public class MiniLcmImport(
     FwDataFactory fwDataFactory,
     CrdtProjectsService crdtProjectsService,
     ProjectImporter projectImporter,
-    MiniLcmApiValidationWrapperFactory validationWrapperFactory
+    MiniLcmApiValidationWrapperFactory validationWrapperFactory,
+    IOptions<LcmCrdtConfig> crdtConfig
     ) : IProjectImport
 {
     public async Task<IProjectIdentifier> Import(IProjectIdentifier project)
@@ -35,8 +37,11 @@ public class MiniLcmImport(
                 AfterCreate: async (provider, _) =>
                 {
                     var crdtApi = validationWrapperFactory.Create(provider.GetRequiredService<IMiniLcmApi>());
+                    // Read first, because the FLEx project can be closed while the import runs.
+                    var fieldWorksData = crdtConfig.Value.StoreFieldWorksData ? await FieldWorksDataService.ReadFrom(fwDataApi) : null;
                     await ImportProject(crdtApi, fwDataApi, fwDataApi.EntryCount);
-                    var changes = await provider.GetRequiredService<FieldWorksDataService>().CopyFrom(fwDataApi);
+                    if (fieldWorksData is null) return;
+                    var changes = await provider.GetRequiredService<FieldWorksDataService>().Store(fieldWorksData);
                     logger.LogInformation("Imported the FieldWorks data with {Count} changes", changes);
                 }));
             var timeSpent = Stopwatch.GetElapsedTime(startTime);

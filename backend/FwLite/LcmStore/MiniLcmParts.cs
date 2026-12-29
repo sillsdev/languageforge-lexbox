@@ -19,14 +19,14 @@ internal sealed class MiniLcmParts
     /// <summary>Entries that don't exist (any more) can be among them.</summary>
     public HashSet<Guid> EntryIds { get; } = [];
     private bool _allEntries;
-    /// <summary>A new publication or writing system can change any entry.</summary>
+    /// <summary>A new publication can change any entry. So can a new writing system, see <see cref="AddEntriesOfNewWritingSystems"/>.</summary>
     public bool AllEntries
     {
-        get => _allEntries || Publications || WritingSystems;
+        get => _allEntries || Publications;
         set => _allEntries = value;
     }
 
-    public bool IsEmpty => !(AllEntries || PartsOfSpeech || SemanticDomains || ComplexFormTypes || MorphTypes) && EntryIds.Count == 0;
+    public bool IsEmpty => !(AllEntries || WritingSystems || PartsOfSpeech || SemanticDomains || ComplexFormTypes || MorphTypes) && EntryIds.Count == 0;
 
     public static MiniLcmParts Everything() => new()
     {
@@ -38,6 +38,19 @@ internal sealed class MiniLcmParts
         MorphTypes = true,
         AllEntries = true,
     };
+
+    /// <summary>A writing system that isn't in the target yet can have texts in any entry. Another change to one can't.</summary>
+    public async Task AddEntriesOfNewWritingSystems(IMiniLcmReadApi source, IMiniLcmReadApi target)
+    {
+        if (!WritingSystems || AllEntries) return;
+        AllEntries = !(await Ids(target)).IsSupersetOf(await Ids(source));
+
+        static async Task<HashSet<(WritingSystemType, WritingSystemId)>> Ids(IMiniLcmReadApi api)
+        {
+            var writingSystems = await api.GetWritingSystems();
+            return [.. writingSystems.Vernacular.Concat(writingSystems.Analysis).Select(ws => (ws.Type, ws.WsId))];
+        }
+    }
 
     public async Task<MiniLcmData> Read(IMiniLcmReadApi api)
     {

@@ -73,7 +73,19 @@ public sealed class FieldWorksDataSerializer
             else if (!property.IsRequired && Nullable.GetUnderlyingType(property.PropertyType) is not null)
                 property.ShouldSerialize = (_, value) => value is not null;
             else if (!property.IsRequired)
-                property.ShouldSerialize = (_, value) => !IsDefault(value);
+            {
+                var defaultValue = property.AssociatedParameter is { HasDefaultValue: true } parameter ? parameter.DefaultValue : null;
+                // Reading gives a left out property the default of its constructor parameter.
+                property.ShouldSerialize = defaultValue is null || IsDefault(defaultValue)
+                    ? (_, value) => !IsDefault(value)
+                    : (_, value) => !defaultValue.Equals(value);
+            }
+            // The object that a required id refers to can be deleted, which takes the id out of the data.
+            if (property.IsRequired && property.PropertyType == typeof(Guid))
+            {
+                property.ShouldSerialize = (_, _) => true;
+                property.IsRequired = false;
+            }
         }
     }
 

@@ -398,7 +398,7 @@ public sealed partial class EntryRenderer
                 case "VariantEntryRefs":
                     return EntryRefs(obj, Variant);
                 case "PicturesOfSenses":
-                    return _lex.Objs(obj, "Senses").SelectMany(sense => _lex.Objs(sense, "Pictures")).ToList();
+                    return AllSenses(obj).SelectMany(sense => _lex.Objs(sense, "Pictures")).ToList();
                 case "MinimalLexReferences":
                     return MinimalLexReferences(obj);
                 case "MorphTypes":

@@ -17,17 +17,21 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
 {
     private LcmCache Cache => lcm.Cache;
 
-    public Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries)
+    public Func<Task> Prepare(IEnumerable<Guid> changedObjects, IEnumerable<Guid> deletedEntries, bool customFieldsChanged = false)
     {
+        if (customFieldsChanged) lcm.ForgetCustomFields();
         var parts = new MiniLcmParts();
         AddParts(changedObjects, parts);
         parts.EntryIds.UnionWith(deletedEntries);
         if (parts.IsEmpty) return () => Task.CompletedTask;
+        // liblcm saves on its own thread, which may not run what this waits for
+        Task.Run(() => parts.AddEntriesOfNewWritingSystems(lcm, crdt)).GetAwaiter().GetResult();
         // liblcm is all in memory, so this is already done
         var after = parts.Read(lcm).GetAwaiter().GetResult();
         return async () =>
         {
             var before = await parts.Read(crdt);
+            StoredMedia.Keep(before.Entries, after.Entries);
             await before.SyncTo(after, crdt);
         };
     }
@@ -43,8 +47,10 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
         AddParts(deletedElsewhere, parts);
         if (parts.IsEmpty) return (0, null);
 
+        await parts.AddEntriesOfNewWritingSystems(crdt, lcm);
         var before = await parts.Read(lcm);
         var after = await parts.Read(crdt);
+        if (after.WritingSystems is { } writingSystems) after = after with { WritingSystems = LcmWritingSystems.WithoutHidden(writingSystems, Cache) };
         // What is only in liblcm was deleted by someone, unless MiniLcm never had it.
         var onlyInLcm = before.Ids().Except(after.Ids()).ToHashSet();
         foreach (var ids in onlyInLcm.Chunk(500))
@@ -55,6 +61,7 @@ internal sealed class MiniLcmBridge(FwDataMiniLcmApi lcm, IMiniLcmApi crdt, IDbC
             onlyInLcm.ExceptWith(known);
         }
         var changes = await before.Without(onlyInLcm).SyncTo(after, lcm);
+        if (after.WritingSystems is not null) LcmWritingSystems.Apply(after.WritingSystems, Cache);
         var withOtherEntrysInfo = after.Entries.SelectMany(entry => lcm.EntriesRepository.TryGetObject(entry.Id, out var lexEntry) ? lexEntry.AllSenses : [])
             .Where(sense => sense.MorphoSyntaxAnalysisRA is { } msa && msa.Owner != sense.Entry).ToDictionary(sense => sense.Guid);
         var moved = await EntityStore.FindMoved(db, withOtherEntrysInfo.Keys);

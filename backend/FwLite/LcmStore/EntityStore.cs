@@ -400,13 +400,13 @@ internal sealed class EntityStore(DataModel dataModel)
         if (ids.FirstOrDefault(id => !rows.ContainsKey(id)) is var unknown && unknown != Guid.Empty) throw NotInFwLite(unknown);
         // liblcm doesn't say that the senses with these changed
         var otherPartOfSpeech = infos.Where(info => info.Value.Before is { } before && before.GetPartOfSpeechId() != info.Value.After.GetPartOfSpeechId()).ToDictionary();
-        var entryIds = otherPartOfSpeech.Values.SelectMany(info => new[] { info.Before!.OwnerId, info.After.OwnerId }).OfType<Guid>().ToHashSet();
-        foreach (var chunk in entryIds.Chunk(500))
+        foreach (var chunk in otherPartOfSpeech.Keys.Chunk(500))
         {
-            foreach (var sense in await db.Senses.Where(sense => chunk.Contains(sense.EntryId)).ToListAsync())
-            {
-                if (sense.Details?.GrammaticalInfoId is { } infoId && otherPartOfSpeech.ContainsKey(infoId)) rows.TryAdd(sense.Id, kind.ToRow(sense));
-            }
+            // In any entry, not only the one that owns the grammatical info
+            var senseIds = await db.Database.SqlQueryRaw<Guid>(
+                $"SELECT \"Id\" AS \"Value\" FROM \"Sense\" WHERE json_extract(\"Details\", '$.GrammaticalInfoId') IN ({Parameters(chunk.Length)})",
+                [.. chunk.Select(id => (object)id.ToString())]).ToListAsync();
+            foreach (var row in await kind.Load(db, senseIds)) rows.TryAdd(row.Id, row);
         }
 
         var after = new Dictionary<Guid, (SenseDetails Details, Dictionary<Guid, Dictionary<string, JsonElement>> Items)>();

@@ -56,6 +56,7 @@ public class SyncWorkerTests
             Sync,
             PostSendReceive,
             RegenerateSnapshot,
+            CopyFieldWorksData,
             HarmonySync);
     }
 
@@ -77,6 +78,7 @@ public class SyncWorkerTests
             GetSnapshot,
             Sync,
             RegenerateSnapshot,
+            CopyFieldWorksData,
             HarmonySync);
     }
 
@@ -98,6 +100,7 @@ public class SyncWorkerTests
             GetSnapshot,
             Sync,
             RegenerateSnapshot,
+            CopyFieldWorksData,
             HarmonySync);
     }
 
@@ -174,6 +177,7 @@ public class SyncWorkerTests
         if (retrySucceeds)
         {
             expectedSteps.Add(RegenerateSnapshot);
+            expectedSteps.Add(CopyFieldWorksData);
             expectedSteps.Add(HarmonySync);
         }
         h.Steps.Should().Equal(expectedSteps);
@@ -313,6 +317,7 @@ public class SyncWorkerTests
             GetSnapshot,
             Import,
             RegenerateSnapshot,
+            CopyFieldWorksData,
             HarmonySync);
     }
 
@@ -335,6 +340,7 @@ public class SyncWorkerTests
             GetSnapshot,
             Sync,
             RegenerateSnapshot,
+            CopyFieldWorksData,
             HarmonySync);
     }
 

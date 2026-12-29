@@ -2,7 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace MiniLcm.Models;
 
-[JsonPolymorphic]
+// The FLEx API returns subclasses (FwEntry, ...), which are written as the type they extend.
+[JsonPolymorphic(UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FallBackToNearestAncestor)]
 [JsonDerivedType(typeof(Entry), nameof(Entry))]
 [JsonDerivedType(typeof(Sense), nameof(Sense))]
 [JsonDerivedType(typeof(ExampleSentence), nameof(ExampleSentence))]

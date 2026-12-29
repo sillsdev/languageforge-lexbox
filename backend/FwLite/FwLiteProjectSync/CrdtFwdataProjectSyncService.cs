@@ -4,7 +4,9 @@ using FwDataMiniLcmBridge.Api;
 using LcmCrdt;
 using LcmCrdt.FieldWorks;
 using LexCore.Sync;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MiniLcm;
 using MiniLcm.SyncHelpers;
 using MiniLcm.Validators;
@@ -16,7 +18,7 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
     MiniLcmApiValidationWrapperFactory validationWrapperFactory,
     CrdtProjectsService crdtProjectsService,
     FwDataFactory fwDataFactory,
-    FieldWorksDataService fieldWorksDataService)
+    IServiceProvider services)
 {
     public record DryRunSyncResult(
         int CrdtChanges,
@@ -110,10 +112,6 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
 
         if (!dryRun)
         {
-            // Last, so it includes what the sync just wrote to FwData. One way: FW Lite can't edit this data. Not in the
-            // result's counts, which are about the MiniLcm data a dry run reports too.
-            var fieldWorksChanges = await fieldWorksDataService.CopyFrom(fwdata);
-            logger.LogInformation("Copied the FieldWorks data to CRDT with {Count} changes", fieldWorksChanges);
             fwdata.Save();
             return syncResult;
         }
@@ -122,6 +120,31 @@ public class CrdtFwdataProjectSyncService(MiniLcmImport miniLcmImport,
         LogRecordedRun(fwdataApi, "fwdata");
         return new DryRunSyncResult(syncResult.CrdtChanges, syncResult.FwdataChanges,
             GetRunRecords(crdtApi), GetRunRecords(fwdataApi));
+    }
+
+    /// <summary>
+    /// Copies the FLEx data MiniLcm has no place for to the open CRDT project, one way because FW Lite can't edit it, when
+    /// <see cref="LcmCrdtConfig.StoreFieldWorksData"/> is on. Call it after the sync, so it includes what that wrote to FwData, and
+    /// after the project snapshot is regenerated: a sync without a new snapshot would make the next one repeat FwData's changes.
+    /// For the same reason it only logs a failure. The next sync copies what is missing.
+    /// </summary>
+    public virtual async Task CopyFieldWorksData(FwDataMiniLcmApi fwdataApi)
+    {
+        if (!services.GetRequiredService<IOptions<LcmCrdtConfig>>().Value.StoreFieldWorksData) return;
+        using var activity = FwLiteProjectSyncActivitySource.Value.StartActivity();
+        using var keepFwdataAlive = fwDataFactory.PreventEviction(fwdataApi.Project);
+        try
+        {
+            // It needs an open project, which there isn't yet when this service is made.
+            var changes = await services.GetRequiredService<FieldWorksDataService>().CopyFrom(fwdataApi);
+            logger.LogInformation("Copied the FieldWorks data to CRDT with {Count} changes", changes);
+        }
+        catch (Exception e)
+        {
+            activity?.AddException(e);
+            activity?.SetStatus(ActivityStatusCode.Error, "Copying the FieldWorks data failed");
+            logger.LogError(e, "Failed to copy the FieldWorks data to CRDT");
+        }
     }
 
     private async Task<SyncResult> ImportInternal(IMiniLcmApi crdtApi, IMiniLcmApi fwdataApi, int entryCount)

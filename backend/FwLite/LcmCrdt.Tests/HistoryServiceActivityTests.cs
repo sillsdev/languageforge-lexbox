@@ -1,4 +1,6 @@
 using LcmCrdt.Changes;
+using MiniLcm.Models.FieldWorks;
+using MiniLcm.Models.Lcm;
 using SIL.Harmony.Core;
 
 namespace LcmCrdt.Tests;
@@ -151,6 +153,25 @@ public class HistoryServiceActivityTests : HistoryServiceActivityTestsBase
         activities.Should().HaveCountGreaterThanOrEqualTo(2); // the entry + publication commits, so the filter can't pass vacuously on an empty result
         activities.Should().OnlyContain(a => a.Changes.Any(c => c.Entity.Change is CreateEntryChange || c.Entity.Change is CreatePublicationChange));
         activities.Should().NotContain(a => a.Changes.Any(c => c.Entity.Change is CreatePartOfSpeechChange));
+    }
+
+    [Fact]
+    public async Task ProjectActivity_LeavesOutCommitsWithOnlyFieldWorksData()
+    {
+        var entryId = await CreateEntry("house");
+        CreateFieldWorksDataChange NewData() => new(new FieldWorksData
+        {
+            Id = Guid.NewGuid(), Type = nameof(FieldWorksDataType.Entry), ObjectId = entryId, OwnerId = entryId
+        });
+        var hidden = await DataModel.AddChange(ClientId, NewData(), Meta());
+        var hiddenEntity = await DataModel.AddChange(ClientId, new CreateLcmEntityChange<Etymology>(new Etymology { Id = Guid.NewGuid(), ClassName = "LexEtymology" }), Meta());
+        var mixed = await DataModel.AddChanges(ClientId, [NewData(), new CreatePublicationChange(Guid.NewGuid(), new MultiString { ["en"] = "Main" })], Meta());
+
+        var ids = (await Service.ProjectActivity()).Select(a => a.CommitId).ToArray();
+        ids.Should().Contain(mixed.Id).And.NotContain([hidden.Id, hiddenEntity.Id]);
+
+        var filtered = await Service.ProjectActivity(query: new ActivityQuery(ChangeTypeKeys: [nameof(CreateFieldWorksDataChange)]));
+        filtered.Select(a => a.CommitId).Should().BeEquivalentTo([hidden.Id, mixed.Id]);
     }
 
     [Fact]

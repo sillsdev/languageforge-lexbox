@@ -266,9 +266,7 @@
       ObjectId (Guid) Required
       OwnerId (Guid?)
       SnapshotId (no field, Guid?) Shadow FK Index
-      Type (FieldWorksDataType) Required Index
-        Annotations: 
-          ProviderClrType: System.String
+      Type (string) Required Index
     Keys: 
       Id PK
     Foreign keys: 

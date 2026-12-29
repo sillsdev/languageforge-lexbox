@@ -1,5 +1,7 @@
+using LcmCrdt;
 using LcmCrdt.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using MiniLcm;
 using MiniLcm.Import;
 using MiniLcm.Models;
@@ -99,7 +101,8 @@ public class ResumableTests : IAsyncLifetime
             fwDataFactory: null!,
             crdtProjectsService: null!,
             projectImporter: new ProjectImporter(NullLogger<ProjectImporter>.Instance),
-            validationWrapperFactory: null!
+            validationWrapperFactory: null!,
+            crdtConfig: Options.Create(new LcmCrdtConfig())
         );
 
         // Act: retry until all are imported

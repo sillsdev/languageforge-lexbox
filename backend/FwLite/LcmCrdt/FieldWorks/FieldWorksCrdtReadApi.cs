@@ -16,6 +16,8 @@ public sealed partial class FieldWorksCrdtReadApi(IMiniLcmReadApi api, IDbContex
 
     private readonly FieldWorksDataSerializer _serializer = new();
 
+    public Task<FwWritingSystems?> GetFwWritingSystems() => Task.FromResult<FwWritingSystems?>(null);
+
     public async IAsyncEnumerable<PartOfSpeech> GetPartsOfSpeech()
     {
         var stored = await StoredByObjectId(FieldWorksDataType.PartOfSpeech);
@@ -171,7 +173,8 @@ public sealed partial class FieldWorksCrdtReadApi(IMiniLcmReadApi api, IDbContex
     private async Task<List<FieldWorksData>> Stored(FieldWorksDataType type)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        return await db.FieldWorksData.Where(data => data.Type == type).OrderBy(data => data.Index).ThenBy(data => data.Id).ToListAsync();
+        var typeName = type.ToString();
+        return await db.FieldWorksData.Where(data => data.Type == typeName).OrderBy(data => data.Index).ThenBy(data => data.Id).ToListAsync();
     }
 
     private async Task<Dictionary<Guid, FieldWorksData>> StoredByObjectId(FieldWorksDataType type) =>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using MiniLcm.Models;
 
 namespace MiniLcm.DictionaryRendering;
 
@@ -537,7 +538,7 @@ public sealed partial class EntryRenderer
         {
             var run = text.Runs[i];
             var runText = run.Text == "<Not Sure>" ? "" : run.Text;
-            var externalLink = run.Style == "Hyperlink" ? run.ObjData?.TrimStart('\u0002') : null;
+            var externalLink = run.Style == "Hyperlink" ? run.ObjData?.TrimStart((char)(int)RichTextObjectDataType.ExternalPathName) : null;
             html.Append(RunWithPossibleLink(run.Ws, run.Style, runText, link, rightToLeft, externalLink));
         }
         if (multipleRuns)

@@ -8,7 +8,7 @@ public static class WritingSystemCollationExtractor
     public static (string? IcuCollationRules, string? SystemCollationLocale) Extract(CoreWritingSystemDefinition ws)
     {
         var cd = ws.DefaultCollation;
-        cd.Validate(out _);
+        cd?.Validate(out _);
 
         return cd switch
         {

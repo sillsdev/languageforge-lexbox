@@ -127,7 +127,6 @@ public static class ReinforcedFwLiteTypingConfig
         builder.ExportAsEnum<UploadFileResult>().UseString();
         builder.ExportAsEnum<ThreadStatus>().UseString();
         builder.ExportAsEnum<SubjectType>().UseString();
-        builder.ExportAsEnum<MiniLcm.Models.FieldWorks.FieldWorksDataType>().UseString();
         builder.ExportAsInterface<MiniLcmJsInvokable>()
             .FlattenHierarchy()
             .WithPublicProperties()
