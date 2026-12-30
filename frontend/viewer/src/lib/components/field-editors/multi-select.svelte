@@ -167,8 +167,9 @@
 
   function decorateValue(value: Value): DecoratedValue {
     const id = getId(value);
-    const label = getLabel(value);
     const optionIndex = options.findIndex((option) => getId(option) === id);
+    // Entries can embed an older label. Display the current option without changing the saved value.
+    const label = getLabel(options[optionIndex] ?? value);
     return {value, optionIndex, id, label};
   }
 
@@ -243,7 +244,7 @@
   const orderedOptions = $derived.by(() => {
     if (!pinSelectedAtTop) return filteredOptions;
     const pinnedIds = new Set(selectedGroupSnapshot.map((s) => s.id));
-    const pinned = selectedGroupSnapshot.map((s) => s.value);
+    const pinned = selectedGroupSnapshot.map((s) => options.find((option) => getId(option) === s.id) ?? s.value);
     const rest = filteredOptions.filter((option) => !pinnedIds.has(getId(option)));
     return [...pinned, ...rest];
   });

@@ -47,6 +47,27 @@ test.describe('Multi-select save', () => {
     await expect(page.getByRole('option', {name: 'Fruit'})).toBeVisible();
   }
 
+  test('shows the current domain title without rewriting a stale sense', async ({page}) => {
+    const entryId = await createEntryWithSense(page, 'qmsrename');
+    await page.evaluate(async (id) => {
+      const api = window.__PLAYWRIGHT_UTILS__.demoApi;
+      const before = (await api.getEntry(id))!;
+      const after = structuredClone(before);
+      const fruit = (await api.getSemanticDomains()).find((d) => d.name['en'] === 'Fruit')!;
+      after.senses[0].semanticDomains = [{...fruit, name: {en: 'Former title'}}];
+      await api.updateEntry(before, after);
+    }, entryId);
+    await projectPage.entriesList.filterByText('qmsrename');
+    await projectPage.entriesList.entryRows.filter({hasText: 'qmsrename'}).filter({hasNotText: 'Add to dictionary'}).click();
+    const field = page.locator('[data-field-id="semanticDomains"]');
+    await expect(field).toContainText('Fruit');
+    await expect(field).not.toContainText('Former title');
+    await field.getByRole('combobox').click();
+    await expect(page.getByRole('option', {name: 'Fruit'})).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    expect(await senseDomainNames(page, entryId)).toEqual(['Former title']);
+  });
+
   test('closing without toggling keeps a change made elsewhere meanwhile', async ({page}) => {
     const entryId = await createEntryWithSense(page, 'qmsremote');
     await openDomainPicker(page, 'qmsremote');
